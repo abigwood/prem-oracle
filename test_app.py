@@ -3053,8 +3053,10 @@ class RecoveryOnboardingTests(unittest.TestCase):
         submit = self._fn("submitJoinSheet")
         self.assertIn("await startQuickPick(data.code, data.name, data.recovery || null);", submit)
         finish = self._fn("finishQuickPick")
-        self.assertIn("if (recovery) openRecoveryOnboarding(recovery, go);", finish)
-        self.assertIn("else go();", finish)
+        # v1.10: offered while OWED (a stored code, not yet acknowledged).
+        self.assertIn("offerRecovery(() => navigateToView(destination));", finish)
+        offer = self._fn("offerRecovery")
+        self.assertIn("openRecoveryOnboarding(localStorage.getItem(STORAGE.recovery), go);", offer)
 
     def test_create_shows_recovery(self):
         self.assertIn("openRecoveryOnboarding(response.recovery, null)", self._fn("advanceWizard"))

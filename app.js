@@ -2623,6 +2623,9 @@ function launchBranch() {
 // True once the viewer has chosen a tab themselves. The launch tree is only
 // ever allowed to move them before that.
 let launchRouted = false;
+// True once an alert or a link has chosen the screen. The recovery moment is
+// never put over a screen somebody was sent to; it waits for the next stop.
+let externallyRouted = false;
 
 /**
  * Sets the opening tab from the branch.
@@ -7006,6 +7009,10 @@ async function clearOverlaysForRoute(route) {
     if (dialog?.open) dialog.close();
   }
   if (quickPick) { quickPick = null; renderQuickPick(); }
+  // The recovery moment steps aside unacknowledged — and its continuation
+  // (where Quick pick was going) is dropped: the alert decides the screen now.
+  const recovery = document.getElementById("recoveryDialog");
+  if (recovery?.open) { recoveryContinue = null; recovery.close(); }
   const toPicker = route?.screen === "picker";
   if (pickerOpen && !toPicker) {
     // The picker's own close path: the selection is saved as a draft first.
@@ -7045,6 +7052,7 @@ function safeParseJSON(value) {
  * case the app opens where it always opened.
  */
 async function openNotificationTarget(route) {
+  externallyRouted = true;
   // v1.10: an alert's screen is never left under something else — the My
   // Leagues sheet, Profile, Quick pick (its membership and saved picks are
   // already kept) or a fixture picker (its selection kept as a draft).
@@ -9482,6 +9490,8 @@ document.addEventListener("submit", async (event) => {
       const response = await api("/restore", { code: new FormData(event.target).get("recovery") });
       localStorage.setItem(STORAGE.uid, response.uid);
       localStorage.setItem(STORAGE.recovery, response.recovery);
+      // They have just typed it in: the recovery moment is not owed.
+      acknowledgeRecovery();
       // A new identity: nothing of the old one's credential may stay rendered.
       resetProfileRecovery();
       playerName = response.nickname || playerName;
@@ -9810,12 +9820,11 @@ async function startQuickPick(code, name, recovery = null) {
 
 function finishQuickPick(destination) {
   if (!quickPick) return;
-  const { recovery } = quickPick;
   quickPick = null;
   renderQuickPick();
-  const go = () => navigateToView(destination);
-  if (recovery) openRecoveryOnboarding(recovery, go);
-  else go();
+  // The first natural stop after joining. A code issued by this join is
+  // already stored (the join saved it); one owed from before is offered too.
+  offerRecovery(() => navigateToView(destination));
 }
 
 function quickPickAdvance() {
@@ -9948,6 +9957,37 @@ document.addEventListener("click", (event) => {
  */
 let recoveryContinue = null;
 
+// --- v1.10 · the recovery moment is shown until it is ACKNOWLEDGED ------------
+//
+// Once per player, and not skippable for good by any route: it is owed while
+// this device holds a recovery code and the player has not tapped Continue on
+// it. The flag is written ONLY by that tap (not by Escape, not by an alert
+// that closes it, not by a kill). Until then it is offered at the next natural
+// stop: leaving Quick pick, or once the opening screen settles on a launch
+// that no alert or link directed. Profile keeps the code either way.
+const recoveryAckKey = () => `prem_oracle_recovery_ack:${uid()}`;
+const recoveryAcknowledged = () => localStorage.getItem(recoveryAckKey()) === "1";
+function acknowledgeRecovery() { try { localStorage.setItem(recoveryAckKey(), "1"); } catch { /* quota: asked again next time */ } }
+const recoveryOwed = () => !!localStorage.getItem(STORAGE.recovery) && !recoveryAcknowledged();
+
+/** Something the player is in the middle of, which the moment must not cover. */
+function screenIsBusy() {
+  if (quickPick) return true;
+  return ["joinDialog", "profileDialog", "leaguesSheet", "notifyDialog", "nickDialog", "recoveryDialog"]
+    .some((id) => document.getElementById(id)?.open);
+}
+
+/**
+ * Offer the moment if it is owed and nothing is in the way; then (or
+ * straight away, if not shown) carry on to `then`.
+ */
+function offerRecovery(then = null) {
+  const go = typeof then === "function" ? then : () => {};
+  if (!recoveryOwed() || screenIsBusy()) { go(); return false; }
+  openRecoveryOnboarding(localStorage.getItem(STORAGE.recovery), go);
+  return true;
+}
+
 function openRecoveryOnboarding(code, onContinue) {
   recoveryContinue = typeof onContinue === "function" ? onContinue : null;
   const dialog = document.getElementById("recoveryDialog");
@@ -9991,6 +10031,13 @@ function continueRecovery() {
 
 document.getElementById("recoveryDialog").addEventListener("click", (event) => {
   if (event.target.closest("[data-recovery-copy]")) copyRecovery();
+  // THE acknowledgement — the only write of the flag. Then the dialog closes
+  // as its form would (the close event runs the continuation).
+  if (event.target.closest("[data-recovery-continue]")) {
+    event.preventDefault();
+    acknowledgeRecovery();
+    document.getElementById("recoveryDialog").close();
+  }
 });
 /**
  * Takes the dialog's copy of the code back out of the DOM once it has closed.
@@ -10370,6 +10417,7 @@ function linkRoute(url) {
  */
 async function followLinkRoute(route) {
   if (!route) return "none";
+  externallyRouted = true;
   if (MATCHDAY_VIEWS.includes(route.view)) {
     await openMatchdayScreen(route);
     return "matchday";
@@ -10507,7 +10555,11 @@ Promise.all([loadFixtures(), hydrateIdentity()]).then(() => {
   // and never ask for the picks that have since been revealed.
   if (normaliseView(currentView) === "picks") ensurePicksRound();
   // v1.10 C6: confirm the opening screen once every league has answered.
-  settleOpeningView();
+  settleOpeningView().then(() => {
+    // v1.10: the recovery moment, if still owed, once the opening screen has
+    // settled — on a launch no alert or link sent somewhere.
+    if (!externallyRouted) offerRecovery();
+  }).catch(() => {});
   registerServiceWorker();
   // A name this device has held since before the server could store one still
   // needs to get there — otherwise everyone already carrying a display name

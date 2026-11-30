@@ -63,7 +63,7 @@ for (const [i, f] of md22.entries()) {
 for (const f of md23.slice(0, 2)) s.kv.store.set(`picks:${f.id}`, JSON.stringify({ me: { p1: 2, p2: 1, ts: Date.now() - HOUR } }));
 
 const DEVICE = { prem_oracle_uid: "me", prem_oracle_name: "Taff", prem_oracle_leagues: JSON.stringify(["SPORTS", "FIVEAS", "BARAST"]),
-  prem_oracle_active_league: "SPORTS", prem_oracle_recovery: "amber-score-oracle" };
+  prem_oracle_active_league: "SPORTS", prem_oracle_recovery: "amber-score-oracle", "prem_oracle_recovery_ack:me": "1" };
 const FRESH = { prem_oracle_uid: "newbie", prem_oracle_leagues: "[]" };
 const click = (sel) => `document.querySelector(${JSON.stringify(sel)})?.click();`;
 const SCENARIOS = {

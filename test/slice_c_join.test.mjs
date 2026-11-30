@@ -28,11 +28,11 @@ function qp({ api = async () => ({ ok: true }), picks = {} } = {}) {
     "renderQuickPick", "isNetworkError", "clamp", "unpickedFor", "openLineupFixtures", "hasCountingPick", "leagueStateFor",
     "matchOpen", "closedStatus", "isVoidFixture", "isPostponed", "VOID_STATUSES", "byKickoffAsc", "competitionOfFixture",
     "competitionMeta", "COMPETITIONS", "DEFAULT_COMPETITION", "shortKickoff", "teamBadge", "teamCode", "teamInitials",
-    "TEAM_CODES", "TEAM_MARKERS"], {
+    "TEAM_CODES", "TEAM_MARKERS", "offerRecovery", "recoveryOwed", "recoveryAcknowledged", "recoveryAckKey", "screenIsBusy"], {
     Date: FakeDate, document: dom.window.document, fixtures: FIX, extraFixtures: {}, picks,
     leagueStates: { NEWLG: { code: "NEWLG", name: "Sports Media Prem", lineupFixtureIds: FIX.map((f) => f.id) } },
     leagueState: null, leagueNames: { NEWLG: "Sports Media Prem" }, API: "https://api.test", uid: () => "me", playerName: "Taff",
-    STORAGE: { picks: "p" }, localStorage: { setItem: (k, v) => store.set(k, v), getItem: (k) => store.get(k) ?? null },
+    STORAGE: { picks: "p", recovery: "rec" }, localStorage: { setItem: (k, v) => store.set(k, v), getItem: (k) => store.get(k) ?? null },
     navigator: { onLine: true },
     loadLeagueState: async () => {}, loadFixturesForLeagues: async () => {},
     api: async (path, body) => { calls.api.push([path, body]); return api(path, body); },
@@ -95,8 +95,9 @@ test("C7 · + and − set a score; Save stores it and moves on; Skip moves on wi
   assert.equal(layer().hidden, true);
 });
 
-test("C7 · Finish later → League, nothing lost; the recovery moment comes first when the join issued one", async () => {
-  const { box, calls, layer } = qp();
+test("C7 · Finish later → League, nothing lost; the recovery moment comes first while it is owed", async () => {
+  const { box, calls, layer, store } = qp();
+  store.set("rec", "amber-score-oracle");             // the join stored the code it issued
   await box.startQuickPick("NEWLG", "Sports Media Prem", "amber-score-oracle");
   box.quickPickStep(0, 1); box.quickPickStep(1, 1);
   await box.saveQuickPick();

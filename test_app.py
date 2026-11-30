@@ -3387,7 +3387,7 @@ class Section7VisualRefinementTests(unittest.TestCase):
 
     def test_consistent_line_icon_language_for_navigation(self):
         nav = self.html[self.html.index('<nav class="bottom-nav"'):self.html.index("</nav>")]
-        self.assertEqual(nav.count('svg class="nav-icon"'), 3)   # one per tab
+        self.assertEqual(nav.count('svg class="nav-icon"'), 4)   # one per tab (v1.10: four)
         self.assertIn('stroke="currentColor"', nav)               # colour = state, not baked in
         self.assertNotIn("🔮", nav)
         self.assertNotIn("📋", nav)
@@ -3427,10 +3427,10 @@ class Section7VisualRefinementTests(unittest.TestCase):
         for lib in ("tailwind", "bootstrap", "font-awesome", "fontawesome", "@fortawesome"):
             self.assertNotIn(lib, self.pkg.lower(), lib)
 
-    def test_three_tabs_and_routes_preserved(self):
+    def test_four_tabs_and_routes_preserved(self):
         nav = self.html[self.html.index('<nav class="bottom-nav"'):self.html.index("</nav>")]
-        self.assertEqual(nav.count("<button"), 3)
-        for view in ('data-view="picks"', 'data-view="league"', 'data-view="rules"'):
+        self.assertEqual(nav.count("<button"), 4)
+        for view in ('data-view="league"', 'data-view="picks"', 'data-view="results"', 'data-view="rules"'):
             self.assertIn(view, nav)
 
 

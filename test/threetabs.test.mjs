@@ -15,13 +15,13 @@ const CSS = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
 
 // --- 1 · the bar, and where the app opens ---------------------------------
 
-test("T1 · the navigation is exactly My Picks, League, Rules", () => {
+test("T1 · the navigation is exactly League, My Picks, Results, Rules (v1.10)", () => {
   const { document } = new JSDOM(HTML).window;
   const buttons = [...document.querySelectorAll(".bottom-nav button")];
-  assert.equal(buttons.length, 3, "the bar is not three items");
-  assert.deepEqual(buttons.map((b) => b.dataset.view), ["picks", "league", "rules"]);
+  assert.equal(buttons.length, 4, "the bar is not four items");
+  assert.deepEqual(buttons.map((b) => b.dataset.view), ["league", "picks", "results", "rules"]);
   assert.deepEqual(buttons.map((b) => b.textContent.replace(/[^A-Za-z ]/g, "").trim()),
-    ["My Picks", "League", "Rules"]);
+    ["League", "My Picks", "Results", "Rules"]);
   // Nothing in the shipped document offers the removed tab.
   for (const gone of ['data-view="today"', ">Next<", ">Matchweek<", ">Schedule<"]) {
     assert.ok(!HTML.includes(gone), `${gone} survives in the shell`);

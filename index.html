@@ -16,18 +16,19 @@
   <link rel="stylesheet" href="styles.css?v=20261126d">
 </head>
 <body>
-  <header class="app-header">
-    <div class="brand">
-      <span class="brand-mark" aria-hidden="true">PO</span>
-      <div>
-        <strong>Prem Oracle</strong>
-        <span>2026/27 score predictor</span>
-      </div>
-    </div>
-    <button class="profile-button" id="profileButton" type="button" aria-label="Set player name">
-      <span id="profileInitial">A</span>
+  <header class="app-header tab-header">
+    <span class="brand-mark" role="img" aria-label="Prem Oracle">PO</span>
+    <!-- v1.10: the tab's title and status pill, and the selected league with its
+         switcher, written by renderTabHeader() on every paint. -->
+    <div class="tab-head" id="tabHead"></div>
+    <button class="profile-button" id="profileButton" type="button" aria-label="Profile">
+      <span id="profileInitial" aria-hidden="true">A</span>
     </button>
   </header>
+  <div class="offline-bar" id="offlineBar" role="status" hidden>
+    <span>Offline · showing what this phone last saw</span>
+    <button type="button" data-offline-retry>Retry</button>
+  </div>
 
   <main id="app" tabindex="-1"></main>
 
@@ -36,10 +37,24 @@
   </footer>
 
   <nav class="bottom-nav" aria-label="Main navigation">
-    <button class="active" type="button" data-view="picks" aria-current="page"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></svg>My Picks</button>
     <button type="button" data-view="league"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="20" x2="6" y2="12"/><line x1="12" y1="20" x2="12" y2="5"/><line x1="18" y1="20" x2="18" y2="14"/><line x1="3" y1="20.5" x2="21" y2="20.5"/></svg>League</button>
+    <button class="active" type="button" data-view="picks" aria-current="page"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></svg>My Picks</button>
+    <button type="button" data-view="results"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M6 5H4v2a3 3 0 0 0 4 2.8M18 5h2v2a3 3 0 0 1-4 2.8"/><path d="M12 13v4M8 20h8"/></svg>Results</button>
     <button type="button" data-view="rules"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4"/><path d="M9 12.5h6M9 16h6"/></svg>Rules</button>
   </nav>
+
+  <!-- v1.10: switching league. One selection, shared by League, My Picks and
+       Results, kept across relaunch. Rows written by renderLeaguesSheet(). -->
+  <dialog id="leaguesSheet" class="sheet" aria-labelledby="leaguesSheetTitle">
+    <div class="sheet-grip" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 id="leaguesSheetTitle">My Leagues</h2>
+      <button type="button" class="sheet-done" data-leagues-close>Done</button>
+    </div>
+    <div class="sheet-rows" id="leaguesSheetRows"></div>
+    <p class="sheet-note">One pick per match counts in every league that has that game.</p>
+    <button type="button" class="secondary wide" data-leagues-manage>Join or create a league</button>
+  </dialog>
 
   <dialog id="profileDialog">
     <form method="dialog" id="profileForm">
@@ -53,6 +68,10 @@
       <label for="playerName">Display name</label>
       <input id="playerName" maxlength="24" autocomplete="nickname" placeholder="Adam">
       <p class="field-hint">Used in your leagues unless you set a league name.</p>
+      <div id="profileLeagues" class="notif-prefs profile-leagues" hidden>
+        <span class="eyebrow">My leagues</span>
+        <div id="profileLeaguesList"></div>
+      </div>
       <div id="notificationPrefs" class="notif-prefs" hidden>
         <span class="eyebrow">Notifications</span>
         <p class="notif-hint">Kick-off reminders, per competition.</p>
@@ -99,7 +118,8 @@
       <input id="joinDisplayName" name="joinDisplayName" maxlength="24" autocomplete="nickname" placeholder="Your name" required>
       <p class="join-taken" id="joinTaken" hidden></p>
       <div class="join-suggestions" id="joinSuggestions" hidden></div>
-      <button class="primary wide" id="joinSubmit" value="join">Join league</button>
+      <!-- v1.10: the membership is made by THIS tap; Quick pick follows. -->
+      <button class="primary wide join-cta" id="joinSubmit" value="join"><span class="join-cta-main">Join &amp; make my picks</span><span class="join-cta-sub">You're in straight away · picks take a minute</span></button>
       <button class="link-quiet" type="button" value="cancel" data-join-recover>Returning player? Restore with your code</button>
     </form>
   </dialog>

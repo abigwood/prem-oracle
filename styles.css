@@ -2553,3 +2553,111 @@ body.picker-open { overflow: hidden; }
 .notif-row input:disabled { opacity: .45; }
 .round-standings tr.is-you td { background: var(--purple-soft); }
 .round-standings tr.is-you .player-name { color: var(--purple); font-weight: 900; }
+
+/* ==========================================================================
+   v1.10 Slice C — tab headers, the shared league, status pills, the sheet,
+   joining, offline. Colours from the 1.10 prototype.
+   ========================================================================== */
+.tab-header {
+  justify-content: flex-start;
+  gap: 10px;
+  background: #420A42;
+  border-bottom: 3px solid #12F27F;
+}
+.tab-header .brand-mark { flex: none; width: 38px; height: 38px; font-size: .75rem; color: #0B6B3A; background: #14E77C; }
+.tab-head { flex: 1 1 auto; min-width: 0; }
+.tab-title-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.tab-title { flex: 0 1 auto; min-width: 0; overflow: hidden; font-size: 1.125rem; font-weight: 800; line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
+.tab-league {
+  display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-height: 28px;
+  margin-top: 3px; padding: 2px 0; border: 0; border-radius: 0; background: none;
+  color: #14E77C; font-size: .8125rem; font-weight: 800; text-align: left;
+}
+.tab-league-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab-league-chev { flex: none; }
+.other-badge {
+  flex: none; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: #F28C28; color: #2A1200; font-size: .6875rem; font-weight: 900; line-height: 18px; text-align: center;
+}
+.tab-header .profile-button { flex: none; width: 32px; height: 32px; border: 0; color: #0B6B3A; background: #fff; font-size: .875rem; }
+
+/* The view titles the header now carries stay in the page for screen readers
+   (each view keeps its heading) but are not drawn twice. */
+.section-head.tab-dup > div > h2,
+.section-head.tab-dup > div > .eyebrow {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.section-head.tab-dup { margin-top: 0; }
+
+/* ONE status pill, everywhere: green = done, orange = act, amber = in
+   progress. Same size, radius, weight and spacing in every tone; the tone is
+   never the only cue (the words are, and each pill speaks its meaning). */
+.status-pill {
+  display: inline-flex; flex: none; align-items: center; max-width: 100%;
+  padding: 4px 10px; border-radius: 999px;
+  font-size: .6875rem; font-weight: 900; letter-spacing: .02em; line-height: 1.2;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.status-pill > span[aria-hidden] { overflow: hidden; text-overflow: ellipsis; }
+.status-pill.is-done { background: #14E77C; color: #0B3D22; }
+.status-pill.is-act { background: #F28C28; color: #2A1200; }
+.status-pill.is-live { background: #FFC93C; color: #3D2A00; }
+.status-pill.is-neutral { background: #DDE1E8; color: #3A4152; }
+/* The match-card FINAL / IN PLAY badges are the same pill. */
+.result-badge { padding: 4px 10px; font-size: .6875rem; font-weight: 900; letter-spacing: .02em; line-height: 1.2; }
+.result-badge { color: #0B3D22; background: #14E77C; }
+.result-badge-pending { color: #3D2A00; background: #FFC93C; }
+.result-badge-void { color: #3A4152; background: #DDE1E8; }
+
+/* The My Leagues sheet: a modal dialog drawn as a bottom sheet. */
+dialog.sheet {
+  position: fixed; inset: auto 0 0 0; width: 100%; max-width: 560px; max-height: 85vh; margin: 0 auto;
+  padding: 10px 16px calc(24px + env(safe-area-inset-bottom)); border: 0; border-radius: 22px 22px 0 0;
+  background: #fff; color: #141A26; overflow-y: auto;
+}
+dialog.sheet::backdrop { background: rgba(20, 10, 24, .55); }
+.sheet-grip { width: 40px; height: 5px; margin: 0 auto 6px; border-radius: 3px; background: #DDE1E8; }
+.sheet-head { display: flex; align-items: center; }
+.sheet-head h2 { flex: 1; margin: 0; font-size: 1.125rem; font-weight: 900; }
+.sheet-done { min-height: 44px; border: 0; background: none; color: #0B8A4B; font-size: .8125rem; font-weight: 800; }
+.sheet-rows { display: flex; flex-direction: column; gap: 8px; }
+.sheet-row {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 12px;
+  border: 1px solid #DDE1E8; border-radius: 14px; background: #fff; color: #141A26; text-align: left;
+}
+.sheet-row.is-selected { border: 2px solid #420A42; background: #F6F0FB; }
+.league-badge {
+  display: flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px;
+  border-radius: 50%; color: #fff; font-size: 1rem; font-weight: 900;
+}
+.sheet-row-text { flex: 1; min-width: 0; }
+.sheet-row-name, .sheet-row-line { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet-row-name { font-size: .9375rem; font-weight: 900; }
+.sheet-row-line { margin-top: 2px; color: #5E6676; font-size: .75rem; font-weight: 700; }
+.sheet-note { margin: 10px 0; color: #5E6676; font-size: .6875rem; font-weight: 600; line-height: 1.4; text-align: center; }
+
+/* Profile: the same league choice. */
+.profile-league {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin-top: 6px; padding: 6px 8px;
+  border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); text-align: left;
+}
+.profile-league .league-badge { width: 32px; height: 32px; font-size: .875rem; }
+.profile-league.is-selected { border-color: #420A42; background: #F6F0FB; }
+.profile-league-name { flex: 1; min-width: 0; overflow: hidden; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.profile-league-on { color: #420A42; font-size: .75rem; font-weight: 900; }
+
+/* Joining: the membership is made by this tap. */
+.join-cta { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 62px; }
+.join-cta-main { font-size: 1.125rem; font-weight: 900; }
+.join-cta-sub { font-size: .75rem; font-weight: 700; opacity: .9; }
+
+/* Offline: what this phone last saw stays on screen; one quiet bar says so. */
+.offline-bar {
+  display: flex; align-items: center; justify-content: center; gap: 10px; flex: none;
+  padding: 6px 14px; background: #3A4152; color: #fff; font-size: .75rem; font-weight: 800;
+}
+.offline-bar[hidden] { display: none; }
+.offline-bar button { min-height: 32px; padding: 0 12px; border: 1px solid rgba(255,255,255,.6); border-radius: 999px; background: transparent; color: #fff; font-size: .75rem; font-weight: 900; }
+
+/* Four tabs. */
+.bottom-nav { grid-template-columns: repeat(4, 1fr); }

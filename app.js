@@ -273,7 +273,7 @@ const requestedView = (search = location.search) => {
   const asked = new URLSearchParams(search).get("view");
   if (!asked) return null;
   const view = normaliseView(asked.toLowerCase());
-  return ["picks", "league", "rules"].includes(view) ? view : null;
+  return ["picks", "league", "results", "rules"].includes(view) ? view : null;
 };
 
 function readJSON(key, fallback) {
@@ -2784,12 +2784,14 @@ const matchweekMismatchLines = () => [...matchweekCountMismatches.values()].map(
  * league there are no pills to offer, so the name itself is the context — the
  * screen must never be ambiguous about whose week it is showing.
  */
+/**
+ * v1.10: the league My Picks is showing is named in the tab header (and
+ * switched from its My Leagues sheet), so the pill row that used to sit here
+ * is gone. The anchor stays, empty, for anything that measures the layout.
+ */
 function matchweekContext(state) {
-  const pills = leagueSwitcher();
-  const inner = pills
-    || `<div class="matchweek-league"><span class="league-filter-name">${
-      escapeHTML(matchweekLeagueName(state))}</span></div>`;
-  return `<div class="matchweek-context" data-matchweek-context>${inner}</div>`;
+  void state;
+  return `<div class="matchweek-context" data-matchweek-context></div>`;
 }
 
 /**
@@ -3493,7 +3495,7 @@ function picksView() {
   // A null summary is a week still on its way (v1.9 §2): grey lines in the
   // subtitle's place, never a sentence that might not be true.
   const head = (name, summary, lines) =>
-    `<div class="section-head"><div>
+    `<div class="section-head tab-dup"><div>
       <span class="eyebrow">${escapeHTML(name || playerName || "Your predictions")}</span>
       <h2>My Picks</h2>
       ${summary == null ? pickSummarySkeleton(weekShapeFor(activeLeague))
@@ -6770,7 +6772,9 @@ function leagueView() {
 
   // Manage view: the standings switcher stays; the panel replaces the table.
   if (leagueManageOpen) {
-    return `<div class="section-head"><div><span class="eyebrow">Private predictor leagues</span><h2>Manage leagues</h2></div><button class="secondary" type="button" data-manage-close>Back to table</button></div>${flash()}${leagueSwitcher()}${managePanel()}`;
+    // v1.10: the league being administered is the header's — switched from the
+    // My Leagues sheet like everywhere else, so no second switcher here.
+    return `<div class="section-head"><div><span class="eyebrow">Private predictor leagues</span><h2>Manage leagues</h2></div><button class="secondary" type="button" data-manage-close>Back to table</button></div>${flash()}${managePanel()}`;
   }
 
   // Default: the current table is the first substantial object.
@@ -6787,7 +6791,7 @@ function leagueView() {
           <div class="slate-slot">${hostSlateControl(state)}</div>
           ${inner}
         </section>`;
-  return `<div class="section-head"><div><span class="eyebrow">Private predictor leagues</span><h2>League table</h2></div></div>${flash()}${leagueSwitcher()}${content}<div class="league-actions-foot"><button class="secondary wide" type="button" data-manage-open>Manage leagues</button></div>`;
+  return `<div class="section-head tab-dup"><div><span class="eyebrow">Private predictor leagues</span><h2>League table</h2></div></div>${flash()}${content}<div class="league-actions-foot"><button class="secondary wide" type="button" data-manage-open>Manage leagues</button></div>`;
 }
 
 function rulesView() {
@@ -6989,8 +6993,18 @@ const ukClock = (ms) => new Intl.DateTimeFormat("en-GB", {
 }).format(new Date(ms));
 
 /** The week before this one: a matchweek number, or the previous Tuesday's window. */
-function previousPeriod(period) {
+function previousPeriod(period, state = null) {
   if (period == null) return null;
+  // v1.10: a round slot's predecessor is the slot before it in the league's
+  // own list, as the server named them; before the league's first slot it is
+  // the last calendar week (Tuesday–Monday) that ends before the slot begins.
+  if (isSlotKey(period)) {
+    const earlier = Object.keys(state?.periodLabels || {})
+      .filter((key) => isSlotKey(key) && comparePeriods(key, period) < 0).sort(comparePeriods);
+    if (earlier.length) return earlier[earlier.length - 1];
+    const anchor = Date.parse(`${String(period).slice(1, 11)}T12:00:00Z`);
+    return windowKeyFor(anchor - (String(period).endsWith("-we") ? 4 : 1) * 86400000);
+  }
   if (isWindowKey(period)) {
     const tuesday = new Date(`${String(period).slice(1)}T12:00:00Z`);
     return `w${new Date(tuesday.getTime() - 7 * 86400000).toISOString().slice(0, 10)}`;
@@ -7440,7 +7454,7 @@ function resultsSnapshot() {
   const missing = [];
   for (const code of leagueCodes) {
     const state = leagueStateFor(code);
-    const period = previousPeriod(state?.currentPeriod);
+    const period = previousPeriod(state?.currentPeriod, state);
     if (!state || period == null) continue;
     const round = cachedRoundState(code, period);
     if (!round) { missing.push({ code, period }); continue; }
@@ -7552,7 +7566,7 @@ async function openResultsLeague(code, period) {
  */
 function resultsModeFor(state) {
   if (!state || matchweekSlate(state) || !state.awaitingPublish) return null;
-  const period = previousPeriod(state.currentPeriod);
+  const period = previousPeriod(state.currentPeriod, state);
   if (period == null) return null;
   const round = cachedRoundState(state.code, period);
   if (!round) { requestResultsRound(state.code, period); return null; }
@@ -7586,7 +7600,7 @@ function resultsLinkSeenAt(code, period) {
  * the last one settled still gets its day.
  */
 function resultsSlimLink(state) {
-  const period = previousPeriod(state?.currentPeriod);
+  const period = previousPeriod(state?.currentPeriod, state);
   if (period == null) return "";
   const round = cachedRoundState(state.code, period);
   if (!roundSettled(round)) { if (!round) requestResultsRound(state.code, period); return ""; }
@@ -8126,11 +8140,207 @@ function describeTarget(node) {
   return `${el.tagName}${view}${cls}`;
 }
 
+// --- v1.10 Slice C: tab headers, the shared league, the My Leagues sheet ------
+//
+// Every tab has one header: the PO mark, the tab's title with its status pill,
+// the selected league's name (green, ⌄) that opens My Leagues, an orange
+// number for the OTHER leagues still owed picks, and the profile circle. The
+// selected league is ONE value (activeLeague, persisted) shared by League, My
+// Picks and Results; the sheet, Profile and a deep link all set it the same way.
+
+/**
+ * The one status pill. One size and one style everywhere; the tone says what it
+ * means — done (green), act (orange), live (amber, in progress) — and so does
+ * the spoken label, never colour alone.
+ */
+const PILL_TONES = { done: "is-done", act: "is-act", live: "is-live", neutral: "is-neutral" };
+function statusPill(text, tone, spoken = text) {
+  return `<span class="status-pill ${PILL_TONES[tone] || PILL_TONES.neutral}"><span aria-hidden="true">${escapeHTML(text)}</span><span class="sr-only">${escapeHTML(spoken)}</span></span>`;
+}
+
+const leagueDisplayName = (code) => leagueStateFor(code)?.name || leagueNames[code] || code || "";
+
+/** My Picks: picked of open games in the league's nearest open period. */
+function picksPill(code = activeLeague) {
+  const open = openPeriodsFor(code)[0];
+  if (!open) return null;
+  const total = open.fixtures.length;
+  const saved = total - open.unpicked;
+  return saved === total
+    ? { text: `${saved} OF ${total}`, tone: "done", spoken: `All ${total} picked` }
+    : { text: `${saved} OF ${total}`, tone: "act", spoken: `${saved} of ${total} picked, ${total - saved} still to pick` };
+}
+
+/** League and Results: the round in play (amber), else the last one settled (green). */
+function weekStatusPill(code = activeLeague) {
+  const state = leagueStateFor(code);
+  if (!state) return null;
+  const period = state.currentPeriod;
+  const current = period == null ? null : cachedRoundState(code, period);
+  if (period != null && (state.currentMatchdayHasResults || (current && current.status === "in progress"))) {
+    return { text: "AS IT STANDS", tone: "live", spoken: `${weekWording(period)} in progress, as it stands` };
+  }
+  const previous = previousPeriod(period, state);
+  const settled = previous == null ? null : cachedRoundState(code, previous);
+  if (roundSettled(settled)) {
+    const label = weekWording(previous);
+    return { text: `${label} settled`.toUpperCase(), tone: "done", spoken: `${label} settled` };
+  }
+  if (period == null && state.currentMatchdayStatus === "complete") return { text: "COMPLETE", tone: "done", spoken: "Season complete" };
+  return null;
+}
+
+const TAB_TITLES = { league: "My League", picks: "My Picks", results: "Results", rules: "Rules" };
+
+/** What the header says for the current tab. Pure: everything it needs is passed or held. */
+function tabHeaderModel(view = normaliseView(currentView)) {
+  const tab = TAB_TITLES[view] ? view : "picks";
+  const pill = !leagueCodes.length ? null
+    : tab === "picks" ? (matchdayScreen ? null : picksPill())
+      : tab === "league" || tab === "results" ? weekStatusPill() : null;
+  return {
+    title: TAB_TITLES[tab],
+    pill,
+    league: leagueCodes.length && activeLeague ? leagueDisplayName(activeLeague) : "",
+    others: leagueCodes.length > 1 ? otherLeaguesNeedingPicks() : 0,
+  };
+}
+
+function tabHeaderHtml(model = tabHeaderModel()) {
+  const badge = model.others > 0
+    ? `<span class="other-badge" aria-hidden="true">${model.others}</span>` : "";
+  const spoken = `${model.league}. Switch league${model.others > 0
+    ? `. ${model.others} other ${model.others === 1 ? "league needs" : "leagues need"} picks` : ""}`;
+  const league = model.league
+    ? `<button type="button" class="tab-league" data-open-leagues aria-haspopup="dialog" aria-label="${escapeHTML(spoken)}">
+        <span class="tab-league-name">${escapeHTML(model.league)}</span>
+        <svg class="tab-league-chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>${badge}
+      </button>`
+    : "";
+  return `<div class="tab-title-row"><span class="tab-title">${escapeHTML(model.title)}</span>${
+    model.pill ? statusPill(model.pill.text, model.pill.tone, model.pill.spoken) : ""}</div>${league}`;
+}
+
+let renderedTabHead = null;
+function renderTabHeader() {
+  const head = document.getElementById("tabHead");
+  if (!head) return;
+  const html = tabHeaderHtml();
+  if (html !== renderedTabHead) { head.innerHTML = html; renderedTabHead = html; }
+  const initial = document.getElementById("profileInitial");
+  if (initial) initial.textContent = playerInitial();
+  document.getElementById("profileButton")?.setAttribute("aria-label", `Profile${playerName ? `, ${playerName}` : ""}`);
+}
+
+// --- My Leagues -----------------------------------------------------------------
+
+/** A league's badge colour: stable for its code, from a set that carries white text. */
+const LEAGUE_BADGE_COLOURS = ["#420A42", "#0B8A4B", "#1F5FAD", "#9A3412", "#6D28D9", "#0F766E", "#B42318", "#3F4A5A"];
+function leagueBadgeColour(code) {
+  let hash = 0;
+  for (const ch of String(code)) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  return LEAGUE_BADGE_COLOURS[hash % LEAGUE_BADGE_COLOURS.length];
+}
+
+/** One sheet row's facts: name, season rank, players, what is still owed. */
+function leagueSheetRow(code) {
+  const state = leagueStateFor(code);
+  const name = leagueDisplayName(code);
+  const table = state?.table || [];
+  const rank = state ? sharedRankByUid(table).get(uid()) : null;
+  const need = unpickedFor(code).length;
+  return {
+    code, name, initial: (String(name).trim()[0] || "?").toUpperCase(),
+    line: state ? `Season rank: ${rank == null ? "–" : ordinal(rank)} · ${table.length} ${table.length === 1 ? "player" : "players"}` : "Loading…",
+    rankWords: state ? `season rank ${rank == null ? "not yet ranked" : ordinal(rank)} of ${table.length} ${table.length === 1 ? "player" : "players"}` : "loading",
+    need,
+    selected: code === activeLeague,
+  };
+}
+
+function leaguesSheetRowsHtml() {
+  return leagueCodes.map(leagueSheetRow).map((row) => {
+    const pill = row.need
+      ? statusPill(`${row.need} to pick`, "act", `${row.need} ${row.need === 1 ? "game" : "games"} to pick`)
+      : statusPill("\u2713 All picked", "done", "all picked");
+    return `<button type="button" class="sheet-row${row.selected ? " is-selected" : ""}" data-choose-league="${escapeHTML(row.code)}"
+        aria-pressed="${row.selected ? "true" : "false"}">
+      <span class="league-badge" style="background:${leagueBadgeColour(row.code)}" aria-hidden="true">${escapeHTML(row.initial)}</span>
+      <span class="sheet-row-text"><span class="sheet-row-name">${escapeHTML(row.name)}</span><span class="sheet-row-line" aria-hidden="true">${escapeHTML(row.line)}</span><span class="sr-only">, ${escapeHTML(row.rankWords)}${row.selected ? ", selected" : ""}</span></span>
+      ${pill}
+    </button>`;
+  }).join("");
+}
+
+function openLeaguesSheet() {
+  const sheet = document.getElementById("leaguesSheet");
+  if (!sheet) return;
+  document.getElementById("leaguesSheetRows").innerHTML = leaguesSheetRowsHtml();
+  if (!sheet.open) sheet.showModal();
+  // Ranks and counts for leagues this device has not read yet arrive behind it.
+  prefetchLeagueStates().then(() => {
+    if (sheet.open) document.getElementById("leaguesSheetRows").innerHTML = leaguesSheetRowsHtml();
+    render();
+  }).catch(() => {});
+}
+
+function closeLeaguesSheet() {
+  const sheet = document.getElementById("leaguesSheet");
+  if (sheet?.open) sheet.close();
+}
+
+/**
+ * THE way a league is chosen — the sheet, Profile and a deep link all come
+ * here. One value, persisted by setActiveLeague, so League, My Picks and
+ * Results show the same league and a relaunch opens on it.
+ */
+async function chooseLeague(code) {
+  closeLeaguesSheet();
+  if (!code || !leagueCodes.includes(code)) return false;
+  if (code === activeLeague) { render(); return true; }
+  if (normaliseView(currentView) === "league" && !leagueManageOpen) { await switchLeaguePill(code); return true; }
+  setActiveLeague(code);
+  if (normaliseView(currentView) === "picks") ensurePicksRound();
+  if (normaliseView(currentView) === "results") { await ensureResultsRounds(); render(); }
+  return true;
+}
+
+function renderProfileLeagues() {
+  const box = document.getElementById("profileLeagues");
+  const list = document.getElementById("profileLeaguesList");
+  if (!box || !list) return;
+  box.hidden = !leagueCodes.length;
+  list.innerHTML = leagueCodes.map((code) => {
+    const on = code === activeLeague;
+    return `<button type="button" class="profile-league${on ? " is-selected" : ""}" data-profile-league="${escapeHTML(code)}" aria-pressed="${on ? "true" : "false"}">
+      <span class="league-badge" style="background:${leagueBadgeColour(code)}" aria-hidden="true">${escapeHTML((leagueDisplayName(code).trim()[0] || "?").toUpperCase())}</span>
+      <span class="profile-league-name">${escapeHTML(leagueDisplayName(code))}</span>${on ? `<span class="profile-league-on">Selected</span>` : ""}
+    </button>`;
+  }).join("");
+}
+
+// --- Results tab -----------------------------------------------------------------
+
+/** Results: every league's latest settled week, the selected league's first. */
+function resultsView() {
+  if (!leagueCodes.length) return onboardingState();
+  const { cards, missing } = resultsSnapshot();
+  for (const { code, period } of missing) requestResultsRound(code, period);
+  const ordered = [...cards].sort((a, b) => (b.code === activeLeague) - (a.code === activeLeague));
+  const name = leagueDisplayName(activeLeague);
+  const mine = ordered.find((card) => card.code === activeLeague);
+  const empty = missing.some((entry) => entry.code === activeLeague)
+    ? pulsingStatus("Loading results…")
+    : `<div class="launch-card"><strong>No settled round yet in ${escapeHTML(name)}.</strong><p>Results land here once a round's last game is final.</p></div>`;
+  return `<div class="section-head tab-dup"><div><span class="eyebrow">${escapeHTML(name)}</span><h2>Results</h2></div></div>
+    ${flash()}${mine ? "" : empty}${yourResultsBlock(ordered)}`;
+}
+
 function render(options = {}) {
   // Held, not dropped: the newest request wins and lands when the tap is done.
   if (tapInProgress) { heldRender = options; traceTap("render-held", {}); return; }
   const app = document.getElementById("app");
-  const views = { picks: picksView, league: leagueView, rules: rulesView };
+  const views = { picks: picksView, league: leagueView, results: resultsView, rules: rulesView };
   // My Picks is the fallback as well as the default: an unknown route lands
   // somewhere real rather than on a blank screen.
   const html = (views[normaliseView(currentView)] || picksView)();
@@ -8148,7 +8358,7 @@ function render(options = {}) {
   // way the global render itself never builds a Season panel.
   if (currentView === "league") mountResults();
   renderPickerLayer();
-  document.getElementById("profileInitial").textContent = playerInitial();
+  renderTabHeader();
   document.querySelectorAll(".bottom-nav button").forEach((button) => {
     const on = button.dataset.view === currentView;
     button.classList.toggle("active", on);
@@ -8213,6 +8423,7 @@ const VIEW_SHELLS = {
   picks: () => `<div class="section-head"><div><span class="eyebrow">Your league</span><h2>My Picks</h2></div></div>${pulsingStatus("Loading this week…")}`,
   league: () => `<div class="section-head"><div><span class="eyebrow">Private predictor leagues</span><h2>League table</h2></div></div>${pulsingStatus("Loading your leagues…")}`,
   today: () => pulsingStatus("Loading fixtures…"),
+  results: () => `<div class="section-head tab-dup"><div><span class="eyebrow">Your leagues</span><h2>Results</h2></div></div>${pulsingStatus("Loading results…")}`,
   // Static and cheap, but it goes through the same door so the rule has no
   // exceptions to drift out of.
   rules: () => `<div class="rules-card"><span class="eyebrow">Scoring</span><h2>How Prem Oracle works</h2>${loadingLine("Loading…")}</div>`,
@@ -8248,6 +8459,7 @@ function paintShell(view) {
 /** The nav highlight, so the tap is acknowledged even before the shell. */
 function markActiveTab() {
   const active = normaliseView(currentView);
+  renderTabHeader();
   document.querySelectorAll(".bottom-nav button")
     .forEach((button) => {
       const on = button.dataset.view === active;
@@ -8325,6 +8537,15 @@ async function navigateToView(requested) {
     // the read gets its one chance with the week it was waiting for. Already
     // holding it, or already asking, both answer here without a second read.
     ensurePicksRound();
+  }
+  if (currentView === "results") {
+    hydrateCachedLeague();
+    // Every league's state and latest settled week, then the paint.
+    await Promise.allSettled([refreshLeague(generation), prefetchLeagueStates()]);
+    if (!navCurrent(generation, view)) return;
+    await ensureResultsRounds();
+    if (!navCurrent(generation, view)) return;
+    render();
   }
 }
 
@@ -8670,6 +8891,18 @@ async function handlePickerClick(event) {
 }
 
 document.addEventListener("click", async (event) => {
+  // v1.10: the header's league name, the My Leagues sheet. Synchronous until
+  // the choice is made, so the sheet opens on the tap.
+  if (event.target.closest("[data-open-leagues]")) { openLeaguesSheet(); return; }
+  const chosen = event.target.closest("[data-choose-league]");
+  if (chosen) { chooseLeague(chosen.dataset.chooseLeague); return; }
+  if (event.target.closest("[data-leagues-close]")) { closeLeaguesSheet(); return; }
+  if (event.target.closest("[data-leagues-manage]")) {
+    closeLeaguesSheet();
+    leagueManageOpen = true;
+    navigateToView("league");
+    return;
+  }
   // Invite mates comes FIRST, before this handler awaits anything. The branches
   // below it await async handlers, and anything after the first `await` has left
   // the tap behind — which is why the sheet used to need several goes.
@@ -9006,6 +9239,12 @@ async function savePick(matchId, p1, p2) {
 // Registered after the click handler above, so a tap is always acted on before
 // any repaint it triggered is allowed to replace the button it landed on.
 document.addEventListener("click", flushHeldRender);
+
+// The sheet is a modal dialog: a tap on its backdrop (the dialog element
+// itself, not a row inside it) closes it, as does Escape.
+document.getElementById("leaguesSheet")?.addEventListener("click", (event) => {
+  if (event.target === event.currentTarget) closeLeaguesSheet();
+});
 
 document.addEventListener("submit", async (event) => {
   // Every submit path dismisses the keyboard first; see dismissKeyboard().
@@ -9427,6 +9666,7 @@ document.getElementById("notifyDialog").addEventListener("click", (event) => {
 
 document.getElementById("profileButton").addEventListener("click", () => {
   document.getElementById("playerName").value = playerName;
+  renderProfileLeagues();
   renderNotificationPrefs();
   renderMatchdayAlerts();
   // Later recovery access lives here, behind the avatar — and it opens with
@@ -9479,6 +9719,13 @@ function hideProfileRecovery() {
 }
 
 document.getElementById("profileDialog").addEventListener("click", (event) => {
+  // v1.10: choosing a league in Profile sets the one shared league.
+  const pickLeague = event.target.closest("[data-profile-league]");
+  if (pickLeague) {
+    document.getElementById("profileDialog").close();
+    chooseLeague(pickLeague.dataset.profileLeague);
+    return;
+  }
   if (event.target.closest("[data-profile-recovery-view]")) revealProfileRecovery();
   else if (event.target.closest("[data-profile-recovery-copy]")) copyRecovery("profileRecoveryCode", "profileRecoveryCopied");
   else if (event.target.closest("[data-profile-recovery-hide]")) hideProfileRecovery();

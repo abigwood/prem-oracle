@@ -16,22 +16,22 @@ const CSS = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
 
 // --- 1 · the four-item navigation ------------------------------------------
 
-test("N1 · the bar is My Picks, League, Rules — in that order", () => {
+test("N1 · the bar is League, My Picks, Results, Rules — in that order (v1.10 C1)", () => {
   const dom = new JSDOM(HTML);
   const buttons = [...dom.window.document.querySelectorAll(".bottom-nav button")];
-  assert.deepEqual(buttons.map((b) => b.dataset.view), ["picks", "league", "rules"]);
+  assert.deepEqual(buttons.map((b) => b.dataset.view), ["league", "picks", "results", "rules"]);
   assert.deepEqual(buttons.map((b) => b.textContent.replace(/[^A-Za-z ]/g, "").trim()),
-    ["My Picks", "League", "Rules"]);
-  // My Picks is where the app opens, so it is the one marked active in the
-  // document the shell ships with.
-  assert.equal(buttons[0].className, "active");
+    ["League", "My Picks", "Results", "Rules"]);
+  // The shell ships with My Picks marked; the opening-screen rule moves it.
+  assert.equal(buttons[1].className, "active");
   assert.ok(!HTML.includes('data-view="today"'), "the Next tab survives in the bar");
 });
 
-test("N1 · the three items divide the bar evenly", () => {
-  const nav = CSS.slice(CSS.indexOf(".bottom-nav {"), CSS.indexOf("}", CSS.indexOf(".bottom-nav {")));
-  assert.match(nav, /grid-template-columns: repeat\(3, 1fr\);/,
-    "the bar does not divide evenly in three");
+test("N1 · the four items divide the bar evenly", () => {
+  // The last word on the bar's columns (v1.10 C1 overrides the base rule).
+  const rules = [...CSS.matchAll(/\.bottom-nav \{([^}]*)\}/g)].map((m) => m[1]).filter((r) => r.includes("grid-template-columns"));
+  assert.match(rules[rules.length - 1], /grid-template-columns: repeat\(4, 1fr\);/,
+    "the bar does not divide evenly in four");
   // Every item is a real target, and the active one is marked.
   assert.match(CSS, /\.bottom-nav button \{[^}]*height: 52px/);
   assert.match(CSS, /\.bottom-nav button\.active \{/);

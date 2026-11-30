@@ -133,8 +133,9 @@ test("selecting another league pill shows THAT league's configuration, and no li
       const otherLine = CONFIGS.find(([, cfg]) => cfg === states[other].weeklyRule || cfg === states[other])?.[2];
       if (otherLine && otherLine !== line) assert.ok(!v.text.includes(otherLine), `${code} shows ${other}'s configuration`);
     }
-    // The pills are the only list of leagues; nothing new enumerates them.
-    assert.equal(v.document.querySelectorAll("[data-league]").length, 3);
+    // v1.10: Manage leagues has no league list of its own — the header's My
+    // Leagues sheet is the one list, and it is not part of this view.
+    assert.equal(v.document.querySelectorAll("[data-league]").length, 0);
     assert.equal(v.document.querySelectorAll(".league-settings").length, 1);
   }
 });

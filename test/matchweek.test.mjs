@@ -250,7 +250,7 @@ test("A5 · the selected league stays visible and is not a decoration", () => {
   assert.match(CSS, /\.matchweek-context \{[^}]*background:\s*var\(--cream\)/);
 });
 
-test("A5 · with several leagues the switcher is the sticky context", () => {
+test("A5 · v1.10: with several leagues My Picks no longer carries a pill row — the header's sheet switches", () => {
   const box = load(NAMES, {
     fixtures: CALENDAR, picks: {}, activeLeague: "AAA",
     leagueState: leagueState({ code: "AAA", name: "Sunday Six", ids: ["pl-001"] }),
@@ -260,8 +260,9 @@ test("A5 · with several leagues the switcher is the sticky context", () => {
   });
   const html = box.picksView();
   const context = html.slice(html.indexOf("data-matchweek-context"));
-  assert.match(context.slice(0, 300), /league-switcher/);
-  assert.match(context.slice(0, 300), /data-league="BBB"/);
+  assert.doesNotMatch(context.slice(0, 300), /league-switcher/);
+  assert.doesNotMatch(html, /data-league="BBB"/);
+  assert.match(APP, /data-open-leagues/, "the header's league name opens the sheet");
 });
 
 // --- 6 · league switching --------------------------------------------------
@@ -382,7 +383,7 @@ test("A9 · the other surfaces are untouched", () => {
   for (const view of ["picksView", "leagueView", "rulesView"]) {
     assert.ok(APP.includes(`function ${view}(`), `${view} went missing`);
   }
-  assert.match(APP, /picks: picksView, league: leagueView, rules: rulesView/);
+  assert.match(APP, /picks: picksView, league: leagueView, results: resultsView, rules: rulesView/);
   assert.ok(!APP.includes("todayView"), "the Next view survived its tab");
   // Prediction, scoring, mates, notifications, sharing and host admin still there.
   for (const anchor of ["function scorePicker(", "function savePick(", "function matesCardBody(",

@@ -35,7 +35,10 @@ test("14 · a mixed PL+ELC league, end to end — with 5, 10, 12, 13 and the ale
       { code: "PLONLY", competitions: ["PL"], members: [{ uid: "cat", since: 1 }, { uid: "ann", since: 2 }] },
     ],
     // v1.9-shaped records: reveal/results absent (OFF) except dan's results.
-    push: { ann: { token: "t-ann" }, bob: { token: "t-bob" }, cat: { token: "t-cat" }, dan: { token: "t-dan", results: true } },
+    // 1.10 devices on v1.9-shaped records (never re-registered since): reveal/
+    // results absent (OFF) except dan's results; the new types ON.
+    push: { ann: { token: "t-ann", appVersion: "1.10.0" }, bob: { token: "t-bob", appVersion: "1.10.0" },
+      cat: { token: "t-cat", appVersion: "1.10.0" }, dan: { token: "t-dan", results: true, appVersion: "1.10.0" } },
   });
   await w.refresh();
 
@@ -192,7 +195,7 @@ test("14 · a mixed PL+ELC league, end to end — with 5, 10, 12, 13 and the ale
     // (Proved with the copy function's output through the same consumer.)
     at("2027-02-06T14:16:00Z");
     w.kv.store.set("member:MIXAAA:eve", JSON.stringify({ nick: "Eve", since: 1 }));
-    w.kv.store.set("push:eve", JSON.stringify({ token: "t-eve" }));
+    w.kv.store.set("push:eve", JSON.stringify({ token: "t-eve", appVersion: "1.10.0" }));
     await w.call(() => planLockAlerts(w.env, Date.now()));
     await w.deliver();
     const eve = w.sent().find((s) => s.to === "t-eve");
@@ -357,7 +360,7 @@ test("admin leaves · the longest-standing member takes over and is told, withou
   const w = world({
     fixtures: SEASON(),
     leagues: [{ code: "MIXAAA", competitions: ["PL", "ELC"], members: [{ uid: "ann", since: 10 }, { uid: "zed", since: 30 }, { uid: "bob", since: 20 }] }],
-    push: { bob: { token: "t-bob" } },
+    push: { bob: { token: "t-bob", appVersion: "1.10.0" } },
   });
   await w.refresh();
   const r = await w.post("/league/leave", { uid: "ann", code: "MIXAAA" });
@@ -374,9 +377,9 @@ test("admin leaves · the longest-standing member takes over and is told, withou
 
 test("switch-event tracking and slot names, through the endpoints", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: ms("2027-02-01T12:00:00Z") });
-  const w = world({ fixtures: SEASON(), leagues: [{ code: "MIXAAA", competitions: ["PL", "ELC"], members: [{ uid: "ann" }] }], push: { ann: { token: "t" } } });
+  const w = world({ fixtures: SEASON(), leagues: [{ code: "MIXAAA", competitions: ["PL", "ELC"], members: [{ uid: "ann" }] }], push: { ann: { token: "t", appVersion: "1.10.0" } } });
   await w.refresh();
-  let r = await w.post("/notification-prefs", { uid: "ann", alerts: { lock: false, roundComplete: false } });
+  let r = await w.post("/notification-prefs", { uid: "ann", appVersion: "1.10.0", alerts: { lock: false, roundComplete: false } });
   assert.equal(r.status, 200);
   assert.equal(r.body.alerts.lock, false);
   assert.equal(r.body.alerts.gamesIn, true);
@@ -410,11 +413,13 @@ test("switch-event tracking and slot names, through the endpoints", async (t) =>
   assert.deepEqual(bad.body.splitRounds, ["PL:2026-27:23"], "12:30 before, 15:00 after");
   assert.deepEqual(bad.body.splitWindows, ["w2027-02-02"]);
   // Migration of existing records: new types ON, an OFF kept.
-  w.kv.store.set("push:old", JSON.stringify({ token: "x", results: true }));
+  w.kv.store.set("push:old", JSON.stringify({ token: "x", results: true, appVersion: "1.10.0" }));
+  w.kv.store.set("push:old19", JSON.stringify({ token: "y", results: true }));
   r = await w.post("/admin/alerts", { secret: "sekrit", action: "migrate" });
   assert.ok(r.body.migrated >= 1);
   assert.deepEqual(JSON.parse(w.kv.store.get("push:old")).alerts,
     { gamesIn: true, lock: true, roundComplete: true, adminReminder: true, reveal: false, results: true });
+  assert.equal(JSON.parse(w.kv.store.get("push:old19")).alerts, undefined, "a 1.9 device's record is left as v1.9 wrote it");
 });
 
 test("slots off (ROUND_SLOTS_FROM unset): a mixed league runs on its windows exactly as before", async (t) => {

@@ -19,7 +19,7 @@
  * sent whole by every build, applied as sent.
  */
 
-import { ALERT_TYPES, migrateAlerts } from "./alerts.js";
+import { ALERT_TYPES, isV110Version, migrateAlerts, normaliseAlerts, validAppVersion } from "./alerts.js";
 
 /**
  * v1.10: `alerts` is the per-type preference map (alerts.js ALERT_TYPES), and
@@ -56,16 +56,26 @@ export function applyPrefs(record, body, now = Date.now()) {
   if (!Array.isArray(next.mute)) next.mute = [];
   if (has("mute")) next.mute = [...new Set(body.mute)];
   const touchesChoice = has("reveal") || has("results") || has("alerts");
+  if (validAppVersion(body.appVersion)) next.appVersion = body.appVersion;
   const sentAt = Number(body.updatedAt);
   const stale = touchesChoice && Number.isFinite(sentAt) && sentAt > 0
     && Number.isFinite(next.choiceAt) && sentAt < next.choiceAt;
   if (touchesChoice && !stale) {
-    // The record's preferences as they stand (migrated if it predates v1.10),
-    // then the legacy booleans, then the per-type map — each only as sent.
-    const alerts = migrateAlerts(record || {});
-    for (const key of ["reveal", "results"]) if (has(key)) alerts[key] = body[key] === true;
-    if (has("alerts")) for (const type of ALERT_TYPES) if (typeof body.alerts[type] === "boolean") alerts[type] = body.alerts[type];
-    next = withAlerts(next, alerts);
+    if (has("alerts") || next.alerts) {
+      // A 1.10 client (it sends the per-type map), or a record it already
+      // materialised: the map as it stands — migrated if this is its first
+      // write — then the legacy booleans, then the map, each only as sent.
+      const alerts = next.alerts ? normaliseAlerts(next.alerts) : migrateAlerts(record || {});
+      for (const key of ["reveal", "results"]) if (has(key)) alerts[key] = body[key] === true;
+      if (has("alerts")) for (const type of ALERT_TYPES) if (typeof body.alerts[type] === "boolean") alerts[type] = body.alerts[type];
+      next = withAlerts(next, alerts);
+    } else {
+      // A 1.9 client: exactly the v1.9 write — two booleans, nothing else.
+      for (const key of ["reveal", "results"]) {
+        if (!has(key)) continue;
+        if (body[key]) next[key] = true; else delete next[key];
+      }
+    }
     next.choiceAt = clampTime(sentAt, now);
   }
   if (has("offers")) {
@@ -131,15 +141,20 @@ export class PrefsStore {
       if (name === "prefs") {
         ({ record, stale } = applyPrefs(record, args.body || {}, now));
       } else if (name === "token") {
-        // v1.10: the first registration materialises the alert preferences —
+        // v1.10: a 1.10 device's registration materialises the per-type map —
         // every type ON for a new player; for a record from before v1.10, the
-        // new types ON and anything already OFF kept OFF.
-        if (!record.alerts) record = withAlerts(record, migrateAlerts(record));
+        // new types ON and anything already OFF kept OFF. A 1.9 device's
+        // registration is exactly the v1.9 write, and it records which app the
+        // device runs (none reported = 1.9), so a downgraded device is 1.9 again.
+        const v110 = isV110Version(args.appVersion);
+        if (v110 && !record.alerts) record = withAlerts(record, migrateAlerts(record));
         record = { ...record, token: String(args.token), platform: String(args.platform || "ios").slice(0, 20), updatedAt: now };
+        if (validAppVersion(args.appVersion)) record.appVersion = args.appVersion; else delete record.appVersion;
         if (!Array.isArray(record.mute)) record.mute = [];
       } else if (name === "migrateAlerts") {
-        // The v1.10 backfill: same rule, no other change. Idempotent.
-        if (record.alerts || !record.token) return { record, stale: false, migrated: false };
+        // The v1.10 backfill: same rule, no other change, 1.10 devices only
+        // (a 1.9 device keeps its v1.9 record). Idempotent.
+        if (record.alerts || !record.token || !isV110Version(record.appVersion)) return { record, stale: false, migrated: false };
         record = withAlerts(record, migrateAlerts(record));
       } else if (name === "dropToken") {
         // Only the token APNs refused: a newer registration must survive an old 410.

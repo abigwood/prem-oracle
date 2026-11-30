@@ -115,11 +115,13 @@ export function revealPayload({ slotMs, fixtures }) {
   };
 }
 
-// v1.10: the "— and Week N is complete" variant is gone. Completion is the
-// Round complete alert's job now (one per round slot, after this one), so the
-// day's results say only the day's results.
-export function resultsPayload({ date, pts, matches }) {
-  const body = `You scored +${pts} from ${plural(matches, "match", "matches")}. See everyone's picks and points.`;
+// v1.10: a 1.10 device never gets the "— and Week N is complete" variant
+// (Round complete says that, after this one); the consumer passes weekLabel
+// only for a 1.9 device, which keeps exactly the v1.9 copy.
+export function resultsPayload({ date, pts, matches, weekLabel = null }) {
+  const body = weekLabel
+    ? `You scored +${pts} today — and ${weekLabel} is complete. See everyone's picks, points and the tables.`
+    : `You scored +${pts} from ${plural(matches, "match", "matches")}. See everyone's picks and points.`;
   return {
     aps: { alert: { title: `${ukWeekday(date)}'s results are in`, body }, sound: "default" },
     po: { v: ALERT_PAYLOAD_VERSION, k: "results", d: String(date) },

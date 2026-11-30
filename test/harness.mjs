@@ -58,7 +58,9 @@ export function constOf(name) {
  */
 const ALWAYS = ["PICK_SKELETON_ROWS", "pickRowSkeleton", "pickSummarySkeleton", "picksLoadFailedCard", "scorePickLocal",
   // v1.10 round slots: period naming and grouping reach these for any slot key.
-  "isSlotKey", "mixedPeriodOf", "slotLabelFrom", "slotLabelFor"];
+  "isSlotKey", "mixedPeriodOf", "slotLabelFrom", "slotLabelFor",
+  // v1.10 B7: what the app reports to the worker on registration and prefs.
+  "APP_VERSION"];
 
 export function load(names, stubs = {}) {
   const sandbox = {

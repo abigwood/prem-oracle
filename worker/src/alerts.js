@@ -49,8 +49,47 @@ export function normaliseAlerts(stored) {
   return Object.fromEntries(ALERT_TYPES.map((type) => [type, stored?.[type] !== false]));
 }
 
-/** What a reader should act on. The ONE question every sender asks. */
-export const effectiveAlerts = (record) => migrateAlerts(record);
+// ---------------------------------------------------------------------------
+// Client versions (v1.10 B7)
+//
+// The worker is shared with live 1.9 apps. A 1.9 app reports no version, so a
+// device counts as 1.10+ ONLY when its push record says so (`appVersion`,
+// written by the app at registration). Everything new — the 1-hour lock alert,
+// Round complete, the admin last-chance reminder, the per-type preference map
+// and every new payload field — is gated on it; a 1.9 device gets exactly what
+// it got before.
+// ---------------------------------------------------------------------------
+
+export const V110 = "1.10.0";
+const VERSION_RE = /^\d{1,3}\.\d{1,3}(?:\.\d{1,3})?$/;
+export const validAppVersion = (value) => typeof value === "string" && VERSION_RE.test(value);
+export function compareVersions(a, b) {
+  const pa = String(a).split(".").map(Number);
+  const pb = String(b).split(".").map(Number);
+  for (let i = 0; i < 3; i++) {
+    const d = (pa[i] || 0) - (pb[i] || 0);
+    if (d) return d < 0 ? -1 : 1;
+  }
+  return 0;
+}
+export const isV110Version = (value) => validAppVersion(value) && compareVersions(value, V110) >= 0;
+export const isV110Client = (record) => isV110Version(record?.appVersion);
+
+/**
+ * What a sender should act on. A materialised map (a 1.10 device's) is the
+ * answer. Without one the record is read exactly as v1.9 read it: reveal and
+ * results only when explicitly true; the types v1.9 never had are unaffected
+ * (1.9 devices are never sent them, and a 1.9 device's existing alerts carry
+ * no new switch).
+ */
+export function effectiveAlerts(record) {
+  if (record?.alerts && typeof record.alerts === "object") return normaliseAlerts(record.alerts);
+  return {
+    ...Object.fromEntries(NEW_ALERT_TYPES.map((type) => [type, true])),
+    reveal: record?.reveal === true,
+    results: record?.results === true,
+  };
+}
 export const alertOn = (record, type) => effectiveAlerts(record)[type] === true;
 
 /** A validated, partial `alerts` body, or { error }. */

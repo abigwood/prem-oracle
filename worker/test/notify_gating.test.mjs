@@ -14,11 +14,8 @@ const SOURCE = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8"
 
 test("X1 · the D2 path is gated on the bindings existing", () => {
   assert.match(SOURCE, /const notifyEnabled = \(env\) => !!\(env\.NOTIFY_QUEUE && env\.NOTIFY_LEDGER\);/);
-  // v1.10: the 1-hour lock alert supersedes both reminder paths wherever its
-  // own infrastructure (RevealSlot claims + queue) exists; otherwise the D2
-  // planner runs on its bindings, and the legacy broadcast without them.
   assert.match(SOURCE,
-    /ctx\.waitUntil\(revealEnabled\(env\) \? planLockAlerts\(env, nowMs\)\s*: notifyEnabled\(env\) \? planKickoffReminders\(env, nowMs\) : notifyKickoffs\(env\)\)/);
+    /ctx\.waitUntil\(notifyEnabled\(env\) \? planKickoffReminders\(env, nowMs\) : notifyKickoffs\(env\)\)/);
 });
 
 test("X1 · without the bindings the cron does exactly what it does today", async () => {
@@ -28,8 +25,9 @@ test("X1 · without the bindings the cron does exactly what it does today", asyn
   await worker.scheduled({ scheduledTime: Date.now() }, env, ctx);
   // Four background jobs as before, plus v1.9's reveal planner (a no-op without
   // REVEAL_SLOT) and weather pass (a no-op without its secrets), and none of
-  // them throws on a bare env.
-  assert.equal(calls.length, 6);
+  // them throws on a bare env. v1.10 adds the 1-hour lock planner (a no-op
+  // without REVEAL_SLOT), alongside — never instead of — the reminder path.
+  assert.equal(calls.length, 7);
   await Promise.all(calls.map((p) => Promise.resolve(p).catch(() => null)));
 });
 

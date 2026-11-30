@@ -1,8 +1,16 @@
 // Shared world for the v1.10 slot tests: the real worker over shimmed KV, real
 // RevealSlot and LeagueRegistrar Durable Objects on SQLite, APNs at fetch.
 import { DatabaseSync } from "node:sqlite";
-import worker, { weeklyLoop } from "../src/worker.js";
-import { RevealSlot } from "../src/reveal.js";
+import currentWorker, { weeklyLoop as currentWeeklyLoop } from "../src/worker.js";
+import { RevealSlot as CurrentRevealSlot } from "../src/reveal.js";
+import { NotifyLedger as CurrentNotifyLedger } from "../src/notify/ledger.js";
+import { _resetTokenCache as currentResetTokens } from "../src/apns.js";
+
+/** The worker under test. A differential test passes another build's modules. */
+export const CURRENT = {
+  worker: currentWorker, weeklyLoop: currentWeeklyLoop, RevealSlot: CurrentRevealSlot,
+  NotifyLedger: CurrentNotifyLedger, resetTokens: currentResetTokens,
+};
 import { kvShim } from "./notify_harness.mjs";
 import { sqlShim, registrarNamespace } from "./registrar_harness.mjs";
 
@@ -24,7 +32,7 @@ export async function pem() {
 }
 export const KEY = await pem();
 
-export function slotNamespace() {
+export function slotNamespace(RevealSlot = CurrentRevealSlot) {
   const instances = new Map();
   const ns = {
     env: null,
@@ -52,18 +60,29 @@ export const fx = (comp, md, n, iso, extra = {}) => ({
   startAt: new Date(ms(iso)).toISOString(), status: "upcoming", ...extra,
 });
 
-export function world({ fixtures, cutoff = CUTOFF, leagues = [], push = {} }) {
+/** The D2 reminder ledger (a singleton DO), over SQLite. */
+export function ledgerNamespace(NotifyLedger = CurrentNotifyLedger) {
+  const db = new DatabaseSync(":memory:");
+  const ledger = new NotifyLedger({ storage: {
+    sql: sqlShim(db),
+    transactionSync(fn) { db.exec("BEGIN IMMEDIATE"); try { const o = fn(); db.exec("COMMIT"); return o; } catch (e) { db.exec("ROLLBACK"); throw e; } },
+  } });
+  return { idFromName: (name) => ({ name }), get: () => ({ fetch: (url, init) => ledger.fetch(new Request(url, init)) }) };
+}
+
+export function world({ fixtures, cutoff = CUTOFF, leagues = [], push = {}, modules = CURRENT, ledger = false }) {
+  const { worker, weeklyLoop } = modules;
   const seed = {};
   for (const l of leagues) {
     seed[`league:${l.code}`] = {
       code: l.code, name: `Secret ${l.code} Club`, owner: l.members[0].uid, competitions: l.competitions,
-      weeklyRule: { method: "manual", competitionScope: l.competitions.length > 1 ? "mixed" : l.competitions[0], count: 3 },
+      weeklyRule: l.rule || { method: "manual", competitionScope: l.competitions.length > 1 ? "mixed" : l.competitions[0], count: 3 },
     };
     for (const m of l.members) seed[`member:${l.code}:${m.uid}`] = { nick: m.nick || `Nick-${m.uid}`, since: m.since ?? 1 };
   }
   for (const [uid, record] of Object.entries(push)) seed[`push:${uid}`] = record;
   const kv = kvShim(seed);
-  const ns = slotNamespace();
+  const ns = slotNamespace(modules.RevealSlot);
   const queued = [];
   const apns = [];
   const feed = { fixtures };
@@ -73,6 +92,7 @@ export function world({ fixtures, cutoff = CUTOFF, leagues = [], push = {} }) {
     APNS_KEY: KEY, APNS_KEY_ID: "KEYID12345", APNS_TEAM_ID: "Y98F87NK7D",
     LEAGUE_REGISTRAR: registrarNamespace(), MIGRATION_SECRET: "sekrit",
     ...(cutoff ? { ROUND_SLOTS_FROM: cutoff } : {}),
+    ...(ledger ? { NOTIFY_LEDGER: ledgerNamespace(modules.NotifyLedger) } : {}),
   };
   ns.env = env;
   const fetcher = async (url, init = {}) => {

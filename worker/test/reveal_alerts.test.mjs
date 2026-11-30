@@ -490,9 +490,9 @@ test("results: one alert per player per day across leagues, only once their last
     const [a2] = w.apns;
     assert.equal(a2.body.aps.alert.title, `${ukWeekday(D)}'s results are in`);
     // u2: f1 1-0 v 2-1 = same goal difference (2), f2 0-0 v 1-1 = draw (2), f1 counted once across A and B.
-    // League A (f1, f2) and League B (f1) are both complete — v1.10 drops the
-    // "and Matchweek 13 is complete" variant: the Round complete alert says that.
-    assert.equal(a2.body.aps.alert.body, "You scored +4 from 2 matches. See everyone's picks and points.");
+    // League A (f1, f2) and League B (f1) are both complete: the week-complete variant.
+    assert.equal(a2.body.aps.alert.body,
+      "You scored +4 today — and Matchweek 13 is complete. See everyone's picks, points and the tables.");
     assert.deepEqual(a2.body.po, { v: 2, k: "results", d: D });
     assert.equal(a2.headers["apns-collapse-id"], `po-mr-${D}`);
     assert.ok(Number(a2.headers["apns-expiration"]) <= Math.floor(resultsDeadlineMs(D) / 1000));
@@ -534,7 +534,8 @@ test("results: void fixtures are excluded and do not hold the day; 1 match is si
     await planMatchdayResults(w.env, Date.now());
     await deliverAll(w);
     assert.equal(w.apns.length, 1);
-    assert.equal(w.apns[0].body.aps.alert.body, "You scored +5 from 1 match. See everyone's picks and points.");
+    assert.equal(w.apns[0].body.aps.alert.body,
+      "You scored +5 today — and Matchweek 13 is complete. See everyone's picks, points and the tables.");
   });
 });
 
@@ -600,7 +601,8 @@ test("lock screen · the postponement, podium and host notices say 'Your league'
   assert.match(announce, /podiumMessage\(target\.matchweek\)/);
   // Each one carries the league code privately, so the tap opens that league.
   assert.match(SOURCE, /postponedMessage\(gone, periodTitleFor\(league, period, weekNo(?:, \w+)?\), change\.fixtureIds\.length\), leagueRoute\(league\.code\)\)/);
-  assert.match(SOURCE, /podiumMessage\(target\.matchweek\), leagueRoute\(league\.code\)\)/);
+  // v1.10 adds a version filter after the route (1.10 devices get Round complete).
+  assert.match(SOURCE, /podiumMessage\(target\.matchweek\), leagueRoute\(league\.code\)[,)]/);
   // And no push anywhere in the worker is built from a league's name.
   for (const call of SOURCE.matchAll(/(?:pushToUids|pushOnce)\([\s\S]*?\);/g)) {
     assert.doesNotMatch(call[0], /league\.name/, call[0].slice(0, 80));
@@ -614,16 +616,16 @@ test("lock screen · the postponement, podium and host notices say 'Your league'
 
 // --- Prefs ------------------------------------------------------------------
 
-test("prefs: default ON (v1.10), independent fields, created before a token, kept across re-registration", async () => {
+test("prefs: default off, independent fields, created before a token, kept across re-registration", async () => {
   const w = world({ fixtures: [], leagues: [] });
   const fresh = await (await get(w, "/notification-prefs?uid=u9")).json();
   assert.equal(fresh.registered, false);
-  assert.deepEqual([fresh.reveal, fresh.results, fresh.offers, fresh.mute], [true, true, { reveal: false, results: false }, []]);
+  assert.deepEqual([fresh.reveal, fresh.results, fresh.offers, fresh.mute], [false, false, { reveal: false, results: false }, []]);
 
   let r = await post(w, "/notification-prefs", { uid: "u9", reveal: true });
   assert.equal(r.status, 200, "a choice made before APNs registration is kept");
   let body = await r.json();
-  assert.deepEqual([body.reveal, body.results, body.registered], [true, true, false]);
+  assert.deepEqual([body.reveal, body.results, body.registered], [true, false, false]);
   r = await post(w, "/notification-prefs", { uid: "u9", offers: { results: true } });
   body = await r.json();
   assert.deepEqual(body.offers, { reveal: false, results: true });
@@ -637,7 +639,7 @@ test("prefs: default ON (v1.10), independent fields, created before a token, kep
   globalThis.fetch = original;
   const after = await (await get(w, "/notification-prefs?uid=u9")).json();
   assert.deepEqual([after.registered, after.reveal, after.results, after.mute, after.offers],
-    [true, true, true, ["ELC"], { reveal: true, results: true }]);
+    [true, true, false, ["ELC"], { reveal: true, results: true }]);
   // Turning one off leaves the other and reminders alone.
   body = await (await post(w, "/notification-prefs", { uid: "u9", reveal: false, results: true })).json();
   assert.deepEqual([body.reveal, body.results, body.mute], [false, true, ["ELC"]]);

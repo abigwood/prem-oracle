@@ -106,18 +106,21 @@ test("admin reminder · one line, the round count and the earliest deadline", ()
     "Your mates are waiting. Set 2 rounds by Fri 25 Dec at 12:30, or we'll pick at random. 1 more round needs setting after that.");
 });
 
-test("defaults · every type ON for a new player; the migration keeps an OFF and adds the new types ON", () => {
+test("defaults · every type ON for a new 1.10 player; the migration keeps an OFF and adds the new types ON", () => {
   assert.deepEqual(ALERT_TYPES, ["gamesIn", "lock", "reveal", "results", "roundComplete", "adminReminder"]);
-  assert.deepEqual(effectiveAlerts(null), ALL_ON);
-  assert.deepEqual(effectiveAlerts({}), ALL_ON);
-  assert.deepEqual(effectiveAlerts({ mute: [] }), ALL_ON);
+  // What a 1.10 device's record is materialised to.
+  assert.deepEqual(migrateAlerts(null), ALL_ON);
+  assert.deepEqual(migrateAlerts({}), ALL_ON);
+  assert.deepEqual(migrateAlerts({ mute: [] }), ALL_ON);
   // A v1.9 record: reveal/results absent meant OFF, and stay OFF.
   assert.deepEqual(migrateAlerts({ token: "t", mute: [] }),
     { gamesIn: true, lock: true, roundComplete: true, adminReminder: true, reveal: false, results: false });
   assert.deepEqual(migrateAlerts({ token: "t", reveal: true }),
     { gamesIn: true, lock: true, roundComplete: true, adminReminder: true, reveal: true, results: false });
-  // Muting a competition is not an alert preference and is untouched.
   assert.deepEqual(migrateAlerts({ token: "t", mute: ["ELC"], results: true }).results, true);
+  // Without a materialised map a record is read exactly as v1.9 read it.
+  assert.deepEqual(effectiveAlerts(null), { ...ALL_ON, reveal: false, results: false });
+  assert.deepEqual(effectiveAlerts({ token: "t", reveal: true }), { ...ALL_ON, results: false });
   // Once materialised, the stored map is the answer, and an omitted type is ON.
   assert.deepEqual(effectiveAlerts({ alerts: { lock: false } }), { ...ALL_ON, lock: false });
   assert.equal(alertOn({ alerts: { roundComplete: false } }, "roundComplete"), false);
@@ -125,6 +128,10 @@ test("defaults · every type ON for a new player; the migration keeps an OFF and
 
 test("prefs · applyPrefs takes a per-type map, mirrors reveal/results, honours the choice clock", () => {
   const legacy = { token: "t", reveal: true, choiceAt: 50 };
+  // A 1.9 client's write is exactly the v1.9 write: no map appears.
+  const v19 = applyPrefs(legacy, { results: true, updatedAt: 55 }, 100).record;
+  assert.equal(v19.alerts, undefined);
+  assert.deepEqual([v19.reveal, v19.results], [true, true]);
   const { record } = applyPrefs(legacy, { alerts: { lock: false, results: true }, updatedAt: 60 }, 100);
   assert.deepEqual(record.alerts, { gamesIn: true, lock: false, reveal: true, results: true, roundComplete: true, adminReminder: true });
   assert.equal(record.reveal, true);
@@ -158,20 +165,26 @@ test("migration · the PrefsStore materialises on first registration, and the ba
     if (seed) kvStore.set(`push:${seed.uid}`, JSON.stringify(seed.record));
     return new PrefsStore({ storage: { sql: sqlShim(db) } }, env);
   };
-  // A brand-new player registering a device: everything ON.
-  const fresh = await store().op("new1", "token", { token: "tok" });
+  // A brand-new player registering a 1.10 device: everything ON.
+  const fresh = await store().op("new1", "token", { token: "tok", appVersion: "1.10.0" });
   assert.deepEqual(fresh.record.alerts, ALL_ON);
   assert.equal(fresh.record.reveal, true);
-  // A v1.9 player with results OFF (absent) and reveal ON re-registers.
-  const legacy = await store({ uid: "old1", record: { token: "old", reveal: true, mute: ["ELC"] } }).op("old1", "token", { token: "tok2" });
+  assert.equal(fresh.record.appVersion, "1.10.0");
+  // A brand-new player on a 1.9 device: exactly the v1.9 record (default off).
+  const fresh19 = await store().op("new19", "token", { token: "tok19" });
+  assert.deepEqual([fresh19.record.alerts, fresh19.record.reveal, fresh19.record.appVersion], [undefined, undefined, undefined]);
+  // A v1.9 player (results OFF, reveal ON) upgrades: re-registers on 1.10.
+  const legacy = await store({ uid: "old1", record: { token: "old", reveal: true, mute: ["ELC"] } }).op("old1", "token", { token: "tok2", appVersion: "1.10.0" });
   assert.deepEqual(legacy.record.alerts, { gamesIn: true, lock: true, reveal: true, results: false, roundComplete: true, adminReminder: true });
   assert.deepEqual(legacy.record.mute, ["ELC"]);
   // The backfill: only records with a token (notification permission), once.
-  const s = store({ uid: "old2", record: { token: "t3", results: true } });
+  const s = store({ uid: "old2", record: { token: "t3", results: true, appVersion: "1.10.0" } });
   const first = await s.op("old2", "migrateAlerts");
   assert.equal(first.migrated, true);
   assert.deepEqual(first.record.alerts, { gamesIn: true, lock: true, reveal: false, results: true, roundComplete: true, adminReminder: true });
   assert.equal((await s.op("old2", "migrateAlerts")).migrated, false, "idempotent");
   const noPermission = store({ uid: "old3", record: { mute: [] , choiceAt: 5 } });
   assert.equal((await noPermission.op("old3", "migrateAlerts")).migrated, false, "no token: not migrated");
+  const onV19 = store({ uid: "old4", record: { token: "t4", reveal: true } });
+  assert.equal((await onV19.op("old4", "migrateAlerts")).migrated, false, "a 1.9 device: left as v1.9 wrote it");
 });

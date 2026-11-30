@@ -84,6 +84,8 @@ export async function stillEligible(deps, context, triple) {
   const { uid, fixtureId, league, competition, period } = triple;
   const push = await deps.readPush(uid);
   if (!push?.token) return { ok: false, reason: "no-token" };
+  // v1.10 B7: a 1.10 device is sent the 1-hour lock alert instead.
+  if (deps.supersededByLock?.(push)) return { ok: false, reason: "superseded-by-lock-alert" };
   if (Array.isArray(push.mute) && push.mute.includes(competition)) return { ok: false, reason: "muted" };
   if (!(await deps.isMember(league, uid))) return { ok: false, reason: "not-member" };
   const picks = context.picks.get(fixtureId);

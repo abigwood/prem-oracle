@@ -1,6 +1,11 @@
 const SEASON_START = new Date("2026-08-21T20:00:00+01:00");
 const SEASON_START_DATE = "2026-08-21";
 const APP_BUILD = "20261126d";
+// v1.10: the marketing version this build reports to the worker. The worker is
+// shared with 1.9 apps, which report none; every v1.10 alert (the 1-hour lock,
+// Round complete, the admin reminder) and the per-type alert preferences go
+// only to a device that reports 1.10 or later.
+const APP_VERSION = "1.10.0";
 const API = window.PREM_API || null;
 // Canonical public home of the web app. Inside the Capacitor shell the page is
 // served from premoracle://localhost, so location.origin can never be used to
@@ -306,6 +311,7 @@ async function registerPushToken(token) {
       nickname: playerName,
       token: token.value,
       platform: window.Capacitor?.getPlatform?.() || "ios",
+      appVersion: APP_VERSION,
     });
   } catch {
     // Token registration is retried on the next native launch.
@@ -7721,7 +7727,7 @@ function syncAlertPrefs() {
         const rev = alertPrefsRev;
         // Never chosen on this device: send only the offers, so a dismissal
         // cannot switch off an alert another device turned on.
-        const body = { uid: uid(), offers: { ...alertPrefs.offers } };
+        const body = { uid: uid(), appVersion: APP_VERSION, offers: { ...alertPrefs.offers } };
         if (alertPrefs.updatedAt > 0) Object.assign(body, { reveal: alertPrefs.reveal, results: alertPrefs.results, updatedAt: alertPrefs.updatedAt });
         let answer;
         try { answer = await api("/notification-prefs", body); } catch { return; } // stays dirty; retried on next open or reconnect
@@ -7748,7 +7754,7 @@ async function loadAlertPrefs() {
   if (alertPrefs.dirty) { await syncAlertPrefs(); return; } // an unsaved choice is sent, not overwritten
   const rev = alertPrefsRev;
   try {
-    const answer = await api(`/notification-prefs?uid=${encodeURIComponent(uid())}`);
+    const answer = await api(`/notification-prefs?uid=${encodeURIComponent(uid())}&appVersion=${APP_VERSION}`);
     if (rev !== alertPrefsRev || alertPrefs.dirty || alertPrefsSync) return; // chosen meanwhile: ours wins
     if ((Number(answer?.updatedAt) || 0) >= (alertPrefs.updatedAt || 0)) applyAlertPrefs(answer);
     else { alertPrefs = { ...alertPrefs, offers: mergedOffers(alertPrefs.offers, answer?.offers), loaded: true }; storeAlertPrefs(); }

@@ -113,7 +113,7 @@ import {
 import {
   ALERT_TYPES, LOCK_ALERT_LEAD_MS, ROUND_COMPLETE_DELAY_S, ROUND_COMPLETE_EXPIRY_MS,
   adminReminderMessage, alertOn, alertTransitions, effectiveAlerts, lockAlertPayload, lockCollapseId,
-  lockInstance, lockKey, migrateAlerts, switchOnEventKey, switchOffEventKey, SWITCH_EVENTS_NOTE, readAlertsBody, roundCollapseId,
+  lockInstance, lockKey, migrateAlerts, isV110Client, isV110Version, validAppVersion, normaliseAlerts, switchOnEventKey, switchOffEventKey, SWITCH_EVENTS_NOTE, readAlertsBody, roundCollapseId,
   roundCompletePayload, roundInstance, roundKey,
 } from "./alerts.js";
 import { teamCode } from "./team_codes.js";
@@ -408,7 +408,7 @@ async function updateCustomMixIndex(env, code, member) {
 
 // Sends one alert to a specific set of members. Everything league-scoped rides
 // the existing APNs path and the existing push:<uid> token records.
-async function pushToUids(env, uids, message, route = null, type = null) {
+async function pushToUids(env, uids, message, route = null, type = null, only = null) {
   if (!apnsConfigured(env) || !uids?.length) return 0;
   // A plain string is the body on its own; an object carries a title too, which
   // is what lets an amendment announce itself as "Line-up updated" rather than
@@ -424,6 +424,7 @@ async function pushToUids(env, uids, message, route = null, type = null) {
     if (!record?.token) return;
     // v1.10: a typed alert honours that type's preference (all default ON).
     if (type && !alertOn(record, type)) return;
+    if (only && !only(record)) return;
     try {
       const response = await sendPush(record.token, payload, env);
       if (response.status === 410) await dropPushToken(env, uid, record.token);
@@ -1921,7 +1922,10 @@ async function announceSuccession(env, league, heir, token) {
   if (record.owner !== heir || record.departing.includes(heir)) return false;
   if (!(await members(env, league)).some((member) => member.uid === heir)) return false;
   await env.KV.put(key, "1", { expirationTtl: SLATE_NOTICE_TTL_S });
-  await pushToUids(env, [heir], { title: "Your league", body: "You're now the admin — you set the rounds." }, leagueRoute(league.code));
+  // A leave is a v1.10 trigger, so its alert is a new alert: 1.10 devices
+  // only. A 1.9 heir is not pushed (the app shows them the admin controls).
+  await pushToUids(env, [heir], { title: "Your league", body: "You're now the admin — you set the rounds." },
+    leagueRoute(league.code), null, (record) => isV110Client(record));
   return true;
 }
 
@@ -2410,18 +2414,22 @@ async function savePushToken(env, body) {
   if (!uid || !token) return json({ error: "uid and token required" }, 400, env);
   await ensureUser(env, uid, body.nickname);
   const platform = String(body.platform || "ios").slice(0, 20);
+  // v1.10 B7: the app reports its version (a 1.9 app reports none).
+  const appVersion = validAppVersion(body.appVersion) ? body.appVersion : null;
   if (env.PREFS_STORE) {
-    await prefsStoreClient(env, uid).call("token", { token, platform });
+    await prefsStoreClient(env, uid).call("token", { token, platform, ...(appVersion ? { appVersion } : {}) });
     return json({ ok: true }, 200, env);
   }
   const existing = await kvGet(env, `push:${uid}`);
   const kept = preferenceFields(existing);
-  await kvPut(env, `push:${uid}`, {
-    ...(kept.alerts ? kept : withAlerts(kept, migrateAlerts(existing || {}))),
+  const record = {
+    ...(isV110Version(appVersion) && !kept.alerts ? withAlerts(kept, migrateAlerts(existing || {})) : kept),
     token,
     platform,
     updatedAt: Date.now(),
-  });
+  };
+  if (appVersion) record.appVersion = appVersion;
+  await kvPut(env, `push:${uid}`, record);
   return json({ ok: true }, 200, env);
 }
 
@@ -2470,21 +2478,24 @@ function preferenceFields(record) {
   if (Object.keys(offers).length) out.offers = offers;
   if (Number.isFinite(record?.choiceAt)) out.choiceAt = record.choiceAt;
   if (record?.alerts && typeof record.alerts === "object") out.alerts = { ...record.alerts };
+  // (appVersion is a DEVICE fact, not a choice: each registration states it,
+  // and a registration that states none is a 1.9 app.)
   return out;
 }
 
 /** The prefs answer, GET and POST alike. Absent means off. */
-function prefsBody(env, uid, record) {
-  const alerts = effectiveAlerts(record);
+function prefsBody(env, uid, record, v110 = false) {
+  // v1.10 B7: a 1.10 client is answered with the per-type map (as stored, or
+  // as it will be materialised: every type ON for a new player). A 1.9 client
+  // gets exactly the v1.9 answer — default off, and no new field.
+  const alerts = v110 ? (record?.alerts ? normaliseAlerts(record.alerts) : migrateAlerts(record || {})) : null;
   return {
     uid,
     registered: !!record?.token,
     mute: Array.isArray(record?.mute) ? record.mute : [],
-    // v1.10: every per-type preference, default ON; `reveal`/`results` are
-    // the same answers under the names v1.9 clients read.
-    alerts,
-    reveal: alerts.reveal,
-    results: alerts.results,
+    ...(alerts ? { alerts } : {}),
+    reveal: alerts ? alerts.reveal : record?.reveal === true,
+    results: alerts ? alerts.results : record?.results === true,
     offers: { reveal: record?.offers?.reveal === true, results: record?.offers?.results === true },
     // When the reveal/results choice was last made (client clock, clamped).
     // A client never lets an answer older than its own latest choice untick a box.
@@ -2522,6 +2533,8 @@ async function setNotificationPrefs(env, body) {
   for (const key of ["reveal", "results"]) {
     if (has(key) && typeof body[key] !== "boolean") return json({ error: `${key} must be true or false` }, 400, env);
   }
+  if (has("appVersion") && !validAppVersion(body.appVersion)) return json({ error: "appVersion must look like 1.10.0" }, 400, env);
+  const v110 = isV110Version(body.appVersion) || has("alerts");
   if (has("updatedAt") && (typeof body.updatedAt !== "number" || !Number.isFinite(body.updatedAt))) {
     return json({ error: "updatedAt must be a number (ms)" }, 400, env);
   }
@@ -2536,18 +2549,18 @@ async function setNotificationPrefs(env, body) {
   // A record without a token is created on purpose: a choice made before APNs
   // registration (or on the web) must still be there when the token arrives.
   const change = {};
-  for (const key of ["mute", "reveal", "results", "offers", "alerts", "updatedAt"]) if (has(key)) change[key] = body[key];
+  for (const key of ["mute", "reveal", "results", "offers", "alerts", "updatedAt", "appVersion"]) if (has(key)) change[key] = body[key];
   if (env.PREFS_STORE) {
     const { record, stale, previous } = await prefsStoreClient(env, uid).call("prefs", { body: change });
     await countSwitchEvents(env, previous, record);
-    return json({ ok: true, stale: !!stale, ...prefsBody(env, uid, record) }, 200, env);
+    return json({ ok: true, stale: !!stale, ...prefsBody(env, uid, record, v110) }, 200, env);
   }
   // Rollback path only (no PREFS_STORE binding): best-effort read-modify-write.
   const existing = (await kvGet(env, `push:${uid}`)) || {};
   const { record: next, stale } = applyPrefs({ ...existing, ...preferenceFields(existing) }, change);
   await kvPut(env, `push:${uid}`, next);
   await countSwitchEvents(env, existing, next);
-  return json({ ok: true, stale, ...prefsBody(env, uid, next) }, 200, env);
+  return json({ ok: true, stale, ...prefsBody(env, uid, next, v110) }, 200, env);
 }
 
 /**
@@ -2606,7 +2619,7 @@ async function alertsAdmin(env, body) {
         continue;
       }
       const record = await kvGet(env, key.name);
-      if (!record?.token || record.alerts) continue;
+      if (!record?.token || record.alerts || !isV110Client(record)) continue;
       await kvPut(env, key.name, withAlerts(record, migrateAlerts(record)));
       migrated++;
     }
@@ -2621,7 +2634,8 @@ async function getNotificationPrefs(env, url) {
   const record = env.PREFS_STORE
     ? (await prefsStoreClient(env, uid).call("get")).record
     : await kvGet(env, `push:${uid}`);
-  return json(prefsBody(env, uid, record), 200, env, { "cache-control": "private, no-store" });
+  return json(prefsBody(env, uid, record, isV110Version(url.searchParams.get("appVersion"))), 200, env,
+    { "cache-control": "private, no-store" });
 }
 
 // Migration control surface. Secret-gated, and deliberately not wired to any
@@ -3209,7 +3223,8 @@ async function notifyKickoffs(env) {
     const competition = competitionOfFixture(match.id) || DEFAULT_COMPETITION;
     const body = `⚽ ${match.player1} v ${match.player2} kicks off at ${kickoffTime(match.startAt)} — lock in your prediction!`;
     const payload = { aps: { alert: body, sound: "default" } };
-    const audience = tokens.filter(({ record }) => !mutes(record, competition));
+    const audience = tokens.filter(({ record }) => !mutes(record, competition)
+      && !(revealEnabled(env) && isV110Client(record)));
     await Promise.all(audience.map(async ({ uid, token }) => {
       try {
         const response = await sendPush(token, payload, env);
@@ -3274,6 +3289,9 @@ function notifyDeps(env, nowMs) {
     readPush: (uid) => kvGet(env, `push:${uid}`),
     dropPushToken: (uid, token) => dropPushToken(env, uid, token),
     revealSlot: (name) => revealClient(env, name),
+    // v1.10 B7: a 1.10 device gets the 1-hour lock alert instead of the
+    // per-fixture kick-off reminder — wherever the lock alert can run.
+    supersededByLock: (push) => revealEnabled(env) && isV110Client(push),
     isMember: async (code, uid) => !!(await kvGet(env, leagueMemberKey(code, uid))),
     /**
      * The whole membership graph, in bounded pages, ONCE per planning window.
@@ -3658,7 +3676,14 @@ async function slotTick(env, league, week, now, adminDue) {
     if (now >= (slotOpensAt(week.period) ?? 0)) await autoPublish(env, league, week.period, pool, null);
     return;
   }
-  noteAdminDue(adminDue, league, week.period, autoPickAt);
+  // v1.10 B7: a 1.10 admin gets the ONE last-chance reminder; a 1.9 admin gets
+  // what a mixed league's admin has always got — the "set this week's
+  // fixtures" nudge, once per slot, when it opens.
+  if (isV110Client(await kvGet(env, `push:${league.owner}`))) {
+    noteAdminDue(adminDue, league, week.period, autoPickAt);
+  } else if (now >= (slotOpensAt(week.period) ?? 0)) {
+    await remindHost(env, league, week.period, null);
+  }
 }
 
 /**
@@ -3674,6 +3699,8 @@ async function sendAdminReminders(env, adminDue, now) {
     const key = `notified:admin-reminder:${uid}:${deadline}`;
     if (await env.KV.get(key)) continue;
     await env.KV.put(key, "1", { expirationTtl: SLATE_NOTICE_TTL_S });
+    const push = await kvGet(env, `push:${uid}`);
+    if (!isV110Client(push)) continue;                     // only ever noted for 1.10 admins
     const first = entries.filter((entry) => entry.autoPickAt === deadline)
       .sort((a, b) => a.code.localeCompare(b.code))[0];
     const dueNow = entries.filter((entry) => entry.autoPickAt === deadline).length;
@@ -3743,15 +3770,17 @@ async function podiumAnnouncements(env) {
         break;
       }
       if (!target) continue;
-      // v1.10: a round in the slot era is announced by Round complete instead.
-      if (revealEnabled(env) && target.roundFixtures.some((match) => match.slotEra)) continue;
+      // v1.10: a slot-era round is announced to 1.10 devices by Round complete;
+      // 1.9 devices keep this podium alert.
+      const roundCompleteCovers = revealEnabled(env) && target.roundFixtures.some((match) => match.slotEra);
       const noticeKey = `notified:podium:${league.code}:${target.matchweek}`;
       if (await env.KV.get(noticeKey)) continue;
       const memberList = await members(env, league);
       const podium = computePodium(memberList, target.roundFixtures, picks);
       await env.KV.put(noticeKey, "1", { expirationTtl: SLATE_NOTICE_TTL_S });
       if (!podium.length) continue;
-      await pushToUids(env, memberList.map((member) => member.uid), podiumMessage(target.matchweek), leagueRoute(league.code));
+      await pushToUids(env, memberList.map((member) => member.uid), podiumMessage(target.matchweek), leagueRoute(league.code),
+        null, roundCompleteCovers ? (record) => !isV110Client(record) : null);
     }
   }
   await kvPut(env, "sweep:settled", settled);
@@ -3960,13 +3989,14 @@ export async function deliverAlertJob(job, env, deps) {
     const drop = (reason) => { outcomes.push({ key, gen, result: "dropped", reason }); stats.dropped++; };
     const push = await deps.readPush(r.uid);
     if (!push?.token) { drop("no-token"); continue; }
+    if (spec.v110Only && !isV110Client(push)) { drop("pre-1.10-client"); continue; }
     if (!alertOn(push, spec.pref)) { drop("off"); continue; }
     let member = false;
     for (const code of r.codes || []) {
       if (await deps.isMember(code, r.uid)) { member = true; break; }
     }
     if (!member) { drop("not-member"); continue; }
-    const payload = await spec.payload(job, r, deps);
+    const payload = await spec.payload(job, r, deps, push);
     if (!payload) { drop(spec.emptyReason || "nothing-to-say"); continue; }
     const expiration = spec.expiration(job, now, expiresAt);
     try {
@@ -4007,10 +4037,14 @@ const ALERT_KINDS = {
     expiresAt: (job) => Number(job.deadline),
     expiration: (job, now, expiresAt) => Math.min(expiresAt, now + RESULTS_EXPIRY_MS),
     collapseId: (job) => resultsCollapseId(job.d),
-    payload: (job, r) => resultsPayload({ date: job.d, pts: r.pts, matches: r.matches }),
+    // 1.9 devices keep the "— and Week N is complete" variant; 1.10 drops it
+    // (Round complete says so).
+    payload: (job, r, deps, push) => resultsPayload({ date: job.d, pts: r.pts, matches: r.matches,
+      weekLabel: isV110Client(push) ? null : (r.weekLabel || null) }),
   },
   lock: {
     pref: "lock",
+    v110Only: true,
     instance: (job) => lockInstance(job.t),
     key: (job, r) => lockKey(r.uid, job.t),
     // Worthless once the games have kicked off.
@@ -4029,6 +4063,7 @@ const ALERT_KINDS = {
   },
   round: {
     pref: "roundComplete",
+    v110Only: true,
     instance: (job) => roundInstance(job.s),
     key: (job, r) => roundKey(r.uid, job.s),
     expiresAt: (job) => Number(job.deadline),
@@ -4124,7 +4159,7 @@ async function lockRecipients(env, kickoffMs, matches, nowMs) {
     }
     if (!owed.length) continue;
     const push = await kvGet(env, `push:${uid}`);
-    if (!push?.token || !alertOn(push, "lock")) continue;
+    if (!push?.token || !isV110Client(push) || !alertOn(push, "lock")) continue;
     const muted = Array.isArray(push.mute) ? push.mute : [];
     const games = owed.filter((id) => !muted.includes(competitionOfFixture(id))).sort();
     if (!games.length) continue;
@@ -4224,6 +4259,22 @@ async function sendDayResults(env, d, dayFixtures, nowMs, client) {
   if (!complete.length) return 0;
   const pending = new Set(await client.call("pending", { keys: complete.map(([uid]) => resultsAlertKey(uid, d)) }));
   const picks = new Map();
+  // The v1.9 week-complete label, still computed for 1.9 devices (the consumer
+  // drops it for 1.10 ones): every league of theirs that played today has its
+  // whole week settled. Labelled by the lowest code, as reminders are.
+  const weekDone = new Map();
+  const weekLabelOf = async (code, period) => {
+    const key = `${code}|${period}`;
+    if (!weekDone.has(key)) {
+      const { league, slates } = leagues.get(code);
+      const byPeriod = poolByPeriod(await leagueFixtures(env, league), league);
+      const round = slateFixtures(slates.get(period), byPeriod.get(period) || []);
+      weekDone.set(key, roundComplete(round)
+        ? periodTitleFor(league, period, weekNumberOf(period, orderedPeriods(byPeriod)), byPeriod.get(period))
+        : null);
+    }
+    return weekDone.get(key);
+  };
   // v1.10: a rescheduled slot game only counts a pick made after it was voided
   // — for a player who plays it in a round-slot (mixed) league.
   const mixedCodes = new Set([...leagues].filter(([, entry]) => isMixedLeague(entry.league)).map(([code]) => code));
@@ -4243,7 +4294,10 @@ async function sendDayResults(env, d, dayFixtures, nowMs, client) {
       const pick = pickValid(raw, fixtureLockMs(match)) ? raw : null;
       pts += scorePick(pick, normaliseResult(match)).pts;
     }
-    recipients.push({ uid, pts, matches: mine.fixtures.size, codes });
+    const labels = [];
+    for (const code of codes) labels.push(await weekLabelOf(code, mine.codes.get(code)));
+    const weekLabel = !isV110Client(push) && labels.every(Boolean) ? labels[0] : null;
+    recipients.push({ uid, pts, matches: mine.fixtures.size, codes, ...(weekLabel ? { weekLabel } : {}) });
   }
   const jobs = packAlertJobs({ v: 2, kind: "results", d, deadline: resultsDeadlineMs(d) }, recipients);
   for (const job of jobs) await env.NOTIFY_QUEUE.send(job);
@@ -4354,7 +4408,7 @@ async function sendRoundComplete(env, slotId, slotFixtures, nowMs, client) {
   for (const r of ready) {
     if (!pending.has(roundKey(r.uid, slotId))) continue;
     const push = await kvGet(env, `push:${r.uid}`);
-    if (!push?.token || !alertOn(push, "roundComplete")) continue;
+    if (!push?.token || !isV110Client(push) || !alertOn(push, "roundComplete")) continue;
     recipients.push(r);
   }
   const jobs = packAlertJobs({ v: 2, kind: "round", s: slotId, deadline: nowMs + ROUND_COMPLETE_EXPIRY_MS }, recipients);
@@ -4462,8 +4516,11 @@ export default {
     // moment its infrastructure exists, and nothing changes until it does.
     // v1.10: the per-player 1-hour lock alert replaces the kick-off reminder
     // wherever its infrastructure (the RevealSlot claims + queue) exists.
-    ctx.waitUntil(revealEnabled(env) ? planLockAlerts(env, nowMs)
-      : notifyEnabled(env) ? planKickoffReminders(env, nowMs) : notifyKickoffs(env));
+    // 1.9 devices keep the kick-off reminder; 1.10 devices get the lock alert
+    // instead (each path skips the other's devices). One or the other per
+    // device, never both.
+    ctx.waitUntil(notifyEnabled(env) ? planKickoffReminders(env, nowMs) : notifyKickoffs(env));
+    ctx.waitUntil(planLockAlerts(env, nowMs));
     // The results alert is confirmed by settlement, so it runs after it; the
     // round-complete alert runs after that, and is queued with a delay.
     ctx.waitUntil(autoSettle(env)

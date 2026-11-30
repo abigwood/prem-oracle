@@ -216,22 +216,53 @@ test("B9 · the handler's selection branch has no render() left in it", () => {
 
 // --- 10 · desk timing ------------------------------------------------------
 
-test("B10 · a tap is acknowledged well inside 100ms on a full week", async () => {
-  // 60 fixtures is more than any real week offers.
-  const many = Array.from({ length: 60 }, (_, i) => ({
+// B10 used to time each tap on the wall clock and assert < 100ms. On a loaded
+// machine (a full parallel run) the clock measured the machine, not the code:
+// it failed about 1 run in 9. The property it stood for is that a tap does a
+// small, FIXED amount of work however long the week is. That is now measured
+// deterministically — the DOM mutations each tap makes, counted by a
+// MutationObserver, and the work it reaches for (render, network) — and must
+// be the same for a 6-game and a 60-game week. The wall-clock time is still
+// printed as evidence; it no longer decides the result.
+async function tapCosts(count) {
+  const many = Array.from({ length: count }, (_, i) => ({
     id: `g${i}`, player1: `Home ${i}`, player2: `Away ${i}`,
-    startAt: new Date(Date.now() + (i + 1) * 3600000).toISOString(),
+    startAt: new Date(Date.UTC(2027, 1, 6, 12) + (i + 1) * 3600000).toISOString(),
   }));
-  const app = pickerBox({ fixtures: many });
-  const worst = [];
+  const app = pickerBox({ fixtures: many, limit: count });
+  const win = app.document.defaultView;
+  const costs = [];
+  const times = [];
   for (const fixture of many) {
+    const records = [];
+    const observer = new win.MutationObserver((list) => records.push(...list));
+    observer.observe(app.document.body, { subtree: true, childList: true, attributes: true, characterData: true });
     const started = performance.now();
     await app.tap(app.row(fixture.id));
-    worst.push(performance.now() - started);
+    times.push(performance.now() - started);
+    records.push(...observer.takeRecords());
+    observer.disconnect();
+    // Nodes added or removed, plus attribute/text changes: the tap's DOM work.
+    costs.push(records.reduce((n, r) => n + (r.type === "childList" ? r.addedNodes.length + r.removedNodes.length : 1), 0));
   }
-  const slowest = Math.max(...worst);
-  assert.ok(slowest < 100, `slowest tap took ${slowest.toFixed(1)}ms`);
-  // Reported so the number is in the evidence, not just the threshold.
-  console.log(`      B10 · 60 taps, slowest ${slowest.toFixed(2)}ms, median ${
-    worst.slice().sort((a, b) => a - b)[Math.floor(worst.length / 2)].toFixed(2)}ms`);
+  return { costs, times, calls: app.calls, state: app.state() };
+}
+
+test("B10 · a tap does a small, fixed amount of work, however long the week (deterministic)", async () => {
+  const small = await tapCosts(6);
+  const full = await tapCosts(60);           // more than any real week offers
+  for (const run of [small, full]) {
+    assert.equal(run.calls.render, 0, "a tap went through the global render");
+    assert.equal(run.calls.api, 0, "a tap asked the network");
+    assert.ok(run.state.every((row) => row.on && row.aria === "true"), "every tap landed");
+  }
+  const worst = (xs) => Math.max(...xs);
+  // Per tap: the row's class and aria-pressed, the counter, the publish gate.
+  assert.ok(worst(full.costs) <= 12, `a tap made ${worst(full.costs)} DOM changes`);
+  // And the SAME work at 60 games as at 6: nothing scales with the week.
+  assert.equal(worst(full.costs), worst(small.costs), `6 games: ${worst(small.costs)}, 60 games: ${worst(full.costs)}`);
+  assert.equal(new Set(full.costs.slice(1)).size, 1, `taps differ in cost: ${[...new Set(full.costs)]}`);
+  const median = full.times.slice().sort((a, b) => a - b)[Math.floor(full.times.length / 2)];
+  console.log(`      B10 · 60 taps, ${worst(full.costs)} DOM changes each at most (6 games: ${worst(small.costs)}); ` +
+    `wall clock, for the record only: slowest ${worst(full.times).toFixed(2)}ms, median ${median.toFixed(2)}ms`);
 });

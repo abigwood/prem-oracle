@@ -1,0 +1,21 @@
+run 1: tests 832 pass 832 fail 0 | ✔ B10 · a tap does a small, fixed amount of work, however long the week
+run 2: tests 832 pass 832 fail 0 | ✔ B10 · a tap does a small, fixed amount of work, however long the week
+run 3: tests 832 pass 832 fail 0 | ✔ B10 · a tap does a small, fixed amount of work, however long the week
+run 4: tests 832 pass 832 fail 0 | ✔ B10 · a tap does a small, fixed amount of work, however long the week
+run 5: tests 832 pass 832 fail 0 | ✔ B10 · a tap does a small, fixed amount of work, however long the week
+run 6: tests 832 pass 832 fail 0 | ✔ B10 · a tap does a small, fixed amount of work, however long the week
+run 7: tests 832 pass 832 fail 0 | ✔ B10 · a tap does a small, fixed amount of work, however long the week
+run 8: tests 832 pass 832 fail 0 | ✔ B10 · a tap does a small, fixed amount of work, however long the week
+run 9: tests 832 pass 832 fail 0 | ✔ B10 · a tap does a small, fixed amount of work, however long the week
+run 10: tests 832 pass 832 fail 0 | ✔ B10 · a tap does a small, fixed amount of work, however long the week
+run 11: tests 832 pass 832 fail 0 | ✔ B10 · a tap does a small, fixed amount of work, however long the week
+run 12: tests 832 pass 832 fail 0 | ✔ B10 · a tap does a small, fixed amount of work, however long the week
+run 13: tests 832 pass 832 fail 0 | ✔ B10 · a tap does a small, fixed amount of work, however long the week
+run 14: tests 832 pass 832 fail 0 | ✔ B10 · a tap does a small, fixed amount of work, however long the week
+run 15: tests 832 pass 832 fail 0 | ✔ B10 · a tap does a small, fixed amount of work, however long the week
+run 16: tests 832 pass 832 fail 0 | ✔ B10 · a tap does a small, fixed amount of work, however long the week
+run 17: tests 832 pass 832 fail 0 | ✔ B10 · a tap does a small, fixed amount of work, however long the week
+run 18: tests 832 pass 832 fail 0 | ✔ B10 · a tap does a small, fixed amount of work, however long the week
+run 19: tests 832 pass 832 fail 0 | ✔ B10 · a tap does a small, fixed amount of work, however long the week
+run 20: tests 832 pass 832 fail 0 | ✔ B10 · a tap does a small, fixed amount of work, however long the week
+--- 20/20 runs with 0 failures

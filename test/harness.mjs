@@ -56,7 +56,9 @@ export function constOf(name) {
  * localStorage, team badges — is stubbed, so a test failure is about the logic
  * under test and not about the browser it usually runs in.
  */
-const ALWAYS = ["PICK_SKELETON_ROWS", "pickRowSkeleton", "pickSummarySkeleton", "picksLoadFailedCard", "scorePickLocal"];
+const ALWAYS = ["PICK_SKELETON_ROWS", "pickRowSkeleton", "pickSummarySkeleton", "picksLoadFailedCard", "scorePickLocal",
+  // v1.10 round slots: period naming and grouping reach these for any slot key.
+  "isSlotKey", "mixedPeriodOf", "slotLabelFrom", "slotLabelFor"];
 
 export function load(names, stubs = {}) {
   const sandbox = {

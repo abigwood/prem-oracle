@@ -522,7 +522,44 @@ function windowLabel(key) {
  * definition rather than each deciding what a week is.
  */
 const periodOfFixture = (fixture) =>
-  (isMixedActive() ? windowKeyFor(fixture?.startAt) : fixture?.matchday == null ? null : String(fixture.matchday));
+  (isMixedActive() ? mixedPeriodOf(fixture) : fixture?.matchday == null ? null : String(fixture.matchday));
+
+// --- Round slots (v1.10) ------------------------------------------------------
+// From the release cutoff, a mixed league plays official ROUNDS grouped into
+// weekend (Fri–Mon) and midweek (Tue–Thu) slots. The worker decides which slot
+// a round is in (and freezes it), and stamps it on every fixture: `slotEra`
+// says the fixture's round is on slots, `slot` names it ("r2026-12-25-we"),
+// or is null for a rescheduled game with no slot left to play in. Anything
+// before the cutoff carries no slotEra and keeps its Tuesday–Monday window.
+const isSlotKey = (key) => /^r\d{4}-\d{2}-\d{2}-(we|mw)$/.test(String(key || ""));
+const mixedPeriodOf = (fixture) => (fixture?.slotEra ? (fixture.slot || null) : windowKeyFor(fixture?.startAt));
+
+/** "Weekend round · 26–27 Dec" — or the name the slot was given. */
+function slotLabelFrom(slot, list) {
+  const named = list.find((fixture) => fixture.slotName);
+  if (named) return named.slotName;
+  const ukDate = (value) => new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(new Date(value)).split("/").reverse().join("-");
+  const anchor = String(slot).slice(1, 11);
+  const weekend = String(slot).endsWith("-we");
+  const dates = [...new Set(list.filter((f) => !f.slotVoid && f.startAt).map((f) => ukDate(f.startAt)))].sort();
+  const shift = (date, days) => {
+    const [y, m, d] = date.split("-").map(Number);
+    return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+  };
+  const first = dates[0] || anchor;
+  const last = dates[dates.length - 1] || shift(anchor, weekend ? 3 : 2);
+  const dm = (date) => ({ d: Number(date.slice(8, 10)), m: MONTHS_SHORT[Number(date.slice(5, 7)) - 1] });
+  const a = dm(first);
+  const b = dm(last);
+  const span = first === last ? `${a.d} ${a.m}` : a.m === b.m ? `${a.d}–${b.d} ${b.m}` : `${a.d} ${a.m} – ${b.d} ${b.m}`;
+  return `${weekend ? "Weekend" : "Midweek"} round · ${span}`;
+}
+
+function slotLabelFor(period) {
+  return periodIndex().slotLabels.get(String(period)) || slotLabelFrom(period, []);
+}
 
 // --- Week naming ------------------------------------------------------------
 // A window league counts its own weeks: Week 1 is the league's opening window,
@@ -654,6 +691,7 @@ function weekStrip(selected, attribute, only = null) {
  * dates genuinely helps: the picker, and the button that opens it.
  */
 const periodLabel = (period) => {
+  if (isSlotKey(period)) return slotLabelFor(period);
   if (!isWindowKey(period)) return `Matchweek ${period}`;
   const week = weekNumberFor(period);
   // Before fixtures load there is no week ordering to count against; the date
@@ -670,7 +708,13 @@ const periodLabelLong = (period) => {
 /** Chronological order for periods: window keys as strings, matchweeks as numbers. */
 const comparePeriods = (a, b) => {
   const numeric = Number(a) - Number(b);
-  return Number.isNaN(numeric) ? String(a).localeCompare(String(b)) : numeric;
+  if (!Number.isNaN(numeric)) return numeric;
+  // Window keys and round slots both lead with their date, so the two
+  // interleave chronologically across the v1.10 cutoff.
+  const da = /^[rw](\d{4}-\d{2}-\d{2})/.exec(String(a))?.[1];
+  const db = /^[rw](\d{4}-\d{2}-\d{2})/.exec(String(b))?.[1];
+  if (da && db && da !== db) return da < db ? -1 : 1;
+  return String(a).localeCompare(String(b));
 };
 
 /** Every period in the loaded fixture list, in order. */
@@ -685,15 +729,22 @@ const comparePeriods = (a, b) => {
  * itself, which is replaced wholesale whenever the feed loads, so a changed
  * revision invalidates this for free.
  */
-let periodIndexCache = { source: null, list: [], index: new Map() };
+let periodIndexCache = { source: null, list: [], index: new Map(), slotLabels: new Map() };
 
 function periodIndex() {
   if (periodIndexCache.source === fixtures) return periodIndexCache;
   const list = [...new Set(fixtures.map(periodOfFixture).filter((key) => key != null))].sort(comparePeriods);
+  const bySlot = new Map();
+  for (const fixture of fixtures) {
+    if (!fixture?.slotEra || !fixture.slot) continue;
+    if (!bySlot.has(fixture.slot)) bySlot.set(fixture.slot, []);
+    bySlot.get(fixture.slot).push(fixture);
+  }
   periodIndexCache = {
     source: fixtures,
     list,
     index: new Map(list.map((period, at) => [String(period), at])),
+    slotLabels: new Map([...bySlot].map(([slot, group]) => [slot, slotLabelFrom(slot, group)])),
   };
   return periodIndexCache;
 }
@@ -2771,7 +2822,7 @@ const isCurrentPickWeek = (code, period) => {
 
 function pickWeekGroups(list, mixed) {
   const keyOf = (fixture) => (mixed
-    ? windowKeyFor(fixture.startAt)
+    ? mixedPeriodOf(fixture)
     : fixture.matchday == null ? null : String(fixture.matchday));
   const groups = new Map();
   for (const fixture of list) {
@@ -2784,7 +2835,7 @@ function pickWeekGroups(list, mixed) {
     .sort((a, b) => comparePeriods(a[0], b[0]))
     .map(([period, matches]) => ({
       period,
-      label: isWindowKey(period) ? weekDateRange(period) : `Matchweek ${period}`,
+      label: isSlotKey(period) ? slotLabelFrom(period, matches) : isWindowKey(period) ? weekDateRange(period) : `Matchweek ${period}`,
       matches,
     }));
 }
@@ -7126,7 +7177,7 @@ function scorecardLeagues(day) {
     });
     if (!ids.length) continue;
     const first = fixtureById(ids[0]);
-    const period = state.mixed ? windowKeyFor(first.startAt) : (first.matchday == null ? null : String(first.matchday));
+    const period = state.mixed ? mixedPeriodOf(first) : (first.matchday == null ? null : String(first.matchday));
     if (period == null) continue;
     out.push({ code, name: state.name || leagueNames[code] || code, period, ids });
   }

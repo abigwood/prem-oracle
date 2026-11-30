@@ -55,7 +55,7 @@ import { apnsConfigured, sendPush } from "./apns.js";
 import { mergeWeather, withoutWeather, weatherConfigured, weatherKey, weatherPass, isDailyPassTick } from "./weather.js";
 import { NotifyLedger, utcDay } from "./notify/ledger.js";
 import { LeagueRegistrar } from "./league_registrar.js";
-import { PrefsStore, applyPrefs } from "./prefs_store.js";
+import { PrefsStore, applyPrefs, withAlerts } from "./prefs_store.js";
 import {
   RevealSlot, PLAN_AHEAD_MS, REVEAL_EXPIRY_MS, RESULTS_EXPIRY_MS,
   slotName, dayName, revealKey, resultsAlertKey, revealCollapseId, resultsCollapseId,
@@ -104,6 +104,19 @@ import {
   windowLabel,
 } from "./competitions.js";
 import { readMigration, readResults, resultsWriteKey, rollback, runStage } from "./migration.js";
+import {
+  ADMIN_HORIZON_MS, ADMIN_REMINDER_LEAD_MS, AUTO_PICK_LEAD_MS, REGISTRY_KEY, SLOT_NAME_MAX,
+  annotateFixtures, assignSlots, cutoffFromEnv, emptyRegistry, isRemovedStatus, isSlotKey, kickoffOf as slotKickoffOf,
+  normaliseRegistry, slotLabel, slotLeagueView, slotOpensAt, validateCutoff, withoutStalePicks,
+  chooseHeir, summariseSlots,
+} from "./rounds.js";
+import {
+  ALERT_TYPES, LOCK_ALERT_LEAD_MS, ROUND_COMPLETE_DELAY_S, ROUND_COMPLETE_EXPIRY_MS,
+  adminReminderMessage, alertOn, alertTransitions, effectiveAlerts, lockAlertPayload, lockCollapseId,
+  lockInstance, lockKey, migrateAlerts, optInKey, optOutKey, readAlertsBody, roundCollapseId,
+  roundCompletePayload, roundInstance, roundKey,
+} from "./alerts.js";
+import { teamCode } from "./team_codes.js";
 
 // Fixtures, results and intel are cached per competition. Everything that used
 // to be a single module-level slot is now keyed by competition code, which is
@@ -123,6 +136,65 @@ const clearFixtureCache = (competition) => {
   if (competition) cacheFor(competition).list = null;
   else for (const cache of fixtureCaches.values()) cache.list = null;
 };
+
+// ---------------------------------------------------------------------------
+// v1.10 round slots — the registry and the switch
+//
+// Slots are ON only when ROUND_SLOTS_FROM is set AND the cron has validated
+// that cutoff against the whole feed (between rounds, between legacy windows).
+// Unset it and every fixture falls back to its legacy window: the registry is
+// left on disk, unread, so turning slots back on restores the same slot ids.
+// ---------------------------------------------------------------------------
+
+/** Display names an operator set, from the last registry read. */
+let roundNames = {};
+
+/** The effective cutoff, or null when slots are off. */
+function slotsCutoff(env, registry) {
+  const ms = cutoffFromEnv(env);
+  return ms != null && registry?.cutoff?.ms === ms && registry.cutoff.ok === true ? ms : null;
+}
+
+async function annotateRounds(env, list, nowMs) {
+  const stored = cutoffFromEnv(env) != null ? await kvGet(env, REGISTRY_KEY) : null;
+  const cutoff = slotsCutoff(env, stored);
+  const registry = cutoff == null ? emptyRegistry() : normaliseRegistry(stored);
+  if (cutoff != null) roundNames = registry.names || {};
+  const { annotations } = assignSlots(list, registry, { cutoffMs: cutoff, nowMs });
+  return annotateFixtures(list, annotations, registry.names);
+}
+
+/**
+ * The cron's half: validate the cutoff once per value, then freeze rounds as
+ * they come inside the admin horizon and record status removals. The only
+ * writer of the registry besides the operator's slot names.
+ */
+export async function syncRoundRegistry(env, nowMs = Date.now()) {
+  const cutoff = cutoffFromEnv(env);
+  if (cutoff == null) return { enabled: false, reason: "ROUND_SLOTS_FROM unset" };
+  const registry = normaliseRegistry(await kvGet(env, REGISTRY_KEY));
+  // The cached feed (≤ 60 s old) — the same reads the loop already makes.
+  const all = await allFixtures(env);
+  let dirty = false;
+  if (registry.cutoff?.ms !== cutoff) {
+    const verdict = validateCutoff(all, cutoff);
+    registry.cutoff = {
+      ms: cutoff, ok: verdict.ok, at: nowMs,
+      splitRounds: verdict.splitRounds.slice(0, 20), splitWindows: verdict.splitWindows.slice(0, 20),
+    };
+    dirty = true;
+  }
+  if (!registry.cutoff.ok) {
+    if (dirty) await kvPut(env, REGISTRY_KEY, registry);
+    return { enabled: false, reason: "cutoff splits a round or a window", cutoff: registry.cutoff };
+  }
+  const result = assignSlots(all, registry, { cutoffMs: cutoff, nowMs });
+  if (result.changed || dirty) {
+    await kvPut(env, REGISTRY_KEY, { ...result.registry, cutoff: registry.cutoff });
+    clearFixtureCache();
+  }
+  return { enabled: true, changed: result.changed || dirty };
+}
 
 const CORS_ALLOWLIST = ["https://abigwood.github.io", "premoracle://localhost", "capacitor://localhost"];
 
@@ -303,7 +375,7 @@ async function updateCustomMixIndex(env, code, member) {
 
 // Sends one alert to a specific set of members. Everything league-scoped rides
 // the existing APNs path and the existing push:<uid> token records.
-async function pushToUids(env, uids, message, route = null) {
+async function pushToUids(env, uids, message, route = null, type = null) {
   if (!apnsConfigured(env) || !uids?.length) return 0;
   // A plain string is the body on its own; an object carries a title too, which
   // is what lets an amendment announce itself as "Line-up updated" rather than
@@ -317,6 +389,8 @@ async function pushToUids(env, uids, message, route = null) {
   await Promise.all([...new Set(uids)].map(async (uid) => {
     const record = await kvGet(env, `push:${uid}`);
     if (!record?.token) return;
+    // v1.10: a typed alert honours that type's preference (all default ON).
+    if (type && !alertOn(record, type)) return;
     try {
       const response = await sendPush(record.token, payload, env);
       if (response.status === 410) await dropPushToken(env, uid, record.token);
@@ -359,10 +433,13 @@ async function fixtures(env, competition = DEFAULT_COMPETITION, fresh = false) {
   // cadence as the results read above, never per request and never per user —
   // and none at all while the feature's secrets are absent.
   const weatherStore = weatherConfigured(env) ? await kvGet(env, weatherKey(code)) : null;
-  cache.list = mergeWeather(
+  const merged = mergeWeather(
     (body.fixtures || []).map((match) => mergeResultOverlay(match, resultStore[match.id])),
     weatherStore,
   );
+  // v1.10: every fixture carries its round reference; a round in the slot era
+  // also carries its slot. One registry read per cache refresh, like results.
+  cache.list = await annotateRounds(env, merged, now);
   cache.intel = {
     teams: body.teams && typeof body.teams === "object" ? body.teams : {},
     modelVersion: body.modelVersion || null,
@@ -392,7 +469,10 @@ async function allFixtures(env, fresh = false) {
 async function leagueFixtures(env, league, fresh = false) {
   const competitions = leagueCompetitions(league).filter((code) => competitionConfigured(env, code));
   const lists = await Promise.all(competitions.map((code) => fixtures(env, code, fresh)));
-  return lists.flat();
+  // v1.10: a mixed league sees its round slots' rules — a game taken out of a
+  // slot is void there, and a rescheduled one needs a pick made after that.
+  // A single-competition league sees the feed exactly as before.
+  return competitions.length > 1 ? lists.flat().map(slotLeagueView) : lists.flat();
 }
 
 /**
@@ -792,8 +872,11 @@ async function setCustomMix(env, body) {
  * official matchweek. If the week ordering isn't to hand the date range is
  * still true, so it falls back to that rather than to "Week null".
  */
-const periodTitleFor = (league, period, weekNo = null) => {
+const periodTitleFor = (league, period, weekNo = null, pool = null) => {
   if (!isMixedLeague(league)) return `Matchweek ${period}`;
+  // v1.10: a round slot names itself — "Weekend round · 26–27 Dec", or the
+  // display name an operator gave it ("Boxing Day round").
+  if (isSlotKey(period)) return slotLabel(period, (pool || []).map(slotKickoffOf), roundNames);
   return weekNo == null ? `Your week of ${windowLabel(period)}` : `Week ${weekNo}`;
 };
 
@@ -818,7 +901,7 @@ function readPeriod(league, body) {
  * carries the record the caller read, and a mismatch means somebody else got
  * there first.
  */
-async function publishSlate(env, league, period, { fixtureIds, mode, ruleSource, setBy, pool, weekNo = null, announce = true }) {
+async function publishSlate(env, league, period, { fixtureIds, mode, ruleSource, setBy, pool, weekNo = null, announce = true, autoPicked = false }) {
   const code = league.code;
   const existing = await kvGet(env, slateKey(code, period));
   if (isPublishedSlate(existing)) return { published: false, reason: "alreadyPublished", slate: normaliseSlate(existing) };
@@ -838,6 +921,10 @@ async function publishSlate(env, league, period, { fixtureIds, mode, ruleSource,
     lockedAt: now,
     publishedAt: now,
     setBy: setBy || null,
+    // v1.10: nobody chose this line-up; the auto-pick did. Admin edits before
+    // the first kickoff append versions and keep it (appendSlateVersion
+    // carries every top-level field across).
+    ...(autoPicked ? { autoPicked: true } : {}),
     // The chain starts here. Every later amendment appends; nothing rewrites.
     versions: [{
       version: 1, fixtureIds, mode, ruleSource, snapshot,
@@ -854,7 +941,7 @@ async function publishSlate(env, league, period, { fixtureIds, mode, ruleSource,
   const memberList = await members(env, league);
   const audience = memberList.filter((member) => member.uid !== setBy).map((member) => member.uid);
   await pushToUids(env, audience,
-    weekSetMessage(periodTitleFor(league, period, weekNo), fixtureIds.length), leagueRoute(code));
+    weekSetMessage(periodTitleFor(league, period, weekNo, pool), fixtureIds.length), leagueRoute(code), "gamesIn");
   return { published: true, slate };
 }
 
@@ -905,6 +992,7 @@ async function amendSlate(env, league, period, { fixtureIds, mode, setBy, pool, 
     memberList.filter((member) => member.uid !== setBy).map((member) => member.uid),
     { title: "Line-up updated", body: `Your league: ${describeDelta(delta)} — update your picks before kick-off.` },
     leagueRoute(code),
+    "gamesIn",
   );
   return { amended: true, slate: next, delta, lockAt: slateLockAt(next, pool), weekNo };
 }
@@ -959,7 +1047,8 @@ async function setSlate(env, body) {
   const existing = await kvGet(env, slateKey(code, period));
   const matchList = await leagueFixtures(env, league);
   const byPeriod = poolByPeriod(matchList, league);
-  const pool = byPeriod.get(period) || [];
+  // v1.10: a game voided out of a round slot is never selectable there again.
+  const pool = selectablePool(period, byPeriod.get(period));
   const weekNo = weekNumberOf(period, orderedPeriods(byPeriod));
   // The single validation path: floor one, ceiling the pool. The league's own
   // count is what the picker OPENS on — it is never a cap on the week the host
@@ -1651,6 +1740,15 @@ async function kickMember(env, body) {
   if (!league) return json({ error: "league not found" }, 404, env);
   if (uid !== league.owner) return json({ error: "only the league owner can remove members" }, 403, env);
   if (memberUid === league.owner) return json({ error: "the owner cannot be removed" }, 400, env);
+  return removeMember(env, league, memberUid, "kick");
+}
+
+/**
+ * The one membership teardown, for a kick and for a member leaving. Fenced in
+ * the registrar, idempotent, resumable from its intent.
+ */
+async function removeMember(env, league, memberUid, op) {
+  const code = league.code;
   // Without atomic authority we cannot free the name, so we must not tear the
   // membership down and silently skip cleanup — fail closed (Slice A/C).
   if (!registrarEnabled(env)) return teardownIncomplete(env, "removal");
@@ -1665,13 +1763,13 @@ async function kickMember(env, body) {
   // stable operation token so this kick owns its own teardown fence — reused
   // verbatim on every retry so it neither abandons nor duplicates its fence.
   const token = priorIntent?.token || crypto.randomUUID();
-  await kvPut(env, intentKey, { op: "kick", code, uid: memberUid, token, at: Date.now() });
+  await kvPut(env, intentKey, { op: priorIntent?.op || op, code, uid: memberUid, token, at: Date.now() });
 
   // 2 · Raise this kick's own DO teardown fence BEFORE any live teardown — the
   // atomic barrier that makes a concurrent /join or rename by this uid refuse
   // immediately (Slice A/B), owned by (kick, token) so no other operation can
   // lift it. Fail closed if it cannot be raised; the intent lets a retry re-raise.
-  try { await registrarFenceMember(env, code, memberUid, "kick", token); }
+  try { await registrarFenceMember(env, code, memberUid, priorIntent?.op || op, token); }
   catch { return teardownIncomplete(env, "removal"); }
 
   // 3 · Remove the LIVE membership. A crash here leaves the name still reserved
@@ -1693,12 +1791,84 @@ async function kickMember(env, body) {
   // 4 · Release the name AND lift THIS kick's own fence, atomically. Idempotent,
   // so a retry after the membership is already gone still converges; if it cannot
   // complete, the intent and fence remain and the call is retryable.
-  try { await registrarRelease(env, code, memberUid, "kick", token); }
+  try { await registrarRelease(env, code, memberUid, priorIntent?.op || op, token); }
   catch { return teardownIncomplete(env, "removal"); }
 
   // 5 · Both sides done — clear the intent.
   await env.KV.delete(intentKey);
   return json({ ok: true, code, removed: memberUid }, 200, env);
+}
+
+/**
+ * POST /league/leave { uid, code } — v1.10. A member leaves; an ADMIN leaving
+ * first hands the league to the longest-standing remaining member (chooseHeir:
+ * earliest join time, then nickname, then uid), so a league is never
+ * ownerless, and that member is told without the league's name. An admin who
+ * is the only member is told to delete the league instead.
+ */
+async function leaveLeague(env, body) {
+  const uid = String(body.uid || "").trim();
+  const code = String(body.code || "").trim().toUpperCase();
+  if (!uid || !code) return json({ error: "uid and code required" }, 400, env);
+  const league = await kvGet(env, `league:${code}`);
+  if (!league) return json({ error: "league not found" }, 404, env);
+  const memberList = await members(env, league);
+  const resuming = await kvGet(env, kickIntentKey(code, uid));
+  if (!memberList.some((member) => member.uid === uid) && !resuming) return json({ error: "member not found" }, 404, env);
+  let heir = null;
+  if (league.owner === uid) {
+    heir = chooseHeir(memberList, uid);
+    if (!heir) return json({ error: "you're the only member — delete the league instead" }, 409, env);
+    league.owner = heir.uid;
+    await kvPut(env, `league:${code}`, league);
+  }
+  const removed = await removeMember(env, league, uid, "leave");
+  if (removed.status !== 200) return removed;
+  if (heir) {
+    await pushToUids(env, [heir.uid],
+      { title: "Your league", body: "You're now the admin — you set the rounds." }, leagueRoute(code));
+  }
+  return json({ ok: true, code, left: uid, owner: league.owner, ...(heir ? { succession: { owner: heir.uid, rule: "longest-standing member" } } : {}) }, 200, env);
+}
+
+/**
+ * POST /admin/round-slots — behind the migration secret.
+ *   { action: "report", cutoff?, days? }  validate a cutoff (default: the
+ *        configured one) and list the slots it produces over the next `days`
+ *   { action: "name", slot, name }       set (or with "" / null, clear) a
+ *        slot's display name — "Boxing Day round"
+ */
+async function roundSlotsAdmin(env, body) {
+  if (!env.MIGRATION_SECRET || body.secret !== env.MIGRATION_SECRET) return json({ error: "forbidden" }, 403, env);
+  const registry = normaliseRegistry(await kvGet(env, REGISTRY_KEY));
+  if (body.action === "name") {
+    const slot = String(body.slot || "");
+    if (!isSlotKey(slot)) return json({ error: "slot must be a round slot id, e.g. r2026-12-25-we" }, 400, env);
+    const name = body.name == null ? "" : String(body.name).trim();
+    if (name.length > SLOT_NAME_MAX) return json({ error: `name must be ${SLOT_NAME_MAX} characters or fewer` }, 400, env);
+    if (name) registry.names[slot] = name; else delete registry.names[slot];
+    await kvPut(env, REGISTRY_KEY, registry);
+    roundNames = registry.names;
+    clearFixtureCache();
+    return json({ ok: true, slot, name: name || null }, 200, env);
+  }
+  if (body.action === "report") {
+    const now = Date.now();
+    const all = await allFixtures(env, true);
+    const cutoff = body.cutoff ? Date.parse(String(body.cutoff)) : cutoffFromEnv(env);
+    if (!Number.isFinite(cutoff)) return json({ error: "no cutoff: pass one, or set ROUND_SLOTS_FROM" }, 400, env);
+    const verdict = validateCutoff(all, cutoff);
+    const { annotations } = assignSlots(all, registry, { cutoffMs: cutoff, nowMs: now });
+    const days = Math.min(Math.max(Number(body.days) || 60, 1), 400);
+    const slots = summariseSlots(all, annotations, registry.names)
+      .filter((row) => row.first && Date.parse(row.first) <= now + days * 86400000);
+    return json({
+      ok: true, cutoff: new Date(cutoff).toISOString(), valid: verdict.ok,
+      splitRounds: verdict.splitRounds, splitWindows: verdict.splitWindows,
+      active: slotsCutoff(env, registry) === cutoff, slots,
+    }, 200, env);
+  }
+  return json({ error: "action must be report or name" }, 400, env);
 }
 
 // --- Admin: recovery-code reset -------------------------------------------
@@ -2144,8 +2314,9 @@ async function savePushToken(env, body) {
     return json({ ok: true }, 200, env);
   }
   const existing = await kvGet(env, `push:${uid}`);
+  const kept = preferenceFields(existing);
   await kvPut(env, `push:${uid}`, {
-    ...preferenceFields(existing),
+    ...(kept.alerts ? kept : withAlerts(kept, migrateAlerts(existing || {}))),
     token,
     platform,
     updatedAt: Date.now(),
@@ -2197,17 +2368,22 @@ function preferenceFields(record) {
   if (record?.offers?.results === true) offers.results = true;
   if (Object.keys(offers).length) out.offers = offers;
   if (Number.isFinite(record?.choiceAt)) out.choiceAt = record.choiceAt;
+  if (record?.alerts && typeof record.alerts === "object") out.alerts = { ...record.alerts };
   return out;
 }
 
 /** The prefs answer, GET and POST alike. Absent means off. */
 function prefsBody(env, uid, record) {
+  const alerts = effectiveAlerts(record);
   return {
     uid,
     registered: !!record?.token,
     mute: Array.isArray(record?.mute) ? record.mute : [],
-    reveal: record?.reveal === true,
-    results: record?.results === true,
+    // v1.10: every per-type preference, default ON; `reveal`/`results` are
+    // the same answers under the names v1.9 clients read.
+    alerts,
+    reveal: alerts.reveal,
+    results: alerts.results,
     offers: { reveal: record?.offers?.reveal === true, results: record?.offers?.results === true },
     // When the reveal/results choice was last made (client clock, clamped).
     // A client never lets an answer older than its own latest choice untick a box.
@@ -2230,8 +2406,12 @@ async function setNotificationPrefs(env, body) {
   const uid = String(body.uid || "").trim();
   if (!uid) return json({ error: "uid required" }, 400, env);
   const has = (key) => Object.prototype.hasOwnProperty.call(body, key) && body[key] !== undefined;
-  if (!["mute", "reveal", "results", "offers"].some(has)) {
-    return json({ error: "nothing to change: send mute, reveal, results or offers" }, 400, env);
+  if (!["mute", "reveal", "results", "offers", "alerts"].some(has)) {
+    return json({ error: "nothing to change: send mute, reveal, results, alerts or offers" }, 400, env);
+  }
+  if (has("alerts")) {
+    const read = readAlertsBody(body.alerts);
+    if (read.error) return json({ error: read.error }, 400, env);
   }
   if (has("mute")) {
     if (!Array.isArray(body.mute)) return json({ error: "mute must be an array of competition codes" }, 400, env);
@@ -2248,23 +2428,85 @@ async function setNotificationPrefs(env, body) {
     const offers = body.offers;
     if (!offers || typeof offers !== "object" || Array.isArray(offers)
       || Object.entries(offers).some(([k, v]) => !["reveal", "results"].includes(k) || typeof v !== "boolean")
-      || !Object.values(offers).some((v) => v === true) && !has("reveal") && !has("results") && !has("mute")) {
+      || !Object.values(offers).some((v) => v === true) && !has("reveal") && !has("results") && !has("mute") && !has("alerts")) {
       return json({ error: "offers may only mark reveal or results as answered (true)" }, 400, env);
     }
   }
   // A record without a token is created on purpose: a choice made before APNs
   // registration (or on the web) must still be there when the token arrives.
   const change = {};
-  for (const key of ["mute", "reveal", "results", "offers", "updatedAt"]) if (has(key)) change[key] = body[key];
+  for (const key of ["mute", "reveal", "results", "offers", "alerts", "updatedAt"]) if (has(key)) change[key] = body[key];
   if (env.PREFS_STORE) {
-    const { record, stale } = await prefsStoreClient(env, uid).call("prefs", { body: change });
+    const { record, stale, previous } = await prefsStoreClient(env, uid).call("prefs", { body: change });
+    await countAlertChanges(env, previous, record);
     return json({ ok: true, stale: !!stale, ...prefsBody(env, uid, record) }, 200, env);
   }
   // Rollback path only (no PREFS_STORE binding): best-effort read-modify-write.
   const existing = (await kvGet(env, `push:${uid}`)) || {};
   const { record: next, stale } = applyPrefs({ ...existing, ...preferenceFields(existing) }, change);
   await kvPut(env, `push:${uid}`, next);
+  await countAlertChanges(env, existing, next);
   return json({ ok: true, stale, ...prefsBody(env, uid, next) }, 200, env);
+}
+
+/**
+ * v1.10 opt-out tracking: anonymous counts of how many players switch each
+ * alert type off (and back on), per UTC day. The key carries the type and the
+ * day and nothing else — no uid, no league — and a failure here never fails
+ * the player's change. KV read-modify-write: two switches in the same second
+ * can count once, which is the documented precision of the figure.
+ */
+async function countAlertChanges(env, before, after) {
+  try {
+    const { off, on } = alertTransitions(before || {}, after || {});
+    const day = utcDay(Date.now());
+    for (const [keyOf, types] of [[optOutKey, off], [optInKey, on]]) {
+      for (const type of types) {
+        const key = keyOf(type, day);
+        const n = Number(await env.KV.get(key)) || 0;
+        await env.KV.put(key, String(n + 1));
+      }
+    }
+  } catch { /* counting is best-effort */ }
+}
+
+/**
+ * POST /admin/alerts — behind the migration secret.
+ *   { action: "optouts" }            the anonymous counts, by type and day
+ *   { action: "migrate", cursor? }   the v1.10 preference backfill over every
+ *                                    push:<uid> with a token (resumable)
+ */
+async function alertsAdmin(env, body) {
+  if (!env.MIGRATION_SECRET || body.secret !== env.MIGRATION_SECRET) return json({ error: "forbidden" }, 403, env);
+  if (body.action === "optouts") {
+    const counts = {};
+    for (const [prefix, side] of [["alertstats:off:", "off"], ["alertstats:on:", "on"]]) {
+      for (const key of await listAllKeys(env, prefix)) {
+        const [type, day] = key.slice(prefix.length).split(":");
+        counts[type] ??= { off: {}, on: {} };
+        counts[type][side][day] = Number(await env.KV.get(key)) || 0;
+      }
+    }
+    return json({ ok: true, types: ALERT_TYPES, counts }, 200, env);
+  }
+  if (body.action === "migrate") {
+    const page = await env.KV.list({ prefix: "push:", cursor: body.cursor || undefined, limit: 200 });
+    let migrated = 0;
+    for (const key of page.keys) {
+      const uid = key.name.slice("push:".length);
+      if (env.PREFS_STORE) {
+        const out = await prefsStoreClient(env, uid).call("migrateAlerts");
+        if (out.migrated) migrated++;
+        continue;
+      }
+      const record = await kvGet(env, key.name);
+      if (!record?.token || record.alerts) continue;
+      await kvPut(env, key.name, withAlerts(record, migrateAlerts(record)));
+      migrated++;
+    }
+    return json({ ok: true, migrated, cursor: page.list_complete ? null : page.cursor }, 200, env);
+  }
+  return json({ error: "action must be optouts or migrate" }, 400, env);
 }
 
 async function getNotificationPrefs(env, url) {
@@ -2382,6 +2624,7 @@ const publicSlate = (slate, period, pool = null) => {
     publishedAt: slate.publishedAt || null,
     amendedAt: slate.amendedAt || null,
     snapshot: slate.snapshot || null,
+    autoPicked: slate.autoPicked === true,
     // The version chain, so the app can offer "Edit line-up" and say when the
     // line-up stops being editable.
     version: slateVersion(slate),
@@ -2474,6 +2717,39 @@ export function relabelNicks(value, nicks) {
   for (const [key, entry] of Object.entries(value)) out[key] = relabelNicks(entry, nicks);
   if (typeof out.uid === "string" && "nick" in out && nicks.has(out.uid)) out.nick = nicks.get(out.uid);
   return out;
+}
+
+async function openSlotsFor(env, league, byPeriod, currentPeriod, currentStored, nowMs) {
+  if (!isMixedLeague(league)) return [];
+  const out = [];
+  for (const [period, list] of byPeriod) {
+    if (!isSlotKey(period)) continue;
+    const pool = selectablePool(period, list);
+    if (!pool.length) continue;
+    const kicks = pool.map(kickoffMs).filter(Number.isFinite);
+    const first = Math.min(...kicks);
+    const last = Math.max(...kicks);
+    if (first > nowMs + ADMIN_HORIZON_MS) continue;
+    if (first <= nowMs && roundComplete(list)) continue;
+    if (last < nowMs - PODIUM_LOOKBACK_MS) continue;
+    const stored = String(period) === String(currentPeriod) ? currentStored : await kvGet(env, slateKey(league.code, period));
+    const published = isPublishedSlate(stored) ? stored : null;
+    out.push({
+      period,
+      label: periodTitleFor(league, period, null, pool),
+      competitions: [...new Set(pool.map((match) => competitionOfFixture(match.id)))].sort(),
+      firstKickoff: new Date(first).toISOString(),
+      lastKickoff: new Date(last).toISOString(),
+      autoPickAt: new Date(first - AUTO_PICK_LEAD_MS).toISOString(),
+      poolSize: pool.length,
+      fixtureIds: pool.map((match) => String(match.id)),
+      published: !!published,
+      autoPicked: published?.autoPicked === true,
+      count: published ? published.fixtureIds.length : null,
+      locked: first <= nowMs,
+    });
+  }
+  return out.sort((a, b) => comparePeriods(a.period, b.period));
 }
 
 async function state(env, url) {
@@ -2573,7 +2849,8 @@ async function state(env, url) {
     if (roundCached?.v === ROUND_CACHE_VERSION && roundCached.fp === fingerprint && roundCached.body) {
       return serveRound(roundCached.body);
     }
-    const picks = await allPicks(env, [...new Set([...roundFixtures, ...pool].map((match) => match.id))]);
+    const picks = withoutStalePicks(
+      await allPicks(env, [...new Set([...roundFixtures, ...pool].map((match) => match.id))]), pool);
     const scoped = applySlates(completed.filter((match) => match.period === period),
       slate ? { [period]: slate } : {});
     // Ordered by the full tie-break, ranked on points alone — see withSharedRank.
@@ -2586,10 +2863,12 @@ async function state(env, url) {
       period,
       matchday: Number(period) || null,
       windowLabel: mixed ? windowLabel(period) : null,
-      poolSize: pool.length,
+      // v1.10: a round slot's name ("Weekend round · 26–27 Dec").
+      slotLabel: isSlotKey(period) ? periodTitleFor(league, period, null, pool) : null,
+      poolSize: selectablePool(period, pool).length,
       slate: publicSlate(slate, period, pool),
       draft: publicDraft(stored, period),
-      preload: await pickerPreload(env, league, period, pool, stored),
+      preload: await pickerPreload(env, league, period, selectablePool(period, pool), stored),
       table,
       status: roundStatus(roundFixtures),
       complete: roundComplete(roundFixtures),
@@ -2627,7 +2906,7 @@ async function state(env, url) {
     return serveRound(body);
   }
 
-  const picks = await allPicks(env, matchList.map((match) => match.id));
+  const picks = withoutStalePicks(await allPicks(env, matchList.map((match) => match.id)), matchList);
   const slates = slateAware(league) ? await readSlates(env, code) : {};
   const scopedFixtures = applySlates(matchList.map((match) => ({ ...match, period: keyOf(match) })), slates);
   const scopedCompleted = applySlates(completed, slates);
@@ -2681,6 +2960,11 @@ async function state(env, url) {
     currentPeriod,
     currentMatchday: currentPeriod == null ? null : (Number(currentPeriod) || null),
     currentWindowLabel: mixed && currentPeriod ? windowLabel(currentPeriod) : null,
+    currentSlotLabel: isSlotKey(currentPeriod) ? periodTitleFor(league, currentPeriod, null, currentPool) : null,
+    // v1.10: every round slot still to start inside the admin horizon (or under
+    // way and unsettled), so an admin can set several in one visit and members
+    // can see more than one open round at once.
+    openSlots: await openSlotsFor(env, league, byPeriod, currentPeriod, currentStored, serverNow),
     currentPoolSize: currentPool.length,
     currentFixtureCount: effectiveFixtureCount(league, currentPool.length),
     currentMatchdayStatus: currentPeriod == null ? "complete" : roundStatus(currentFixtures),
@@ -2962,15 +3246,22 @@ const fixtureLabel = (match) => (match ? `${match.player1} v ${match.player2}` :
 function relevantPeriods(byPeriod, nowMs) {
   let open = null;
   const live = [];
+  // v1.10: every period still to start inside the admin horizon. A league on
+  // round slots runs each of these on its own; several can be open at once.
+  const upcoming = [];
   // The league's own week ordering, so a push can say "Week 11" rather than
   // reciting the dates.
   const ordered = orderedPeriods(byPeriod);
   for (const [period, list] of byPeriod) {
-    const first = Math.min(...list.map(kickoffMs));
+    // A slot's first kickoff is its first REAL one: a game voided out of it
+    // keeps its old time on the feed and must not drag the lock forward.
+    const playing = isSlotKey(period) ? list.filter((match) => !isVoided(match)) : list;
+    const first = Math.min(...(playing.length ? playing : list).map(kickoffMs));
     if (!Number.isFinite(first)) continue;
     const entry = { period, matchweek: Number(period) || null, firstKickoff: first, fixtures: list };
     if (first > nowMs) {
       if (!open || first < open.firstKickoff) open = entry;
+      if (first <= nowMs + ADMIN_HORIZON_MS) upcoming.push(entry);
       continue;
     }
     if (roundComplete(list)) continue;
@@ -2979,19 +3270,23 @@ function relevantPeriods(byPeriod, nowMs) {
     if (Math.max(...list.map(kickoffMs)) < nowMs - PODIUM_LOOKBACK_MS) continue;
     live.push(entry);
   }
-  return { open, live, ordered };
+  upcoming.sort((a, b) => a.firstKickoff - b.firstKickoff || comparePeriods(a.period, b.period));
+  return { open, live, ordered, upcoming };
 }
+
+/** What a slot can deal from: never a game voided out of it. */
+const selectablePool = (period, list) => (isSlotKey(period) ? (list || []).filter((match) => !isVoided(match)) : (list || []));
 
 /**
  * One push per league, per period, per kind. Every weekly-loop notification
  * goes through here, so "we already told them" is one rule rather than one per
  * call site — which is what makes a cron tick that runs twice harmless.
  */
-async function pushOnce(env, pushType, leagueId, periodKey, uids, body, route = null) {
+async function pushOnce(env, pushType, leagueId, periodKey, uids, body, route = null, type = null) {
   const key = `notified:${pushType}:${leagueId}:${periodKey}`;
   if (await env.KV.get(key)) return false;
   await env.KV.put(key, "1", { expirationTtl: SLATE_NOTICE_TTL_S });
-  await pushToUids(env, uids, body, route);
+  await pushToUids(env, uids, body, route, type);
   return true;
 }
 
@@ -3008,7 +3303,7 @@ async function remindHost(env, league, period, weekNo = null) {
     ? "Set this week's fixtures for your league"
     : `Matchweek ${period} is open — set your fixtures`;
   void weekNo;   // the mixed copy deliberately says "this week", not a number
-  await pushOnce(env, "slate-open", league.code, period, [league.owner], body, leagueRoute(league.code));
+  await pushOnce(env, "slate-open", league.code, period, [league.owner], body, leagueRoute(league.code), "adminReminder");
 }
 
 /**
@@ -3056,7 +3351,7 @@ async function autoPublish(env, league, period, pool, weekNo = null) {
   });
   if (!result.published) return result;
   await pushOnce(env, "slate-published", league.code, period, (await members(env, league)).map((member) => member.uid),
-    weekSetMessage(periodTitleFor(league, period, weekNo), selection.fixtureIds.length), leagueRoute(league.code));
+    weekSetMessage(periodTitleFor(league, period, weekNo, pool), selection.fixtureIds.length), leagueRoute(league.code), "gamesIn");
   return result;
 }
 
@@ -3097,11 +3392,13 @@ async function applyFallback(env, league, period, roundFixtures, weekNo = null) 
     pool: roundFixtures,
     weekNo,
     announce: false,
+    // A host's saved draft is the host's choice; anything else is the dice.
+    autoPicked: selection.ruleSource !== "fallback-draft",
   });
   if (!result.published) return result;
   const memberList = await members(env, league);
   await pushOnce(env, "auto-published", league.code, period, memberList.map((member) => member.uid),
-    weekSetMessage(periodTitleFor(league, period, weekNo), selection.fixtureIds.length), leagueRoute(league.code));
+    weekSetMessage(periodTitleFor(league, period, weekNo, roundFixtures), selection.fixtureIds.length), leagueRoute(league.code), "gamesIn");
   return result;
 }
 
@@ -3129,7 +3426,7 @@ async function reconcilePostponements(env, league, slate, period, roundFixtures,
   const gone = change.dropped.map((id) => fixtureLabel(byId.get(id))).join(", ");
   const memberList = await members(env, league);
   await pushToUids(env, memberList.map((member) => member.uid),
-    postponedMessage(gone, periodTitleFor(league, period, weekNo), change.fixtureIds.length), leagueRoute(league.code));
+    postponedMessage(gone, periodTitleFor(league, period, weekNo, roundFixtures), change.fixtureIds.length), leagueRoute(league.code));
 }
 
 /**
@@ -3160,10 +3457,16 @@ export async function weeklyLoop(env, nowMs = Date.now()) {
   // weekday question, and a suite that asks it of "today" answers differently
   // on a Sunday than on a Wednesday.
   const now = nowMs;
+  // v1.10: freeze round slots coming inside the horizon and record status
+  // removals before anything reads a pool. A failure here leaves slots as they
+  // were last frozen; it never stops the loop.
+  try { await syncRoundRegistry(env, now); } catch { /* next tick */ }
   const codes = (await listAllKeys(env, "league:")).map((key) => key.slice("league:".length));
   if (!codes.length) return;
   // Keyed by the league's competition set, so leagues sharing a set share work.
   const periodsBySet = new Map();
+  // Admin -> every round they still have to set, across all their leagues.
+  const adminDue = new Map();
   for (const code of codes) {
     const league = await kvGet(env, `league:${code}`);
     if (!league?.owner || !league.code) continue;
@@ -3172,7 +3475,7 @@ export async function weeklyLoop(env, nowMs = Date.now()) {
       const list = await leagueFixtures(env, league);
       periodsBySet.set(setKey, relevantPeriods(poolByPeriod(list, league), now));
     }
-    const { open, live, ordered } = periodsBySet.get(setKey);
+    const { open, live, ordered, upcoming } = periodsBySet.get(setKey);
     for (const week of live) {
       const slate = await readPublishedSlate(env, code, week.period);
       if (slate) {
@@ -3180,28 +3483,92 @@ export async function weeklyLoop(env, nowMs = Date.now()) {
           weekNumberOf(week.period, ordered));
       }
     }
-    if (!open) continue;
-    const openWeekNo = weekNumberOf(open.period, ordered);
-    const slate = await readPublishedSlate(env, code, open.period);
-    if (slate) {
-      await reconcilePostponements(env, league, slate, open.period, open.fixtures, now, openWeekNo);
-      continue;
+    // A legacy period (matchweek or window) is the one `open` period, exactly
+    // as before. Round slots are every slot in the horizon, each on its own.
+    if (open && !isSlotKey(open.period)) await openPeriodTick(env, league, open, ordered, now, adminDue);
+    for (const week of upcoming) {
+      if (isSlotKey(week.period)) await slotTick(env, league, week, now, adminDue);
     }
-    const rule = leagueWeeklyRule(league);
-    // The fallback deadline is a clear day before the first ELIGIBLE kickoff of
-    // this league's period — the pool it can actually draw on, not the calendar.
-    if (now >= open.firstKickoff - FALLBACK_LEAD_MS) {
-      await applyFallback(env, league, open.period, open.fixtures, openWeekNo);
-      continue;
+  }
+  await sendAdminReminders(env, adminDue, now);
+}
+
+function noteAdminDue(adminDue, league, period, autoPickAt) {
+  if (!adminDue.has(league.owner)) adminDue.set(league.owner, []);
+  adminDue.get(league.owner).push({ code: league.code, period: String(period), autoPickAt });
+}
+
+/** The pre-v1.10 weekly beat for one league's next period. Unchanged. */
+async function openPeriodTick(env, league, open, ordered, now, adminDue) {
+  const code = league.code;
+  const openWeekNo = weekNumberOf(open.period, ordered);
+  const slate = await readPublishedSlate(env, code, open.period);
+  if (slate) {
+    await reconcilePostponements(env, league, slate, open.period, open.fixtures, now, openWeekNo);
+    return;
+  }
+  const rule = leagueWeeklyRule(league);
+  // The fallback deadline is a clear day before the first ELIGIBLE kickoff of
+  // this league's period — the pool it can actually draw on, not the calendar.
+  if (now >= open.firstKickoff - FALLBACK_LEAD_MS) {
+    await applyFallback(env, league, open.period, open.fixtures, openWeekNo);
+    return;
+  }
+  if (isSetAndForget(rule)) {
+    // Rule leagues publish as soon as the pool is open, with no admin step.
+    if (periodIsOpen(open.period, now, open.firstKickoff)) {
+      await autoPublish(env, league, open.period, open.fixtures, openWeekNo);
     }
-    if (isSetAndForget(rule)) {
-      // Rule leagues publish as soon as the pool is open, with no admin step.
-      if (periodIsOpen(open.period, now, open.firstKickoff)) {
-        await autoPublish(env, league, open.period, open.fixtures, openWeekNo);
-      }
-      continue;
-    }
-    if (periodIsOpen(open.period, now, open.firstKickoff)) await remindHost(env, league, open.period, openWeekNo);
+    return;
+  }
+  if (periodIsOpen(open.period, now, open.firstKickoff)) await remindHost(env, league, open.period, openWeekNo);
+  noteAdminDue(adminDue, league, open.period, open.firstKickoff - FALLBACK_LEAD_MS);
+}
+
+/**
+ * One round slot of one league. Each slot has its own selection, auto-pick and
+ * alerts, and each is idempotent: publishing refuses to overwrite, and every
+ * push is deduped per league + slot + kind. There is no pool-open nudge per
+ * slot any more — the admin gets ONE last-chance reminder (sendAdminReminders).
+ */
+async function slotTick(env, league, week, now, adminDue) {
+  const slate = await readPublishedSlate(env, league.code, week.period);
+  if (slate) {
+    await reconcilePostponements(env, league, slate, week.period, week.fixtures, now, null);
+    return;
+  }
+  const pool = selectablePool(week.period, week.fixtures);
+  if (!pool.length) return;
+  const autoPickAt = week.firstKickoff - AUTO_PICK_LEAD_MS;
+  if (now >= autoPickAt) {
+    // Random N, balanced across competitions, a day before the first kickoff.
+    await applyFallback(env, league, week.period, pool, null);
+    return;
+  }
+  if (isSetAndForget(leagueWeeklyRule(league))) {
+    if (now >= (slotOpensAt(week.period) ?? 0)) await autoPublish(env, league, week.period, pool, null);
+    return;
+  }
+  noteAdminDue(adminDue, league, week.period, autoPickAt);
+}
+
+/**
+ * ONE last-chance push per admin — not per league, not per slot — a day before
+ * the earliest auto-pick, and only while some round is still unset. Deduped on
+ * admin + that deadline, so a tick that runs twice sends once.
+ */
+async function sendAdminReminders(env, adminDue, now) {
+  for (const [uid, entries] of [...adminDue].sort((a, b) => a[0].localeCompare(b[0]))) {
+    if (!entries.length) continue;
+    const deadline = Math.min(...entries.map((entry) => entry.autoPickAt));
+    if (now < deadline - ADMIN_REMINDER_LEAD_MS || now >= deadline) continue;
+    const key = `notified:admin-reminder:${uid}:${deadline}`;
+    if (await env.KV.get(key)) continue;
+    await env.KV.put(key, "1", { expirationTtl: SLATE_NOTICE_TTL_S });
+    const first = entries.filter((entry) => entry.autoPickAt === deadline)
+      .sort((a, b) => a.code.localeCompare(b.code))[0];
+    await pushToUids(env, [uid], adminReminderMessage({ count: entries.length, deadlineMs: deadline }),
+      { v: 1, l: first.code, r: "picker", p: first.period }, "adminReminder");
   }
 }
 
@@ -3266,6 +3633,8 @@ async function podiumAnnouncements(env) {
         break;
       }
       if (!target) continue;
+      // v1.10: a round in the slot era is announced by Round complete instead.
+      if (revealEnabled(env) && target.roundFixtures.some((match) => match.slotEra)) continue;
       const noticeKey = `notified:podium:${league.code}:${target.matchweek}`;
       if (await env.KV.get(noticeKey)) continue;
       const memberList = await members(env, league);
@@ -3433,7 +3802,7 @@ async function fanOutReveal(env, seal) {
   const recipients = [];
   for (const [uid, entry] of [...byUid].sort((a, b) => a[0].localeCompare(b[0]))) {
     const push = await kvGet(env, `push:${uid}`);
-    if (!push?.token || push.reveal !== true) continue;           // default off
+    if (!push?.token || !alertOn(push, "reveal")) continue;       // v1.10: default on (migrated records keep an OFF)
     recipients.push({ uid, fixtures: entry.fixtures.size, codes: [...entry.codes].sort() });
   }
   const client = revealClient(env, slotName(seal.slotMs));
@@ -3458,43 +3827,41 @@ RevealSlot.handlers = {
  */
 export async function deliverAlertJob(job, env, deps) {
   const now = deps.now();
-  const reveal = job.kind === "reveal";
+  const kind = job.kind;
   const recipients = job.recipients || [];
   const stats = { sent: 0, dropped: 0, failed: 0, held: 0 };
-  if (!recipients.length || !["reveal", "results"].includes(job.kind)) return { ack: true, stats };
-  const expiresAt = reveal ? Number(job.sealedAt) + REVEAL_EXPIRY_MS : Number(job.deadline);
+  if (!recipients.length || !ALERT_KINDS[kind]) return { ack: true, stats };
+  const spec = ALERT_KINDS[kind];
+  const expiresAt = spec.expiresAt(job);
   if (!Number.isFinite(expiresAt) || now >= expiresAt) {
     stats.dropped = recipients.length;
     return { ack: true, stats };                     // stale: drop, never send
   }
-  const keyOf = (r) => (reveal ? revealKey(r.uid, job.t) : resultsAlertKey(r.uid, job.d));
-  const client = deps.revealSlot(reveal ? slotName(job.t) : dayName(job.d));
-  const { granted, held } = await client.call("claim", { keys: recipients.map(keyOf), now });
+  const client = deps.revealSlot(spec.instance(job));
+  const { granted, held } = await client.call("claim", { keys: recipients.map((r) => spec.key(job, r)), now });
   stats.held = held.length;
   let ack = held.length === 0;
   const gens = new Map(granted.map((g) => [g.key, g.gen]));
   const outcomes = [];
-  const flag = reveal ? "reveal" : "results";
   for (const r of recipients) {
-    const key = keyOf(r);
+    const key = spec.key(job, r);
     if (!gens.has(key)) continue;
     const gen = gens.get(key);
     const drop = (reason) => { outcomes.push({ key, gen, result: "dropped", reason }); stats.dropped++; };
     const push = await deps.readPush(r.uid);
     if (!push?.token) { drop("no-token"); continue; }
-    if (push[flag] !== true) { drop("off"); continue; }
+    if (!alertOn(push, spec.pref)) { drop("off"); continue; }
     let member = false;
     for (const code of r.codes || []) {
       if (await deps.isMember(code, r.uid)) { member = true; break; }
     }
     if (!member) { drop("not-member"); continue; }
-    const payload = reveal
-      ? revealPayload({ slotMs: job.t, fixtures: r.fixtures })
-      : resultsPayload({ date: job.d, pts: r.pts, matches: r.matches, weekLabel: r.weekLabel || null });
-    const expiration = reveal ? expiresAt : Math.min(expiresAt, now + RESULTS_EXPIRY_MS);
+    const payload = await spec.payload(job, r, deps);
+    if (!payload) { drop(spec.emptyReason || "nothing-to-say"); continue; }
+    const expiration = spec.expiration(job, now, expiresAt);
     try {
       const response = await deps.sendPush(push.token, payload, env, {
-        collapseId: reveal ? revealCollapseId(job.t) : resultsCollapseId(job.d),
+        collapseId: spec.collapseId(job),
         expiration: Math.floor(expiration / 1000),
       });
       if (response.status === 410) { await deps.dropPushToken(r.uid, push.token); drop("unregistered"); continue; }
@@ -3506,6 +3873,172 @@ export async function deliverAlertJob(job, env, deps) {
   }
   if (outcomes.length) await client.call("record", { outcomes, now });
   return { ack, stats };
+}
+
+/**
+ * Every queued alert kind: where its exactly-once claims live, which
+ * preference gates it, when it goes stale, and what it finally says. The lock
+ * alert re-reads picks here, immediately before APNs.
+ */
+const ALERT_KINDS = {
+  reveal: {
+    pref: "reveal",
+    instance: (job) => slotName(job.t),
+    key: (job, r) => revealKey(r.uid, job.t),
+    expiresAt: (job) => Number(job.sealedAt) + REVEAL_EXPIRY_MS,
+    expiration: (job, now, expiresAt) => expiresAt,
+    collapseId: (job) => revealCollapseId(job.t),
+    payload: (job, r) => revealPayload({ slotMs: job.t, fixtures: r.fixtures }),
+  },
+  results: {
+    pref: "results",
+    instance: (job) => dayName(job.d),
+    key: (job, r) => resultsAlertKey(r.uid, job.d),
+    expiresAt: (job) => Number(job.deadline),
+    expiration: (job, now, expiresAt) => Math.min(expiresAt, now + RESULTS_EXPIRY_MS),
+    collapseId: (job) => resultsCollapseId(job.d),
+    payload: (job, r) => resultsPayload({ date: job.d, pts: r.pts, matches: r.matches }),
+  },
+  lock: {
+    pref: "lock",
+    instance: (job) => lockInstance(job.t),
+    key: (job, r) => lockKey(r.uid, job.t),
+    // Worthless once the games have kicked off.
+    expiresAt: (job) => Number(job.t),
+    expiration: (job, now, expiresAt) => expiresAt,
+    collapseId: (job) => lockCollapseId(job.t),
+    emptyReason: "picked",
+    async payload(job, r, deps) {
+      const still = [];
+      for (const fixture of r.fixtures || []) {
+        const picks = await deps.readPicks(fixture.id);
+        if (!hasLivePick(picks?.[r.uid], Number(job.t), fixture.after ?? null)) still.push(fixture);
+      }
+      return lockAlertPayload({ kickoffMs: job.t, fixtures: still, leagueCode: chooseLeagueCodeOf(r.codes) });
+    },
+  },
+  round: {
+    pref: "roundComplete",
+    instance: (job) => roundInstance(job.s),
+    key: (job, r) => roundKey(r.uid, job.s),
+    expiresAt: (job) => Number(job.deadline),
+    expiration: (job, now, expiresAt) => expiresAt,
+    collapseId: (job) => roundCollapseId(job.s),
+    payload: (job, r) => roundCompletePayload({ slotId: job.s, label: r.label, finishes: r.finishes }),
+  },
+};
+
+/** The lowest code, as reminders have always chosen: stable, no extra read. */
+const chooseLeagueCodeOf = (codes) => [...new Set((codes || []).map(String))].sort()[0] || null;
+
+/**
+ * v1.10 — THE 1-HOUR LOCK ALERT. Replaces the kick-off reminder to everyone.
+ *
+ * Per PLAYER, not per league: for each kickoff time, the games a player has
+ * not picked across every league and open slot they play, de-duplicated by
+ * match, in ONE push an hour before. Different kickoff times are different
+ * pushes; nothing unpicked is no push. Exactly-once is the RevealSlot claim
+ * machinery, on an instance per kickoff time (`lock:<ms>`, key lk:<uid>:<ms>):
+ * the cron fires four times inside the hour and a redelivered job cannot send
+ * twice. The consumer re-reads picks immediately before APNs, so a game
+ * picked after planning is dropped from the copy, and an all-picked player
+ * gets nothing.
+ */
+export async function planLockAlerts(env, nowMs = Date.now()) {
+  if (!revealEnabled(env) || !apnsConfigured(env)) return { kickoffs: 0, recipients: 0 };
+  const due = new Map();
+  for (const match of await allFixtures(env)) {
+    const lockMs = fixtureLockMs(match);
+    if (lockMs == null || lockMs <= nowMs || lockMs > nowMs + LOCK_ALERT_LEAD_MS) continue;
+    if (!match.player1 || !match.player2) continue;
+    if (isVoided(match) || isPostponed(match) || isRemovedStatus(match)) continue;
+    if (!due.has(lockMs)) due.set(lockMs, []);
+    due.get(lockMs).push(match);
+  }
+  const outcome = { kickoffs: 0, recipients: 0 };
+  for (const [kickoffMs, matches] of [...due].sort((a, b) => a[0] - b[0])) {
+    const recipients = await lockRecipients(env, kickoffMs, matches, nowMs);
+    if (!recipients.length) continue;
+    const client = revealClient(env, lockInstance(kickoffMs));
+    const pending = new Set(await client.call("pending", { keys: recipients.map((r) => lockKey(r.uid, kickoffMs)) }));
+    const owed = recipients.filter((r) => pending.has(lockKey(r.uid, kickoffMs)));
+    const jobs = packAlertJobs({ v: 2, kind: "lock", t: kickoffMs }, owed);
+    for (const job of jobs) await env.NOTIFY_QUEUE.send(job);
+    outcome.kickoffs++;
+    outcome.recipients += owed.length;
+  }
+  return outcome;
+}
+
+/** Who still owes a pick for this kickoff, with the games they owe. */
+async function lockRecipients(env, kickoffMs, matches, nowMs) {
+  const byId = new Map(matches.map((m) => [String(m.id), m]));
+  const leagueCache = new Map();
+  const slateCache = new Map();
+  const byUid = new Map();
+  for (const match of matches) {
+    const id = String(match.id);
+    for (const { code, period } of await leaguesForFixture(env, id)) {
+      const slateId = `${code}|${period}`;
+      if (!slateCache.has(slateId)) slateCache.set(slateId, await kvGet(env, slateKey(code, period)));
+      const slate = slateCache.get(slateId);
+      // The index is a hint; the slate is the authority.
+      if (!isPublishedSlate(slate) || !(slate.fixtureIds || []).map(String).includes(id)) continue;
+      if (!leagueCache.has(code)) {
+        const league = await kvGet(env, `league:${code}`);
+        leagueCache.set(code, league ? { league, members: await members(env, league) } : null);
+      }
+      const entry = leagueCache.get(code);
+      if (!entry) continue;
+      const mixed = isMixedLeague(entry.league);
+      for (const member of entry.members) {
+        if (member.since && member.since > nowMs) continue;
+        if (!byUid.has(member.uid)) byUid.set(member.uid, { fixtures: new Map(), codes: new Set() });
+        const mine = byUid.get(member.uid);
+        // A fresh pick is required in a slot league for a rescheduled game.
+        const freshAfter = mixed && Number.isFinite(match.slotPickAfter) ? match.slotPickAfter : null;
+        const prior = mine.fixtures.get(id);
+        mine.fixtures.set(id, prior == null ? freshAfter : Math.max(prior ?? -Infinity, freshAfter ?? -Infinity));
+        mine.codes.add(code);
+      }
+    }
+  }
+  const picks = new Map();
+  const recipients = [];
+  for (const [uid, mine] of [...byUid].sort((a, b) => a[0].localeCompare(b[0]))) {
+    const owed = [];
+    for (const [id, freshAfter] of mine.fixtures) {
+      if (!picks.has(id)) picks.set(id, (await kvGet(env, `picks:${id}`)) || {});
+      if (hasLivePick(picks.get(id)[uid], kickoffMs, freshAfter)) continue;
+      owed.push(id);
+    }
+    if (!owed.length) continue;
+    const push = await kvGet(env, `push:${uid}`);
+    if (!push?.token || !alertOn(push, "lock")) continue;
+    const muted = Array.isArray(push.mute) ? push.mute : [];
+    const games = owed.filter((id) => !muted.includes(competitionOfFixture(id))).sort();
+    if (!games.length) continue;
+    recipients.push({
+      uid,
+      codes: [...mine.codes].sort(),
+      fixtures: games.map((id) => {
+        const match = byId.get(id);
+        const freshAfter = mine.fixtures.get(id);
+        return {
+          id, homeCode: teamCode(match.player1), awayCode: teamCode(match.player2),
+          ...(Number.isFinite(freshAfter) ? { after: freshAfter } : {}),
+        };
+      }),
+    });
+  }
+  return recipients;
+}
+
+/** A pick that will count: made before the lock, and after any void. */
+function hasLivePick(raw, lockMs, freshAfter = null) {
+  if (!raw) return false;
+  if (Number.isFinite(freshAfter) && !(Number(raw.ts) > freshAfter)) return false;
+  return Number.isFinite(Number(raw.ts)) ? Number(raw.ts) < lockMs : true;
 }
 
 /**
@@ -3581,42 +4114,137 @@ async function sendDayResults(env, d, dayFixtures, nowMs, client) {
   if (!complete.length) return 0;
   const pending = new Set(await client.call("pending", { keys: complete.map(([uid]) => resultsAlertKey(uid, d)) }));
   const picks = new Map();
-  const weekDone = new Map();
-  const weekLabelOf = async (code, period) => {
-    const key = `${code}|${period}`;
-    if (!weekDone.has(key)) {
-      const { league, slates } = leagues.get(code);
-      const byPeriod = poolByPeriod(await leagueFixtures(env, league), league);
-      const round = slateFixtures(slates.get(period), byPeriod.get(period) || []);
-      weekDone.set(key, roundComplete(round)
-        ? periodTitleFor(league, period, weekNumberOf(period, orderedPeriods(byPeriod)))
-        : null);
-    }
-    return weekDone.get(key);
-  };
+  // v1.10: a rescheduled slot game only counts a pick made after it was voided
+  // — for a player who plays it in a round-slot (mixed) league.
+  const mixedCodes = new Set([...leagues].filter(([, entry]) => isMixedLeague(entry.league)).map(([code]) => code));
   const recipients = [];
   for (const [uid, mine] of complete) {
     if (!pending.has(resultsAlertKey(uid, d))) continue;
     const push = await kvGet(env, `push:${uid}`);
-    if (!push?.token || push.results !== true) continue;          // default off
+    if (!push?.token || !alertOn(push, "results")) continue;      // v1.10: default on (migrated records keep an OFF)
     let pts = 0;
+    const codes = [...mine.codes.keys()].sort();
+    const freshOnly = codes.some((code) => mixedCodes.has(code));
     for (const id of mine.fixtures) {
       if (!picks.has(id)) picks.set(id, (await kvGet(env, `picks:${id}`)) || {});
       const match = fixtureById.get(id);
-      const raw = picks.get(id)[uid];
+      let raw = picks.get(id)[uid];
+      if (raw && freshOnly && Number.isFinite(match?.slotPickAfter) && !(Number(raw.ts) > match.slotPickAfter)) raw = null;
       const pick = pickValid(raw, fixtureLockMs(match)) ? raw : null;
       pts += scorePick(pick, normaliseResult(match)).pts;
     }
-    // The week-complete variant: every league of theirs that played today has
-    // its whole week settled now. Labelled by the lowest code, as reminders are.
-    const codes = [...mine.codes.keys()].sort();
-    const labels = [];
-    for (const code of codes) labels.push(await weekLabelOf(code, mine.codes.get(code)));
-    const weekLabel = labels.every(Boolean) ? labels[0] : null;
-    recipients.push({ uid, pts, matches: mine.fixtures.size, weekLabel, codes });
+    recipients.push({ uid, pts, matches: mine.fixtures.size, codes });
   }
   const jobs = packAlertJobs({ v: 2, kind: "results", d, deadline: resultsDeadlineMs(d) }, recipients);
   for (const job of jobs) await env.NOTIFY_QUEUE.send(job);
+  return recipients.length;
+}
+
+/**
+ * v1.10 — ROUND COMPLETE. Upgrades the podium alert: ONE push per player per
+ * round slot, combining every league they played it in, once the slot's last
+ * result is final. Queued with a delay so it lands after that tick's results
+ * alert. A single-competition league takes part through its official
+ * matchweek (whose whole round sits in this slot); if only postponed games
+ * hold its matchweek open, it is left out rather than holding the alert.
+ */
+export async function planRoundComplete(env, nowMs = Date.now()) {
+  if (!revealEnabled(env) || !apnsConfigured(env)) return { slots: 0, recipients: 0 };
+  const bySlot = new Map();
+  for (const match of await allFixtures(env)) {
+    if (!match.slotEra || !match.slot) continue;
+    if (!bySlot.has(match.slot)) bySlot.set(match.slot, []);
+    bySlot.get(match.slot).push(match);
+  }
+  const outcome = { slots: 0, recipients: 0 };
+  for (const [slotId, list] of [...bySlot].sort((a, b) => comparePeriods(a[0], b[0]))) {
+    const playing = list.filter((match) => !match.slotVoid && !isVoided(match));
+    if (!playing.length) continue;
+    const last = Math.max(...playing.map(kickoffMs));
+    if (!Number.isFinite(last) || last > nowMs || last < nowMs - PODIUM_LOOKBACK_MS) continue;
+    const settled = playing.filter((match) => normaliseResult(match)).length;
+    if (!settled) continue;
+    const client = revealClient(env, roundInstance(slotId));
+    const { changed } = await client.call("dayCheck", { settled });
+    if (!changed) continue;
+    outcome.slots++;
+    outcome.recipients += await sendRoundComplete(env, slotId, list, nowMs, client);
+    await client.call("daySeen", { settled });
+  }
+  return outcome;
+}
+
+const completedRow = (match) => ({
+  id: match.id,
+  startMs: Date.parse(match.lockAt || match.startAt) || 0,
+  result: normaliseResult(match),
+  voided: isVoided(match),
+  matchday: match.matchday,
+});
+
+async function sendRoundComplete(env, slotId, slotFixtures, nowMs, client) {
+  const periods = new Map();
+  for (const match of slotFixtures) {
+    for (const { code, period } of await leaguesForFixture(env, match.id)) {
+      if (!periods.has(code)) periods.set(code, new Set());
+      periods.get(code).add(String(period));
+    }
+  }
+  const byUid = new Map();
+  for (const [code, set] of [...periods].sort((a, b) => a[0].localeCompare(b[0]))) {
+    const league = await kvGet(env, `league:${code}`);
+    if (!league) continue;
+    const mixed = isMixedLeague(league);
+    const byPeriod = poolByPeriod(await leagueFixtures(env, league), league);
+    for (const period of set) {
+      if (mixed && period !== slotId) continue;
+      const slate = await readPublishedSlate(env, code, period);
+      const round = slateFixtures(slate, byPeriod.get(period) || []);
+      if (!round.length) continue;
+      const complete = roundComplete(round);
+      // A single-competition matchweek held open only by games that are not
+      // being played in this slot (postponed, or rescheduled elsewhere) is left
+      // out rather than holding everyone's alert.
+      const playingHere = round.filter((match) => !normaliseResult(match) && !isVoided(match)
+        && !isPostponed(match) && match.slot === slotId);
+      const status = complete ? "done" : (!mixed && !playingHere.length ? "skip" : "wait");
+      const memberList = await members(env, league);
+      let rows = new Map();
+      if (complete) {
+        const picks = withoutStalePicks(await allPicks(env, round.map((match) => match.id)), round);
+        rows = new Map(withSharedRank(computeTable(memberList, round.map(completedRow), picks)).map((row) => [row.uid, row]));
+      }
+      for (const member of memberList) {
+        if (!byUid.has(member.uid)) byUid.set(member.uid, []);
+        const row = rows.get(member.uid);
+        byUid.get(member.uid).push({
+          code, mixed, period, status,
+          finish: row ? { code, place: row.rank, of: memberList.length, pts: row.pts } : null,
+        });
+      }
+    }
+  }
+  const playingKicks = slotFixtures.filter((match) => !match.slotVoid).map(kickoffMs);
+  const ready = [];
+  for (const [uid, entries] of [...byUid].sort((a, b) => a[0].localeCompare(b[0]))) {
+    if (entries.some((entry) => entry.status === "wait")) continue;   // another league still playing
+    const done = entries.filter((entry) => entry.status === "done" && entry.finish);
+    if (!done.length) continue;
+    const official = done.every((entry) => !entry.mixed) && new Set(done.map((entry) => entry.period)).size === 1;
+    const label = official ? `Matchweek ${done[0].period}` : slotLabel(slotId, playingKicks, roundNames);
+    ready.push({ uid, codes: done.map((entry) => entry.code).sort(), label, finishes: done.map((entry) => entry.finish) });
+  }
+  if (!ready.length) return 0;
+  const pending = new Set(await client.call("pending", { keys: ready.map((r) => roundKey(r.uid, slotId)) }));
+  const recipients = [];
+  for (const r of ready) {
+    if (!pending.has(roundKey(r.uid, slotId))) continue;
+    const push = await kvGet(env, `push:${r.uid}`);
+    if (!push?.token || !alertOn(push, "roundComplete")) continue;
+    recipients.push(r);
+  }
+  const jobs = packAlertJobs({ v: 2, kind: "round", s: slotId, deadline: nowMs + ROUND_COMPLETE_EXPIRY_MS }, recipients);
+  for (const job of jobs) await env.NOTIFY_QUEUE.send(job, { delaySeconds: ROUND_COMPLETE_DELAY_S });
   return recipients.length;
 }
 
@@ -3662,7 +4290,9 @@ async function revealSlot(env, url) {
       if (!picks.has(pair.fixtureId)) picks.set(pair.fixtureId, (await kvGet(env, `picks:${pair.fixtureId}`)) || {});
       const stored = picks.get(pair.fixtureId);
       const rows = eligible.map((member) => {
-        const raw = stored[member.uid];
+        let raw = stored[member.uid];
+        // v1.10: a rescheduled slot game never shows a pick made before its void.
+        if (raw && Number.isFinite(match.pickAfter) && !(Number(raw.ts) > match.pickAfter)) raw = null;
         const pick = pickValid(raw, lockMs) ? raw : null;
         return {
           uid: member.uid, nick: member.nick, you: member.uid === viewer,
@@ -3677,7 +4307,7 @@ async function revealSlot(env, url) {
     if (!fixtureRows.length) continue;
     leagues.push({
       code, name: league.name, mixed: isMixedLeague(league), period,
-      weekLabel: periodTitleFor(league, period, weekNo), fixtures: fixtureRows,
+      weekLabel: periodTitleFor(league, period, weekNo, byPeriod.get(period)), fixtures: fixtureRows,
     });
   }
   return json({
@@ -3716,9 +4346,15 @@ export default {
     const nowMs = event?.scheduledTime ?? Date.now();
     // One or the other, never both: the D2 planner replaces the broadcast the
     // moment its infrastructure exists, and nothing changes until it does.
-    ctx.waitUntil(notifyEnabled(env) ? planKickoffReminders(env, nowMs) : notifyKickoffs(env));
-    // The results alert is confirmed by settlement, so it runs after it.
-    ctx.waitUntil(autoSettle(env).then(() => planMatchdayResults(env, nowMs)));
+    // v1.10: the per-player 1-hour lock alert replaces the kick-off reminder
+    // wherever its infrastructure (the RevealSlot claims + queue) exists.
+    ctx.waitUntil(revealEnabled(env) ? planLockAlerts(env, nowMs)
+      : notifyEnabled(env) ? planKickoffReminders(env, nowMs) : notifyKickoffs(env));
+    // The results alert is confirmed by settlement, so it runs after it; the
+    // round-complete alert runs after that, and is queued with a delay.
+    ctx.waitUntil(autoSettle(env)
+      .then(() => planMatchdayResults(env, nowMs))
+      .then(() => planRoundComplete(env, nowMs)));
     ctx.waitUntil(planRevealSlots(env, nowMs));
     ctx.waitUntil(weeklyLoop(env, nowMs));
     ctx.waitUntil(podiumAnnouncements(env));
@@ -3795,6 +4431,9 @@ async function route(request, env) {
       if (path === "/notification-prefs") return await setNotificationPrefs(env, body);
       if (path === "/admin/migration") return await migrationAdmin(env, body);
       if (path === "/admin/slate-index") return await slateIndexAdmin(env, body);
+      if (path === "/admin/alerts") return await alertsAdmin(env, body);
+      if (path === "/admin/round-slots") return await roundSlotsAdmin(env, body);
+      if (path === "/league/leave") return await leaveLeague(env, body);
       if (path === "/settle") return await settle(env, body);
       if (path === "/admin/recovery-reset") return await recoveryReset(env, request, body);
     }

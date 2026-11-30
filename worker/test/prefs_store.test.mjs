@@ -181,7 +181,10 @@ test("erase removes the record and a later read does not resurrect it from stale
   await client.fetch("https://x/rpc", { method: "POST", body: JSON.stringify({ uid: "u11", op: "erase" }) });
   assert.equal(w.kv.truth.has("push:u11"), false);
   const read = await getPrefs(w, "u11");
-  assert.deepEqual([read.reveal, read.registered], [false, false]);
+  // Nothing comes back from the stale copy: no device. (v1.10: a record that
+  // does not exist reads as a new player's defaults — every alert ON.)
+  assert.equal(read.registered, false);
+  assert.equal(w.kv.truth.has("push:u11"), false);
 });
 
 test("validation: updatedAt must be a number; empty offers alone is refused", async () => {

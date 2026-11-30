@@ -816,7 +816,7 @@ class CompetitionAppTests(unittest.TestCase):
         self.assertIn("codes.length < 2", self.app)
         # Server side honours it and re-registering a device does not un-mute.
         self.assertIn("const mutes = (record, competition) =>", self.worker)
-        self.assertIn("...preferenceFields(existing),", self.worker)
+        self.assertIn("const kept = preferenceFields(existing);", self.worker)
         self.assertIn("const out = { mute: Array.isArray(record?.mute) ? record.mute : [] };", self.worker)
 
     def test_worker_exposes_competition_endpoints(self):
@@ -1412,7 +1412,7 @@ class WeeklyLoopTests(unittest.TestCase):
         self.assertIn("Matchweek ${escapeHTML(period)} is open — set your fixtures", self.app)
 
     def test_every_weekly_push_is_deduped_on_league_period_and_type(self):
-        self.assertIn("async function pushOnce(env, pushType, leagueId, periodKey, uids, body, route = null)", self.worker)
+        self.assertIn("async function pushOnce(env, pushType, leagueId, periodKey, uids, body, route = null, type = null)", self.worker)
         self.assertIn("const key = `notified:${pushType}:${leagueId}:${periodKey}`;", self.worker)
         for push_type in ("slate-open", "slate-published", "auto-published"):
             self.assertIn(f'"{push_type}"', self.worker, push_type)
@@ -2036,7 +2036,10 @@ class MyPredictionsTests(unittest.TestCase):
         fn = self.app[self.app.index("function pickWeekGroups(list, mixed)"):]
         fn = fn[:fn.index("function pickEntry(fixture, note, reveal = null)")]
         self.assertIn("mixed", fn)
-        self.assertIn("windowKeyFor(fixture.startAt)", fn)
+        # v1.10: a mixed league keys on its round slot from the cutoff, and on
+        # its legacy Tuesday–Monday window before it — one shared definition.
+        self.assertIn("mixedPeriodOf(fixture)", fn)
+        self.assertIn("(fixture?.slotEra ? (fixture.slot || null) : windowKeyFor(fixture?.startAt))", self.app)
         self.assertIn("`Matchweek ${period}`", fn)
         # Labelled by date range, not week number: the number belongs to the
         # active league's ordering, which is not this league's.

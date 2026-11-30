@@ -342,6 +342,11 @@ export function windowLabel(key) {
  */
 export function periodKeyOf(fixture, mixed) {
   if (!mixed) return fixture?.matchday == null ? null : String(fixture.matchday);
+  // v1.10: a fixture of a round in the slot era (see rounds.js) keys on its
+  // round slot — or on nothing, when a rescheduled game has no slot left to go
+  // to. Everything before the cutoff carries no slotEra and keeps its window,
+  // so every legacy period is byte-identical.
+  if (fixture?.slotEra) return fixture.slot || null;
   return windowKeyFor(fixture?.startAt || fixture?.lockAt);
 }
 
@@ -384,7 +389,13 @@ export function weekNumberOf(period, ordered) {
 /** Orders periods chronologically: window keys as strings, matchweeks as numbers. */
 export function comparePeriods(a, b) {
   const numeric = Number(a) - Number(b);
-  return Number.isNaN(numeric) ? String(a).localeCompare(String(b)) : numeric;
+  if (!Number.isNaN(numeric)) return numeric;
+  // Window keys ("w2026-11-24") and round slots ("r2026-12-25-we") both lead
+  // with their date, so they interleave chronologically across the cutoff.
+  const da = /^[rw](\d{4}-\d{2}-\d{2})/.exec(String(a))?.[1];
+  const db = /^[rw](\d{4}-\d{2}-\d{2})/.exec(String(b))?.[1];
+  if (da && db && da !== db) return da < db ? -1 : 1;
+  return String(a).localeCompare(String(b));
 }
 
 /** Every fixture from the selected competitions, grouped by period. */

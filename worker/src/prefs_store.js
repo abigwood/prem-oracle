@@ -19,6 +19,21 @@
  * sent whole by every build, applied as sent.
  */
 
+import { ALERT_TYPES, migrateAlerts } from "./alerts.js";
+
+/**
+ * v1.10: `alerts` is the per-type preference map (alerts.js ALERT_TYPES), and
+ * the top-level `reveal`/`results` booleans are kept as a mirror of it so every
+ * reader written before v1.10 still answers the same way.
+ */
+export function withAlerts(record, alerts) {
+  const next = { ...record, alerts: { ...alerts } };
+  for (const key of ["reveal", "results"]) {
+    if (alerts[key]) next[key] = true; else delete next[key];
+  }
+  return next;
+}
+
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS prefs (
   id     INTEGER PRIMARY KEY CHECK (id = 1),
@@ -37,18 +52,20 @@ const clampTime = (t, now) => (Number.isFinite(t) && t > 0 ? Math.min(t, now) : 
  */
 export function applyPrefs(record, body, now = Date.now()) {
   const has = (key) => Object.prototype.hasOwnProperty.call(body, key) && body[key] !== undefined;
-  const next = { ...(record || {}) };
+  let next = { ...(record || {}) };
   if (!Array.isArray(next.mute)) next.mute = [];
   if (has("mute")) next.mute = [...new Set(body.mute)];
-  const touchesChoice = has("reveal") || has("results");
+  const touchesChoice = has("reveal") || has("results") || has("alerts");
   const sentAt = Number(body.updatedAt);
   const stale = touchesChoice && Number.isFinite(sentAt) && sentAt > 0
     && Number.isFinite(next.choiceAt) && sentAt < next.choiceAt;
   if (touchesChoice && !stale) {
-    for (const key of ["reveal", "results"]) {
-      if (!has(key)) continue;
-      if (body[key]) next[key] = true; else delete next[key];
-    }
+    // The record's preferences as they stand (migrated if it predates v1.10),
+    // then the legacy booleans, then the per-type map — each only as sent.
+    const alerts = migrateAlerts(record || {});
+    for (const key of ["reveal", "results"]) if (has(key)) alerts[key] = body[key] === true;
+    if (has("alerts")) for (const type of ALERT_TYPES) if (typeof body.alerts[type] === "boolean") alerts[type] = body.alerts[type];
+    next = withAlerts(next, alerts);
     next.choiceAt = clampTime(sentAt, now);
   }
   if (has("offers")) {
@@ -110,11 +127,20 @@ export class PrefsStore {
       if (record.erased && name !== "erase") record = {};
       if (name === "get") return { record: record.erased ? {} : record };
       let stale = false;
+      const previous = record;
       if (name === "prefs") {
         ({ record, stale } = applyPrefs(record, args.body || {}, now));
       } else if (name === "token") {
+        // v1.10: the first registration materialises the alert preferences —
+        // every type ON for a new player; for a record from before v1.10, the
+        // new types ON and anything already OFF kept OFF.
+        if (!record.alerts) record = withAlerts(record, migrateAlerts(record));
         record = { ...record, token: String(args.token), platform: String(args.platform || "ios").slice(0, 20), updatedAt: now };
         if (!Array.isArray(record.mute)) record.mute = [];
+      } else if (name === "migrateAlerts") {
+        // The v1.10 backfill: same rule, no other change. Idempotent.
+        if (record.alerts || !record.token) return { record, stale: false, migrated: false };
+        record = withAlerts(record, migrateAlerts(record));
       } else if (name === "dropToken") {
         // Only the token APNs refused: a newer registration must survive an old 410.
         if (record.token && (!args.token || record.token === args.token)) {
@@ -130,7 +156,7 @@ export class PrefsStore {
       }
       this.#write(record);
       await this.#mirror(uid, record);
-      return { record: record.erased ? {} : record, stale };
+      return { record: record.erased ? {} : record, stale, previous: previous?.erased ? {} : previous, migrated: name === "migrateAlerts" };
     });
   }
 

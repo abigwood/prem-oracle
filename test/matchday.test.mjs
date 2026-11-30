@@ -58,7 +58,7 @@ test("a tap goes through the Slice 1 router: followLinkRoute opens the matchday 
 test("E · a week-level notice opens that league's My Picks, with no card to find", async () => {
   const calls = [];
   const s = load(["openNotificationTarget", "MATCHDAY_VIEWS"], { leagueCodes: ["AAA", "BBB"], activeLeague: "AAA",
-    render: () => {}, currentView: "league" });
+    render: () => {}, currentView: "league", clearOverlaysForRoute: async () => {} });
   s.setActiveLeague = (code) => { calls.push(["switch", code]); s.activeLeague = code; };
   s.navigateToView = async (view) => { calls.push(["view", view]); };
   s.evalIn("var setActiveLeague = globalThis.setActiveLeague, navigateToView = globalThis.navigateToView;");

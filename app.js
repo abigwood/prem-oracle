@@ -6912,14 +6912,53 @@ function readNotificationRoute(data) {
   if (!block) return null;
   // v1.9 Slice 2: a reveal or a day's results. The same route a link carries,
   // so a tap and a shared link land on the same screen by the same path.
-  if (Number(block.v) === NOTIFY_MATCHDAY_VERSION) return matchdayRouteFromBlock(block);
+  if (Number(block.v) === NOTIFY_MATCHDAY_VERSION) {
+    // v1.10: the 1-hour lock alert and Round complete ride v2 as well.
+    if (block.k === "lock") return lockRouteFromBlock(block);
+    if (block.k === "round") return roundRouteFromBlock(block);
+    return matchdayRouteFromBlock(block);
+  }
   if (Number(block.v) !== NOTIFY_PAYLOAD_VERSION) return null;
   const fixtureId = block.f == null ? "" : String(block.f);
   const league = block.l == null ? "" : String(block.l).toUpperCase();
   if (!league) return null;
+  // v1.10: the admin's last-chance reminder opens the fixture picker on the
+  // round it names; the succession alert opens that league's League tab.
+  if (block.r === "picker") return { fixtureId: "", league, screen: "picker", period: block.p == null ? null : String(block.p) };
+  if (block.r === "league") return { fixtureId: "", league, screen: "league" };
   // A league with no fixture is a week-level notice ("Matchweek 13 is set"):
   // that league's My Picks, with no card to open.
   return { fixtureId, league };
+}
+
+async function clearOverlaysForRoute(route) {
+  closeLeaguesSheet();
+  for (const id of ["profileDialog", "notifyDialog", "nickDialog"]) {
+    const dialog = document.getElementById(id);
+    if (dialog?.open) dialog.close();
+  }
+  if (quickPick) { quickPick = null; renderQuickPick(); }
+  const toPicker = route?.screen === "picker";
+  if (pickerOpen && !toPicker) {
+    // The picker's own close path: the selection is saved as a draft first.
+    const pending = saveSlateDraft();
+    closeFixturePicker();
+    try { await pending; } catch { /* the draft is best-effort, as on ×  */ }
+  }
+}
+
+/** v1.10 lock alert: one game → its card in My Picks; several → My Picks. */
+function lockRouteFromBlock(block) {
+  const league = block.l == null ? "" : String(block.l).toUpperCase();
+  const fixtureId = block.r === "match" && block.f != null ? String(block.f) : "";
+  return league ? { fixtureId, league } : null;
+}
+
+/** v1.10 Round complete: the Results tab, in one of the leagues it names. */
+function roundRouteFromBlock(block) {
+  const leagues = (Array.isArray(block.places) ? block.places : [])
+    .map((place) => String(place?.l || "").toUpperCase()).filter(Boolean);
+  return leagues.length ? { tab: "results", leagues, slot: block.s == null ? null : String(block.s) } : null;
 }
 
 function safeParseJSON(value) {
@@ -6938,12 +6977,42 @@ function safeParseJSON(value) {
  * case the app opens where it always opened.
  */
 async function openNotificationTarget(route) {
+  // v1.10: an alert's screen is never left under something else — the My
+  // Leagues sheet, Profile, Quick pick (its membership and saved picks are
+  // already kept) or a fixture picker (its selection kept as a draft).
+  await clearOverlaysForRoute(route);
   if (!route) { currentView = "picks"; render({ scrollTop: true }); return "fallback:no-route"; }
   if (MATCHDAY_VIEWS.includes(route.view)) return `matchday:${await followLinkRoute(route)}`;
+  // v1.10 Round complete: the selected league if it is one of them, else the
+  // first this device plays — on the Results tab.
+  if (route.tab === "results") {
+    const played = route.leagues.filter((code) => leagueCodes.includes(code));
+    const target = played.includes(activeLeague) ? activeLeague : played.sort()[0];
+    if (target && activeLeague !== target) setActiveLeague(target, false);
+    matchdayScreen = null;
+    await navigateToView("results");
+    return target ? "opened:results" : "fallback:unknown-league";
+  }
   const { fixtureId, league } = route;
+  // v1.10: the admin reminder (→ the fixture picker) and succession (→ League).
+  if (route.screen === "league" || route.screen === "picker") {
+    if (!leagueCodes.includes(league)) { await navigateToView("league"); return "fallback:unknown-league"; }
+    if (activeLeague !== league) setActiveLeague(league, false);
+    matchdayScreen = null;
+    leagueManageOpen = false;
+    await navigateToView("league");
+    // Still the admin, and the round still to set: open the picker on it.
+    if (route.screen === "picker" && route.period && leagueState?.code === league && leagueState.owner === uid()) {
+      openFixturePicker(route.period);
+      render();
+      return "opened:picker";
+    }
+    return "opened:league";
+  }
   if (leagueCodes.includes(league) && activeLeague !== league) {
     setActiveLeague(league, false);
   }
+  matchdayScreen = null;   // a reveal or scorecard left open is not this alert's screen
   await navigateToView("picks");
   if (!fixtureId) return leagueCodes.includes(league) ? "opened:league" : "fallback:unknown-league";
   const match = fixtureById(fixtureId);

@@ -89,10 +89,10 @@ test("N3 · a notification for a fixture opens it on My Picks", () => {
 
 // --- 7 · a fresh launch --------------------------------------------------
 
-test("N7 · a launch that is waiting on the week opens My Picks", () => {
-  // v1.7.1: there is nowhere else to open. The branch still decides what My
-  // Picks shows, but never where the viewer lands.
-  assert.match(sourceOf("applyLaunchBranch"), /currentView = "picks";/);
+test("N7 · v1.10: the launch opens where the opening-screen rule says (My Picks when picks are owed)", () => {
+  // v1.10 C6 replaced "always My Picks" with the opening-screen rule; the
+  // branch still decides what My Picks shows once there.
+  assert.match(sourceOf("applyLaunchBranch"), /currentView = openingView\(\);/);
   // And the shell it shows is literal — it computes nothing.
   const shells = APP.slice(APP.indexOf("const VIEW_SHELLS = {"), APP.indexOf("const loadingLine ="));
   const picks = shells.slice(shells.indexOf("picks:"), shells.indexOf("league:"));

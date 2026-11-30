@@ -2593,9 +2593,33 @@ let launchRouted = false;
  */
 function applyLaunchBranch() {
   if (launchRouted) return;
-  // Every launch state lives on My Picks now, so there is nowhere else to
-  // send anybody. The branch still decides what that screen SHOWS.
-  currentView = "picks";
+  currentView = openingView();
+}
+
+/**
+ * v1.10 C6 — the opening screen on a cold launch: My Picks if ANY open period
+ * in ANY league has games this player has not picked; otherwise League. A
+ * push tap or a link always goes to its own screen instead (they set
+ * launchRouted, and nothing here moves a viewer who has already moved).
+ */
+function openingView() {
+  if (!leagueCodes.length) return "league";
+  return leagueCodes.some((code) => unpickedFor(code).length > 0) ? "picks" : "league";
+}
+
+/**
+ * The first answer is made from what this phone remembers. Once every league's
+ * state and every competition's fixtures have arrived the question is asked
+ * again — still only if nobody (viewer, alert or link) has chosen a screen.
+ */
+async function settleOpeningView() {
+  if (launchRouted) return;
+  await Promise.allSettled([prefetchLeagueStates()]);
+  await Promise.allSettled([loadFixturesForLeagues()]);
+  if (launchRouted) return;
+  const view = openingView();
+  if (view !== normaliseView(currentView)) await navigateToView(view);
+  else render();
 }
 
 function onboardingState() {
@@ -10024,6 +10048,9 @@ async function followLinkRoute(route) {
     return "member";
   }
   inviteCode = league;
+  // An invite is a screen of its own: the opening-screen rule must not move
+  // anything underneath the join sheet.
+  launchRouted = true;
   const dialog = document.getElementById("joinDialog");
   if (API && !(dialog?.open && joinSheetCode === league)) openJoinSheet(league);
   render();
@@ -10146,6 +10173,8 @@ Promise.all([loadFixtures(), hydrateIdentity()]).then(() => {
   // Without this the screen could stand on a cache captured before kick-off
   // and never ask for the picks that have since been revealed.
   if (normaliseView(currentView) === "picks") ensurePicksRound();
+  // v1.10 C6: confirm the opening screen once every league has answered.
+  settleOpeningView();
   registerServiceWorker();
   // A name this device has held since before the server could store one still
   // needs to get there — otherwise everyone already carrying a display name

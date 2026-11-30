@@ -30,8 +30,8 @@ test("T1 · the navigation is exactly League, My Picks, Results, Rules (v1.10)",
 
 test("T1 · My Picks is the default landing screen", () => {
   assert.match(APP, /let currentView = "picks";/);
-  // The launch tree no longer chooses a tab; it chooses what My Picks shows.
-  assert.match(sourceOf("applyLaunchBranch"), /currentView = "picks";/);
+  // v1.10 C6: the opening-screen rule chooses the tab (see slice_c_open).
+  assert.match(sourceOf("applyLaunchBranch"), /currentView = openingView\(\);/);
   assert.ok(!APP.includes('currentView = "today"'), "something still opens Next");
   // And the document ships with My Picks marked active.
   const { document } = new JSDOM(HTML).window;

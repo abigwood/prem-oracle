@@ -911,7 +911,12 @@ const periodTitleFor = (league, period, weekNo = null, pool = null) => {
   if (!isMixedLeague(league)) return `Matchweek ${period}`;
   // v1.10: a round slot names itself — "Weekend round · 26–27 Dec", or the
   // display name an operator gave it ("Boxing Day round").
-  if (isSlotKey(period)) return slotLabel(period, (pool || []).map(slotKickoffOf), roundNames);
+  if (isSlotKey(period)) {
+    // Named from the games actually played in it: a game voided out of the slot
+    // keeps its old kickoff on the feed and must not stretch the dates.
+    const playing = (pool || []).filter((match) => !match.slotVoid && !isVoided(match));
+    return slotLabel(period, playing.map(slotKickoffOf), roundNames);
+  }
   return weekNo == null ? `Your week of ${windowLabel(period)}` : `Week ${weekNo}`;
 };
 
@@ -1046,6 +1051,9 @@ export function weekSetMessage(periodTitle, count) {
 }
 
 export const leagueRoute = (code) => ({ v: 1, l: String(code) });
+/** v1.10: the succession alert (1.10 devices only) and where its tap goes — the League tab. */
+export const SUCCESSION_MESSAGE = { title: "Your league", body: "You're now the admin — you set the rounds." };
+export const successionRoute = (code) => ({ v: 1, l: String(code), r: "league" });
 
 /** "2 fixtures added, 1 removed" — the delta as a member reads it. */
 function describeDelta(delta) {
@@ -1301,7 +1309,12 @@ async function deleteAccount(env, body) {
   // 6 · Both sides done — clear the intent, then notify any new hosts.
   await env.KV.delete(intentKey);
   for (const entry of succession) {
-    await pushToUids(env, [entry.uid], `You're now the host of ${entry.name} — you pick the fixtures each matchweek.`);
+    // v1.10 C11: a 1.10 device gets the clean copy — no league name on the lock
+    // screen — and a route to that league's League tab. A 1.9 device gets the
+    // v1.9 push byte for byte (B7).
+    await pushToUids(env, [entry.uid], SUCCESSION_MESSAGE, successionRoute(entry.code), null, (record) => isV110Client(record));
+    await pushToUids(env, [entry.uid], `You're now the host of ${entry.name} — you pick the fixtures each matchweek.`,
+      null, null, (record) => !isV110Client(record));
   }
   return json({
     ok: true,
@@ -1924,8 +1937,7 @@ async function announceSuccession(env, league, heir, token) {
   await env.KV.put(key, "1", { expirationTtl: SLATE_NOTICE_TTL_S });
   // A leave is a v1.10 trigger, so its alert is a new alert: 1.10 devices
   // only. A 1.9 heir is not pushed (the app shows them the admin controls).
-  await pushToUids(env, [heir], { title: "Your league", body: "You're now the admin — you set the rounds." },
-    leagueRoute(league.code), null, (record) => isV110Client(record));
+  await pushToUids(env, [heir], SUCCESSION_MESSAGE, successionRoute(league.code), null, (record) => isV110Client(record));
   return true;
 }
 
@@ -2839,6 +2851,13 @@ export function relabelNicks(value, nicks) {
   return out;
 }
 
+function slotLabelsFor(league, byPeriod) {
+  if (!isMixedLeague(league)) return {};
+  const labels = {};
+  for (const [period, list] of byPeriod) if (isSlotKey(period)) labels[period] = periodTitleFor(league, period, null, list);
+  return Object.keys(labels).length ? { periodLabels: labels } : {};
+}
+
 async function openSlotsFor(env, league, byPeriod, currentPeriod, currentStored, nowMs) {
   if (!isMixedLeague(league)) return [];
   const out = [];
@@ -3081,6 +3100,9 @@ async function state(env, url) {
     currentMatchday: currentPeriod == null ? null : (Number(currentPeriod) || null),
     currentWindowLabel: mixed && currentPeriod ? windowLabel(currentPeriod) : null,
     currentSlotLabel: isSlotKey(currentPeriod) ? periodTitleFor(league, currentPeriod, null, currentPool) : null,
+    // v1.10 C5: the server's name for every round slot this league has — the
+    // app never derives one from a weekday. Absent with slots off.
+    ...slotLabelsFor(league, byPeriod),
     // v1.10: every round slot still to start inside the admin horizon (or under
     // way and unsettled), so an admin can set several in one visit and members
     // can see more than one open round at once.

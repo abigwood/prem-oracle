@@ -1,0 +1,20 @@
+admin-bg	banner-tap=passed	app=running	screen=Pick your fixtures | Matchweek 24 • Burtons Premier | Select 1-2 • 0 selected | Surprise me | Only 2 fixtures on this week - fewer than your usual 2.
+admin-cold	banner-tap=passed	app=running	screen=Pick your fixtures | Matchweek 24 • Burtons Premier | Select 1-2 • 0 selected | Surprise me | Only 2 fixtures on this week - fewer than your usual 2.
+games-in-bg	banner-tap=passed	app=running	screen=My Picks | 0 OF 3 | PO | Burtons Premier | LEE
+games-in-cold	banner-tap=passed	app=running	screen=My Picks | 0 OF 3 | PO | Burtons Premier | LEE
+invite-member-bg	banner-tap=passed	app=running	screen=My Picks | 0 OF 3 | PO | Burtons Premier | LEE
+invite-member-cold	banner-tap=n/a (link)	app=running	screen=My Picks | 0 OF 3 | PO | Burtons Premier | LEE
+invite-new-bg	banner-tap=passed	app=running	screen=YOU'RE INVITED | Join Barasti Prem | Pick the name your mates will see, then you're in. | HOW IT WORKS | 1. Pick the score of each match.
+invite-new-cold	banner-tap=n/a (link)	app=running	screen=YOU'RE INVITED | Join Barasti Prem | Pick the name your mates will see, then you're in. | HOW IT WORKS | 1. Pick the score of each match.
+lock1-bg	banner-tap=passed	app=running	screen=My Picks | 0 OF 3 | PO | Burtons Premier • | LEE
+lock1-cold	banner-tap=passed	app=running	screen=My Picks | 0 OF 3 | PO | Burtons Premier • | LEE
+lock2-bg	banner-tap=passed	app=running	screen=My Picks | 0 OF 3 | PO | Burtons Premier | LEE
+lock2-cold	banner-tap=passed	app=running	screen=My Picks | 0 OF 3 | PO | Burtons Premier | LEE
+results-bg	banner-tap=passed	app=running	screen=My Picks | PO | Sunday Six v | ‹ My Picks | MATCHWEEK 22 COMPLETE
+results-cold	banner-tap=passed	app=running	screen=My Picks | PO | Sunday Six v | ‹ My Picks | MATCHWEEK 22 COMPLETE
+reveal-bg	banner-tap=passed	app=running	screen=My Picks | PO | Sunday Six v | ‹ My Picks | JUST KICKED OFF
+reveal-cold	banner-tap=passed	app=running	screen=My Picks | PO | Sunday Six v | ‹ My Picks | JUST KICKED OFF
+round-bg	banner-tap=passed	app=running	screen=COMPLETE | Matchweek 22 | PO | Burtons Premier v | • Results
+round-cold	banner-tap=passed	app=running	screen=COMPLETE | Matchweek 22 | PO | Burtons Premier v | • Results
+succession-bg	banner-tap=passed	app=running	screen=SETTLED | My League | PO | Burtons Premier v | LEE
+succession-cold	banner-tap=passed	app=running	screen=SETTLED | My League | PO | Burtons Premier v | LEE

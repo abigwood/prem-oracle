@@ -29,7 +29,7 @@ const s = world({
   fixtures: [...md22, ...md23, ...md24], cutoff: null, client: "1.10",
   leagues: [
     { code: "AAAAAA", competitions: ["PL"], members: [{ uid: "hostA", nick: "Gav", since: 1 }] },
-    { code: "BBBBBB", competitions: ["PL"], members: [{ uid: "mateB", nick: "Biggers", since: 1 }] },
+    { code: "BBBBBB", competitions: ["PL"], members: [{ uid: "mateB", nick: "Biggers", since: 1 }, { uid: "mateK", nick: "Kav", since: 3 }, { uid: "mateD", nick: "Duey", since: 4 }] },
     { code: "CCCCCC", competitions: ["PL"], members: [{ uid: "hostC", nick: "Pete", since: 1 }] },
   ],
 });
@@ -46,7 +46,17 @@ for (const [owner, code] of [["hostA", "AAAAAA"], ["mateB", "BBBBBB"]]) {
     versions: [{ version: 1, fixtureIds: md22.map((f) => f.id), mode: "custom" }] }));
   for (const f of md22) s.kv.store.set(`slatefx:${f.id}:${code}`, JSON.stringify({ period: "22" }));
 }
-for (const f of md22) s.kv.store.set(`picks:${f.id}`, JSON.stringify({ hostA: { p1: 2, p2: 1, ts: Date.parse(f.startAt) - HOUR }, mateB: { p1: 1, p2: 0, ts: Date.parse(f.startAt) - HOUR } }));
+// v1.10 E: Matchweek 22 in Burtons Premier ends Sim 7 (🎯 2-1, then 1-1 on 0-0),
+// Kav 6, and Biggers and Duey level on 2 — a podium with a shared 3rd.
+const MD22_PICKS = [
+  { hostA: [2, 1], mateB: [1, 0], mateK: [3, 1], mateD: [0, 1] },
+  { hostA: [2, 1], mateB: [1, 0], mateK: [0, 0], mateD: [2, 2] },
+];
+for (const [i, f] of md22.entries()) {
+  s.kv.store.set(`picks:${f.id}`, JSON.stringify(Object.fromEntries(Object.entries(MD22_PICKS[i])
+    .map(([uid, [p1, p2]]) => [uid, { p1, p2, ts: Date.parse(f.startAt) - HOUR }]))));
+}
+const SIM_MD22 = [[2, 1], [1, 1]];
 
 // Matchweek 22's first kickoff, sealed as the worker's own reveal would have
 // sealed it (both leagues listed both games), so "Picks revealed" has a real
@@ -64,6 +74,12 @@ function enrol(uid) {
   for (const [code, since] of [["AAAAAA", 2], ["BBBBBB", 0]]) s.kv.store.set(`member:${code}:${uid}`, JSON.stringify({ nick: "Sim", since }));
   const league = JSON.parse(s.kv.store.get("league:BBBBBB"));
   s.kv.store.set("league:BBBBBB", JSON.stringify({ ...league, owner: uid }));
+  // The device's own Matchweek 22 picks (made before kick-off).
+  md22.forEach((f, i) => {
+    const all = JSON.parse(s.kv.store.get(`picks:${f.id}`) || "{}");
+    all[uid] = { p1: SIM_MD22[i][0], p2: SIM_MD22[i][1], ts: Date.parse(f.startAt) - HOUR };
+    s.kv.store.set(`picks:${f.id}`, JSON.stringify(all));
+  });
   console.log(`enrolled ${uid}`);
 }
 

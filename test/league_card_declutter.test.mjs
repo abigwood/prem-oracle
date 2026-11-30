@@ -178,11 +178,22 @@ test("quiet, sentence case, and wraps rather than overflowing", () => {
 
 const WINDOW = "w2026-11-24";                 // a mixed league's week key
 const HOUR = 3600000;
-const future = (h) => new Date(Date.now() + h * HOUR).toISOString();
+
+// A deterministic clock. These cases are about week 13 (24–30 Nov 2026), so the
+// sandbox's "now" is pinned inside it — Wed 25 Nov 2026, 12:00 UK — before every
+// lock time the tests name. Only the lifted app.js functions see it; the real
+// Date (and the wall clock) is never touched, so the result cannot drift.
+const NOW = Date.parse("2026-11-25T12:00:00Z");
+class FakeDate extends Date {
+  constructor(...args) { if (args.length) super(...args); else super(NOW); }
+  static now() { return NOW; }
+}
+const future = (h) => new Date(NOW + h * HOUR).toISOString();
 
 function card({ state: s, weekOf = (p) => (p === WINDOW ? 13 : null), owner = "u1" } = {}) {
   return load(["hostSlateControl", "lockLine", "slateLocked", "cardLockLine", "weekStatusWord", "lockWeekPrefix", "lockTimeLabel",
     "periodLabel", "periodLabelLong", "isWindowKey"], {
+    Date: FakeDate,
     uid: () => owner,
     weekNumberFor: weekOf,
     windowLabel: () => "24–30 Nov",
@@ -280,7 +291,7 @@ function leagueScreen({ states, active, tab }) {
     "lockTimeLabel", "periodLabel", "periodLabelLong", "isWindowKey"], {
     leagueCodes: Object.keys(states), leagueState: states[active], leagueStates: states, activeLeague: active,
     leagueManageOpen: false, leagueSettingsOpen: false, countBusy: false, inviteCode: "", playerName: "Adam",
-    uid: () => "u1", DEFAULT_FIXTURE_COUNT: 6, flash: () => "", leagueNames: {}, leagueTab: tab,
+    Date: FakeDate, uid: () => "u1", DEFAULT_FIXTURE_COUNT: 6, flash: () => "", leagueNames: {}, leagueTab: tab,
     weekNumberFor: (p) => ({ [WINDOW]: 13, "w2026-12-01": 14 })[p] ?? null, windowLabel: () => "", weekDateRange: () => "",
     leagueSwitcher: () => "<nav>pills</nav>", createLeagueCard: () => "",
     roundToggle: () => `<div class="round-toggle" data-tab="${tab}"></div>`, leagueSupportsRounds: () => true,

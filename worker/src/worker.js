@@ -739,21 +739,24 @@ async function allPicks(env, ids) {
  * fixture of a competition they have nothing in — which for a Premier League
  * player is 552 pointless KV reads on the Championship.
  */
-async function userCompetitions(env, uid) {
+async function userCompetitions(env, uid, { every = false } = {}) {
   const user = await kvGet(env, `user:${uid}`);
   const codes = [...new Set(user?.leagues || [])];
   if (!codes.length) return [DEFAULT_COMPETITION];
   const leagues = await Promise.all(codes.map((code) => kvGet(env, `league:${code}`)));
-  const competitions = [...new Set(leagues.filter(Boolean).map(leagueCompetition))];
+  // v1.10 D: EVERY competition of a mixed league, not only its first — a
+  // Championship pick in a PL + Championship league was never sent back, so
+  // a restored or reinstalled phone showed it as missing. 1.9 is unchanged.
+  const competitions = [...new Set(leagues.filter(Boolean).flatMap((league) => (every ? leagueCompetitions(league) : [leagueCompetition(league)])))];
   return competitions.length ? competitions : [DEFAULT_COMPETITION];
 }
 
-async function userPicks(env, uid) {
+async function userPicks(env, uid, { every = false } = {}) {
   if (!uid) return {};
   // A player's picks span every competition they play in — but only those. This
   // endpoint runs on every launch, so scanning a competition they have no
   // league in would be the chattiest per-user read in the whole app.
-  const competitions = (await userCompetitions(env, uid)).filter((code) => competitionConfigured(env, code));
+  const competitions = (await userCompetitions(env, uid, { every })).filter((code) => competitionConfigured(env, code));
   const lists = await Promise.all(competitions.map((code) => fixtures(env, code)));
   const matchList = lists.flat();
   const picksByMatch = await allPicks(env, matchList.map((match) => match.id));
@@ -2393,7 +2396,7 @@ async function restore(env, body) {
   const uid = await kvGet(env, `recovery:${recovery}`);
   if (!uid) return json({ error: "recovery code not found" }, 404, env);
   const user = await kvGet(env, `user:${uid}`);
-  return json({ ok: true, uid, nickname: user?.nickname || "", leagues: user?.leagues || [], recovery, picks: await userPicks(env, uid) }, 200, env);
+  return json({ ok: true, uid, nickname: user?.nickname || "", leagues: user?.leagues || [], recovery, picks: await userPicks(env, uid, { every: isV110Version(body.appVersion) }) }, 200, env);
 }
 
 async function getMe(env, url) {
@@ -2405,7 +2408,7 @@ async function getMe(env, url) {
 async function getUserPicks(env, url) {
   const uid = url.searchParams.get("uid") || "";
   if (!uid) return json({ error: "uid required" }, 400, env);
-  return json({ uid, picks: await userPicks(env, uid) }, 200, env);
+  return json({ uid, picks: await userPicks(env, uid, { every: isV110Version(url.searchParams.get("appVersion")) }) }, 200, env);
 }
 
 async function savePick(env, body) {

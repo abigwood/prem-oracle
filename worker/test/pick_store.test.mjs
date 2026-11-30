@@ -108,3 +108,23 @@ test("the /pick answer is exactly 1.9's, store or no store; the locks and valida
     } finally { e.restore(); }
   }
 });
+
+// --- the other way picks looked lost: a mixed league's Championship picks ----
+import { world as slotsWorld, SEASON, PL1, E1 } from "./slots_harness.mjs";
+
+test("a mixed league's Championship picks come back from /picks and /restore (1.10); 1.9's answer is unchanged", async () => {
+  const s = slotsWorld({ fixtures: SEASON(), cutoff: null, leagues: [{ code: "MIXAAA", competitions: ["PL", "ELC"], members: [{ uid: "a" }] }] });
+  await s.refresh();
+  s.kv.store.set("user:a", JSON.stringify({ uid: "a", nickname: "A", leagues: ["MIXAAA"], recovery: "red-blue-green" }));
+  s.kv.store.set("recovery:red-blue-green", JSON.stringify("a"));
+  for (const id of [PL1, E1]) s.kv.store.set(`picks:${id}`, JSON.stringify({ a: { p1: 1, p2: 0, ts: 1 } }));
+  const v110 = await s.get("/picks?uid=a");
+  assert.deepEqual(Object.keys(v110.picks).sort(), [E1, PL1].sort(), "both competitions");
+  const restored = await s.post("/restore", { code: "red-blue-green" });
+  assert.deepEqual(Object.keys(restored.body.picks).sort(), [E1, PL1].sort());
+  // 1.9: exactly what it always got (its own device keeps the rest locally).
+  const v19 = await s.get19("/picks?uid=a");
+  assert.deepEqual(Object.keys(v19.picks), [PL1]);
+  const restored19 = await s.post19("/restore", { code: "red-blue-green" });
+  assert.deepEqual(Object.keys(restored19.body.picks), [PL1]);
+});

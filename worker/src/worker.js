@@ -113,7 +113,7 @@ import {
 import {
   ALERT_TYPES, LOCK_ALERT_LEAD_MS, ROUND_COMPLETE_DELAY_S, ROUND_COMPLETE_EXPIRY_MS,
   adminReminderMessage, alertOn, alertTransitions, effectiveAlerts, lockAlertPayload, lockCollapseId,
-  lockInstance, lockKey, migrateAlerts, optInKey, optOutKey, readAlertsBody, roundCollapseId,
+  lockInstance, lockKey, migrateAlerts, switchOnEventKey, switchOffEventKey, SWITCH_EVENTS_NOTE, readAlertsBody, roundCollapseId,
   roundCompletePayload, roundInstance, roundKey,
 } from "./alerts.js";
 import { teamCode } from "./team_codes.js";
@@ -2539,29 +2539,29 @@ async function setNotificationPrefs(env, body) {
   for (const key of ["mute", "reveal", "results", "offers", "alerts", "updatedAt"]) if (has(key)) change[key] = body[key];
   if (env.PREFS_STORE) {
     const { record, stale, previous } = await prefsStoreClient(env, uid).call("prefs", { body: change });
-    await countAlertChanges(env, previous, record);
+    await countSwitchEvents(env, previous, record);
     return json({ ok: true, stale: !!stale, ...prefsBody(env, uid, record) }, 200, env);
   }
   // Rollback path only (no PREFS_STORE binding): best-effort read-modify-write.
   const existing = (await kvGet(env, `push:${uid}`)) || {};
   const { record: next, stale } = applyPrefs({ ...existing, ...preferenceFields(existing) }, change);
   await kvPut(env, `push:${uid}`, next);
-  await countAlertChanges(env, existing, next);
+  await countSwitchEvents(env, existing, next);
   return json({ ok: true, stale, ...prefsBody(env, uid, next) }, 200, env);
 }
 
 /**
- * v1.10 opt-out tracking: anonymous counts of how many players switch each
- * alert type off (and back on), per UTC day. The key carries the type and the
- * day and nothing else — no uid, no league — and a failure here never fails
- * the player's change. KV read-modify-write: two switches in the same second
- * can count once, which is the documented precision of the figure.
+ * v1.10 opt-out tracking: anonymous, APPROXIMATE switch-event counts — one per
+ * type turned off (or on) per write, per UTC day. Not unique players. The key
+ * carries the type and the day and nothing else — no uid, no league — and a
+ * failure here never fails the player's change. KV read-modify-write: two
+ * switches in the same instant can count once.
  */
-async function countAlertChanges(env, before, after) {
+async function countSwitchEvents(env, before, after) {
   try {
     const { off, on } = alertTransitions(before || {}, after || {});
     const day = utcDay(Date.now());
-    for (const [keyOf, types] of [[optOutKey, off], [optInKey, on]]) {
+    for (const [keyOf, types] of [[switchOffEventKey, off], [switchOnEventKey, on]]) {
       for (const type of types) {
         const key = keyOf(type, day);
         const n = Number(await env.KV.get(key)) || 0;
@@ -2572,24 +2572,29 @@ async function countAlertChanges(env, before, after) {
 }
 
 /**
+ * POST /admin/alert-switch-events — behind the migration secret. The anonymous
+ * switch-event counts (approximate; not unique players), by type and UTC day.
+ */
+async function alertSwitchEventsAdmin(env, body) {
+  if (!env.MIGRATION_SECRET || body.secret !== env.MIGRATION_SECRET) return json({ error: "forbidden" }, 403, env);
+  const events = {};
+  for (const [prefix, side] of [["alertswitch:off:", "switchedOff"], ["alertswitch:on:", "switchedOn"]]) {
+    for (const key of await listAllKeys(env, prefix)) {
+      const [type, day] = key.slice(prefix.length).split(":");
+      events[type] ??= { switchedOff: {}, switchedOn: {} };
+      events[type][side][day] = Number(await env.KV.get(key)) || 0;
+    }
+  }
+  return json({ ok: true, measure: "switch events (approximate)", note: SWITCH_EVENTS_NOTE, types: ALERT_TYPES, events }, 200, env);
+}
+
+/**
  * POST /admin/alerts — behind the migration secret.
- *   { action: "optouts" }            the anonymous counts, by type and day
  *   { action: "migrate", cursor? }   the v1.10 preference backfill over every
  *                                    push:<uid> with a token (resumable)
  */
 async function alertsAdmin(env, body) {
   if (!env.MIGRATION_SECRET || body.secret !== env.MIGRATION_SECRET) return json({ error: "forbidden" }, 403, env);
-  if (body.action === "optouts") {
-    const counts = {};
-    for (const [prefix, side] of [["alertstats:off:", "off"], ["alertstats:on:", "on"]]) {
-      for (const key of await listAllKeys(env, prefix)) {
-        const [type, day] = key.slice(prefix.length).split(":");
-        counts[type] ??= { off: {}, on: {} };
-        counts[type][side][day] = Number(await env.KV.get(key)) || 0;
-      }
-    }
-    return json({ ok: true, types: ALERT_TYPES, counts }, 200, env);
-  }
   if (body.action === "migrate") {
     const page = await env.KV.list({ prefix: "push:", cursor: body.cursor || undefined, limit: 200 });
     let migrated = 0;
@@ -2607,7 +2612,7 @@ async function alertsAdmin(env, body) {
     }
     return json({ ok: true, migrated, cursor: page.list_complete ? null : page.cursor }, 200, env);
   }
-  return json({ error: "action must be optouts or migrate" }, 400, env);
+  return json({ error: "action must be migrate (switch-event counts: /admin/alert-switch-events)" }, 400, env);
 }
 
 async function getNotificationPrefs(env, url) {
@@ -4538,6 +4543,7 @@ async function route(request, env) {
       if (path === "/admin/migration") return await migrationAdmin(env, body);
       if (path === "/admin/slate-index") return await slateIndexAdmin(env, body);
       if (path === "/admin/alerts") return await alertsAdmin(env, body);
+      if (path === "/admin/alert-switch-events") return await alertSwitchEventsAdmin(env, body);
       if (path === "/admin/round-slots") return await roundSlotsAdmin(env, body);
       if (path === "/league/leave") return await leaveLeague(env, body);
       if (path === "/settle") return await settle(env, body);

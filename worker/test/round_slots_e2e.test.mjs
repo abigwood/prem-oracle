@@ -372,7 +372,7 @@ test("admin leaves · the longest-standing member takes over and is told, withou
   assert.equal((await w.post("/league/leave", { uid: "bob", code: "MIXAAA" })).status, 409);
 });
 
-test("opt-out tracking and slot names, through the endpoints", async (t) => {
+test("switch-event tracking and slot names, through the endpoints", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: ms("2027-02-01T12:00:00Z") });
   const w = world({ fixtures: SEASON(), leagues: [{ code: "MIXAAA", competitions: ["PL", "ELC"], members: [{ uid: "ann" }] }], push: { ann: { token: "t" } } });
   await w.refresh();
@@ -381,11 +381,19 @@ test("opt-out tracking and slot names, through the endpoints", async (t) => {
   assert.equal(r.body.alerts.lock, false);
   assert.equal(r.body.alerts.gamesIn, true);
   r = await w.post("/notification-prefs", { uid: "ann", alerts: { lock: true } });
-  r = await w.post("/admin/alerts", { secret: "sekrit", action: "optouts" });
-  assert.deepEqual(r.body.counts.lock, { off: { "2027-02-01": 1 }, on: { "2027-02-01": 1 } });
-  assert.deepEqual(r.body.counts.roundComplete, { off: { "2027-02-01": 1 }, on: {} });
-  assert.ok(![...w.kv.store.keys()].some((k) => k.startsWith("alertstats:") && k.includes("ann")), "anonymous");
-  assert.equal((await w.post("/admin/alerts", { secret: "nope", action: "optouts" })).status, 403);
+  // ann switches lock off, on, and off again: three EVENTS, one player.
+  r = await w.post("/notification-prefs", { uid: "ann", alerts: { lock: false } });
+  r = await w.post("/admin/alert-switch-events", { secret: "sekrit" });
+  assert.equal(r.body.measure, "switch events (approximate)");
+  assert.match(r.body.note, /not unique players/);
+  assert.deepEqual(r.body.events.lock, { switchedOff: { "2027-02-01": 2 }, switchedOn: { "2027-02-01": 1 } });
+  assert.deepEqual(r.body.events.roundComplete, { switchedOff: { "2027-02-01": 1 }, switchedOn: {} });
+  // Privacy: the counter keys carry a type and a day and nothing else.
+  const counters = [...w.kv.store.keys()].filter((k) => k.startsWith("alertswitch:"));
+  assert.ok(counters.length > 0);
+  for (const key of counters) assert.match(key, /^alertswitch:(off|on):[a-zA-Z]+:\d{4}-\d{2}-\d{2}$/, key);
+  assert.ok(!JSON.stringify(r.body).includes("ann") && !JSON.stringify(r.body).includes("MIXAAA"));
+  assert.equal((await w.post("/admin/alert-switch-events", { secret: "nope" })).status, 403);
   // Slot display names.
   await w.loop(Date.now());
   r = await w.post("/admin/round-slots", { secret: "sekrit", action: "name", slot: A, name: "Super Saturday" });

@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   ALERT_TYPES, ALL_ON, adminReminderMessage, alertOn, alertTransitions, effectiveAlerts, lockAlertPayload,
-  migrateAlerts, ordinal, optOutKey, readAlertsBody, roundCompleteCopy, roundCompletePayload,
+  migrateAlerts, ordinal, switchOffEventKey, readAlertsBody, roundCompleteCopy, roundCompletePayload,
 } from "../src/alerts.js";
 import { applyPrefs, PrefsStore } from "../src/prefs_store.js";
 import { teamCode, TEAM_CODES } from "../src/team_codes.js";
@@ -139,12 +139,11 @@ test("prefs · applyPrefs takes a per-type map, mirrors reveal/results, honours 
   assert.deepEqual(readAlertsBody({ podium: true }), { error: "unknown alert type: podium" });
 });
 
-test("opt-out tracking · transitions are counted by type and day, never by player", () => {
+test("switch-event tracking · transitions are counted by type and day, never by player", () => {
   assert.deepEqual(alertTransitions({ token: "t" }, { alerts: { ...ALL_ON, reveal: false, results: false, lock: false } }),
     { off: ["lock"], on: [] }, "reveal was already OFF on the legacy record");
   assert.deepEqual(alertTransitions({ alerts: { lock: false } }, { alerts: {} }), { off: [], on: ["lock"] });
-  assert.equal(optOutKey("lock", "2026-12-26"), "alertstats:off:lock:2026-12-26");
-  assert.doesNotMatch(optOutKey("lock", "2026-12-26"), /u\d|uid/);
+  assert.equal(switchOffEventKey("lock", "2026-12-26"), "alertswitch:off:lock:2026-12-26");
 });
 
 test("migration · the PrefsStore materialises on first registration, and the backfill is idempotent", async () => {

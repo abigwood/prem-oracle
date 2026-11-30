@@ -76,9 +76,18 @@ export function alertTransitions(before, after) {
   };
 }
 
-/** Anonymous opt-out counter key: type and UTC day, never a uid. */
-export const optOutKey = (type, day) => `alertstats:off:${type}:${day}`;
-export const optInKey = (type, day) => `alertstats:on:${type}:${day}`;
+/**
+ * Anonymous SWITCH-EVENT counters: one increment each time any player turns a
+ * type off (or on), per UTC day. These are approximate event counts, NOT
+ * unique players — a player who toggles twice counts twice, and two writes in
+ * the same instant can count once. The key holds the type and the day only:
+ * never a uid, never a league.
+ */
+export const switchOffEventKey = (type, day) => `alertswitch:off:${type}:${day}`;
+export const switchOnEventKey = (type, day) => `alertswitch:on:${type}:${day}`;
+export const SWITCH_EVENTS_NOTE = "Approximate counts of switch EVENTS per alert type per UTC day — not unique players: "
+  + "a player who switches a type off and on again counts once each way, and near-simultaneous switches may count once. "
+  + "No player or league identifier is stored.";
 
 // ---------------------------------------------------------------------------
 // Copy helpers

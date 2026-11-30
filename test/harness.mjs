@@ -75,7 +75,9 @@ const ALWAYS = ["PICK_SKELETON_ROWS", "pickRowSkeleton", "pickSummarySkeleton", 
   "memberCountOf", "pickedUids", "lineupIdsFor", "roundNameParts", "roundNameD", "roundAutoPicked",
   // …and the League tab's.
   "leagueSliceD", "leagueRoundPeriod", "roundStarted", "weekTableD", "tableRowD", "seasonTableD", "firstRoundEnds",
-  "cabinetD", "seasonPlaceD", "nextRoundLine", "movementD", "dayDate", "adminRoundControls", "missingCta"];
+  "cabinetD", "seasonPlaceD", "nextRoundLine", "movementD", "dayDate", "adminRoundControls", "missingCta",
+  // v1.10 Slice E: the points badge every result wears, and the empty week table.
+  "pointsBadge", "pointsSpoken", "weekTablePending"];
 
 /** As load(), over another build's app.js (a differential against a release). */
 export function loadFrom(text, names, stubs = {}) { return load(names, stubs, text); }

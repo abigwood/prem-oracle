@@ -95,10 +95,12 @@ class PremOracleTests(unittest.TestCase):
     def test_scoring_rules_are_football_tiers(self):
         app = (ROOT / "app.js").read_text()
         logic = (ROOT / "worker/src/logic.js").read_text()
-        self.assertIn("Exact score = 5 points", app)
-        self.assertIn("Correct draw, wrong score = 2 points", app)
-        self.assertIn("Correct winner and goal difference = 2 points", app)
-        self.assertIn("Correct winner only = 1 point", app)
+        # v1.10 E: the Rules scoring table — each tier wears its points badge.
+        self.assertIn('rule(5, true, "Exact score"', app)
+        self.assertIn('rule(2, false, "Correct draw, wrong score"', app)
+        self.assertIn('rule(2, false, "Correct winner and goal difference"', app)
+        self.assertIn('rule(1, false, "Correct winner only"', app)
+        self.assertIn('rule(0, false, "Wrong result or no pick"', app)
         self.assertIn("Match data:", app)
         self.assertIn("football-data.org", app)
         self.assertIn("Football data provided by the Football-Data.org API", app)

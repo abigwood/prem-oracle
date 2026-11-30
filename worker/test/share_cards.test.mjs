@@ -121,7 +121,7 @@ function cards({ native = false } = {}) {
     ${lift("function cardRowMetrics(rows, { chrome, base, min = CARD_MIN_ROW, maxPerPage = Infinity })")}
     ${lift("function weeklyCardGeometry(rows)")}
     ${lift("function cardTableTop(after, tableHeight, lead = Infinity)")}
-    ${lift("function cardCanvas(contentHeight)")}
+    ${lift("function cardCanvas(contentHeight, ")}
     ${lift("function drawCardHeader(ctx, league, line, page = \"\")")}
     ${lift("function drawCardHero(ctx, y, model, height = CARD_HERO_H)")}
     ${liftConst("cardHasMovement")}

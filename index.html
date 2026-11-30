@@ -68,6 +68,8 @@
       <label for="playerName">Display name</label>
       <input id="playerName" maxlength="24" autocomplete="nickname" placeholder="Adam">
       <p class="field-hint">Used in your leagues unless you set a league name.</p>
+      <!-- v1.10 E: the season's exact scores, from this player's own picks. -->
+      <p class="profile-stats" id="profileStats" hidden></p>
       <div id="profileLeagues" class="notif-prefs profile-leagues" hidden>
         <span class="eyebrow">My leagues</span>
         <div id="profileLeaguesList"></div>
@@ -114,6 +116,15 @@
         <button class="icon-button" value="cancel" aria-label="Close" data-join-cancel>×</button>
       </div>
       <p class="field-hint" id="joinIntro">Pick the name your mates will see, then you're in.</p>
+      <!-- v1.10 E: how it works, with the same points badges as every result. -->
+      <div class="join-how" aria-label="How it works">
+        <p class="join-how-k">HOW IT WORKS</p>
+        <ol>
+          <li>Pick the score of each match.</li>
+          <li>Picks stay hidden until kick-off. Then everyone's are revealed.</li>
+          <li><span class="pts-badge pts-5 is-inline" role="img" aria-label="Exact score, 5 points">🎯 +5</span> exact · <span class="pts-badge pts-2 is-inline" role="img" aria-label="2 points">+2</span> right draw or goal difference · <span class="pts-badge pts-1 is-inline" role="img" aria-label="1 point">+1</span> right result.</li>
+        </ol>
+      </div>
       <label for="joinDisplayName">Display name</label>
       <input id="joinDisplayName" name="joinDisplayName" maxlength="24" autocomplete="nickname" placeholder="Your name" required>
       <p class="join-taken" id="joinTaken" hidden></p>

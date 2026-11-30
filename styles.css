@@ -2995,3 +2995,63 @@ body.is-whos-in .tab-header .brand-mark, body.is-whos-in .tab-header .profile-bu
 .board-d { min-height: 20rem; }
 /* The 1.9 sticky context bar is empty on the Slice D screens: no space. */
 main:has(.pk-list) > .matchweek-context:empty { display: none; }
+
+/* --- v1.10 E · points badges: colours rise with the points ----------------------
+   0 grey · 1 pale green · 2 green · 🎯 5 gold. One rule set for every badge:
+   Results game cards, the mates' sheet, My Picks rows, matchday, Rules, Invite. */
+.pts-badge { display: inline-block; border-radius: 8px; padding: 3px 9px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: center; }
+.pts-badge.pts-5 { background: linear-gradient(135deg, #FFE07A, #F2C14E); color: #3D2A00; box-shadow: 0 0 0 2px #FFF4D6, 0 2px 6px rgba(242, 193, 78, .55); }
+.pts-badge.pts-2 { background: #14E77C; color: #0B3D22; }
+.pts-badge.pts-1 { background: #DDF7E9; color: #0B6B3A; }
+.pts-badge.pts-0 { background: #ECEFF4; color: #3A4152; }
+.pts-badge.is-inline { padding: 0 5px; border-radius: 6px; }
+.rg-pill .pts-badge { font-size: .8125rem; }
+.sheet-d-pts .pts-badge { display: block; width: 100%; box-sizing: border-box; padding: 3px 0; font-size: .8125rem; }
+
+/* --- v1.10 E · Rules: the scoring table ---------------------------------------- */
+.rules-lead { margin: 6px 0 10px; color: var(--muted); line-height: 1.45; }
+.rules-lead strong { color: var(--ink); }
+.score-table { margin: 0 0 12px; padding: 0; overflow: hidden; border: 1px solid #DDE1E8; border-radius: 16px; background: #fff; list-style: none; }
+.score-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; }
+.score-row + .score-row { border-top: 1px solid #EEF0F3; }
+.score-badge { flex: none; width: 4rem; box-sizing: border-box; padding: 6px 0; border-radius: 10px; font-size: 1rem; }
+.score-text { flex: 1 1 auto; min-width: 0; color: #141A26; font-size: .875rem; font-weight: 800; line-height: 1.25; }
+.score-eg { flex: none; color: #5E6676; font-size: .6875rem; font-weight: 700; line-height: 1.35; text-align: right; white-space: nowrap; }
+
+/* --- v1.10 E · Invite: how it works -------------------------------------------- */
+.join-how { margin: 4px 0 12px; padding: 12px 14px; border: 1px solid #DDE1E8; border-radius: 16px; background: #fff; }
+.join-how-k { margin: 0 0 8px; color: #5E6676; font-size: .625rem; font-weight: 800; letter-spacing: .12em; }
+.join-how ol { display: flex; flex-direction: column; gap: 8px; margin: 0; padding-left: 1.25rem; color: #141A26; font-size: .8125rem; line-height: 1.45; }
+
+/* --- v1.10 E · League: a week with no full time yet ---------------------------- */
+.board-note.tr-pending { color: #420A42; font-weight: 800; }
+
+/* --- v1.10 E · Week complete: the podium ---------------------------------------
+   Steps are graded by POSITION (1st tallest, 2nd, 3rd), coloured by MEDAL; a
+   step that won no medal (a later place after a tie) is plain. */
+.podium-steps { justify-content: center; }
+.podium-steps .pod-col { max-width: calc((100% - 16px) / 3); }
+.pod-step-1 .pod-block { height: 9.4rem; }
+.pod-step-2 .pod-block { height: 6.75rem; }
+.pod-step-3 .pod-block { height: 4.75rem; }
+.pod-block.is-gold { background: #F2C14E; }
+.pod-block.is-silver { background: #C9CED6; }
+.pod-block.is-bronze { background: #D9945A; }
+.pod-block.is-plain { background: #6E4A72; color: #fff; font-size: 1rem; }
+.pod-avatar.is-plain { border-color: #B9A6C3; }
+.pod-avatars { display: flex; }
+.pod-avatar-2 { margin-left: -14px; font-size: .75rem; }
+.pod-name { display: flex; flex-direction: column; width: 100%; max-width: 100%; min-width: 0; color: #fff; }
+.pod-name-line { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pod-name-more { padding: 2px 0; border: 0; background: none; font: inherit; font-size: .8125rem; font-weight: 900; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .45); text-underline-offset: 3px; cursor: pointer; min-height: 44px; }
+.pod-col.has-you .pod-name { color: #14E77C; }
+.podium-none { margin: 0; padding: 26px 0 30px; color: #EADFF0; font-size: .875rem; font-weight: 700; text-align: center; }
+.pod-all { margin-top: 10px; padding: 10px 14px; border: 1px solid #DDE1E8; border-radius: 16px; background: #fff; }
+.pod-all-head { display: flex; align-items: center; justify-content: space-between; color: #141A26; font-size: .8125rem; }
+.pod-all-close { min-height: 44px; padding: 0 4px; border: 0; background: none; color: #0B8A4B; font: inherit; font-weight: 800; cursor: pointer; }
+.pod-all ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 2px; padding: 0; list-style: none; }
+.pod-all li { padding: 4px 10px; border-radius: 999px; background: #F6F0FB; color: #420A42; font-size: .8125rem; font-weight: 800; }
+.pod-all li.is-you { background: #14E77C; color: #0B3D22; }
+
+/* --- v1.10 E · Profile: the season's exact scores ------------------------------- */
+.profile-stats { margin: 6px 0 0; color: #3A4152; font-size: .8125rem; font-weight: 800; }

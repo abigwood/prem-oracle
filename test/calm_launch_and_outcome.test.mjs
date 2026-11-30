@@ -251,7 +251,8 @@ test("FT rows: exact, right result, miss and no pick — each its own pill", () 
   const exact = outcome(app, EXACT.id);
   assert.equal(exact.dataset.pickOutcome, "exact");
   assert.equal(exact.querySelector(".pick-row-you").textContent, "You 2-2");
-  assert.equal(exact.querySelector(".pick-pill").textContent, "+5 exact");
+  // v1.10 E: 🎯 marks an exact score, and only an exact score.
+  assert.equal(exact.querySelector(".pick-pill").textContent, "🎯 +5 exact");
   assert.ok(exact.querySelector(".pick-pill").classList.contains("pick-pill-exact"));
 
   const result = outcome(app, RESULT.id);
@@ -287,7 +288,7 @@ test("the pill's points are the scoring port's, for every pick against every res
     const html = b.pickRowOutcome(match, { p1: x, p2: y }, "settled");
     const { pts, exact, hit } = b.scorePickLocal({ p1: x, p2: y }, { p1: a, p2: h });
     const pill = new JSDOM(html).window.document.querySelector(".pick-pill").textContent;
-    assert.equal(pill, exact ? `+${pts} exact` : hit ? `+${pts}` : "0", `${x}-${y} on ${a}-${h}`);
+    assert.equal(pill, exact ? `🎯 +${pts} exact` : hit ? `+${pts}` : "0", `${x}-${y} on ${a}-${h}`);
   }
   // No scoring of its own: it calls the port and nothing else does arithmetic.
   assert.match(sourceOf("pickRowOutcome"), /scorePickLocal\(pick, \{ p1: actual\[0\], p2: actual\[1\] \}\)/);
@@ -334,7 +335,8 @@ test("display only: scoring, settlement, the table and the exports never see it"
   // the matchday screens' — none in a share card, an export or the table.
   const count = (src) => src.split("pick-pill").length - 1;
   // v1.10 D: the Results game cards (resultGameD) are display too.
-  assert.equal(count(APP), ["pickRowOutcome", "pointsPill", "dayTableRow", "matchdayRow", "resultGameD"].reduce((n, fn) => n + count(sourceOf(fn)), 0));
+  // v1.10 E: …and the one points badge they all wear (pointsBadge).
+  assert.equal(count(APP), ["pickRowOutcome", "pointsPill", "dayTableRow", "matchdayRow", "resultGameD", "pointsBadge"].reduce((n, fn) => n + count(sourceOf(fn)), 0));
   for (const fn of ["drawWeeklyPage", "weeklyCardModel", "drawRevealCard", "shareScorecardNow", "roundTableHtml", "seasonTableHtml"]) {
     assert.doesNotMatch(sourceOf(fn), /pick-pill/, fn);
   }

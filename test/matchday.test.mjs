@@ -171,7 +171,7 @@ test("results mode · last week settled and the next not open: Your results firs
   const block = app.document.querySelector("[data-results-mode] [data-your-results]");
   assert.ok(block, "no results block");
   // Summary: +7 across 1 league, 1 exact, 1 week won (a shared win is a win).
-  assert.match(block.textContent.replace(/\s+/g, " "), /Matchweek 13 · settled Your results \+7 pts across 1 league · 1 exact score · 1 week won/);
+  assert.match(block.textContent.replace(/\s+/g, " "), /Matchweek 13 · settled Your results \+7 pts across 1 league · 🎯 1 exact score · 1 week won/);
   const card = block.querySelector("[data-results-league='AAA']");
   assert.match(card.textContent.replace(/\s+/g, " "), /Burtons Premier WEEK WINNER This week 1st · \+7 Season 1st ▲1/);
   assert.equal(card.dataset.resultsPeriod, "13");
@@ -312,7 +312,7 @@ test("scorecard · each match: FT score, the viewer first, then the top 8 mates 
   assert.match(block.querySelector(".md-match-head").textContent.replace(/\s+/g, " "), /2-2\s*FT/);
   const rows = [...block.querySelectorAll(".md-row")];
   assert.ok(rows[0].classList.contains("is-you"), "the viewer is not first");
-  assert.equal(rows[0].querySelector(".pick-pill").textContent, "+5 exact");
+  assert.equal(rows[0].querySelector(".pick-pill").textContent, "🎯 +5 exact");
   assert.ok(rows[0].querySelector(".pick-pill-exact"));
   // Then by that match's points: Tom +2 ahead of the +1s, the 0s and the no-pick last-but-honest.
   const visible = rows.filter((r) => !r.classList.contains("is-extra")).map((r) => r.querySelector(".md-nick").textContent.trim());

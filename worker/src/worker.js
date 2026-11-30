@@ -108,7 +108,7 @@ import {
   ADMIN_HORIZON_MS, ADMIN_REMINDER_LEAD_MS, AUTO_PICK_LEAD_MS, REGISTRY_KEY, SLOT_NAME_MAX,
   annotateFixtures, assignSlots, cutoffFromEnv, emptyRegistry, isRemovedStatus, isSlotKey, kickoffOf as slotKickoffOf,
   normaliseRegistry, slotLabel, slotLeagueView, slotOpensAt, validateCutoff, withoutStalePicks,
-  chooseHeir, summariseSlots, completionFingerprint,
+  chooseHeir, summariseSlots, completionFingerprint, unplayableFixtures,
 } from "./rounds.js";
 import {
   ALERT_TYPES, LOCK_ALERT_LEAD_MS, ROUND_COMPLETE_DELAY_S, ROUND_COMPLETE_EXPIRY_MS,
@@ -1926,6 +1926,8 @@ async function roundSlotsAdmin(env, body) {
       ok: true, cutoff: new Date(cutoff).toISOString(), valid: verdict.ok,
       splitRounds: verdict.splitRounds, splitWindows: verdict.splitWindows,
       active: slotsCutoff(env, registry) === cutoff, slots,
+      // Every slot-era fixture that has no playable slot right now.
+      unplayable: unplayableFixtures(all, annotations),
     }, 200, env);
   }
   return json({ error: "action must be report or name" }, 400, env);

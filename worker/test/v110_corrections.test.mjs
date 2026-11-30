@@ -226,3 +226,99 @@ test("2 · account deletion of the heir races the admin's leave: serialized, nev
   assert.equal(w.owner(), "Z");
   assert.ok(w.isMember("Z"));
 });
+
+// ===========================================================================
+// 3 · Stranded reschedules
+// ===========================================================================
+
+import { assignSlots, unplayableFixtures, annotateFixtures, slotLeagueView, withoutStalePicks } from "../src/rounds.js";
+
+const CUT = ms("2027-02-02T00:00:00Z");
+const run = (fixtures, registry, now) => assignSlots(fixtures, registry, { cutoffMs: CUT, nowMs: ms(now) });
+
+function postponedRound() {
+  const r = [fx("PL", 28, 1, "2027-02-27T15:00:00Z"), fx("PL", 28, 2, "2027-02-27T15:00:00Z")];
+  const published = run(r, null, "2027-02-20T00:00:00Z");
+  const off = [{ ...r[0], status: "POSTPONED" }, r[1]];
+  const voided = run(off, published.registry, "2027-02-21T00:00:00Z");
+  return { r, off, voided };
+}
+
+test("3 · back on the feed with its OLD kickoff (already past): no slot yet — then the new date arrives and it is placed", () => {
+  const { r, off, voided } = postponedRound();
+  // The provider flips the status back before it publishes the new date.
+  const back = [{ ...off[0], status: "upcoming" }, off[1]];
+  const stuck = run(back, voided.registry, "2027-03-01T00:00:00Z");
+  assert.equal(stuck.annotations.get(r[0].id).slot, null);
+  assert.equal(stuck.annotations.get(r[0].id).unplayable, "kickoff-passed");
+  assert.deepEqual(unplayableFixtures(back, stuck.annotations), [{
+    fixtureId: r[0].id, roundRef: "PL:2026-27:28", home: r[0].player1, away: r[0].player2,
+    reason: "kickoff-passed", voidedOutOf: "r2027-02-26-we", observedKickoff: "2027-02-27T15:00:00.000Z",
+  }]);
+  // Nothing changes on a later tick with the same kickoff.
+  const same = run(back, stuck.registry, "2027-03-02T00:00:00Z");
+  assert.equal(same.changed, false);
+  // The new date arrives: re-evaluated, placed, original badge, fresh pick only.
+  const dated = [{ ...back[0], startAt: "2027-03-17T19:45:00.000Z" }, back[1]];
+  const placed = run(dated, same.registry, "2027-03-03T00:00:00Z");
+  const a = placed.annotations.get(r[0].id);
+  assert.deepEqual([a.slot, a.roundRef, a.unplayable], ["r2027-03-16-mw", "PL:2026-27:28", undefined]);
+  assert.equal(a.slotPickAfter, ms("2027-02-21T00:00:00Z"));
+  assert.deepEqual(unplayableFixtures(dated, placed.annotations), []);
+  const view = slotLeagueView(annotateFixtures(dated, placed.annotations)[0]);
+  const picks = { [r[0].id]: { old: { p1: 1, p2: 0, ts: ms("2027-02-20T00:00:00Z") }, fresh: { p1: 0, p2: 0, ts: ms("2027-03-05T00:00:00Z") } } };
+  assert.deepEqual(Object.keys(withoutStalePicks(picks, [view])[r[0].id]), ["fresh"]);
+});
+
+test("3 · rescheduled INTO its original slot: refused — and re-evaluated when the provider moves it again", () => {
+  const { r, off, voided } = postponedRound();
+  const intoOld = [{ ...off[0], status: "upcoming", startAt: "2027-02-28T19:00:00.000Z" }, off[1]];
+  const refused = run(intoOld, voided.registry, "2027-02-22T00:00:00Z");
+  assert.equal(refused.annotations.get(r[0].id).unplayable, "original-slot");
+  const moved = [{ ...intoOld[0], startAt: "2027-03-09T19:45:00.000Z" }, off[1]];
+  const ok = run(moved, refused.registry, "2027-02-23T00:00:00Z");
+  assert.equal(ok.annotations.get(r[0].id).slot, "r2027-03-09-mw");
+  // Never back into the original even if it is moved there LATER: placed means frozen.
+  const later = [{ ...moved[0], startAt: "2027-02-28T19:00:00.000Z" }, off[1]];
+  assert.equal(run(later, ok.registry, "2027-02-24T00:00:00Z").annotations.get(r[0].id).slot, "r2027-03-09-mw");
+});
+
+test("3 · rescheduled into a slot already under way: refused; re-evaluated on the next move", () => {
+  const { r, off, voided } = postponedRound();
+  const mid = [fx("ELC", 40, 1, "2027-03-09T19:30:00Z"), fx("ELC", 40, 2, "2027-03-10T19:30:00Z")];
+  const reg = run([...off, ...mid], voided.registry, "2027-03-01T00:00:00Z").registry;
+  const late = [{ ...off[0], status: "upcoming", startAt: "2027-03-10T20:00:00.000Z" }, off[1], ...mid];
+  const refused = run(late, reg, "2027-03-09T21:00:00Z");
+  assert.equal(refused.annotations.get(r[0].id).unplayable, "slot-under-way");
+  assert.deepEqual(unplayableFixtures(late, refused.annotations).map((u) => [u.fixtureId, u.reason]), [[r[0].id, "slot-under-way"]]);
+  const again = [{ ...late[0], startAt: "2027-03-13T15:00:00.000Z" }, off[1], ...mid];
+  assert.equal(run(again, refused.registry, "2027-03-10T09:00:00Z").annotations.get(r[0].id).slot, "r2027-03-12-we");
+});
+
+test("3 · the admin report lists every slot-era fixture with no playable slot", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: ms("2027-02-01T12:00:00Z") });
+  const w = world({ fixtures: [fx("PL", 23, 1, "2027-02-06T12:30:00Z"), fx("PL", 23, 2, "2027-02-06T15:00:00Z"),
+    fx("ELC", 31, 1, "2027-02-06T15:00:00Z")], leagues: [] });
+  await w.refresh();
+  await w.loop(Date.now());
+  await w.setFixture(PL1, { status: "POSTPONED" });
+  await w.loop(Date.now());
+  const elc = fx("ELC", 31, 1, "2027-01-01T00:00:00Z").id;
+  await w.setFixture(elc, { status: "postponed" });
+  await w.loop(Date.now());
+  t.mock.timers.setTime(ms("2027-02-08T12:00:00Z"));
+  await w.setFixture(elc, { status: "upcoming" });   // back, but no new date yet
+  await w.loop(Date.now());
+  const report = (await w.post("/admin/round-slots", { secret: "sekrit", action: "report", days: 30 })).body;
+  assert.deepEqual(report.unplayable.map((u) => [u.fixtureId, u.reason, u.observedKickoff, u.voidedOutOf]), [
+    [elc, "kickoff-passed", "2027-02-06T15:00:00.000Z", "r2027-02-05-we"],
+    [PL1, "postponed-awaiting-reschedule", "2027-02-06T12:30:00.000Z", "r2027-02-05-we"],
+  ]);
+  assert.ok(report.unplayable.every((u) => u.home && u.away));
+  // The provider dates the ELC game: the next tick re-evaluates and it leaves the list.
+  await w.setFixture(elc, { startAt: "2027-02-17T19:45:00.000Z" });
+  await w.loop(Date.now());
+  const after = (await w.post("/admin/round-slots", { secret: "sekrit", action: "report", days: 30 })).body;
+  assert.deepEqual(after.unplayable.map((u) => u.fixtureId), [PL1]);
+  assert.equal(JSON.parse(w.kv.store.get("rounds:registry")).moved[elc].to, "r2027-02-16-mw");
+});

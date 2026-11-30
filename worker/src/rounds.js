@@ -239,17 +239,22 @@ export function assignSlots(fixtures, registry, { cutoffMs = null, nowMs = Date.
       }
       if (moved) {
         let to = moved.to;
-        if (to === undefined) {
-          const ms = kickoffOf(f);
-          const candidate = ms != null && ms > nowMs ? slotIdForKickoff(ms) : null;
-          const started = candidate != null && (slotStart.get(candidate) ?? Infinity) <= nowMs;
-          to = candidate && !moved.from.includes(candidate) && !started ? candidate : null;
-          next.moved[id] = { ...moved, to, toAt: nowMs };
+        const ms = kickoffOf(f);
+        // Evaluate on first sight back, and RE-evaluate while it has no slot
+        // whenever the provider's kickoff changes (the observed schedule
+        // revision). Once placed it is frozen there: a later time change is a
+        // TV move, not a new placement.
+        if (to === undefined || (to === null && ms !== (moved.seen ?? null))) {
+          const placed = placeRescheduled(ms, moved.from, slotStart, nowMs);
+          to = placed.slot;
+          next.moved[id] = { ...moved, to, toAt: nowMs, seen: ms, ...(placed.reason ? { reason: placed.reason } : { reason: undefined }) };
+          if (!placed.reason) delete next.moved[id].reason;
           changed = true;
         }
         annotations.set(id, {
           roundRef: ref, slotEra: true, slot: to, slotPickAfter: moved.at,
           rescheduledFrom: moved.from[moved.from.length - 1],
+          ...(to ? {} : { unplayable: next.moved[id].reason || "no-slot" }),
         });
         continue;
       }
@@ -257,6 +262,44 @@ export function assignSlots(fixtures, registry, { cutoffMs = null, nowMs = Date.
     }
   }
   return { annotations, registry: next, changed };
+}
+
+/**
+ * Where a rescheduled game may go: the slot its new kickoff falls in — never
+ * the slot(s) it was voided out of, never one already under way (its line-up
+ * froze at its first kickoff), never a kickoff already past. Otherwise no slot,
+ * with the reason.
+ */
+function placeRescheduled(ms, from, slotStart, nowMs) {
+  if (ms == null) return { slot: null, reason: "no-kickoff" };
+  if (ms <= nowMs) return { slot: null, reason: "kickoff-passed" };
+  const candidate = slotIdForKickoff(ms);
+  if (!candidate) return { slot: null, reason: "no-slot" };
+  if ((from || []).includes(candidate)) return { slot: null, reason: "original-slot" };
+  if ((slotStart.get(candidate) ?? Infinity) <= nowMs) return { slot: null, reason: "slot-under-way" };
+  return { slot: candidate, reason: null };
+}
+
+/**
+ * Every slot-era fixture with no playable slot, for the operator: still
+ * removed (postponed/cancelled/abandoned, awaiting a date), or rescheduled
+ * somewhere it may not go. With the teams, the reason and the kickoff seen.
+ */
+export function unplayableFixtures(fixtures, annotations) {
+  const out = [];
+  for (const f of fixtures || []) {
+    const a = annotations.get(String(f.id));
+    if (!a?.slotEra) continue;
+    const reason = a.slotVoid ? `${String(f.status).toLowerCase()}-awaiting-reschedule` : (!a.slot ? a.unplayable || "no-slot" : null);
+    if (!reason) continue;
+    const ms = kickoffOf(f);
+    out.push({
+      fixtureId: String(f.id), roundRef: a.roundRef, home: f.player1 || null, away: f.player2 || null,
+      reason, voidedOutOf: a.rescheduledFrom || a.slot || null,
+      observedKickoff: ms == null ? null : new Date(ms).toISOString(),
+    });
+  }
+  return out.sort((x, y) => x.fixtureId.localeCompare(y.fixtureId));
 }
 
 /** Stamps the annotations onto fixture objects (new objects; inputs untouched). */

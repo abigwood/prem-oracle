@@ -102,6 +102,7 @@ import {
   validateWeeklyRule,
   windowKeyFor,
   windowLabel,
+  isWindowKey,
 } from "./competitions.js";
 import { readMigration, readResults, resultsWriteKey, rollback, runStage } from "./migration.js";
 import {
@@ -109,6 +110,7 @@ import {
   annotateFixtures, assignSlots, cutoffFromEnv, emptyRegistry, isRemovedStatus, isSlotKey, kickoffOf as slotKickoffOf,
   normaliseRegistry, slotLabel, slotLeagueView, slotOpensAt, validateCutoff, withoutStalePicks,
   chooseHeir, summariseSlots, completionFingerprint, unplayableFixtures, evaluateCutoff,
+  weekOfSlot, compatPeriodsOf, withoutSlotFields,
 } from "./rounds.js";
 import {
   ALERT_TYPES, LOCK_ALERT_LEAD_MS, ROUND_COMPLETE_DELAY_S, ROUND_COMPLETE_EXPIRY_MS,
@@ -548,7 +550,11 @@ async function getFixtures(env, request) {
   // v1.9: forecasts only to a client that shows Apple's attribution (?wx=1).
   const attributes = url.searchParams.get("wx") === "1";
   const cached = await fixtures(env, competition, fresh);
-  const list = attributes ? cached : withoutWeather(cached);
+  // v1.10 B7/Option B: a 1.9 app (no appVersion) gets the fixtures it always
+  // got — no round-slot fields, which it cannot read.
+  const legacyClient = !isV110Version(url.searchParams.get("appVersion"));
+  const shaped = legacyClient ? cached.map(withoutSlotFields) : cached;
+  const list = attributes ? shaped : withoutWeather(shaped);
   const cache = cacheFor(competition);
   const revision = fixtureRevision(list);
   // 467KB was re-downloaded on every launch and every three-minute tick,
@@ -1090,6 +1096,12 @@ async function setSlate(env, body) {
   const existing = await kvGet(env, slateKey(code, period));
   const matchList = await leagueFixtures(env, league);
   const byPeriod = poolByPeriod(matchList, league);
+  // v1.10 Option B: a 1.9 admin's week is made of round slots it cannot show;
+  // rounds are set per slot, from 1.10 — and the auto-pick still covers them.
+  if (!isV110Version(body.appVersion) && isMixedLeague(league) && isWindowKey(period)
+    && compatPeriodsOf(byPeriod.keys(), period)) {
+    return json({ error: LEGACY_SLOT_WRITE_REFUSAL, updateRequired: true }, 426, env);
+  }
   // v1.10: a game voided out of a round slot is never selectable there again.
   const pool = selectablePool(period, byPeriod.get(period));
   const weekNo = weekNumberOf(period, orderedPeriods(byPeriod));
@@ -2906,6 +2918,10 @@ async function state(env, url) {
   const keyOf = leaguePeriodOf(league);
   const periodParam = url.searchParams.get("period") ?? url.searchParams.get("md");
   const roundOnly = periodParam != null && String(periodParam).trim() !== "";
+  // v1.10 Option B: a request with no appVersion is a 1.9 app. In a mixed
+  // league whose rounds are on slots it is shown Tuesday–Monday weeks made of
+  // those slots (display only), and never a field only 1.10 can read.
+  const legacyClient = !isV110Version(url.searchParams.get("appVersion"));
   const roundPeriod = roundOnly ? String(periodParam).trim() : null;
   // Each competition's fixtures already carry their own results, so the union
   // below is a union of results:PL and results:ELC by construction.
@@ -2956,6 +2972,13 @@ async function state(env, url) {
     customMix: plan.mode === "limited",
   };
 
+  if (roundOnly && legacyClient && mixed && isWindowKey(roundPeriod)) {
+    const periods = compatPeriodsOf(byPeriod.keys(), roundPeriod);
+    if (periods) {
+      return compatWeekRound(env, { code, league, week: roundPeriod, periods, byPeriod, memberList, viewer, serverNow, asCompleted, mixed });
+    }
+  }
+
   if (roundOnly) {
     const period = roundPeriod;
     const stored = roundStored;
@@ -2977,7 +3000,9 @@ async function state(env, url) {
     // joining, leaving or being removed recomputes the week. Names are never
     // taken from the record: serveRound puts the live ones back.
     const fingerprint = roundFingerprint(period, roundFixtures, slate, memberList);
-    const serveRound = (body) => {
+    const serveRound = (computed) => {
+      // A 1.9 app is answered without the fields only 1.10 reads (Option B).
+      const body = legacyClient ? forLegacyClient(computed) : computed;
       const nicks = new Map(memberList.map((member) => [member.uid, member.nick]));
       const { reveal, ...open } = relabelNicks(body, nicks);
       const live = { ...open, code, name: league.name, owner: league.owner, ...identity };
@@ -3091,7 +3116,7 @@ async function state(env, url) {
   // A fixture dropped and later re-added is not dropped: the league is asking
   // for it again, and the member's original pick stands.
   const dropped = [...droppedFixtureIds].filter((id) => !lineup.includes(id));
-  return json({
+  const body = {
     code,
     name: league.name,
     owner: league.owner,
@@ -3125,7 +3150,128 @@ async function state(env, url) {
     })),
     reveals: buildReveals(memberList, scopedFixtures, picks, Date.now()).slice(0, 20),
     cabinet: viewer ? computeCabinet(viewer, memberList, matchList, picks, slates, keyOf) : null,
-  }, 200, env);
+  };
+  if (!legacyClient) return json(body, 200, env);
+  // A 1.9 app: in the slot era its current period is the Tuesday–Monday week
+  // holding the earliest open slot, and that week's line-up is the union of
+  // the slots inside it. Tables, medals, the cabinet and every other season
+  // figure are the per-slot ones above, untouched.
+  const week = isSlotKey(currentPeriod) ? weekOfSlot(currentPeriod) : (isWindowKey(currentPeriod) ? currentPeriod : null);
+  const periods = mixed && week ? compatPeriodsOf(byPeriod.keys(), week) : null;
+  if (periods) Object.assign(body, await compatWeekCurrent(env, { code, league, week, periods, byPeriod, known: { [currentPeriod]: currentStored } }));
+  return json(forLegacyClient(body), 200, env);
+}
+
+/** A response as a 1.9 app reads it: no field that only 1.10 knows. */
+function forLegacyClient(body) {
+  const out = { ...body };
+  for (const key of ["openSlots", "currentSlotLabel", "periodLabels", "slotLabel"]) delete out[key];
+  for (const key of ["currentSlate", "slate"]) {
+    if (out[key] && typeof out[key] === "object" && "autoPicked" in out[key]) {
+      const { autoPicked: _gone, ...rest } = out[key];
+      out[key] = rest;
+    }
+  }
+  return out;
+}
+
+const LEGACY_SLOT_WRITE_REFUSAL = "Update Prem Oracle to set this league's rounds — this version can't show them. We'll pick at random if they're not set.";
+
+/**
+ * One 1.9 week, assembled from the round slots inside it: their pools, their
+ * PUBLISHED line-ups (each slot's own; a slot not yet published contributes
+ * its whole pool, exactly as it does for its own per-slot view), and a
+ * combined slate whose ids are the union, ordered by kickoff, locking at the
+ * earliest of them. Nothing is written; nothing is scored differently.
+ */
+async function compatWeek(env, { code, league, week, periods, byPeriod, known = {} }) {
+  const stored = {};
+  for (const period of periods) {
+    stored[period] = period in known ? known[period] : (slateAware(league) ? await kvGet(env, slateKey(code, period)) : null);
+  }
+  const pool = [];
+  const roundFixtures = [];
+  const seen = new Set();
+  for (const period of periods) {
+    const list = byPeriod.get(period) || [];
+    const published = isPublishedSlate(stored[period]) ? stored[period] : null;
+    for (const match of list) pool.push(match);
+    for (const match of slateFixtures(published, list)) {
+      if (seen.has(String(match.id))) continue;          // never twice, whatever the stores say
+      seen.add(String(match.id));
+      roundFixtures.push(match);
+    }
+  }
+  const publishedSlates = periods.map((period) => stored[period]).filter(isPublishedSlate);
+  let slate = null;
+  if (publishedSlates.length) {
+    const ids = [...new Set(publishedSlates.flatMap((entry) => (entry.fixtureIds || []).map(String)))];
+    const byId = new Map(pool.map((match) => [String(match.id), match]));
+    ids.sort((a, b) => (kickoffMs(byId.get(a) || {}) - kickoffMs(byId.get(b) || {})) || a.localeCompare(b));
+    const first = publishedSlates[0];
+    slate = {
+      status: "published", version: 1, mode: "custom", fixtureIds: ids, periodKey: String(week),
+      ruleSource: first.ruleSource || null, setBy: first.setBy || null,
+      lockedAt: publishedSlates.map((entry) => entry.lockedAt).filter(Boolean).sort()[0] || null,
+      publishedAt: publishedSlates.map((entry) => entry.publishedAt).filter(Boolean).sort()[0] || null,
+      snapshot: buildSlateSnapshot(ids, pool, week, first.ruleSource || null),
+    };
+  }
+  return { pool, selectable: pool.filter((match) => !isVoided(match)), roundFixtures, slate };
+}
+
+async function compatWeekCurrent(env, args) {
+  const { week, league } = args;
+  const view = await compatWeek(env, args);
+  const live = view.roundFixtures;
+  return {
+    currentPeriod: week,
+    currentMatchday: null,
+    currentWindowLabel: windowLabel(week),
+    currentPoolSize: view.pool.length,
+    currentFixtureCount: effectiveFixtureCount(league, view.pool.length),
+    currentMatchdayStatus: roundStatus(live),
+    currentMatchdayHasResults: live.some((match) => !!normaliseResult(match)),
+    currentSlate: publicSlate(view.slate, week, view.pool),
+    // Rounds are set per slot, by a 1.10 admin (or the auto-pick).
+    currentDraft: null,
+    awaitingPublish: !view.slate,
+  };
+}
+
+async function compatWeekRound(env, { code, league, week, periods, byPeriod, memberList, viewer, serverNow, asCompleted, mixed }) {
+  const view = await compatWeek(env, { code, league, week, periods, byPeriod });
+  const roundFixtures = view.roundFixtures;
+  const picks = withoutStalePicks(await allPicks(env, [...new Set(view.pool.map((match) => String(match.id)))]), view.pool);
+  const table = withSharedRank(computeTable(memberList, asCompleted(roundFixtures), picks));
+  const rule = leagueWeeklyRule(league);
+  const plan = leagueFixturePlan(league);
+  const competitions = leagueCompetitions(league);
+  const body = {
+    code, name: league.name, owner: league.owner,
+    competitions, competitionNames: competitions.map((entry) => COMPETITIONS[entry].name), mixed,
+    weeklyRule: { method: rule.method, competitionScope: rule.competitionScope, count: rule.count },
+    weeklyRuleSource: rule.source, setAndForget: isSetAndForget(rule), fixtureMode: plan.mode, fixtureLimit: plan.limit,
+    competition: competitions[0], competitionName: COMPETITIONS[competitions[0]].name, customMix: plan.mode === "limited",
+    period: week,
+    matchday: null,
+    windowLabel: windowLabel(week),
+    poolSize: view.pool.length,
+    slate: publicSlate(view.slate, week, view.pool),
+    draft: null,
+    preload: null,
+    table,
+    status: roundStatus(roundFixtures),
+    complete: roundComplete(roundFixtures),
+    winners: roundWinners(memberList, roundFixtures, picks),
+    podium: computePodium(memberList, roundFixtures, picks),
+    reveal: buildRoundReveal({ fixtures: roundFixtures, picksByMatch: picks, members: memberList, serverNow, includePicks: true }),
+  };
+  const viewerIsMember = !!viewer && memberList.some((member) => member.uid === viewer);
+  const { reveal, ...open } = body;
+  return viewerIsMember
+    ? json({ ...open, reveal }, 200, env, { "cache-control": "private, no-store" })
+    : json(open, 200, env);
 }
 
 async function settle(env, body) {

@@ -70,7 +70,7 @@ export function ledgerNamespace(NotifyLedger = CurrentNotifyLedger) {
   return { idFromName: (name) => ({ name }), get: () => ({ fetch: (url, init) => ledger.fetch(new Request(url, init)) }) };
 }
 
-export function world({ fixtures, cutoff = CUTOFF, leagues = [], push = {}, modules = CURRENT, ledger = false }) {
+export function world({ fixtures, cutoff = CUTOFF, leagues = [], push = {}, modules = CURRENT, ledger = false, client = "1.10" }) {
   const { worker, weeklyLoop } = modules;
   const seed = {};
   for (const l of leagues) {
@@ -117,10 +117,18 @@ export function world({ fixtures, cutoff = CUTOFF, leagues = [], push = {}, modu
     await worker.fetch(new Request("https://w.test/fixtures?competition=PL&refresh=1"), env);
     await worker.fetch(new Request("https://w.test/fixtures?competition=ELC&refresh=1"), env);
   });
-  w.get = (path) => w.call(async () => (await worker.fetch(new Request(`https://w.test${path}`), env)).json());
-  w.post = (path, body) => w.call(async () => {
+  // The app on the other end: a 1.10 app states its version on every request
+  // (Option B); a 1.9 app states none. get19/post19 are a 1.9 device in a 1.10 world.
+  const as = (version, path) => (version && !/[?&]appVersion=/.test(path)
+    ? `${path}${path.includes("?") ? "&" : "?"}appVersion=${version}` : path);
+  const bodyAs = (version, body) => (version && body && typeof body === "object" && !("appVersion" in body) ? { ...body, appVersion: version } : body);
+  const V = client === "1.10" ? "1.10.0" : null;
+  w.get = (path, version = V) => w.call(async () => (await worker.fetch(new Request(`https://w.test${as(version, path)}`), env)).json());
+  w.get19 = (path) => w.get(path, null);
+  w.post19 = (path, body) => w.post(path, body, null);
+  w.post = (path, body, version = V) => w.call(async () => {
     const response = await worker.fetch(new Request(`https://w.test${path}`, {
-      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(bodyAs(version, body)),
     }), env);
     return { status: response.status, body: await response.json() };
   });

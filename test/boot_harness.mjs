@@ -15,25 +15,40 @@
 import vm from "node:vm";
 import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
+import { execSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import worker from "../worker/src/worker.js";
 
 const ROOT = new URL("..", import.meta.url);
-const INDEX = readFileSync(new URL("index.html", ROOT), "utf8")
+const shell = (html) => html
   .replace(/<script[^>]*src=[^>]*><\/script>/g, "")
   .replace(/<script>window\.PREM_API[^<]*<\/script>/, "");
+const INDEX = shell(readFileSync(new URL("index.html", ROOT), "utf8"));
 const APP_JS = readFileSync(new URL("app.js", ROOT), "utf8");
 // Compiled once and run in each device's own context: a boot is then the
 // app's work, not 400 KB of parsing, which keeps this file from starving the
 // timing-sensitive tests that run beside it.
 const APP_SCRIPT = new vm.Script(APP_JS, { filename: "app.js" });
+
+/**
+ * Another build's shell and app, straight from git — e.g. the 1.9 app as
+ * released (d0a5a7d) — or null when that commit is not in local history.
+ */
+export function buildFromGit(commit) {
+  try {
+    const show = (file) => execSync(`git show ${commit}:${file}`, { cwd: fileURLToPath(ROOT), maxBuffer: 1 << 26 }).toString();
+    const app = show("app.js");
+    return { index: shell(show("index.html")), script: new vm.Script(app, { filename: `app.js@${commit}` }) };
+  } catch { return null; }
+}
 export const API = "https://api.test";
 
 /**
  * Boot one device. `storage` seeds localStorage (a relaunch passes the last
  * boot's). `pushTap` / `launchUrl` are what iOS holds for a CLOSED app.
  */
-export async function bootDevice(server, { storage = {}, pushTap = null, launchUrl = null, url = "https://abigwood.github.io/prem-oracle/", online = true } = {}) {
-  const dom = new JSDOM(INDEX, { url, runScripts: "outside-only", pretendToBeVisual: true });
+export async function bootDevice(server, { storage = {}, pushTap = null, launchUrl = null, url = "https://abigwood.github.io/prem-oracle/", online = true, build = null } = {}) {
+  const dom = new JSDOM(build ? build.index : INDEX, { url, runScripts: "outside-only", pretendToBeVisual: true });
   const win = dom.window;
   for (const [key, value] of Object.entries(storage)) win.localStorage.setItem(key, value);
   win.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
@@ -72,11 +87,16 @@ export async function bootDevice(server, { storage = {}, pushTap = null, launchU
   // --- the network: the real worker ------------------------------------------------
   let inflight = 0;
   const requests = [];
+  // v1.10 Option B: every request to the worker must name the app's version.
+  const unversioned = [];
   win.fetch = async (input, init = {}) => {
     const href = String(input?.url ?? input);
     requests.push(href.replace(API, ""));
     if (!isOnline) throw new win.TypeError("Load failed");
     if (href.startsWith(API)) {
+      let named = /[?&]appVersion=1\.10\.0(&|$)/.test(href);
+      if (!named && init.body) { try { named = JSON.parse(init.body).appVersion === "1.10.0"; } catch { /* not JSON */ } }
+      if (!named) unversioned.push(`${init.method || "GET"} ${href.replace(API, "")}`);
       inflight++;
       try {
         const response = await server.call(() => worker.fetch(new Request(href, init), server.env));
@@ -93,11 +113,11 @@ export async function bootDevice(server, { storage = {}, pushTap = null, launchU
   const context = dom.getInternalVMContext();
   const errors = [];
   win.addEventListener("error", (event) => errors.push(event.message));
-  APP_SCRIPT.runInContext(context);
+  (build ? build.script : APP_SCRIPT).runInContext(context);
 
   const device = {
-    dom, win, doc: win.document, requests, errors, listeners,
-    peek: () => vm.runInContext(`({
+    dom, win, doc: win.document, requests, errors, listeners, unversioned,
+    peek: () => build ? vm.runInContext(`({ view: normaliseView(currentView), league: activeLeague, leagues: [...leagueCodes] })`, context) : vm.runInContext(`({
       view: normaliseView(currentView), league: activeLeague, leagues: [...leagueCodes],
       matchday: matchdayScreen ? { view: matchdayScreen.view, t: matchdayScreen.t ?? null, d: matchdayScreen.d ?? null } : null,
       expanded: expandedPickId ?? null, picker: pickerOpen ? String(pickerPeriod) : null,

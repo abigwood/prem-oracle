@@ -32,7 +32,7 @@ async function publish(w, mixedPeriod) {
 function compatWorld(t, { cutoff = null, extraLeagues = [] } = {}) {
   t.mock.timers.enable({ apis: ["Date"], now: ms("2027-02-02T09:00:00Z") });
   _resetTokenCache();
-  return world({
+  return world({ client: "1.9",
     fixtures: SEASON(), cutoff, ledger: true,
     leagues: [
       { code: "MIXAAA", competitions: ["PL", "ELC"], members: [{ uid: "d19" }, { uid: "d110" }] },
@@ -196,7 +196,7 @@ async function loadBaseline() {
 async function season(t, modules) {
   t.mock.timers.setTime(ms("2027-02-02T09:00:00Z"));
   modules.resetTokens();
-  const w = world({
+  const w = world({ client: "1.9",
     fixtures: SEASON(), cutoff: null, ledger: true, modules,
     leagues: [
       { code: "MIXAAA", competitions: ["PL", "ELC"], members: [{ uid: "a19" }, { uid: "b19" }, { uid: "c19" }] },
@@ -221,6 +221,15 @@ async function season(t, modules) {
     transcript.push(JSON.stringify([phase, path, r.body]));
   };
   const at = async (iso) => { t.mock.timers.setTime(ms(iso)); await w.refresh(); };
+  // Every read a 1.9 app makes, as it makes it (no appVersion): the season and
+  // round views of all three leagues, and both fixture feeds.
+  const reads = async (phase) => {
+    for (const path of [
+      "/state?code=MIXAAA&uid=a19", "/state?code=PLONLY&uid=b19", "/state?code=SETFGT&uid=c19",
+      "/state?code=MIXAAA&period=w2027-02-02&uid=a19", "/state?code=PLONLY&period=23&uid=b19",
+      "/fixtures?competition=PL&wx=1", "/fixtures?competition=ELC&wx=1",
+    ]) await answer(`read:${phase}`, path);
+  };
   const tick = async (phase) => { await w.cron(); await w.deliver(); record(phase); };
   const reveal = async (phase) => {
     for (const name of ["slot:" + ms("2027-02-06T12:30:00Z"), "slot:" + ms("2027-02-06T15:00:00Z")]) {
@@ -237,10 +246,12 @@ async function season(t, modules) {
   await answer("prefs-post", "/notification-prefs", { uid: "b19", offers: { reveal: true } });
   await answer("prefs-post", "/notification-prefs", { uid: "a19", mute: ["ELC"] });
   await tick("tue-open");                                              // nudges, set-and-forget publishes
+  await reads("tue");
   await at("2027-02-03T10:00:00Z");
   await answer("slate", "/league/slate", { uid: "a19", code: "MIXAAA", period: "w2027-02-02", mode: "custom", fixtureIds: [PL1, E1] });
   await answer("slate", "/league/slate", { uid: "a19", code: "MIXAAA", period: "w2027-02-02", mode: "custom", fixtureIds: [PL1, PL2, E1] });
   record("published");
+  await reads("published");
   await at("2027-02-05T13:00:00Z");
   await tick("fallback");                                              // PLONLY auto-published
   await answer("pick", "/pick", { uid: "a19", matchId: PL1, p1: 2, p2: 1 });
@@ -257,6 +268,7 @@ async function season(t, modules) {
   await tick("arm-1500");
   await at("2027-02-06T15:02:00Z");
   await reveal("reveal-1500");
+  await reads("reveal");
   await at("2027-02-06T19:00:00Z");
   for (const [id, result] of [[PL1, [2, 1]], [PL2, [1, 1]], [E1, [0, 2]]]) w.feed.fixtures = w.feed.fixtures.map((f) => (f.id === id ? { ...f, status: "complete", result } : f));
   await w.refresh();
@@ -266,6 +278,7 @@ async function season(t, modules) {
   await w.refresh();
   await tick("results-sun");
   await tick("results-sun-again");
+  await reads("final");
   return transcript;
 }
 
@@ -276,7 +289,8 @@ test("7B · differential: every push and preference answer a 1.9 device gets is 
   const before = await season(t, baseline);
   const after = await season(t, CURRENT);
   const pushes = before.filter((line) => line.includes('"aps"')).length;
-  t.diagnostic(`${before.length} observations (${pushes} pushes) across nudges, publishes, fallback, reminders, reveals, results and podiums`);
+  const readCount = before.filter((line) => line.startsWith('["read:')).length;
+  t.diagnostic(`${before.length} observations (${pushes} pushes, ${readCount} /state and /fixtures reads) across nudges, publishes, fallback, reminders, reveals, results and podiums`);
   assert.ok(pushes >= 15, `the season exercises the alert paths (${pushes} pushes)`);
   for (const kind of ["kicks off at", "Mates' picks|kicked off", "results are in", "is set", "open", "podium"]) {
     assert.ok(before.some((line) => new RegExp(kind).test(line)), `the season covers: ${kind}`);
@@ -286,4 +300,223 @@ test("7B · differential: every push and preference answer a 1.9 device gets is 
   // their ORDER is not a contract; the set of (phase, device, bytes) is.
   assert.equal(after.length, before.length);
   assert.deepEqual([...after].sort(), [...before].sort());
+});
+
+// ===========================================================================
+// Part C — Option B: the 1.9 compatibility view with round slots ON
+// ===========================================================================
+
+import { readFileSync } from "node:fs";
+import { SEASON as SLOT_SEASON, B as SLOT_B, C as SLOT_C, M1, M2 } from "./slots_harness.mjs";
+
+const REFUSAL = "Update Prem Oracle to set this league's rounds — this version can't show them. We'll pick at random if they're not set.";
+const idOf = (comp, md, n) => fx(comp, md, n, "2027-01-01T00:00:00Z").id;
+const ids = (list) => list.map((f) => f.id);
+const strip = (state) => JSON.parse(JSON.stringify(state));
+
+/** A mixed league, admin on 1.10, one member on 1.9; slots A, B, C published. */
+async function slotWeek(t) {
+  t.mock.timers.enable({ apis: ["Date"], now: ms("2027-02-01T12:00:00Z") });
+  _resetTokenCache();
+  const w = world({
+    fixtures: SLOT_SEASON(),
+    leagues: [
+      { code: "MIXAAA", competitions: ["PL", "ELC"], members: [{ uid: "d110", since: 1 }, { uid: "d19", since: 2 }, { uid: "x110", since: 3 }] },
+      { code: "MIX19A", competitions: ["PL", "ELC"], members: [{ uid: "d19", since: 1 }, { uid: "d110", since: 2 }] },
+      { code: "PLONLY", competitions: ["PL"], members: [{ uid: "d19", since: 1 }, { uid: "d110", since: 2 }] },
+    ],
+  });
+  await w.refresh();
+  await w.loop(Date.now());
+  const all = SLOT_SEASON();
+  const pickSlot = { [A]: ids(all.slice(0, 4)), [SLOT_B]: [M1, M2], [SLOT_C]: ids(all.slice(7, 10)) };
+  for (const [period, fixtureIds] of Object.entries(pickSlot)) {
+    const r = await w.post("/league/slate", { uid: "d110", code: "MIXAAA", period, mode: "custom", fixtureIds });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+  }
+  return { w, pickSlot };
+}
+
+test("B · a 1.9 device sees the Tuesday–Monday week holding the earliest open slot; 1.10 sees the slot", async (t) => {
+  const { w, pickSlot } = await slotWeek(t);
+  // Slot A (6–7 Feb) is played and settled; B (Tue 9 Feb) and C (Sat 13 Feb) share the week of Tue 9 Feb.
+  t.mock.timers.setTime(ms("2027-02-08T10:00:00Z"));
+  w.feed.fixtures = w.feed.fixtures.map((f) => (pickSlot[A].includes(f.id) || f.startAt < "2027-02-08" ? { ...f, status: "complete", result: [1, 0] } : f));
+  await w.refresh();
+  const v110 = await w.get("/state?code=MIXAAA&uid=d110");
+  const v19 = await w.get19("/state?code=MIXAAA&uid=d19");
+  assert.equal(v110.currentPeriod, SLOT_B);
+  assert.equal(v19.currentPeriod, "w2027-02-09", "the week, not the slot id");
+  assert.equal(v19.currentWindowLabel, "Tue 9 – Mon 15 Feb");
+  assert.equal(v19.currentMatchday, null);
+  const start = new Map(SLOT_SEASON().map((f) => [f.id, Date.parse(f.startAt)]));
+  const byKick = (list) => [...list].sort((x, y) => start.get(x) - start.get(y) || x.localeCompare(y));
+  const union = byKick([...pickSlot[SLOT_B], ...pickSlot[SLOT_C]]);
+  assert.deepEqual(v19.currentSlate.fixtureIds, union, "the union of both slots' line-ups, by kickoff (then id)");
+  assert.equal(v19.currentSlate.period, "w2027-02-09");
+  assert.equal(v19.currentSlate.lockAt, "2027-02-09T19:45:00.000Z", "locks at the earliest kickoff of the union");
+  assert.equal(v19.currentSlate.locked, false);
+  assert.equal(v19.awaitingPublish, false);
+  assert.equal(v19.currentDraft, null);
+  for (const key of ["openSlots", "currentSlotLabel", "periodLabels"]) assert.equal(key in v19, false, key);
+  assert.equal("autoPicked" in v19.currentSlate, false);
+  // The 1.9 fixture feed carries no slot field at all; 1.10's does.
+  const feed19 = await w.get19("/fixtures?competition=ELC");
+  const feed110 = await w.get("/fixtures?competition=ELC");
+  assert.ok(feed19.fixtures.every((f) => !("slot" in f) && !("roundRef" in f) && !("slotEra" in f)));
+  assert.ok(feed110.fixtures.some((f) => f.slot === SLOT_B));
+  // The union locks per its own earliest kickoff: Tue 20:00 it reads locked.
+  t.mock.timers.setTime(ms("2027-02-09T20:00:00Z"));
+  assert.equal((await w.get19("/state?code=MIXAAA&uid=d19")).currentSlate.locked, true);
+});
+
+test("B · a 1.9 pick saves per fixture, and counts in its slot exactly as a 1.10 pick does", async (t) => {
+  const { w, pickSlot } = await slotWeek(t);
+  t.mock.timers.setTime(ms("2027-02-08T10:00:00Z"));
+  const [cFirst] = pickSlot[SLOT_C];
+  assert.equal((await w.post19("/pick", { uid: "d19", matchId: cFirst, p1: 2, p2: 0 })).status, 200);
+  assert.equal((await w.post("/pick", { uid: "d110", matchId: cFirst, p1: 2, p2: 0 })).status, 200);
+  assert.deepEqual(Object.keys(JSON.parse(w.kv.store.get(`picks:${cFirst}`))).sort(), ["d110", "d19"]);
+  assert.equal((await w.post19("/pick", { uid: "d19", matchId: M1, p1: 1, p2: 1 })).status, 200, "a midweek slot pick too");
+});
+
+test("B · DISPLAY-ONLY: week = sum of its slots; season tables, medals and the cabinet identical for 1.9 and 1.10; no fixture twice", async (t) => {
+  const { w, pickSlot } = await slotWeek(t);
+  t.mock.timers.setTime(ms("2027-02-05T10:00:00Z"));
+  const everyone = ["d110", "d19", "x110"];
+  const all = SLOT_SEASON();
+  // Everyone predicts everything (varied), via their own app version.
+  for (const [i, f] of all.entries()) {
+    for (const [k, uid] of everyone.entries()) {
+      const send = uid === "d19" ? w.post19 : w.post;
+      assert.equal((await send("/pick", { uid, matchId: f.id, p1: (i + k) % 3, p2: (i * k) % 2 })).status, 200);
+    }
+  }
+  // All three slots finish.
+  t.mock.timers.setTime(ms("2027-02-15T10:00:00Z"));
+  w.feed.fixtures = w.feed.fixtures.map((f, i) => ({ ...f, status: "complete", result: [i % 3, (i + 1) % 2] }));
+  await w.refresh();
+  // Season: byte-identical standings, medals, wins and cabinet whichever app reads.
+  const s110 = await w.get("/state?code=MIXAAA&uid=d19");
+  const s19 = await w.get19("/state?code=MIXAAA&uid=d19");
+  assert.deepEqual(strip(s19.table), strip(s110.table), "season table, wins and podium counts");
+  assert.deepEqual(strip(s19.cabinet), strip(s110.cabinet), "trophy cabinet");
+  // The week a 1.9 app opens is exactly its two slots, added — never more.
+  const week = await w.get19("/state?code=MIXAAA&period=w2027-02-09&uid=d19");
+  const b = await w.get(`/state?code=MIXAAA&period=${SLOT_B}&uid=d19`);
+  const c = await w.get(`/state?code=MIXAAA&period=${SLOT_C}&uid=d19`);
+  assert.equal(week.complete, true);
+  const weekIds = week.reveal.map((r) => r.id);
+  assert.deepEqual([...weekIds].sort(), [...pickSlot[SLOT_B], ...pickSlot[SLOT_C]].sort());
+  assert.equal(new Set(weekIds).size, weekIds.length, "each fixture once");
+  const pts = (state) => Object.fromEntries(state.table.map((row) => [row.uid, row.pts]));
+  for (const uid of everyone) {
+    assert.equal(pts(week)[uid], pts(b)[uid] + pts(c)[uid], `${uid}: the week is its slots added`);
+    // Per fixture: each counted once, in the week as in its slot.
+    const perFixture = week.reveal.map((r) => r.picks.find((p) => p.uid === uid)?.pts || 0);
+    assert.equal(perFixture.reduce((x, y) => x + y, 0), pts(week)[uid]);
+  }
+  // And the season total is every slot's, once: A + B + C (no week double-count).
+  const a = await w.get(`/state?code=MIXAAA&period=${A}&uid=d19`);
+  for (const uid of everyone) {
+    assert.equal(s19.table.find((row) => row.uid === uid).pts, pts(a)[uid] + pts(b)[uid] + pts(c)[uid], `${uid}: season = A + B + C`);
+  }
+  // Medals stay per slot: three podiums' worth across A, B, C — the week's
+  // combined podium is a display and awards nothing.
+  const medalCount = s19.table.reduce((n, row) => n + row.podiums.gold + row.podiums.silver + row.podiums.bronze, 0);
+  const slotPodiums = [a, b, c].reduce((n, state) => n + state.podium.length, 0);
+  assert.equal(medalCount, slotPodiums);
+  assert.deepEqual(strip((await w.get19("/state?code=MIXAAA&uid=d19")).table), strip(s110.table), "reading the week changed nothing");
+});
+
+test("B · a 1.9 admin's week line-up is refused with the update message; nothing written; the auto-pick still publishes", async (t) => {
+  const { w } = await slotWeek(t);
+  for (const action of ["publish", "draft"]) {
+    const r = await w.post19("/league/slate", { uid: "d19", code: "MIX19A", period: "w2027-02-09", mode: "custom", fixtureIds: [M1], action });
+    assert.equal(r.status, 426, action);
+    assert.equal(r.body.error, REFUSAL);
+    assert.equal(w.kv.store.has("custom_slate:MIX19A:w2027-02-09"), false, `${action}: nothing written`);
+  }
+  // The same admin on 1.10 sets slot rounds normally.
+  assert.equal((await w.post("/league/slate", { uid: "d19", code: "MIX19A", period: SLOT_C, mode: "custom", fixtureIds: [idOf("PL", 24, 1)] })).status, 200);
+  // Slot B was never set: the auto-pick publishes it 24 h before its first kickoff.
+  t.mock.timers.setTime(ms("2027-02-08T20:00:00Z"));
+  w.feed.fixtures = w.feed.fixtures.map((f) => (f.startAt < "2027-02-08" ? { ...f, status: "complete", result: [1, 0] } : f));
+  await w.refresh();
+  await w.loop(Date.now());
+  const auto = JSON.parse(w.kv.store.get(`custom_slate:MIX19A:${SLOT_B}`));
+  assert.equal(auto.autoPicked, true);
+  // And the 1.9 app is then shown that line-up in its week.
+  const v19 = await w.get19("/state?code=MIX19A&uid=d19");
+  assert.equal(v19.currentPeriod, "w2027-02-09");
+  assert.ok(auto.fixtureIds.every((id) => v19.currentSlate.fixtureIds.includes(id)));
+});
+
+test("B · single-competition leagues are untouched with slots ON: a 1.9 device reads exactly what the v1.9 worker gives", async (t) => {
+  const baseline = await loadBaseline();
+  if (!baseline) { t.skip(`v1.9 worker (${BASELINE}) not in local history`); return; }
+  t.mock.timers.enable({ apis: ["Date"], now: ms("2027-02-01T12:00:00Z") });
+  const run = async (modules) => {
+    modules.resetTokens();
+    const w = world({
+      client: "1.9", modules, fixtures: SLOT_SEASON(),
+      leagues: [{ code: "PLONLY", competitions: ["PL"], members: [{ uid: "d19", since: 1 }, { uid: "m", since: 2 }] }],
+    });
+    await w.refresh();
+    if (modules === CURRENT) await w.loop(Date.now());          // slots ON and frozen in this world
+    await w.post19("/league/slate", { uid: "d19", code: "PLONLY", period: "23", mode: "custom", fixtureIds: [idOf("PL", 23, 1), idOf("PL", 23, 2)] });
+    await w.post19("/pick", { uid: "m", matchId: idOf("PL", 23, 1), p1: 1, p2: 0 });
+    t.mock.timers.setTime(ms("2027-02-08T12:00:00Z"));
+    w.feed.fixtures = w.feed.fixtures.map((f) => (f.startAt < "2027-02-08" ? { ...f, status: "complete", result: [1, 0] } : f));
+    await w.refresh();
+    const out = [];
+    for (const path of ["/state?code=PLONLY&uid=d19", "/state?code=PLONLY&period=23&uid=d19", "/state?code=PLONLY&period=24&uid=d19", "/fixtures?competition=PL&wx=1"]) {
+      out.push(JSON.stringify(await w.get19(path)));
+    }
+    t.mock.timers.setTime(ms("2027-02-01T12:00:00Z"));
+    return out;
+  };
+  const before = await run(baseline);
+  const after = await run(CURRENT);
+  assert.deepEqual(after, before);
+});
+
+test("B · festive (real feed): 29–30 Dec and 1–3 Jan are ONE 1.9 week; its line-up is both slots", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: ms("2026-12-20T12:00:00Z") });
+  _resetTokenCache();
+  const read = (file) => JSON.parse(readFileSync(new URL(`../../data/${file}`, import.meta.url), "utf8")).fixtures;
+  const festive = [...read("fixtures.json"), ...read("fixtures-elc.json")]
+    .filter((f) => f.startAt >= "2026-12-26" && f.startAt < "2027-01-08");
+  const w = world({ fixtures: festive, cutoff: "2026-12-22T00:00:00Z",
+    leagues: [{ code: "XMAS", competitions: ["PL", "ELC"], members: [{ uid: "d110", since: 1 }, { uid: "d19", since: 2 }] }] });
+  await w.refresh();
+  await w.loop(Date.now());
+  const inSlot = (from, to) => festive.filter((f) => f.startAt >= from && f.startAt < to).map((f) => f.id);
+  const boxing = inSlot("2026-12-26", "2026-12-28");
+  const mid = inSlot("2026-12-29", "2026-12-31").slice(0, 4);
+  const newYear = inSlot("2027-01-01", "2027-01-04").slice(0, 5);
+  for (const [period, fixtureIds] of [["r2026-12-25-we", boxing.slice(0, 3)], ["r2026-12-29-mw", mid], ["r2027-01-01-we", newYear]]) {
+    const r = await w.post("/league/slate", { uid: "d110", code: "XMAS", period, mode: "custom", fixtureIds });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+  }
+  // Boxing Day played; it is now Mon 28 Dec.
+  t.mock.timers.setTime(ms("2026-12-28T12:00:00Z"));
+  w.feed.fixtures = w.feed.fixtures.map((f) => (boxing.includes(f.id) ? { ...f, status: "complete", result: [2, 1] } : f));
+  await w.refresh();
+  const v110 = await w.get("/state?code=XMAS&uid=d110");
+  const v19 = await w.get19("/state?code=XMAS&uid=d19");
+  assert.equal(v110.currentPeriod, "r2026-12-29-mw");
+  assert.equal(v19.currentPeriod, "w2026-12-29");
+  assert.equal(v19.currentWindowLabel, "Tue 29 Dec – Mon 4 Jan");
+  const start = new Map(festive.map((f) => [f.id, Date.parse(f.startAt)]));
+  const both = [...mid, ...newYear].sort((x, y) => start.get(x) - start.get(y) || x.localeCompare(y));
+  assert.deepEqual(v19.currentSlate.fixtureIds, both, "both festive slots, in kickoff order");
+  assert.equal(v19.currentSlate.lockAt, new Date(Math.min(...[...mid, ...newYear].map((id) => Date.parse(festive.find((f) => f.id === id).startAt)))).toISOString());
+  const week = await w.get19("/state?code=XMAS&period=w2026-12-29&uid=d19");
+  assert.deepEqual(week.slate.fixtureIds, both);
+  assert.equal(week.windowLabel, "Tue 29 Dec – Mon 4 Jan");
+  // Boxing Day's slot sits in the week before, for a 1.9 app.
+  const boxingWeek = await w.get19("/state?code=XMAS&period=w2026-12-22&uid=d19");
+  assert.deepEqual([...boxingWeek.slate.fixtureIds].sort(), boxing.slice(0, 3).sort());
+  assert.equal(boxingWeek.complete, true);
 });

@@ -62,6 +62,7 @@ function expectScreen(device, want, label) {
   for (const id of ["profileDialog", "leaguesSheet"]) assert.equal(device.doc.getElementById(id).open, false, `${label}: ${id} left open`);
   assert.equal(p.quickPick, null, `${label}: Quick pick left over the screen`);
   assert.deepEqual(device.errors, [], `${label}: page errors`);
+  assert.deepEqual(device.unversioned, [], `${label}: a request without appVersion`);
   return got;
 }
 
@@ -183,6 +184,7 @@ test("C7 · join from a closed-app invite, kill the app mid-Quick-pick, relaunch
   assert.equal(layer.querySelector("#qpTitle").textContent, "QUICK PICK · 2 OF 3");
   const saved = device.storage();
   device.close();                                    // killed
+  assert.deepEqual(device.unversioned, [], "join, Quick pick and its picks all name the version");
   const relaunched = await bootDevice(s, { storage: saved });
   assert.deepEqual([...relaunched.peek().leagues], ["BBBBBB"], "still in the league");
   assert.equal(relaunched.peek().league, "BBBBBB");
@@ -247,6 +249,7 @@ test("C10 · the network drops mid-session: cached screens stay, ONE quiet bar, 
   const device = await bootDevice(s, { storage: DEVICE });
   const bar = device.doc.getElementById("offlineBar");
   assert.equal(bar.hidden, true, "online: no bar");
+  assert.deepEqual(device.unversioned, []);
   const picksBefore = device.doc.querySelectorAll("[data-pick-row]").length;
   assert.ok(picksBefore >= 3);
   device.setOnline(false);

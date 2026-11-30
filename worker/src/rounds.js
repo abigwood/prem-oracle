@@ -550,3 +550,41 @@ function describeSplit({ splitRounds, splitWindows }) {
   return `Round slots are disabled: the cutoff no longer falls between rounds — ${parts.join("; and ")}. `
     + "They switch on again by themselves if the schedule moves back, or once ROUND_SLOTS_FROM is set to a safe boundary.";
 }
+
+// ---------------------------------------------------------------------------
+// The 1.9 compatibility view (v1.10 Option B)
+//
+// A 1.9 app groups a mixed league into Tuesday–Monday weeks on the device and
+// cannot read a round-slot id. Every slot sits wholly inside one such week (a
+// weekend Fri–Mon, a midweek Tue–Thu), so a week is exactly the slots inside
+// it — at most two — plus any legacy fixtures still keyed by that week. The
+// view is display-only: everything stored and scored stays per slot.
+// ---------------------------------------------------------------------------
+
+/** The Tuesday–Monday week ("w2026-12-29") a round slot falls in. */
+export function weekOfSlot(slot) {
+  const anchor = slotAnchor(slot);
+  if (!anchor) return null;
+  return `w${shiftDate(anchor, slotKind(slot) === "weekend" ? -3 : 0)}`;
+}
+
+/**
+ * The periods a 1.9 week covers in a league's pool: the slots inside it (and
+ * the week's own legacy period, if it has one), in order — or null when the
+ * week holds no round slot, i.e. it is an ordinary legacy week.
+ */
+export function compatPeriodsOf(periods, week) {
+  const keys = [...periods];
+  const slots = keys.filter((key) => isSlotKey(key) && weekOfSlot(key) === String(week)).sort(compareSlotKeys);
+  if (!slots.length) return null;
+  return keys.includes(String(week)) ? [String(week), ...slots] : slots;
+}
+
+/** Fields only a 1.10 app reads; a 1.9 app is answered without them. */
+export const SLOT_FIXTURE_FIELDS = ["roundRef", "slotEra", "slot", "slotVoid", "slotPickAfter", "rescheduledFrom", "slotName"];
+export function withoutSlotFields(fixture) {
+  if (!fixture || !SLOT_FIXTURE_FIELDS.some((key) => key in fixture)) return fixture;
+  const out = { ...fixture };
+  for (const key of SLOT_FIXTURE_FIELDS) delete out[key];
+  return out;
+}

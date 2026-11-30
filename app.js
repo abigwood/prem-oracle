@@ -299,14 +299,25 @@ function isNetworkError(error) {
   return error?.name === "TypeError" || /failed to fetch|network|load failed|internet connection/i.test(String(error?.message || ""));
 }
 
+/**
+ * v1.10 Option B: every request names this app's version — a read in the
+ * query, a write in the body — so the worker can tell a 1.10 app (round
+ * slots) from a 1.9 one (Tuesday–Monday weeks). A 1.9 app names none.
+ */
+function withAppVersion(path) {
+  return /[?&]appVersion=/.test(path) ? path : `${path}${path.includes("?") ? "&" : "?"}appVersion=${APP_VERSION}`;
+}
+const bodyWithAppVersion = (body) => (body && typeof body === "object" && !Array.isArray(body) && !("appVersion" in body)
+  ? { ...body, appVersion: APP_VERSION } : body);
+
 async function api(path, body) {
   if (!API) throw new Error("The shared league service is not connected yet.");
   const options = body
-    ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }
+    ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(bodyWithAppVersion(body)) }
     : {};
   let response;
   try {
-    response = await fetch(`${API}${path}`, options);
+    response = await fetch(`${API}${body ? path : withAppVersion(path)}`, options);
   } catch (error) {
     // v1.10 C10: the network, not the server. Said ONCE, by the offline bar;
     // the caller keeps whatever this phone last saw on screen.
@@ -390,7 +401,7 @@ function rememberRevision(code, revision) {
 function fixturesUrl(code, refresh) {
   const revision = fixtureRevisions[code];
   // wx=1: this build shows Apple's Weather mark, so the worker may send forecasts.
-  const query = [`competition=${code}`, "wx=1"];
+  const query = [`competition=${code}`, "wx=1", `appVersion=${APP_VERSION}`];
   if (refresh) query.push("refresh=1");
   else if (revision) query.push(`rev=${encodeURIComponent(revision)}`);
   return `${API}/fixtures?${query.join("&")}`;
@@ -9702,7 +9713,7 @@ async function submitJoinSheet() {
   try {
     const response = await fetch(`${API}/join`, {
       method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ uid: uid(), nickname: profileName, nick, code: code0 }),
+      body: JSON.stringify({ uid: uid(), nickname: profileName, nick, code: code0, appVersion: APP_VERSION }),
     });
     const data = await response.json().catch(() => ({}));
     // A late answer to a sheet the viewer has moved on from (or closed) applies

@@ -108,7 +108,7 @@ import {
   ADMIN_HORIZON_MS, ADMIN_REMINDER_LEAD_MS, AUTO_PICK_LEAD_MS, REGISTRY_KEY, SLOT_NAME_MAX,
   annotateFixtures, assignSlots, cutoffFromEnv, emptyRegistry, isRemovedStatus, isSlotKey, kickoffOf as slotKickoffOf,
   normaliseRegistry, slotLabel, slotLeagueView, slotOpensAt, validateCutoff, withoutStalePicks,
-  chooseHeir, summariseSlots, completionFingerprint, unplayableFixtures,
+  chooseHeir, summariseSlots, completionFingerprint, unplayableFixtures, evaluateCutoff,
 } from "./rounds.js";
 import {
   ALERT_TYPES, LOCK_ALERT_LEAD_MS, ROUND_COMPLETE_DELAY_S, ROUND_COMPLETE_EXPIRY_MS,
@@ -152,16 +152,52 @@ let roundNames = {};
 /** The effective cutoff, or null when slots are off. */
 function slotsCutoff(env, registry) {
   const ms = cutoffFromEnv(env);
-  return ms != null && registry?.cutoff?.ms === ms && registry.cutoff.ok === true ? ms : null;
+  const record = registry?.cutoff;
+  if (ms == null || !record) return null;                 // unset: off (the rollback)
+  if (record.locked) return record.ms;                    // locked: never re-judged
+  return record.ms === ms && record.ok === true ? ms : null;
 }
 
-async function annotateRounds(env, list, nowMs) {
-  const stored = cutoffFromEnv(env) != null ? await kvGet(env, REGISTRY_KEY) : null;
+async function annotateRounds(env, code, list, nowMs) {
+  let stored = cutoffFromEnv(env) != null ? await kvGet(env, REGISTRY_KEY) : null;
+  // v1.10: until the cutoff locks, a changed feed re-judges it HERE, against
+  // every competition's schedule — not on the next cron tick — so a correction
+  // that would split a round or a legacy week turns slots off at once.
+  if (cutoffFromEnv(env) != null && !stored?.cutoff?.locked) stored = await revalidateCutoff(env, code, list, stored, nowMs);
   const cutoff = slotsCutoff(env, stored);
   const registry = cutoff == null ? emptyRegistry() : normaliseRegistry(stored);
   if (cutoff != null) roundNames = registry.names || {};
   const { annotations } = assignSlots(list, registry, { cutoffMs: cutoff, nowMs });
   return annotateFixtures(list, annotations, registry.names);
+}
+
+/** Re-judge the cutoff against every configured competition's raw schedule. */
+async function revalidateCutoff(env, code, list, stored, nowMs) {
+  const cutoff = cutoffFromEnv(env);
+  const lists = [];
+  let fetched = false;
+  for (const other of COMPETITION_CODES) {
+    if (!competitionConfigured(env, other)) continue;
+    if (other === normaliseCompetition(code)) { lists.push(list); continue; }
+    if (!cacheFor(other).raw) {
+      fetched = true;
+      try { await fixtures(env, other); } catch { /* judged on what is known */ }
+    }
+    lists.push(cacheFor(other).raw || []);
+  }
+  // A sibling fetched just now has already judged (and stored) the same feed.
+  if (fetched) stored = await kvGet(env, REGISTRY_KEY);
+  const registry = normaliseRegistry(stored);
+  const before = registry.cutoff || null;
+  const record = evaluateCutoff(before, cutoff, lists.flat(), nowMs);
+  if (record === before) return stored;
+  const next = { ...registry, cutoff: record };
+  await kvPut(env, REGISTRY_KEY, next);
+  // Another competition's cached annotations were made under the old verdict.
+  if (!before || before.ok !== record.ok || before.locked !== record.locked) {
+    for (const other of COMPETITION_CODES) if (other !== normaliseCompetition(code)) cacheFor(other).list = null;
+  }
+  return next;
 }
 
 /**
@@ -175,20 +211,17 @@ export async function syncRoundRegistry(env, nowMs = Date.now()) {
   const registry = normaliseRegistry(await kvGet(env, REGISTRY_KEY));
   // The cached feed (≤ 60 s old) — the same reads the loop already makes.
   const all = await allFixtures(env);
-  let dirty = false;
-  if (registry.cutoff?.ms !== cutoff) {
-    const verdict = validateCutoff(all, cutoff);
-    registry.cutoff = {
-      ms: cutoff, ok: verdict.ok, at: nowMs,
-      splitRounds: verdict.splitRounds.slice(0, 20), splitWindows: verdict.splitWindows.slice(0, 20),
-    };
-    dirty = true;
+  // Every run, until it locks: revalidate (a schedule correction since the
+  // last look), and lock it once its instant has passed while valid.
+  const record = evaluateCutoff(registry.cutoff || null, cutoff, all, nowMs);
+  const dirty = record !== registry.cutoff;
+  registry.cutoff = record;
+  if (!slotsCutoff(env, registry)) {
+    if (dirty) { await kvPut(env, REGISTRY_KEY, registry); clearFixtureCache(); }
+    return { enabled: false, reason: record.reason || "cutoff not valid", cutoff: record };
   }
-  if (!registry.cutoff.ok) {
-    if (dirty) await kvPut(env, REGISTRY_KEY, registry);
-    return { enabled: false, reason: "cutoff splits a round or a window", cutoff: registry.cutoff };
-  }
-  const result = assignSlots(all, registry, { cutoffMs: cutoff, nowMs });
+  const effective = record.ms;
+  const result = assignSlots(all, registry, { cutoffMs: effective, nowMs });
   if (result.changed || dirty) {
     await kvPut(env, REGISTRY_KEY, { ...result.registry, cutoff: registry.cutoff });
     clearFixtureCache();
@@ -439,7 +472,8 @@ async function fixtures(env, competition = DEFAULT_COMPETITION, fresh = false) {
   );
   // v1.10: every fixture carries its round reference; a round in the slot era
   // also carries its slot. One registry read per cache refresh, like results.
-  cache.list = await annotateRounds(env, merged, now);
+  cache.raw = merged;
+  cache.list = await annotateRounds(env, code, merged, now);
   cache.intel = {
     teams: body.teams && typeof body.teams === "object" ? body.teams : {},
     modelVersion: body.modelVersion || null,
@@ -1926,6 +1960,11 @@ async function roundSlotsAdmin(env, body) {
       ok: true, cutoff: new Date(cutoff).toISOString(), valid: verdict.ok,
       splitRounds: verdict.splitRounds, splitWindows: verdict.splitWindows,
       active: slotsCutoff(env, registry) === cutoff, slots,
+      // The cutoff's standing as the worker last judged it, and why if off.
+      status: registry.cutoff ? {
+        ok: registry.cutoff.ok, locked: !!registry.cutoff.locked, judgedAt: new Date(registry.cutoff.at).toISOString(),
+        reason: registry.cutoff.reason || null, splitRounds: registry.cutoff.splitRounds, splitWindows: registry.cutoff.splitWindows,
+      } : null,
       // Every slot-era fixture that has no playable slot right now.
       unplayable: unplayableFixtures(all, annotations),
     }, 200, env);

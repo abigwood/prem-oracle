@@ -497,3 +497,56 @@ export function completionFingerprint(fixtures, isSettled, isVoid) {
   }
   return hash >>> 0;
 }
+
+/** A hash of the schedule only — ids, kickoffs, statuses, matchdays — so a
+ *  result or a forecast does not count as a schedule change. */
+export function scheduleRevision(fixtures) {
+  const parts = [...(fixtures || [])]
+    .map((f) => `${f.id}|${f.startAt || ""}|${String(f.status || "").toLowerCase()}|${f.matchday ?? ""}`)
+    .sort();
+  let hash = 0x811c9dc5;
+  for (const ch of parts.join("\n")) {
+    hash ^= ch.charCodeAt(0);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return `s${(hash >>> 0).toString(36)}:${parts.length}`;
+}
+
+/**
+ * The cutoff's standing, re-judged against the whole schedule. Until it LOCKS
+ * it is revalidated whenever the schedule revision changes (and on every cron
+ * run, which is how it locks): a correction that would split an official round
+ * or a legacy calendar week disables slots, with the reason, and a correction
+ * back re-enables them. It locks once its instant has passed while valid —
+ * from then on rounds on both sides have started under it and it is never
+ * re-judged, whatever the feed later does.
+ */
+export function evaluateCutoff(previous, cutoffMs, fixtures, nowMs) {
+  if (!Number.isFinite(cutoffMs)) return null;
+  if (previous?.locked) {
+    return previous.ms === cutoffMs ? previous
+      : { ...previous, ignored: new Date(cutoffMs).toISOString(),
+        reason: `locked at ${new Date(previous.ms).toISOString()}; a different ROUND_SLOTS_FROM is ignored` };
+  }
+  const revision = scheduleRevision(fixtures);
+  const lockDue = nowMs >= cutoffMs;
+  if (previous && previous.ms === cutoffMs && previous.revision === revision && !(lockDue && previous.ok)) return previous;
+  const verdict = validateCutoff(fixtures, cutoffMs);
+  const record = {
+    ms: cutoffMs, ok: verdict.ok, at: nowMs, revision,
+    splitRounds: verdict.splitRounds.slice(0, 20), splitWindows: verdict.splitWindows.slice(0, 20),
+    locked: verdict.ok && lockDue,
+    ...(verdict.ok && lockDue ? { lockedAt: nowMs } : {}),
+    reason: verdict.ok ? null : describeSplit(verdict),
+  };
+  if (!verdict.ok && previous?.ok) record.disabledAt = nowMs;
+  return record;
+}
+
+function describeSplit({ splitRounds, splitWindows }) {
+  const parts = [];
+  if (splitRounds.length) parts.push(`official round${splitRounds.length === 1 ? "" : "s"} ${splitRounds.join(", ")} would have fixtures on both sides of it`);
+  if (splitWindows.length) parts.push(`legacy calendar week${splitWindows.length === 1 ? "" : "s"} ${splitWindows.join(", ")} would be split`);
+  return `Round slots are disabled: the cutoff no longer falls between rounds — ${parts.join("; and ")}. `
+    + "They switch on again by themselves if the schedule moves back, or once ROUND_SLOTS_FROM is set to a safe boundary.";
+}

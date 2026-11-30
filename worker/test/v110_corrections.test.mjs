@@ -322,3 +322,89 @@ test("3 · the admin report lists every slot-era fixture with no playable slot",
   assert.deepEqual(after.unplayable.map((u) => u.fixtureId), [PL1]);
   assert.equal(JSON.parse(w.kv.store.get("rounds:registry")).moved[elc].to, "r2027-02-16-mw");
 });
+
+// ===========================================================================
+// 4 · Cutoff revalidation
+// ===========================================================================
+
+import { SEASON, PL3 } from "./slots_harness.mjs";
+
+function cutoffWorld(t, cutoff = "2027-02-02T00:00:00Z") {
+  t.mock.timers.enable({ apis: ["Date"], now: ms("2027-02-01T12:00:00Z") });
+  return world({
+    fixtures: [fx("PL", 22, 1, "2027-01-30T15:00:00Z"), fx("PL", 22, 2, "2027-01-31T14:00:00Z"), ...SEASON()],
+    cutoff,
+    leagues: [{ code: "MIXAAA", competitions: ["PL", "ELC"], members: [{ uid: "ann" }] }],
+  });
+}
+const PL22b = fx("PL", 22, 2, "2027-01-01T00:00:00Z").id;
+const report = async (w) => (await w.post("/admin/round-slots", { secret: "sekrit", action: "report", days: 30 })).body;
+
+test("4 · a schedule correction that splits a round turns slots OFF at the feed change — no cron needed — and back ON when corrected", async (t) => {
+  const w = cutoffWorld(t);
+  await w.refresh();
+  await w.loop(Date.now());
+  let state = await w.get("/state?code=MIXAAA&uid=ann");
+  assert.equal(state.openSlots[0]?.period, A, "slots active");
+  // The provider moves a Matchweek 22 game (a pre-cutoff round) to Wed 3 Feb.
+  await w.setFixture(PL22b, { startAt: "2027-02-03T19:45:00.000Z" });
+  state = await w.get("/state?code=MIXAAA&uid=ann");
+  assert.deepEqual(state.openSlots, [], "back on calendar weeks at once");
+  const pl = await w.get("/fixtures?competition=PL");
+  assert.ok(pl.fixtures.every((f) => f.slotEra === undefined), "no fixture carries a slot");
+  let r = await report(w);
+  assert.equal(r.active, false);
+  assert.deepEqual([r.status.ok, r.status.locked, r.status.splitRounds], [false, false, ["PL:2026-27:22"]]);
+  assert.match(r.status.reason, /disabled.*PL:2026-27:22 would have fixtures on both sides/);
+  // A cron run does not switch them back on while the split stands.
+  await w.loop(Date.now());
+  assert.deepEqual((await w.get("/state?code=MIXAAA&uid=ann")).openSlots, []);
+  // Corrected back: on again, the same slot ids.
+  await w.setFixture(PL22b, { startAt: "2027-01-31T14:00:00.000Z" });
+  assert.equal((await w.get("/state?code=MIXAAA&uid=ann")).openSlots[0]?.period, A);
+  r = await report(w);
+  assert.deepEqual([r.active, r.status.ok, r.status.reason], [true, true, null]);
+});
+
+test("4 · a correction that would split a legacy calendar week (and a round) keeps slots off, and says both", async (t) => {
+  const w = cutoffWorld(t, "2027-02-06T00:00:00Z");   // Saturday 00:00: valid while the week's games are Sat/Sun
+  await w.refresh();
+  await w.loop(Date.now());
+  assert.equal((await report(w)).active, true);
+  await w.setFixture(PL3, { startAt: "2027-02-04T19:45:00.000Z" });   // Thursday, before the cutoff
+  const r = await report(w);
+  assert.equal(r.active, false);
+  assert.deepEqual(r.status.splitRounds, ["PL:2026-27:23"]);
+  assert.deepEqual(r.status.splitWindows, ["w2027-02-02"]);
+  assert.match(r.status.reason, /official round PL:2026-27:23.*legacy calendar week w2027-02-02 would be split/);
+});
+
+test("4 · once its instant has passed while valid, the cutoff LOCKS: later corrections never turn slots off", async (t) => {
+  const w = cutoffWorld(t);
+  await w.refresh();
+  t.mock.timers.setTime(ms("2027-02-02T00:15:00Z"));
+  await w.loop(Date.now());
+  let r = await report(w);
+  assert.deepEqual([r.active, r.status.locked], [true, true]);
+  await w.setFixture(PL22b, { startAt: "2027-02-03T19:45:00.000Z" });
+  await w.loop(Date.now());
+  r = await report(w);
+  assert.deepEqual([r.active, r.status.locked, r.status.ok], [true, true, true], "never re-judged once locked");
+  assert.equal((await w.get("/state?code=MIXAAA&uid=ann")).openSlots[0].period, A);
+  // Unsetting the variable is still the rollback.
+  delete w.env.ROUND_SLOTS_FROM;
+  await w.refresh();
+  assert.equal((await w.get("/state?code=MIXAAA&uid=ann")).openSlots.length, 0);
+});
+
+test("4 · invalid before activation means OFF even if it was once valid; a cron run never locks an invalid cutoff", async (t) => {
+  const w = cutoffWorld(t);
+  await w.refresh();
+  await w.setFixture(PL22b, { startAt: "2027-02-03T19:45:00.000Z" });
+  t.mock.timers.setTime(ms("2027-02-02T00:15:00Z"));
+  await w.loop(Date.now());
+  const r = await report(w);
+  assert.deepEqual([r.active, r.status.locked], [false, false]);
+  const registry = JSON.parse(w.kv.store.get("rounds:registry"));
+  assert.deepEqual(registry.rounds, {}, "nothing frozen under an invalid cutoff");
+});

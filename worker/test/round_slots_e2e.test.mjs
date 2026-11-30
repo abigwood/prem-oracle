@@ -90,8 +90,8 @@ test("14 · a mixed PL+ELC league, end to end — with 5, 10, 12, 13 and the ale
       // (Fri 5 Feb 12:30), two with later deadlines (v1.10 B5: never implied
       // to share the first one).
       ["t-bob", "Your league", "Your mates are waiting. Set 1 round by Fri 5 Feb at 12:30, or we'll pick at random. 2 more rounds need setting after that."],
-      // cat: PLONLY's matchweek 23.
-      ["t-cat", "Your league", "Your mates are waiting. Set 1 round by Fri 5 Feb at 12:30, or we'll pick at random."],
+      // cat (PLONLY, a single-competition league) is NOT here: their admin
+      // keeps the existing "Matchweek 23 is open" nudge instead (B8).
     ]);
     assert.deepEqual(reminders[0].po, { v: 1, l: "MIXBBB", r: "picker", p: A });
     samples.adminReminder = reminders[0];

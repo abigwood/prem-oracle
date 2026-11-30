@@ -408,3 +408,32 @@ test("4 · invalid before activation means OFF even if it was once valid; a cron
   const registry = JSON.parse(w.kv.store.get("rounds:registry"));
   assert.deepEqual(registry.rounds, {}, "nothing frozen under an invalid cutoff");
 });
+
+// ===========================================================================
+// 8 · No double reminders for single-competition admins
+// ===========================================================================
+
+test("8 · a single-competition admin gets ONE reminder per deadline — the existing nudge, never the new one too", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: ms("2027-02-02T09:00:00Z") });
+  _resetTokenCache();
+  const w = world({
+    fixtures: SEASON(),
+    leagues: [
+      { code: "PLONLY", competitions: ["PL"], members: [{ uid: "cat" }] },
+      { code: "MIXAAA", competitions: ["PL", "ELC"], members: [{ uid: "cat" }, { uid: "ann" }] },
+    ],
+    push: { cat: v110("t-cat") },
+  });
+  await w.refresh();
+  // Every tick from the pool opening to the auto-pick.
+  for (const at of ["2027-02-02T09:00:00Z", "2027-02-03T09:00:00Z", "2027-02-04T13:00:00Z", "2027-02-04T20:00:00Z", "2027-02-05T09:00:00Z"]) {
+    t.mock.timers.setTime(ms(at));
+    await w.loop(Date.now());
+  }
+  const toCat = w.sent().filter((s) => s.to === "t-cat").map((s) => s.body);
+  const nudges = toCat.filter((b) => /Matchweek 23 is open/.test(b));
+  const reminders = toCat.filter((b) => /mates are waiting/.test(b));
+  assert.equal(nudges.length, 1, "the existing single-competition nudge, once");
+  // The new reminder covers ONLY cat's round-slot league, and only its slot.
+  assert.deepEqual(reminders, ["Your mates are waiting. Set 1 round by Fri 5 Feb at 12:30, or we'll pick at random. 2 more rounds need setting after that."]);
+});

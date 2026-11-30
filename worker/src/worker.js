@@ -3627,8 +3627,11 @@ async function openPeriodTick(env, league, open, ordered, now, adminDue) {
     }
     return;
   }
+  // v1.10 B8: a legacy period (a single-competition matchweek, or a mixed
+  // league's pre-cutoff calendar week) keeps its existing "open" nudge — and
+  // ONLY that: it is never also counted into the new last-chance reminder, so
+  // its admin gets one reminder per deadline, not two.
   if (periodIsOpen(open.period, now, open.firstKickoff)) await remindHost(env, league, open.period, openWeekNo);
-  noteAdminDue(adminDue, league, open.period, open.firstKickoff - FALLBACK_LEAD_MS);
 }
 
 /**

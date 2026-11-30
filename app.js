@@ -304,7 +304,22 @@ async function api(path, body) {
   const options = body
     ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }
     : {};
-  const response = await fetch(`${API}${path}`, options);
+  let response;
+  try {
+    response = await fetch(`${API}${path}`, options);
+  } catch (error) {
+    // v1.10 C10: the network, not the server. Said ONCE, by the offline bar;
+    // the caller keeps whatever this phone last saw on screen.
+    if (isNetworkError(error) || error?.name === "TypeError") {
+      setOffline(true);
+      const offline = new Error("You're offline.");
+      offline.offline = true;
+      offline.name = "TypeError";
+      throw offline;
+    }
+    throw error;
+  }
+  setOffline(false);
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
   return data;
@@ -386,7 +401,10 @@ async function loadOneCompetition(code, refresh) {
   if (API) {
     // No cache-buster and no `no-store`: the response says how long it may be
     // reused, and the revision in the URL supersedes it the moment it changes.
-    response = await fetch(fixturesUrl(code, refresh), refresh ? { cache: "reload" } : {}).catch(() => null);
+    // Offline, the bundled copy below stands in — and the bar says so.
+    response = await fetch(fixturesUrl(code, refresh), refresh ? { cache: "reload" } : {})
+      .catch(() => { setOffline(true); return null; });
+    if (response?.ok) setOffline(false);
   }
   if (!response?.ok) response = await fetch(competitionMeta(code).data);
   if (!response.ok) throw new Error(`fixtures ${code}`);
@@ -961,6 +979,9 @@ async function loadLeagueState(generation = navGeneration, { roundStarted = fals
     // Recorded even when superseded: the read failed whoever asked for it.
     if (!/league not found/i.test(error.message)) leagueLoadFailed.add(requested);
     if (superseded()) return;
+    // v1.10 C10: offline, what this phone last saw of the league stays up.
+    const cachedState = leagueStates[requested];
+    if (error?.offline && cachedState && !cachedState.error) { leagueState = cachedState; return; }
     // A failed SEASON read must not throw away a valid cached week. The round
     // table has its own cache and its own request; blanking it here replaced
     // content the viewer could still use with "Loading matchweek…".
@@ -6864,8 +6885,45 @@ function flash() {
 }
 
 function setFlash(message, tone = "success") {
+  // v1.10 C10: a failure that is only "no connection" is the offline bar's to
+  // say, once — never a pop-up per request.
+  if (tone === "error" && (offline || /^You're offline\.$|failed to fetch|load failed|network connection/i.test(String(message)))) {
+    setOffline(true);
+    return;
+  }
   flashMessage = message;
   flashTone = tone;
+}
+
+// --- v1.10 Slice C · 10 — offline ------------------------------------------------
+//
+// When the network drops, everything this phone last saw stays on screen and
+// one small bar says so: "Offline · showing what this phone last saw" with a
+// Retry. Never a blank screen, never an error per request. The bar goes the
+// moment any request gets through, or the platform says the connection is back.
+let offline = false;
+function setOffline(value) {
+  const next = !!value;
+  const bar = typeof document !== "undefined" ? document.getElementById("offlineBar") : null;
+  if (bar) bar.hidden = !next;
+  if (next === offline) return;
+  offline = next;
+  if (!next && typeof clearFlash === "function" && flashTone === "error") clearFlash();
+}
+
+async function retryOnline() {
+  const bar = document.getElementById("offlineBar");
+  const button = bar?.querySelector("[data-offline-retry]");
+  if (button) { button.disabled = true; button.textContent = "Retrying…"; }
+  try {
+    await loadFixtures(true);
+    // (Not a startup refresh: the viewer asked, or the connection came back.)
+    await Promise.all([activeLeague ? refreshLeague() : null, prefetchLeagueStates()]);
+    if (normaliseView(currentView) === "picks") ensurePicksRound();
+    if (normaliseView(currentView) === "results") await ensureResultsRounds();
+  } catch { /* still offline: the bar stays */ }
+  if (button) { button.disabled = false; button.textContent = "Retry"; }
+  render();
 }
 
 function clearFlash() {
@@ -9030,6 +9088,7 @@ document.addEventListener("click", async (event) => {
   const chosen = event.target.closest("[data-choose-league]");
   if (chosen) { chooseLeague(chosen.dataset.chooseLeague); return; }
   if (event.target.closest("[data-leagues-close]")) { closeLeaguesSheet(); return; }
+  if (event.target.closest("[data-offline-retry]")) { retryOnline(); return; }
   if (event.target.closest("[data-leagues-manage]")) {
     closeLeaguesSheet();
     leagueManageOpen = true;
@@ -9355,6 +9414,13 @@ async function savePick(matchId, p1, p2) {
 // Registered after the click handler above, so a tap is always acted on before
 // any repaint it triggered is allowed to replace the button it landed on.
 document.addEventListener("click", flushHeldRender);
+
+// v1.10 C10: the platform's word on the connection. Back online, the screen
+// refreshes once and the bar goes; gone, the bar shows before any request fails.
+if (typeof window !== "undefined" && window.addEventListener) {
+  window.addEventListener("offline", () => setOffline(true));
+  window.addEventListener("online", () => { if (offline) retryOnline(); });
+}
 
 // The sheet is a modal dialog: a tap on its backdrop (the dialog element
 // itself, not a row inside it) closes it, as does Escape.

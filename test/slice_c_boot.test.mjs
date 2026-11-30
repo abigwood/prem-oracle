@@ -238,6 +238,63 @@ test("C6 · real launch: games owed → My Picks; everything picked → League",
   done.close();
 });
 
+// --- C10 · offline ---------------------------------------------------------------------
+
+const visibleText = (device) => device.doc.getElementById("app").textContent.replace(/\s+/g, " ").trim();
+
+test("C10 · the network drops mid-session: cached screens stay, ONE quiet bar, no pop-ups; Retry; back online", async () => {
+  const s = await server();
+  const device = await bootDevice(s, { storage: DEVICE });
+  const bar = device.doc.getElementById("offlineBar");
+  assert.equal(bar.hidden, true, "online: no bar");
+  const picksBefore = device.doc.querySelectorAll("[data-pick-row]").length;
+  assert.ok(picksBefore >= 3);
+  device.setOnline(false);
+  await device.settle();
+  assert.equal(bar.hidden, false);
+  assert.equal(bar.querySelector("span").textContent, "Offline · showing what this phone last saw");
+  assert.equal(bar.querySelector("[data-offline-retry]").textContent, "Retry");
+  // Every tab, a league switch and a Retry while still offline: content stays,
+  // nothing pops up.
+  for (const tab of ["league", "results", "rules", "picks"]) {
+    await device.tap(`.bottom-nav button[data-view="${tab}"]`);
+    assert.ok(visibleText(device).length > 40, `${tab}: not blank`);
+    assert.equal(device.doc.querySelectorAll(".flash-error").length, 0, `${tab}: an error pop-up`);
+  }
+  await device.tap('.bottom-nav button[data-view="league"]');
+  assert.match(visibleText(device), /Secret AAAAAA Club/, "the cached league table is shown");
+  await device.tap("[data-open-leagues]");
+  await device.tap('[data-choose-league="BBBBBB"]');
+  assert.equal(device.headerLeague(), "Secret BBBBBB Club");
+  assert.match(visibleText(device), /Secret BBBBBB Club/, "the other league, from this phone's cache");
+  await device.tap('.bottom-nav button[data-view="picks"]');
+  assert.equal(device.doc.querySelectorAll("[data-pick-row]").length, 3, "the cached week, not a blank");
+  await device.tap("[data-offline-retry]");
+  assert.equal(bar.hidden, false, "still offline after Retry");
+  assert.equal(device.doc.querySelectorAll(".flash-error").length, 0);
+  assert.deepEqual(device.errors, []);
+  // The connection comes back: one refresh, the bar goes.
+  const before = device.requests.length;
+  device.setOnline(true);
+  await device.settle();
+  assert.equal(bar.hidden, true);
+  assert.ok(device.requests.length > before, "it refreshed");
+  device.close();
+});
+
+test("C10 · a relaunch with no connection opens on what the phone last saw, with the bar", async () => {
+  const s = await server();
+  const first = await bootDevice(s, { storage: DEVICE });
+  const saved = first.storage();
+  first.close();
+  const device = await bootDevice(s, { storage: saved, online: false });
+  assert.equal(device.doc.getElementById("offlineBar").hidden, false);
+  assert.equal(device.headerLeague(), "Secret AAAAAA Club");
+  assert.ok(visibleText(device).length > 40, "not a blank screen");
+  assert.equal(device.doc.querySelectorAll(".flash-error").length, 0);
+  device.close();
+});
+
 test("C8 · the deep-link matrix", (t) => {
   t.diagnostic("\n" + ["| Alert / link | App state | Screen | League |", "|---|---|---|---|",
     ...MATRIX.map((row) => `| ${row.join(" | ")} |`)].join("\n"));

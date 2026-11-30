@@ -332,7 +332,11 @@ async function api(path, body) {
   }
   setOffline(false);
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
+  if (!response.ok) {
+    const failure = new Error(data.error || `Request failed (${response.status})`);
+    failure.status = response.status;         // v1.10 D: an answer, not a lost connection
+    throw failure;
+  }
   return data;
 }
 
@@ -3503,7 +3507,26 @@ const pickSummarySkeleton = (shape = null) => {
     shape.detail ? `<p class="pick-detail" aria-hidden="true"><span class="skeleton-text">${escapeHTML(shape.detail)}</span></p>` : ""}`;
 };
 
-/** A genuine failure — offline, a server error, a load nobody would wait for. Said once. */
+/**
+ * v1.10 D: the server answered, and the answer is "not yet" — the reveal is not
+ * sealed (409). Nothing is wrong with the connection, so nothing says so.
+ */
+const REVEAL_NOT_YET = "Picks reveal at kick-off \u2014 check back in a moment.";
+const revealNotYetCard = () =>
+  `<div class="launch-card reveal-not-yet" role="status" data-reveal-not-yet>
+      <strong>${REVEAL_NOT_YET}</strong>
+      <button type="button" class="primary" data-retry-picks>Check again</button>
+    </div>`;
+
+/** v1.10 D: the server answered with an error — said as ours, never as their connection. */
+const serverFailedCard = () =>
+  `<div class="launch-card picks-load-failed" role="status" data-server-failed>
+      <strong>Something went wrong on our side</strong>
+      <p>Tap Try again in a moment. Your saved picks are safe.</p>
+      <button type="button" class="primary" data-retry-picks>Try again</button>
+    </div>`;
+
+/** A genuine failure — offline, a load nobody would wait for. Said once. */
 const picksLoadFailedCard = () =>
   `<div class="launch-card picks-load-failed" role="status" data-picks-load-failed>
       <strong>Couldn\u2019t load your picks</strong>
@@ -7303,8 +7326,12 @@ async function loadMatchdayScreen(screen) {
     if (screen.view === "reveal") await loadRevealScreen(screen);
     else if (screen.view === "scorecard") await loadScorecardScreen(screen);
     else await loadResultsScreen(screen);
-  } catch {
-    screen.status = "failed";
+  } catch (error) {
+    // v1.10 D: a reveal the server refused because it is not sealed yet is
+    // "check back", never "check your connection".
+    // Any other ANSWER from the server is our failure, not their connection.
+    screen.status = screen.view === "reveal" && error?.status === 409 ? "notYet"
+      : Number.isInteger(error?.status) ? "serverFailed" : "failed";
   }
   if (screen === matchdayScreen) {
     render();
@@ -7357,6 +7384,8 @@ function matchdayScreenView() {
       ${pickSummarySkeleton(null)}</div></div>
       <div class="pick-list" aria-busy="true">${Array(PICK_SKELETON_ROWS).fill(0).map(() => pickRowSkeleton()).join("")}</div>`;
   }
+  if (screen.status === "notYet") return `${back()}${revealNotYetCard()}`;
+  if (screen.status === "serverFailed") return `${back()}${serverFailedCard()}`;
   if (screen.status === "failed") return `${back()}${picksLoadFailedCard()}`;
   if (screen.view === "reveal") return revealScreenView(screen, back);
   if (screen.view === "scorecard") return scorecardScreenView(screen, back);

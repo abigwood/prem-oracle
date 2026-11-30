@@ -3046,11 +3046,14 @@ class RecoveryOnboardingTests(unittest.TestCase):
         end = self.app.index("\n}", start) + 2
         return self.app[start:end]
 
-    def test_join_shows_recovery_before_my_picks(self):
+    def test_join_shows_recovery_after_quick_pick(self):
+        # v1.10 C7: the join opens Quick pick carrying the code; the recovery
+        # moment is shown as Quick pick is left, before the screen it goes to.
         submit = self._fn("submitJoinSheet")
-        self.assertIn("openRecoveryOnboarding(data.recovery, () => navigateToView(\"picks\"))", submit)
-        # The no-code path still lands on My Picks.
-        self.assertIn("else await navigateToView(\"picks\")", submit)
+        self.assertIn("await startQuickPick(data.code, data.name, data.recovery || null);", submit)
+        finish = self._fn("finishQuickPick")
+        self.assertIn("if (recovery) openRecoveryOnboarding(recovery, go);", finish)
+        self.assertIn("else go();", finish)
 
     def test_create_shows_recovery(self):
         self.assertIn("openRecoveryOnboarding(response.recovery, null)", self._fn("advanceWizard"))

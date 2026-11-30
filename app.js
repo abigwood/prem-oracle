@@ -290,6 +290,15 @@ function uid() {
   return value;
 }
 
+/**
+ * True when a request failed because the network did, not because the server
+ * said no: fetch rejects with a TypeError (or, offline, the browser says so).
+ */
+function isNetworkError(error) {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return true;
+  return error?.name === "TypeError" || /failed to fetch|network|load failed|internet connection/i.test(String(error?.message || ""));
+}
+
 async function api(path, body) {
   if (!API) throw new Error("The shared league service is not connected yet.");
   const options = body
@@ -2865,7 +2874,22 @@ function hiddenPickIds(contexts = leaguePickContexts()) {
 }
 
 /** A fixture by id, from whatever the app currently holds. */
-const fixtureById = (id) => fixtures.find((fixture) => String(fixture.id) === String(id)) || extraFixtures[String(id)] || null;
+// An index, rebuilt when the list is replaced (it always is, wholesale) or
+// changes length: the tab header asks this for every league's line-up on
+// every paint, and a linear scan of nine hundred fixtures each time adds up.
+const fixtureById = (() => {
+  let source = null;
+  let size = -1;
+  let map = new Map();
+  return (id) => {
+    if (source !== fixtures || size !== (fixtures || []).length) {
+      source = fixtures;
+      size = (fixtures || []).length;
+      map = new Map((fixtures || []).map((fixture) => [String(fixture.id), fixture]));
+    }
+    return map.get(String(id)) || extraFixtures[String(id)] || null;
+  };
+})();
 
 /** Every fixture the viewer has predicted and is allowed to see. */
 function visiblePickedFixtures(hidden = hiddenPickIds()) {
@@ -9292,7 +9316,11 @@ document.addEventListener("submit", async (event) => {
       saveLeagueName(response.code, response.name);
       if (response.recovery) localStorage.setItem(STORAGE.recovery, response.recovery);
       setFlash(`Joined ${response.name}`);
-      await loadLeagueState();
+      // v1.10 C7: the same path as an invite — in first, then Quick pick.
+      leagueManageOpen = false;
+      launchRouted = true;
+      await startQuickPick(response.code, response.name, null);
+      return;
     } catch (error) {
       setFlash(error.message, "error");
     }
@@ -9558,15 +9586,17 @@ async function submitJoinSheet() {
     if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
     if (!playerName) { playerName = nick; localStorage.setItem(STORAGE.name, playerName); }
     if (data.recovery) localStorage.setItem(STORAGE.recovery, data.recovery);
+    // v1.10 C7: THIS is the membership — made on the server by /join and
+    // stored on the phone here, before Quick pick opens. Quitting Quick pick,
+    // or the app being killed in the middle of it, cannot undo it.
     saveLeague(data.code);
     saveLeagueName(data.code, data.name);
     dialog.close();
     setFlash(`Joined ${data.name}`);
     launchRouted = true;
-    // The v1.8 recovery moment: show the code once, before My Picks. Continuing
-    // (or a missing code) lands on My Picks exactly as before.
-    if (data.recovery) openRecoveryOnboarding(data.recovery, () => navigateToView("picks"));
-    else await navigateToView("picks");
+    // Quick pick, then the v1.8 recovery moment (the code is already in
+    // storage and in Profile), then the screen Quick pick was left for.
+    await startQuickPick(data.code, data.name, data.recovery || null);
   } catch (error) {
     if (superseded()) return;
     joinSubmitInFlight = false;
@@ -9602,6 +9632,160 @@ document.getElementById("joinDialog").addEventListener("close", () => {
   joinSheetGeneration++;
   joinSubmitInFlight = false;
   restoreViewport();
+});
+
+// --- v1.10 Slice C · 7 — Quick pick --------------------------------------------
+//
+// Straight after joining: the new league's open games one at a time, with big
+// + and − buttons. The membership already exists (made by the nickname tap), so
+// nothing here can lose it. Two ways out at any moment: "Finish later" (to
+// League; every saved pick is kept) and "Skip this match for now" (that game
+// only). A full-screen layer over the tabs, like the fixture picker.
+let quickPick = null;
+
+async function startQuickPick(code, name, recovery = null) {
+  quickPick = { code, name: name || leagueNames[code] || code, ids: null, i: 0, scores: {}, saved: {},
+    error: "", saving: false, recovery };
+  const mine = quickPick;
+  renderQuickPick();
+  // The league's line-up and its fixtures — the joined league is already the
+  // selected one (saveLeague).
+  try { await loadLeagueState(); } catch { /* answered from cache, or the list stays empty */ }
+  await Promise.allSettled([loadFixturesForLeagues()]);
+  if (quickPick !== mine) return;
+  const ids = unpickedFor(code).sort(byKickoffAsc).map((fixture) => String(fixture.id));
+  if (!ids.length) { finishQuickPick("league"); return; }
+  mine.ids = ids;
+  renderQuickPick();
+}
+
+function finishQuickPick(destination) {
+  if (!quickPick) return;
+  const { recovery } = quickPick;
+  quickPick = null;
+  renderQuickPick();
+  const go = () => navigateToView(destination);
+  if (recovery) openRecoveryOnboarding(recovery, go);
+  else go();
+}
+
+function quickPickAdvance() {
+  const qp = quickPick;
+  if (!qp?.ids) return;
+  qp.error = "";
+  if (qp.i >= qp.ids.length - 1) {
+    const all = qp.ids.every((id) => qp.saved[id]);
+    if (all) setFlash(`All ${qp.ids.length} ${qp.ids.length === 1 ? "pick" : "picks"} saved.`);
+    finishQuickPick("picks");
+    return;
+  }
+  qp.i += 1;
+  renderQuickPick();
+}
+
+function quickPickStep(side, delta) {
+  const qp = quickPick;
+  if (!qp?.ids || qp.saving) return;
+  const id = qp.ids[qp.i];
+  const score = [...(qp.scores[id] || [null, null])];
+  const current = score[side];
+  score[side] = current == null ? (delta > 0 ? 1 : 0) : clamp(current + delta, 0, 9);
+  qp.scores[id] = score;
+  qp.error = "";
+  renderQuickPick();
+}
+
+async function saveQuickPick() {
+  const qp = quickPick;
+  if (!qp?.ids || qp.saving) return;
+  const id = qp.ids[qp.i];
+  const [p1, p2] = qp.scores[id] || [];
+  if (p1 == null || p2 == null) return;
+  qp.saving = true;
+  renderQuickPick();
+  try {
+    if (API) await api("/pick", { uid: uid(), nickname: playerName, matchId: id, p1, p2 });
+    picks[id] = { p1, p2, savedAt: Date.now() };
+    localStorage.setItem(STORAGE.picks, JSON.stringify(picks));
+    if (quickPick !== qp) return;
+    qp.saved[id] = true;
+    qp.saving = false;
+    quickPickAdvance();
+  } catch (error) {
+    if (quickPick !== qp) return;
+    qp.saving = false;
+    qp.error = isNetworkError(error)
+      ? "No connection — this pick isn't saved yet. Try again, or skip it for now."
+      : error.message;
+    renderQuickPick();
+  }
+}
+
+function quickPickHtml(qp = quickPick) {
+  const top = (count) => `<div class="qp-top">
+      <button type="button" class="qp-link" data-qp-back ${!qp.ids || qp.i === 0 ? "disabled" : ""} aria-label="Previous match">‹ Back</button>
+      <span class="qp-count" id="qpTitle">${escapeHTML(count)}</span>
+      <button type="button" class="qp-link" data-qp-later>Finish later</button>
+    </div>
+    <p class="qp-in">\u2713 You're in ${escapeHTML(qp.name)}</p>`;
+  if (!qp.ids) {
+    return `${top("QUICK PICK")}<p class="qp-loading" role="status">Getting this week's games…</p>`;
+  }
+  const id = qp.ids[qp.i];
+  const fixture = fixtureById(id) || { player1: "Home", player2: "Away" };
+  const [home, away] = qp.scores[id] || [null, null];
+  const ready = home != null && away != null;
+  const last = qp.i >= qp.ids.length - 1;
+  const comp = competitionOfFixture(id);
+  const when = fixture.startAt ? shortKickoff(fixture.startAt) : "";
+  const side = (name, score, index) => `<div class="qp-side">
+      ${teamBadge(name)}
+      <span class="qp-team">${escapeHTML(name)}</span>
+      <button type="button" class="qp-step qp-up" data-qp-step="${index}" data-qp-delta="1" aria-label="${escapeHTML(`${name}: one more goal`)}">+</button>
+      <span class="qp-score${score == null ? " is-empty" : ""}" aria-label="${escapeHTML(`${name} ${score == null ? "no score yet" : `${score} ${score === 1 ? "goal" : "goals"}`}`)}">${score == null ? "\u2013" : score}</span>
+      <button type="button" class="qp-step qp-down" data-qp-step="${index}" data-qp-delta="-1" aria-label="${escapeHTML(`${name}: one goal fewer`)}">\u2212</button>
+    </div>`;
+  const dots = qp.ids.map((dotId, k) => `<span class="qp-dot${k === qp.i ? " is-on" : qp.saved[dotId] ? " is-saved" : ""}"></span>`).join("");
+  const label = !ready ? "Set both scores to save"
+    : `Save ${home}-${away} \u00b7 ${last ? "finish" : "next match \u203a"}`;
+  return `${top(`QUICK PICK \u00b7 ${qp.i + 1} OF ${qp.ids.length}`)}
+    <p class="qp-hint">Tap <b>+</b> and <b>\u2212</b> \u00b7 exact score = 5 points</p>
+    <div class="qp-dots" aria-hidden="true">${dots}</div>
+    <div class="qp-match">
+      <p class="qp-when">${escapeHTML([when, comp ? competitionMeta(comp).short : ""].filter(Boolean).join(" \u00b7 "))}</p>
+      <div class="qp-sides" role="group" aria-label="${escapeHTML(`${fixture.player1} v ${fixture.player2}`)}">
+        ${side(fixture.player1, home, 0)}<span class="qp-dash" aria-hidden="true">\u2013</span>${side(fixture.player2, away, 1)}
+      </div>
+    </div>
+    ${qp.error ? `<p class="qp-error" role="alert">${escapeHTML(qp.error)}</p>` : ""}
+    <button type="button" class="qp-save" data-qp-save ${ready && !qp.saving ? "" : "disabled"}>${escapeHTML(qp.saving ? "Saving\u2026" : label)}</button>
+    <button type="button" class="qp-skip" data-qp-skip>Skip this match for now</button>`;
+}
+
+function renderQuickPick() {
+  let layer = document.getElementById("quickPickLayer");
+  if (!quickPick) { if (layer) { layer.hidden = true; layer.innerHTML = ""; } return; }
+  if (!layer) {
+    layer = document.createElement("div");
+    layer.id = "quickPickLayer";
+    layer.className = "quick-pick";
+    layer.setAttribute("role", "dialog");
+    layer.setAttribute("aria-modal", "true");
+    layer.setAttribute("aria-labelledby", "qpTitle");
+    document.body.append(layer);
+  }
+  layer.hidden = false;
+  layer.innerHTML = quickPickHtml();
+}
+
+document.addEventListener("click", (event) => {
+  if (!quickPick) return;
+  const step = event.target.closest("[data-qp-step]");
+  if (step) { quickPickStep(Number(step.dataset.qpStep), Number(step.dataset.qpDelta)); return; }
+  if (event.target.closest("[data-qp-save]")) { saveQuickPick(); return; }
+  if (event.target.closest("[data-qp-skip]")) { quickPickAdvance(); return; }
+  if (event.target.closest("[data-qp-back]") && quickPick.ids && quickPick.i > 0) { quickPick.i -= 1; quickPick.error = ""; renderQuickPick(); return; }
+  if (event.target.closest("[data-qp-later]")) finishQuickPick("league");
 });
 
 /**

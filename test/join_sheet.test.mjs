@@ -23,7 +23,7 @@ function sheetBox({ joinResponse, stateResponse, api, fetch } = {}) {
   dialog.showModal = function () { this.open = true; };
   dialog.close = function () { this.open = false; this.dispatchEvent(new dom.window.Event("close")); };
 
-  const calls = { join: [], nav: [], flash: [], saved: [], savedNames: [], recovery: [] };
+  const calls = { join: [], nav: [], flash: [], saved: [], savedNames: [], recovery: [], quick: [] };
   const box = load(
     ["openJoinSheet", "submitJoinSheet", "showJoinSuggestions", "clearJoinFeedback"],
     {
@@ -50,6 +50,13 @@ function sheetBox({ joinResponse, stateResponse, api, fetch } = {}) {
       // it stands in as a spy that records the code and runs the continuation,
       // so the sheet's "then land on My Picks" contract is still exercised.
       openRecoveryOnboarding: (code, cont) => { calls.recovery.push(code); if (cont) cont(); },
+      // v1.10 C7: a confirmed nickname IS the membership; Quick pick follows
+      // it (its own unit: slice_c_join). Recorded with what has been saved by
+      // the moment it opens, and counted as the one navigation it is.
+      startQuickPick: async (code, name, recovery) => {
+        calls.quick.push({ code, name, recovery, savedFirst: calls.saved.includes(code) });
+        calls.nav.push("quick-pick");
+      },
     });
   return { box, document, calls, dialog };
 }
@@ -98,7 +105,7 @@ test("a taken name shows suggestions and joins nobody", async () => {
   assert.equal(document.getElementById("joinDialog").open, true, "the sheet closed on refusal");
 });
 
-test("a successful join saves the league and lands on My Picks", async () => {
+test("a successful join saves the league FIRST, then opens Quick pick with the recovery code to show after", async () => {
   const { box, document, calls } = sheetBox({
     stateResponse: { code: "ABC234", name: "Sunday Six" },
     joinResponse: jsonResponse(200, { ok: true, code: "ABC234", name: "Sunday Six", recovery: "amber-score-oracle" }),
@@ -108,13 +115,14 @@ test("a successful join saves the league and lands on My Picks", async () => {
   document.getElementById("joinDisplayName").value = "Ferdinand";
   await box.submitJoinSheet();
   assert.deepEqual(calls.saved, ["ABC234"]);
-  assert.deepEqual(calls.recovery, ["amber-score-oracle"], "the recovery moment was not surfaced before continuing");
-  assert.deepEqual(calls.nav, ["picks"], "did not land on My Picks");
+  assert.deepEqual(calls.quick, [{ code: "ABC234", name: "Sunday Six", recovery: "amber-score-oracle", savedFirst: true }],
+    "Quick pick did not open on the saved membership, carrying the recovery moment");
+  assert.deepEqual(calls.nav, ["quick-pick"]);
   assert.match(calls.flash[0], /Joined Sunday Six/);
   assert.equal(document.getElementById("joinDialog").open, false, "the sheet stayed open after success");
 });
 
-test("a successful join with no recovery code still lands on My Picks", async () => {
+test("a successful join with no recovery code still opens Quick pick", async () => {
   const { box, document, calls } = sheetBox({
     stateResponse: { code: "ABC234", name: "Sunday Six" },
     joinResponse: jsonResponse(200, { ok: true, code: "ABC234", name: "Sunday Six" }),
@@ -125,7 +133,7 @@ test("a successful join with no recovery code still lands on My Picks", async ()
   await box.submitJoinSheet();
   assert.deepEqual(calls.saved, ["ABC234"]);
   assert.equal(calls.recovery.length, 0, "surfaced a recovery moment with no code");
-  assert.deepEqual(calls.nav, ["picks"], "did not land on My Picks without a code");
+  assert.deepEqual(calls.quick.map((q) => [q.code, q.recovery, q.savedFirst]), [["ABC234", null, true]]);
 });
 
 test("an empty name is refused inline without a request", async () => {
@@ -204,7 +212,7 @@ test("crossed submissions: a superseded join saves and navigates for nobody", as
   slowJoin.settle();
   await flush();
   assert.deepEqual(calls.saved, ["BBBBBB"], "the superseded league A was saved");
-  assert.deepEqual(calls.nav, ["picks"], "navigation fired twice, or for the wrong sheet");
+  assert.deepEqual(calls.nav, ["quick-pick"], "navigation fired twice, or for the wrong sheet");
 });
 
 test("double-submit: two clicks make one request, one save, one navigation", async () => {
@@ -223,7 +231,7 @@ test("double-submit: two clicks make one request, one save, one navigation", asy
   await flush();
   assert.equal(fetches, 1, "a double-submit fired a second request");
   assert.deepEqual(calls.saved, ["ABC234"]);
-  assert.deepEqual(calls.nav, ["picks"]);
+  assert.deepEqual(calls.nav, ["quick-pick"]);
 });
 
 test("a 503 is retryable in the sheet: no save, no nav, and the button comes back", async () => {

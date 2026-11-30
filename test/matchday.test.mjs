@@ -187,27 +187,17 @@ test("results mode · last week settled and the next not open: Your results firs
     [["2026-11-28", "Saturday's scorecard ›"], ["2026-11-29", "Sunday's scorecard ›"]]);
 });
 
-test("results mode · the next week opens: picks win, with a slim 'Matchweek 13 results ›' for 24 hours", () => {
+test("results mode · the next week opens: picks win; last week's results are the Results tab's (v1.10 D)", () => {
   const open = leagueState13({ awaitingPublish: false,
     currentSlate: { period: "14", matchweek: 14, status: "published", fixtureIds: ["pl-4"], count: 1 } });
-  const storage = new Map();
-  const app = mounted({ state: open, storage });
+  const app = mounted({ state: open, storage: new Map() });
   assert.equal(app.document.querySelector("[data-results-mode]"), null, "results above picks still to make");
   assert.deepEqual([...app.document.querySelectorAll("[data-pick-row]")].map((r) => r.dataset.pickRow), ["pl-4"]);
-  const link = app.document.querySelector("[data-open-results]");
-  assert.equal(link?.textContent, "Matchweek 13 results ›");
-  // ABOVE the rows, as one line.
-  assert.ok(link.compareDocumentPosition(app.document.querySelector("[data-pick-list]")) & 4);
-  // A day after this device first showed it, it is gone.
-  const key = [...storage.keys()].find((k) => k.startsWith("prem_oracle_results_link_seen:AAA:13"));
-  assert.ok(key, "the first sighting was not recorded");
-  storage.set(key, String(Date.now() - 25 * HOUR));
-  app.paint();
+  // v1.10 D: My Picks is the prototype's — no slim results link above the
+  // cards. Last week is one tap away on the Results tab, which leads with it.
   assert.equal(app.document.querySelector("[data-open-results]"), null);
-  storage.set(key, String(Date.now() - 23 * HOUR));
-  app.paint();
-  assert.ok(app.document.querySelector("[data-open-results]"));
 });
+
 
 test("results mode · next published before the last settled: picks throughout, no results", () => {
   const unsettled = { ...ROUND13, complete: false, status: "1 fixture pending" };

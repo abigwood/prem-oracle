@@ -67,7 +67,15 @@ const ALWAYS = ["PICK_SKELETON_ROWS", "pickRowSkeleton", "pickSummarySkeleton", 
   // v1.10 round slots: period naming and grouping reach these for any slot key.
   "isSlotKey", "mixedPeriodOf", "slotLabelFor",
   // v1.10 B7: what the app reports to the worker on registration and prefs.
-  "APP_VERSION"];
+  "APP_VERSION",
+  // v1.10 Slice D: My Picks as the prototype draws it — the card, the lock bar,
+  // the round switcher. Pure renderers over the same rows the suites seed.
+  "flash", "picksSliceD", "picksRounds", "roundSwitcherD", "pickCardD", "pickCardLabel", "weatherMarkD",
+  "lockBarD", "nextLockOf", "isVoidLike", "lockClockText", "ensureLockTicker", "dayTime", "ukPart", "crestD",
+  "memberCountOf", "pickedUids", "lineupIdsFor", "roundNameParts", "roundNameD", "roundAutoPicked",
+  // …and the League tab's.
+  "leagueSliceD", "leagueRoundPeriod", "roundStarted", "weekTableD", "tableRowD", "seasonTableD", "firstRoundEnds",
+  "cabinetD", "seasonPlaceD", "nextRoundLine", "movementD", "dayDate", "adminRoundControls", "missingCta"];
 
 /** As load(), over another build's app.js (a differential against a release). */
 export function loadFrom(text, names, stubs = {}) { return load(names, stubs, text); }
@@ -108,6 +116,36 @@ export function load(names, stubs = {}, TEXT = APP) {
     currentPeriodKey: () => null,
     fixtureById: (id) => sandbox.fixtures.find((f) => String(f.id) === String(id)) || null,
     uid: () => "u1",
+    // v1.10 Slice D: what the new My Picks reaches for, absent unless lifted.
+    flashMessage: "",
+    flashTone: "success",
+    openPeriodsFor: () => [],
+    weatherIntel: () => null,
+    TEAM_MARKERS: {},
+    teamCode: (name) => String(name || "").slice(0, 3).toUpperCase(),
+    installNotice: () => "",
+    periodLabel: (period) => `Matchweek ${period}`,
+    lockTicker: null,
+    calendarAdded: () => false,
+    picksRoundSel: {},
+    leagueRoundSel: {},
+    leagueBoard: "week",
+    whosIn: null,
+    resultsSheetId: null,
+    roundCompleteOpen: null,
+    resultsRoundDone: new Set(),
+    offline: false,
+    cachedRoundState: () => null,
+    requestResultsRound: () => {},
+    unpickedFor: () => [],
+    previousPeriod: () => null,
+    roundSettled: () => false,
+    roundIds: () => [],
+    pulsingStatus: (text) => `<p class="pulsing">${text}</p>`,
+    ordinal: (n) => `${n}${["th", "st", "nd", "rd"][(n % 100 >> 3) ^ 1 && n % 10] || "th"}`,
+    periodLabelLong: (period) => `Matchweek ${period}`,
+    hostSlateControl: () => "",
+    sharedRankByUid: (rows) => new Map((rows || []).map((r, i) => [r.uid, i + 1])),
     console,
     Date,
     ...stubs,

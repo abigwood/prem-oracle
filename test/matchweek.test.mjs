@@ -383,7 +383,8 @@ test("A9 · the other surfaces are untouched", () => {
   for (const view of ["picksView", "leagueView", "rulesView"]) {
     assert.ok(APP.includes(`function ${view}(`), `${view} went missing`);
   }
-  assert.match(APP, /picks: picksView, league: leagueView, results: resultsView, rules: rulesView/);
+  // v1.10 D: Results is the selected league's own screen now (resultsSliceD).
+  assert.match(APP, /picks: picksView, league: leagueView, results: resultsSliceD, rules: rulesView/);
   assert.ok(!APP.includes("todayView"), "the Next view survived its tab");
   // Prediction, scoring, mates, notifications, sharing and host admin still there.
   for (const anchor of ["function scorePicker(", "function savePick(", "function matesCardBody(",

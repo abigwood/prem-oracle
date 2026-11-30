@@ -67,7 +67,8 @@ test("T2 · every removed route resolves to My Picks, never to nothing", () => {
   }
   // An unknown id is not silently mapped; the renderer's fallback catches it.
   assert.equal(box.normaliseView("nonsense"), "nonsense");
-  assert.match(APP, /const html = \(views\[normaliseView\(currentView\)\] \|\| picksView\)\(\);/);
+  // v1.10 D: Who's in stands over the tab it was opened from; otherwise the view.
+  assert.match(APP, /const html = whosIn \? whosInView\(\) : \(views\[normaliseView\(currentView\)\] \|\| picksView\)\(\);/);
 });
 
 test("T2 · the three doors a stored or sent route can arrive through", () => {
@@ -375,7 +376,13 @@ test("T7 · arriving at My Picks resets the scroller before content is added", (
 });
 
 test("T7 · nothing polls, and the removed segment left no timer behind", () => {
-  assert.equal((APP.match(/setInterval/g) || []).length, 1, "a new timer appeared");
+  // v1.10 D: one more timer, and only one — the lock bar's countdown. It is a
+  // clock on screen: it edits the clock's text and nothing else, never asks
+  // the network, never renders, and stops when no countdown is on screen.
+  assert.equal((APP.match(/setInterval/g) || []).length, 2, "a new timer appeared");
+  const ticker = sourceOf("ensureLockTicker");
+  assert.doesNotMatch(ticker, /\bapi\(|fetch\(|render\(|load[A-Z]\w*\(/, "the countdown does more than tick");
+  assert.match(ticker, /clearInterval\(lockTicker\)/, "the countdown never stops");
   const reveal = APP.slice(APP.indexOf("async function loadRevealState"),
     APP.indexOf("async function loadKnownLeagueNames"));
   assert.ok(!reveal.includes("setInterval"), "the reveal polls");

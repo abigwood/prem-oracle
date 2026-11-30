@@ -18,6 +18,13 @@ import { JSDOM } from "jsdom";
 import { execSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import worker from "../worker/src/worker.js";
+import { after } from "node:test";
+
+// Every booted device is closed when its test file ends, pass or fail: an
+// open JSDOM window keeps its timers (the lock bar's countdown) — and so the
+// test process — alive after an assertion throws before d.close().
+const OPEN_DEVICES = new Set();
+after(() => { for (const win of OPEN_DEVICES) { try { win.close(); } catch { /* already closed */ } } OPEN_DEVICES.clear(); });
 
 const ROOT = new URL("..", import.meta.url);
 const shell = (html) => html
@@ -115,6 +122,7 @@ export async function bootDevice(server, { storage = {}, pushTap = null, launchU
   win.addEventListener("error", (event) => errors.push(event.message));
   (build ? build.script : APP_SCRIPT).runInContext(context);
 
+  OPEN_DEVICES.add(win);
   const device = {
     dom, win, doc: win.document, requests, errors, listeners, unversioned,
     peek: () => build ? vm.runInContext(`({ view: normaliseView(currentView), league: activeLeague, leagues: [...leagueCodes] })`, context) : vm.runInContext(`({
@@ -155,7 +163,7 @@ export async function bootDevice(server, { storage = {}, pushTap = null, launchU
       for (const fn of listeners.url) await fn({ url: href });
       await device.settle();
     },
-    close: () => win.close(),
+    close: () => { OPEN_DEVICES.delete(win); win.close(); },
   };
   await device.settle();
   return device;

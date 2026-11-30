@@ -54,7 +54,8 @@ test("C1 · four tabs, League · My Picks · Results · Rules, each a labelled b
   assert.deepEqual(buttons.map((b) => [b.dataset.view, b.textContent.trim()]),
     [["league", "League"], ["picks", "My Picks"], ["results", "Results"], ["rules", "Rules"]]);
   for (const b of buttons) assert.equal(b.querySelector("svg").getAttribute("aria-hidden"), "true");
-  assert.match(APP, /picks: picksView, league: leagueView, results: resultsView, rules: rulesView/);
+  // v1.10 D: Results is the selected league's own screen now (resultsSliceD).
+  assert.match(APP, /picks: picksView, league: leagueView, results: resultsSliceD, rules: rulesView/);
   assert.match(APP, /return \["picks", "league", "results", "rules"\]\.includes\(view\) \? view : null;/, "?view=results is a route");
 });
 
@@ -101,7 +102,8 @@ test("C2/C9 · League and Results: AS IT STANDS (amber) while a round is in play
   assert.equal(notYet.tabHeaderModel("league").pill, null, "pending games alone are not 'as it stands'");
   const settled = world({ states: STATES, active: "AAA", fixtures: FIX,
     rounds: { "AAA:22": { complete: true, slate: { fixtureIds: ["pl-x"] }, fixtureIds: ["pl-x"] } } });
-  assert.deepEqual(plain(settled.tabHeaderModel("results").pill), { text: "MATCHWEEK 22 SETTLED", tone: "done", spoken: "Matchweek 22 settled" });
+  // v1.10 D: the header's short form never truncates; the full label is spoken (and in the body).
+  assert.deepEqual(plain(settled.tabHeaderModel("results").pill), { text: "SETTLED", tone: "done", spoken: "Matchweek 22 settled" });
   assert.equal(settled.tabHeaderModel("rules").pill, null, "Rules has no status to state");
 });
 

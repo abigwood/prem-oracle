@@ -137,7 +137,8 @@ test("C3 · an existing prediction is shown on the expanded card", () => {
   assert.match(body, /Your pick 2-1/, "the saved prediction is not on the card");
   assert.match(body, /data-picker="f-open"/, "the selectors are missing");
   // The row's own summary still carries it too.
-  assert.match(app.row(OPEN.id).innerHTML, /class="pick-row-score">2-1</);
+  // v1.10 D: the card's own score boxes.
+  assert.match(app.row(OPEN.id).innerHTML, /<span class="pk-box">2<\/span><span class="pk-dash">–<\/span><span class="pk-box">1<\/span>/);
 });
 
 // --- 4 · editing in place --------------------------------------------------

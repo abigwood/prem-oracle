@@ -66,7 +66,8 @@ test("N3 · every door translates the legacy view id", () => {
     'const LEGACY_VIEWS = { schedule: "picks", today: "picks", mates: "picks" };');
   // The three places a stored or sent legacy id can arrive.
   assert.match(sourceOf("navigateToView"), /const view = normaliseView\(requested\);/);
-  assert.match(APP, /const html = \(views\[normaliseView\(currentView\)\] \|\| picksView\)\(\);/);
+  // v1.10 D: Who's in stands over the tab it was opened from; otherwise the view.
+  assert.match(APP, /const html = whosIn \? whosInView\(\) : \(views\[normaliseView\(currentView\)\] \|\| picksView\)\(\);/);
   assert.match(sourceOf("markActiveTab"), /const active = normaliseView\(currentView\);/);
 });
 
@@ -420,7 +421,7 @@ test("J6 · after lock the pick is retained and the mates section is what opens"
   const app = journeyBox({ [LOCKED.id]: { p1: 3, p2: 0 } });
   const row = app.row(LOCKED.id);
   assert.equal(row.dataset.rowState, "locked");
-  assert.match(row.innerHTML, /class="pick-row-score">3-0</, "the saved pick was lost");
+  assert.match(row.innerHTML, /<span class="pk-box">3<\/span><span class="pk-dash">–<\/span><span class="pk-box">0<\/span>/, "the saved pick was lost");
   assert.match(row.querySelector("[data-expand-pick]").getAttribute("aria-label"),
     /your prediction 3-0, locked/);
   app.box.expandPick(LOCKED.id);

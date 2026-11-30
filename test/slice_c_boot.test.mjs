@@ -265,11 +265,14 @@ test("C10 · the network drops mid-session: cached screens stay, ONE quiet bar, 
     assert.equal(device.doc.querySelectorAll(".flash-error").length, 0, `${tab}: an error pop-up`);
   }
   await device.tap('.bottom-nav button[data-view="league"]');
-  assert.match(visibleText(device), /Secret AAAAAA Club/, "the cached league table is shown");
+  // v1.10 D: the league's name is the header's; the body is its table.
+  assert.equal(device.headerLeague(), "Secret AAAAAA Club");
+  assert.match(visibleText(device), /Nick-host-a/, "the cached league table is shown");
   await device.tap("[data-open-leagues]");
   await device.tap('[data-choose-league="BBBBBB"]');
   assert.equal(device.headerLeague(), "Secret BBBBBB Club");
-  assert.match(visibleText(device), /Secret BBBBBB Club/, "the other league, from this phone's cache");
+  assert.match(visibleText(device), /code BBBBBB/, "the other league, from this phone's cache");
+  assert.match(visibleText(device), /Nick-mate/, "its season, from this phone's cache");
   await device.tap('.bottom-nav button[data-view="picks"]');
   assert.equal(device.doc.querySelectorAll("[data-pick-row]").length, 3, "the cached week, not a blank");
   await device.tap("[data-offline-retry]");

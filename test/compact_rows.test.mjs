@@ -143,13 +143,16 @@ test("badges come from the live teamBadge, centred with a neutral v", () => {
   const match = app.row(OPEN.id).querySelector(".pick-row-match");
   const kids = [...match.children];
   assert.equal(kids.length, 3);
-  assert.ok(kids[0].matches(".team-crest") && kids[2].matches(".team-crest"));
+  // v1.10 D: each badge sits in a 46px circle that names the club for VoiceOver.
+  assert.ok(kids[0].matches(".crest-d") && kids[2].matches(".crest-d"));
+  assert.equal(kids[0].getAttribute("aria-label"), "Leeds United");
   assert.ok(kids[1].matches(".pick-row-v") && kids[1].textContent === "v");
   assert.equal(kids[0].textContent, "LEE");
   assert.equal(kids[2].textContent, "COV");
-  // Byte-for-byte the production badge, not a lookalike.
-  assert.equal(kids[0].outerHTML, new JSDOM(app.box.teamBadge("Leeds United")).window.document.body.firstChild.outerHTML);
-  assert.match(sourceOf("pickRow"), /\$\{teamBadge\(match\.player1\)\}<span class="pick-row-v">v<\/span>\$\{teamBadge\(match\.player2\)\}/);
+  // Byte-for-byte the production badge inside it, not a lookalike.
+  assert.equal(kids[0].firstElementChild.outerHTML, new JSDOM(app.box.teamBadge("Leeds United")).window.document.body.firstChild.outerHTML);
+  assert.match(sourceOf("pickCardD"), /\$\{crestD\(match\.player1\)\}<span class="pick-row-v pk-v">v<\/span>\$\{crestD\(match\.player2\)\}/);
+  assert.match(sourceOf("crestD"), /\$\{teamBadge\(name\)\}/);
 });
 
 test("the compact modifier changes size only — never colour, fill, ring, border or shadow", () => {
@@ -185,7 +188,8 @@ test("the score column is fixed width, brand purple, strong and tabular", () => 
 
 test("open and locked show the saved PREDICTION, or a muted dash", () => {
   const withPick = mounted({ picks: { [OPEN.id]: { p1: 3, p2: 2 }, [LOCKED.id]: { p1: 2, p2: 2 } } });
-  for (const [id, score] of [[OPEN.id, "3-2"], [LOCKED.id, "2-2"]]) {
+  // v1.10 D: the prediction sits in two score boxes.
+  for (const [id, score] of [[OPEN.id, "3–2"], [LOCKED.id, "2–2"]]) {
     const mark = withPick.mark(id);
     assert.equal(mark.dataset.rowMark, "prediction", id);
     assert.equal(mark.textContent, score, id);
@@ -195,8 +199,9 @@ test("open and locked show the saved PREDICTION, or a muted dash", () => {
   for (const id of [OPEN.id, LOCKED.id]) {
     const mark = none.mark(id);
     assert.equal(mark.dataset.rowMark, "none");
-    assert.equal(mark.textContent, "—");
-    assert.ok(mark.querySelector(".pick-row-needed"), "the dash is not muted");
+    // v1.10 D: two empty, dashed score boxes — muted, never a number.
+    assert.equal(mark.textContent, "–––");
+    assert.equal(mark.querySelectorAll(".pk-box.is-empty").length, 2, "the empty boxes are not muted");
   }
 });
 
@@ -254,8 +259,9 @@ test("each row's name carries both FULL team names, the kick-off and the state",
   assert.equal(label(LOCKED.id), `Manchester United against Brentford, ${kick(LOCKED)}, your prediction 3-2, locked`);
   assert.equal(label(IN_PLAY.id), `Everton against Liverpool, ${kick(IN_PLAY)}, your prediction 3-2, result pending`);
   assert.equal(label(SETTLED.id), `Fulham against AFC Bournemouth, ${kick(SETTLED)}, final score 2-1, your pick 3-2, 2 points`);
-  assert.equal(label(VOID.id), `Sunderland against Tottenham Hotspur, ${kick(VOID)}, void, no points, your prediction 3-2`);
-  assert.equal(label(POSTPONED.id), `Arsenal against Manchester City, ${kick(POSTPONED)}, postponed, no points, your prediction 3-2`);
+  // v1.10 D: a void or postponed game needs no pick and doesn't count.
+  assert.equal(label(VOID.id), `Sunderland against Tottenham Hotspur, ${kick(VOID)}, abandoned, doesn't count, no pick needed`);
+  assert.equal(label(POSTPONED.id), `Arsenal against Manchester City, ${kick(POSTPONED)}, postponed, doesn't count, no pick needed`);
   // The visual pieces are hidden from the accessibility tree; the name is the whole story.
   for (const f of ALL) {
     for (const sel of [".pick-row-when", ".pick-row-match", ".pick-row-mark"]) {
@@ -340,7 +346,7 @@ test("'Saved' shows on the saved row only, for a moment, out of flow", () => {
   assert.ok(saved[0].parentElement.matches(".pick-row-head"));
   assert.ok(saved[0].previousElementSibling.matches(".pick-row-mark"));
   // …and the prediction it confirms is still exactly where it was.
-  assert.equal(app.mark(LOCKED.id).textContent, "1-0");
+  assert.equal(app.mark(LOCKED.id).textContent, "1–0");
   // Out of flow: absolutely positioned in a positioned head, so the grid's
   // three columns are the same with or without it.
   const savedCss = CSS.match(/\.pick-row-saved \{([^}]*)\}/)[1];

@@ -139,8 +139,9 @@ test("D2 · every card state resolves, and says exactly one honest line", () => 
   // result card keeps the full sentence.)
   assert.match(html, /data-row-mark="void"[^>]*><span class="pick-row-word">Void</);
   assert.match(html, /data-row-mark="void"[^>]*><span class="pick-row-word">Postponed</);
-  assert.match(html, /aria-label="[^"]*void, no points/);
-  assert.match(html, /aria-label="[^"]*postponed, no points/);
+  // v1.10 D: a void game needs no pick and doesn't count.
+  assert.match(html, /aria-label="[^"]*abandoned, doesn(?:'|&#0?39;)t count, no pick needed/);
+  assert.match(html, /aria-label="[^"]*postponed, doesn(?:'|&#0?39;)t count, no pick needed/);
   s.evalIn(`expandedPickId = ${JSON.stringify(VOID.id)};`);
   assert.match(s.picksView(), /Void — no points/);
   s.evalIn(`expandedPickId = ${JSON.stringify(POSTPONED.id)};`);
@@ -201,7 +202,7 @@ test("D2 · after lock the row still states the saved prediction", () => {
   // the pick is on the row as data and in the row's spoken name.
   const s = box({ ids: [LOCKED.id], picks: { [LOCKED.id]: { p1: 3, p2: 0 } } });
   const html = s.picksView();
-  assert.match(html, /class="pick-row-score">3-0</);
+  assert.match(html, /<span class="pk-box">3<\/span><span class="pk-dash">–<\/span><span class="pk-box">0<\/span>/);
   assert.match(html, /aria-label="[^"]*your prediction 3-0, locked"/);
   const none = box({ ids: [LOCKED.id] });
   assert.match(none.picksView(), /aria-label="[^"]*no prediction yet, locked"/);

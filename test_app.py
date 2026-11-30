@@ -2984,9 +2984,14 @@ class MatesPicksTests(unittest.TestCase):
         self.assertIn("revealLockHorizon = Infinity;", fn, "one crossing, one revalidation")
         # It watches the screen the reveal now lives on, not the League tab.
         self.assertIn('normaliseView(currentView) !== "picks"', fn)
-        # The app's one timer predates this feature and refreshes fixtures, not
-        # picks. Mates' Picks adds no timer of its own.
-        self.assertEqual(self.app.count("setInterval"), 1)
+        # The app's fixtures timer predates this feature and refreshes fixtures,
+        # not picks. Mates' Picks adds no timer of its own. (v1.10 D adds one
+        # more: the lock bar's countdown, which only edits the clock's text.)
+        self.assertEqual(self.app.count("setInterval"), 2)
+        ticker = self.app[self.app.index("function ensureLockTicker()"):]
+        ticker = ticker[:ticker.index("\n}")]
+        for banned in ("api(", "fetch(", "render(", "loadFixtures("):
+            self.assertNotIn(banned, ticker)
         timer = self.app[self.app.index("setInterval(async () => {"):]
         self.assertIn("loadFixtures()", timer[:timer.index("}, 180000)")])
         section = self.app[self.app.index("// --- Mates' picks, on the fixture card"):self.app.index("function leagueRevealsHtml")]

@@ -28,7 +28,11 @@ function qp({ api = async () => ({ ok: true }), picks = {} } = {}) {
     "renderQuickPick", "isNetworkError", "clamp", "unpickedFor", "openLineupFixtures", "hasCountingPick", "leagueStateFor",
     "matchOpen", "closedStatus", "isVoidFixture", "isPostponed", "VOID_STATUSES", "byKickoffAsc", "competitionOfFixture",
     "competitionMeta", "COMPETITIONS", "DEFAULT_COMPETITION", "shortKickoff", "teamBadge", "teamCode", "teamInitials",
-    "TEAM_CODES", "TEAM_MARKERS", "offerRecovery", "recoveryOwed", "recoveryAcknowledged", "recoveryAckKey", "screenIsBusy"], {
+    "TEAM_CODES", "TEAM_MARKERS", "offerRecovery", "recoveryOwed", "recoveryAcknowledged", "recoveryAckKey", "screenIsBusy",
+    // v1.10 D: Quick pick carries the 1.9 match details again — the same renderers the match card uses.
+    "matchIntelStrip", "weatherIntel", "fixtureDayDiff", "calendarDayDiff", "londonDateKey", "formGuide", "teamFormRow", "validForm", "formClass",
+    "probabilityStrip", "hasProbabilities"], {
+    teamIntel: {}, teamSegmentColours: () => ({ text: "#000" }), segmentFillStyle: () => "", PROB_FALLBACK_MARKER: {},
     Date: FakeDate, document: dom.window.document, fixtures: FIX, extraFixtures: {}, picks,
     leagueStates: { NEWLG: { code: "NEWLG", name: "Sports Media Prem", lineupFixtureIds: FIX.map((f) => f.id) } },
     leagueState: null, leagueNames: { NEWLG: "Sports Media Prem" }, API: "https://api.test", uid: () => "me", playerName: "Taff",

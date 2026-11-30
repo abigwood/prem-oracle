@@ -3668,7 +3668,8 @@ async function sendAdminReminders(env, adminDue, now) {
     await env.KV.put(key, "1", { expirationTtl: SLATE_NOTICE_TTL_S });
     const first = entries.filter((entry) => entry.autoPickAt === deadline)
       .sort((a, b) => a.code.localeCompare(b.code))[0];
-    await pushToUids(env, [uid], adminReminderMessage({ count: entries.length, deadlineMs: deadline }),
+    const dueNow = entries.filter((entry) => entry.autoPickAt === deadline).length;
+    await pushToUids(env, [uid], adminReminderMessage({ count: dueNow, deadlineMs: deadline, later: entries.length - dueNow }),
       { v: 1, l: first.code, r: "picker", p: first.period }, "adminReminder");
   }
 }

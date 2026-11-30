@@ -99,6 +99,11 @@ test("admin reminder · one line, the round count and the earliest deadline", ()
   });
   assert.equal(adminReminderMessage({ count: 1, deadlineMs: deadline }).body,
     "Your mates are waiting. Set 1 round by Fri 25 Dec at 12:30, or we'll pick at random.");
+  // Rounds due later are never folded into the first deadline.
+  assert.equal(adminReminderMessage({ count: 1, deadlineMs: deadline, later: 2 }).body,
+    "Your mates are waiting. Set 1 round by Fri 25 Dec at 12:30, or we'll pick at random. 2 more rounds need setting after that.");
+  assert.equal(adminReminderMessage({ count: 2, deadlineMs: deadline, later: 1 }).body,
+    "Your mates are waiting. Set 2 rounds by Fri 25 Dec at 12:30, or we'll pick at random. 1 more round needs setting after that.");
 });
 
 test("defaults · every type ON for a new player; the migration keeps an OFF and adds the new types ON", () => {

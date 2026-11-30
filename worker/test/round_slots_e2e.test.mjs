@@ -86,8 +86,10 @@ test("14 · a mixed PL+ELC league, end to end — with 5, 10, 12, 13 and the ale
     const sent = w.sent();
     const reminders = sent.filter((s) => /mates are waiting/.test(s.body));
     assert.deepEqual(reminders.map((s) => [s.to, s.title, s.body]), [
-      // bob: MIXBBB's three unset slots, earliest auto-pick Fri 5 Feb 12:30.
-      ["t-bob", "Your league", "Your mates are waiting. Set 3 rounds by Fri 5 Feb at 12:30, or we'll pick at random."],
+      // bob: MIXBBB's three unset slots — ONE due at the earliest auto-pick
+      // (Fri 5 Feb 12:30), two with later deadlines (v1.10 B5: never implied
+      // to share the first one).
+      ["t-bob", "Your league", "Your mates are waiting. Set 1 round by Fri 5 Feb at 12:30, or we'll pick at random. 2 more rounds need setting after that."],
       // cat: PLONLY's matchweek 23.
       ["t-cat", "Your league", "Your mates are waiting. Set 1 round by Fri 5 Feb at 12:30, or we'll pick at random."],
     ]);

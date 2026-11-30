@@ -207,9 +207,16 @@ export const ROUND_COMPLETE_EXPIRY_MS = 3 * 24 * 60 * 60 * 1000;
 // Admin last-chance reminder
 // ---------------------------------------------------------------------------
 
-export function adminReminderMessage({ count, deadlineMs }) {
+/**
+ * `count` is ONLY the rounds due at `deadlineMs` (the earliest auto-pick);
+ * `later` is every other unset round, whose deadlines are later. The copy never
+ * implies those share the first deadline.
+ */
+export function adminReminderMessage({ count, deadlineMs, later = 0 }) {
+  const rounds = (n) => `${n} ${n === 1 ? "round" : "rounds"}`;
+  const tail = later > 0 ? ` ${later} more ${later === 1 ? "round needs" : "rounds need"} setting after that.` : "";
   return {
     title: "Your league",
-    body: `Your mates are waiting. Set ${count} ${count === 1 ? "round" : "rounds"} by ${deadlineLabel(deadlineMs)}, or we'll pick at random.`,
+    body: `Your mates are waiting. Set ${rounds(count)} by ${deadlineLabel(deadlineMs)}, or we'll pick at random.${tail}`,
   };
 }

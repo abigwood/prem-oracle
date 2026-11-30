@@ -108,7 +108,7 @@ import {
   ADMIN_HORIZON_MS, ADMIN_REMINDER_LEAD_MS, AUTO_PICK_LEAD_MS, REGISTRY_KEY, SLOT_NAME_MAX,
   annotateFixtures, assignSlots, cutoffFromEnv, emptyRegistry, isRemovedStatus, isSlotKey, kickoffOf as slotKickoffOf,
   normaliseRegistry, slotLabel, slotLeagueView, slotOpensAt, validateCutoff, withoutStalePicks,
-  chooseHeir, summariseSlots,
+  chooseHeir, summariseSlots, completionFingerprint,
 } from "./rounds.js";
 import {
   ALERT_TYPES, LOCK_ALERT_LEAD_MS, ROUND_COMPLETE_DELAY_S, ROUND_COMPLETE_EXPIRY_MS,
@@ -4162,14 +4162,18 @@ export async function planRoundComplete(env, nowMs = Date.now()) {
     if (!playing.length) continue;
     const last = Math.max(...playing.map(kickoffMs));
     if (!Number.isFinite(last) || last > nowMs || last < nowMs - PODIUM_LOOKBACK_MS) continue;
-    const settled = playing.filter((match) => normaliseResult(match)).length;
-    if (!settled) continue;
+    if (!playing.some((match) => normaliseResult(match))) continue;
+    // The checkpoint is the slot's whole terminal composition, not a count of
+    // results: a final game voided with no new result still moves it, so the
+    // alert is never stranded. Claims keep the send itself exactly-once.
+    const fingerprint = completionFingerprint(list, normaliseResult,
+      (match) => match.slotVoid || isVoided(match) || isRemovedStatus(match));
     const client = revealClient(env, roundInstance(slotId));
-    const { changed } = await client.call("dayCheck", { settled });
+    const { changed } = await client.call("dayCheck", { settled: fingerprint });
     if (!changed) continue;
     outcome.slots++;
     outcome.recipients += await sendRoundComplete(env, slotId, list, nowMs, client);
-    await client.call("daySeen", { settled });
+    await client.call("daySeen", { settled: fingerprint });
   }
   return outcome;
 }

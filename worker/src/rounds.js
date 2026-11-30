@@ -430,3 +430,27 @@ export function chooseHeir(members, departingUid) {
       || String(a.nick || "").localeCompare(String(b.nick || ""))
       || String(a.uid).localeCompare(String(b.uid)))[0] || null;
 }
+
+/**
+ * The completion fingerprint of a slot: every fixture ever placed in it, each
+ * with its terminal state — a result, void (postponed/cancelled/abandoned, or
+ * voided out of the slot), or still open. It moves whenever ANY of those
+ * changes, including the last open game being voided with no new result,
+ * which a settled-result count cannot see. An unsigned 32-bit FNV-1a, so it
+ * fits the RevealSlot checkpoint column.
+ */
+export function completionFingerprint(fixtures, isSettled, isVoid) {
+  const parts = [...(fixtures || [])]
+    .map((f) => {
+      const settled = isSettled(f);
+      const state = settled ? `r${settled.p1}-${settled.p2}` : isVoid(f) ? "v" : "o";
+      return `${f.id}:${state}`;
+    })
+    .sort();
+  let hash = 0x811c9dc5;
+  for (const ch of parts.join("|")) {
+    hash ^= ch.charCodeAt(0);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash >>> 0;
+}

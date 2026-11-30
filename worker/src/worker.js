@@ -57,6 +57,7 @@ import { NotifyLedger, utcDay } from "./notify/ledger.js";
 import { LeagueRegistrar } from "./league_registrar.js";
 import { PrefsStore, applyPrefs, withAlerts } from "./prefs_store.js";
 import { PickStore } from "./pick_store.js";
+import { cabinetTable, pickedByFor, slotRoundsFor } from "./slice_d.js";
 import {
   RevealSlot, PLAN_AHEAD_MS, REVEAL_EXPIRY_MS, RESULTS_EXPIRY_MS,
   slotName, dayName, revealKey, resultsAlertKey, revealCollapseId, resultsCollapseId,
@@ -3164,7 +3165,17 @@ async function state(env, url) {
     reveals: buildReveals(memberList, scopedFixtures, picks, Date.now()).slice(0, 20),
     cabinet: viewer ? computeCabinet(viewer, memberList, matchList, picks, slates, keyOf) : null,
   };
-  if (!legacyClient) return json(body, 200, env);
+  if (!legacyClient) {
+    // v1.10 Slice D (1.10 only): the Trophy cabinet table, who has picked each
+    // open fixture (never what), and each round slot's official rounds.
+    const cabinetBoard = cabinetTable(memberList, matchList, picks, slates, keyOf);
+    body.cabinetTable = cabinetBoard.rows;
+    body.cabinetSettledPeriod = cabinetBoard.settledPeriod;
+    body.pickedBy = pickedByFor(lineup, matchList, picks, memberList);
+    body.memberCount = memberList.length;
+    if (isMixedLeague(league)) body.slotRounds = slotRoundsFor(byPeriod, isSlotKey);
+    return json(body, 200, env);
+  }
   // A 1.9 app: in the slot era its current period is the Tuesday–Monday week
   // holding the earliest open slot, and that week's line-up is the union of
   // the slots inside it. Tables, medals, the cabinet and every other season

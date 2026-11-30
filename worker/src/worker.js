@@ -1167,7 +1167,15 @@ async function deleteAccount(env, body) {
         await env.KV.delete(leagueMemberKey(code, uid));
         continue;
       }
-      if (league.owner === uid) {
+      // v1.10: an account deletion is a departure too — it takes the league's
+      // departure lease (serialized with /league/leave) and the owner of record
+      // decides whether this account owns the league, not the KV mirror.
+      const begun = await registrarCall(env, code, "departBegin",
+        { uid, token, kind: "account", kvOwner: league.owner, roster: await allMemberRows(env, code), now: Date.now() });
+      if (begun.busy) throw new Error("another departure holds this league; retry");
+      const ownsIt = begun.deferred ? league.owner === uid : (begun.wasOwner || begun.sole);
+      const leased = !begun.deferred && !begun.sole;
+      if (ownsIt) {
         // ONE atomic op decides close-vs-succeed AND hands off the fence:
         // reconciles the raw roster (legacy + pending), then either keeps the
         // whole-league fence up (closing) or converts it directly into a fence on
@@ -1228,8 +1236,12 @@ async function deleteAccount(env, body) {
         // hand the league to the longest-standing committed heir. The league
         // lives on for everyone else, and the departing account cannot rejoin
         // while its row is torn down (no unfenced gap).
-        const heir = (await members(env, league)).find((m) => m.uid !== uid)
-          || dep.committed.find((m) => m.uid !== uid) || { uid: (dep.uids || []).find((u) => u !== uid), nick: DEFAULT_NICK };
+        // The heir is the registrar's choice (longest-standing staying member).
+        // If it found none while others remain, they are all on their way out:
+        // retry once they have gone rather than hand the league to one of them.
+        if (!begun.heir) throw new Error("every other member is departing; retry");
+        const memberList = await members(env, league);
+        const heir = memberList.find((m) => m.uid === begun.heir) || { uid: begun.heir, nick: DEFAULT_NICK };
         league.owner = heir.uid;
         league.members = (league.members || []).filter((entry) => entry !== uid);
         await kvPut(env, `league:${code}`, league);
@@ -1242,6 +1254,7 @@ async function deleteAccount(env, body) {
       await registrarFenceMember(env, code, uid, "account", token);
       await env.KV.delete(leagueMemberKey(code, uid));
       await registrarRelease(env, code, uid, "account", token);
+      if (leased) await registrarCall(env, code, "departEnd", { token });
     }
   } catch { return teardownIncomplete(env, "account deletion"); }
 
@@ -1328,6 +1341,11 @@ function validRegistrarShape(op, data) {
       return typeof data.finished === "boolean" && typeof data.uid === "string" && typeof data.fence === "string";
     case "check":
       return typeof data.available === "boolean";
+    case "departBegin":
+      return data.ok === true && (data.busy === true || data.deferred === true
+        || (typeof data.sole === "boolean" && typeof data.owner === "string"));
+    case "owner":
+      return data.ok === true && typeof data.owner === "string" && Array.isArray(data.departing);
     default:
       return data.ok === true;
   }
@@ -1738,9 +1756,12 @@ async function kickMember(env, body) {
   if (!uid || !code || !memberUid) return json({ error: "uid, code and memberUid required" }, 400, env);
   const league = await kvGet(env, `league:${code}`);
   if (!league) return json({ error: "league not found" }, 404, env);
-  if (uid !== league.owner) return json({ error: "only the league owner can remove members" }, 403, env);
-  if (memberUid === league.owner) return json({ error: "the owner cannot be removed" }, 400, env);
-  return removeMember(env, league, memberUid, "kick");
+  // v1.10: the owner of record, not a KV copy that may predate a succession.
+  let owner;
+  try { ({ owner } = await ownerOfRecord(env, code, league)); } catch { return teardownIncomplete(env, "removal"); }
+  if (uid !== owner) return json({ error: "only the league owner can remove members" }, 403, env);
+  if (memberUid === owner) return json({ error: "the owner cannot be removed" }, 400, env);
+  return removeMember(env, { ...league, owner }, memberUid, "kick");
 }
 
 /**
@@ -1800,11 +1821,17 @@ async function removeMember(env, league, memberUid, op) {
 }
 
 /**
- * POST /league/leave { uid, code } — v1.10. A member leaves; an ADMIN leaving
- * first hands the league to the longest-standing remaining member (chooseHeir:
- * earliest join time, then nickname, then uid), so a league is never
- * ownerless, and that member is told without the league's name. An admin who
- * is the only member is told to delete the league instead.
+ * POST /league/leave { uid, code } — v1.10. ONE serialized league operation in
+ * the registrar (departBegin … departEnd): only one departure per league at a
+ * time, and the owner of record is decided there, atomically, never read back
+ * from KV. An admin leaving hands the league to the LONGEST-STANDING staying
+ * member — earliest join time, then nickname, then uid; a member already on
+ * the way out is never chosen. The departing member's own fence is raised in
+ * the same step, so a concurrent departure of the chosen heir waits (409,
+ * retryable) and then runs against the new owner of record. An interrupted
+ * leave resumes from its intent with the same token and the same decision.
+ * The succession alert goes only after the removal completes, once, and only
+ * if the heir is still the owner and still a member.
  */
 async function leaveLeague(env, body) {
   const uid = String(body.uid || "").trim();
@@ -1812,23 +1839,56 @@ async function leaveLeague(env, body) {
   if (!uid || !code) return json({ error: "uid and code required" }, 400, env);
   const league = await kvGet(env, `league:${code}`);
   if (!league) return json({ error: "league not found" }, 404, env);
-  const memberList = await members(env, league);
-  const resuming = await kvGet(env, kickIntentKey(code, uid));
-  if (!memberList.some((member) => member.uid === uid) && !resuming) return json({ error: "member not found" }, 404, env);
-  let heir = null;
-  if (league.owner === uid) {
-    heir = chooseHeir(memberList, uid);
-    if (!heir) return json({ error: "you're the only member — delete the league instead" }, 409, env);
-    league.owner = heir.uid;
-    await kvPut(env, `league:${code}`, league);
+  if (!registrarEnabled(env)) return teardownIncomplete(env, "leave");
+  const intentKey = kickIntentKey(code, uid);
+  const intent = await kvGet(env, intentKey);
+  if (intent && intent.op !== "leave") return json({ error: "this member is already being removed", retryable: true }, 409, env);
+  if (!intent && !(await members(env, league)).some((member) => member.uid === uid)) {
+    return json({ error: "member not found" }, 404, env);
   }
+  const token = intent?.token || crypto.randomUUID();
+  if (!intent) await kvPut(env, intentKey, { op: "leave", code, uid, token, at: Date.now() });
+  const abandon = async () => { if (!intent) await env.KV.delete(intentKey); };
+  let begun;
+  try {
+    begun = await registrarCall(env, code, "departBegin",
+      { uid, token, kind: "leave", kvOwner: league.owner, roster: await allMemberRows(env, code), now: Date.now() });
+  } catch { return teardownIncomplete(env, "leave"); }
+  if (begun.busy) {
+    await abandon();
+    return json({ error: "someone else is leaving this league right now — try again in a moment", retryable: true }, 409, env);
+  }
+  if (begun.deferred) { await abandon(); return json({ error: "this league is being deleted" }, 409, env); }
+  if (begun.sole) { await abandon(); return json({ error: "you're the only member — delete the league instead" }, 409, env); }
+  // Mirror the decision before anything else, so KV readers converge on it.
+  league.owner = begun.owner;
+  await kvPut(env, `league:${code}`, league);
   const removed = await removeMember(env, league, uid, "leave");
-  if (removed.status !== 200) return removed;
-  if (heir) {
-    await pushToUids(env, [heir.uid],
-      { title: "Your league", body: "You're now the admin — you set the rounds." }, leagueRoute(code));
-  }
-  return json({ ok: true, code, left: uid, owner: league.owner, ...(heir ? { succession: { owner: heir.uid, rule: "longest-standing member" } } : {}) }, 200, env);
+  if (removed.status !== 200) return removed;          // lease kept: a retry resumes it
+  try { await registrarCall(env, code, "departEnd", { token }); } catch { /* the lease expires */ }
+  if (begun.heir) await announceSuccession(env, league, begun.heir, token);
+  return json({
+    ok: true, code, left: uid, owner: begun.owner,
+    ...(begun.heir ? { succession: { owner: begun.heir, rule: "longest-standing member" } } : {}),
+  }, 200, env);
+}
+
+/** The owner of record: the registrar's word, else the KV mirror. */
+async function ownerOfRecord(env, code, league) {
+  if (!registrarEnabled(env)) return { owner: league?.owner || "", departing: [] };
+  return registrarCall(env, code, "owner", { kvOwner: league?.owner || "" });
+}
+
+/** Tell a new admin, once per departure — and never if it is no longer true. */
+async function announceSuccession(env, league, heir, token) {
+  const key = `notified:succession:${league.code}:${token}`;
+  if (await env.KV.get(key)) return false;
+  const record = await ownerOfRecord(env, league.code, league);
+  if (record.owner !== heir || record.departing.includes(heir)) return false;
+  if (!(await members(env, league)).some((member) => member.uid === heir)) return false;
+  await env.KV.put(key, "1", { expirationTtl: SLATE_NOTICE_TTL_S });
+  await pushToUids(env, [heir], { title: "Your league", body: "You're now the admin — you set the rounds." }, leagueRoute(league.code));
+  return true;
 }
 
 /**

@@ -12,9 +12,13 @@ import vm from "node:vm";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const APP = readFileSync(join(ROOT, "app.js"), "utf8");
+const APP_DEFAULT = APP;
 
 /** One top-level function's source, sliced the way the python suite slices. */
-export function sourceOf(name) {
+export function sourceOf(name) { return sourceIn(APP_DEFAULT, name); }
+
+/** sourceOf over another build's app.js text. */
+export function sourceIn(APP, name) {
   const head = `function ${name}(`;
   const at = APP.indexOf(head);
   if (at < 0) throw new Error(`app.js has no function ${name}`);
@@ -27,7 +31,10 @@ export function sourceOf(name) {
 }
 
 /** One top-level `const NAME = ...;` declaration, single line or arrow body. */
-export function constOf(name) {
+export function constOf(name) { return constIn(APP_DEFAULT, name); }
+
+/** constOf over another build's app.js text. */
+export function constIn(APP, name) {
   const head = `const ${name} =`;
   const at = APP.indexOf(head);
   if (at < 0) throw new Error(`app.js has no const ${name}`);
@@ -58,11 +65,14 @@ export function constOf(name) {
  */
 const ALWAYS = ["PICK_SKELETON_ROWS", "pickRowSkeleton", "pickSummarySkeleton", "picksLoadFailedCard", "scorePickLocal",
   // v1.10 round slots: period naming and grouping reach these for any slot key.
-  "isSlotKey", "mixedPeriodOf", "slotLabelFrom", "slotLabelFor",
+  "isSlotKey", "mixedPeriodOf", "slotLabelFor",
   // v1.10 B7: what the app reports to the worker on registration and prefs.
   "APP_VERSION"];
 
-export function load(names, stubs = {}) {
+/** As load(), over another build's app.js (a differential against a release). */
+export function loadFrom(text, names, stubs = {}) { return load(names, stubs, text); }
+
+export function load(names, stubs = {}, TEXT = APP) {
   const sandbox = {
     picks: {},
     fixtures: [],
@@ -105,7 +115,7 @@ export function load(names, stubs = {}) {
   sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
   for (const name of names) {
-    const src = APP.includes(`function ${name}(`) ? sourceOf(name) : constOf(name);
+    const src = TEXT.includes(`function ${name}(`) ? sourceIn(TEXT, name) : constIn(TEXT, name);
     // A `const` at the top of a vm context is a lexical binding, not a property
     // of the context object, so it resolves by name inside but is invisible to
     // the test outside. Publishing it makes both work.
@@ -117,7 +127,8 @@ export function load(names, stubs = {}) {
   // lifted for real unless the test lifted or stubbed them itself.
   for (const name of ALWAYS) {
     if (names.includes(name) || name in stubs) continue;
-    const src = APP.includes(`function ${name}(`) ? sourceOf(name) : constOf(name);
+    if (!TEXT.includes(`function ${name}(`) && !TEXT.includes(`const ${name} =`)) continue;   // an older build
+    const src = TEXT.includes(`function ${name}(`) ? sourceIn(TEXT, name) : constIn(TEXT, name);
     vm.runInContext(`${src}\nglobalThis[${JSON.stringify(name)}] = ${name};`, sandbox, { filename: `app.js:${name}` });
   }
   sandbox.evalIn = (expression) => vm.runInContext(expression, sandbox);

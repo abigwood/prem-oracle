@@ -532,39 +532,102 @@ const periodOfFixture = (fixture) =>
 
 // --- Round slots (v1.10) ------------------------------------------------------
 // From the release cutoff, a mixed league plays official ROUNDS grouped into
-// weekend (Fri–Mon) and midweek (Tue–Thu) slots. The worker decides which slot
-// a round is in (and freezes it), and stamps it on every fixture: `slotEra`
-// says the fixture's round is on slots, `slot` names it ("r2026-12-25-we"),
-// or is null for a rescheduled game with no slot left to play in. Anything
-// before the cutoff carries no slotEra and keeps its Tuesday–Monday window.
+// weekend and midweek slots. The WORKER decides which slot a round is in (and
+// freezes it), stamps it on every fixture — `slotEra` says the fixture's round
+// is on slots, `slot` names it ("r2026-12-25-we"), or is null for a rescheduled
+// game with no slot left to play in — and NAMES every slot (/state's
+// periodLabels, or the operator's name on the fixture). The device never
+// derives a slot, or a slot's dates, from a weekday. Anything before the cutoff
+// carries no slotEra and keeps its Tuesday–Monday window; a single-competition
+// league keeps official matchweeks.
 const isSlotKey = (key) => /^r\d{4}-\d{2}-\d{2}-(we|mw)$/.test(String(key || ""));
 const mixedPeriodOf = (fixture) => (fixture?.slotEra ? (fixture.slot || null) : windowKeyFor(fixture?.startAt));
 
-/** "Weekend round · 26–27 Dec" — or the name the slot was given. */
-function slotLabelFrom(slot, list) {
-  const named = list.find((fixture) => fixture.slotName);
-  if (named) return named.slotName;
-  const ukDate = (value) => new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit",
-  }).format(new Date(value)).split("/").reverse().join("-");
-  const anchor = String(slot).slice(1, 11);
-  const weekend = String(slot).endsWith("-we");
-  const dates = [...new Set(list.filter((f) => !f.slotVoid && f.startAt).map((f) => ukDate(f.startAt)))].sort();
-  const shift = (date, days) => {
-    const [y, m, d] = date.split("-").map(Number);
-    return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
-  };
-  const first = dates[0] || anchor;
-  const last = dates[dates.length - 1] || shift(anchor, weekend ? 3 : 2);
-  const dm = (date) => ({ d: Number(date.slice(8, 10)), m: MONTHS_SHORT[Number(date.slice(5, 7)) - 1] });
-  const a = dm(first);
-  const b = dm(last);
-  const span = first === last ? `${a.d} ${a.m}` : a.m === b.m ? `${a.d}–${b.d} ${b.m}` : `${a.d} ${a.m} – ${b.d} ${b.m}`;
-  return `${weekend ? "Weekend" : "Midweek"} round · ${span}`;
+/**
+ * A slot's name, as the server gave it: the active league's periodLabels, any
+ * other league's (the same slot is named the same everywhere), an operator's
+ * name riding on a fixture — and only before any of those has arrived, the
+ * kind the slot id itself states ("Weekend round"), never a computed date.
+ */
+function slotLabelFor(period) {
+  const key = String(period);
+  const fromState = (state) => state && !state.error && state.periodLabels?.[key];
+  const named = fromState(leagueState)
+    || Object.values(leagueStates || {}).map(fromState).find(Boolean)
+    || (fixtures || []).find((fixture) => fixture?.slot === key && fixture.slotName)?.slotName;
+  if (named) return named;
+  return key.endsWith("-we") ? "Weekend round" : "Midweek round";
 }
 
-function slotLabelFor(period) {
-  return periodIndex().slotLabels.get(String(period)) || slotLabelFrom(period, []);
+/**
+ * The fixtures a league is asking this player to pick right now, across EVERY
+ * open period it has — several round slots can be open at once, a legacy
+ * league has one. Drawn from the league's published line-ups (lineupFixtureIds
+ * covers every period), kept to games that have not kicked off and are still
+ * being played. A game this device cannot place yet (its competition's list is
+ * still loading) is left out rather than guessed at.
+ */
+function openLineupFixtures(code) {
+  const state = leagueStateFor(code);
+  if (!state) return [];
+  const out = [];
+  for (const id of state.lineupFixtureIds || []) {
+    const fixture = fixtureById(id);
+    if (!fixture || !matchOpen(fixture) || isVoidFixture(fixture) || isPostponed(fixture)) continue;
+    if (fixture.slotEra && !fixture.slot) continue;          // rescheduled with no slot to play in
+    out.push(fixture);
+  }
+  return out;
+}
+
+/**
+ * Has this player a pick that will count for this fixture in this league? A
+ * rescheduled round-slot game only counts a pick made after it was voided
+ * (slotPickAfter) — in a league that plays it as a slot game.
+ */
+function hasCountingPick(fixture, state) {
+  const pick = picks[String(fixture.id)];
+  if (!pick || pick.p1 == null || pick.p2 == null) return false;
+  if (state?.mixed && Number.isFinite(fixture.slotPickAfter)) {
+    const made = Number(pick.ts ?? pick.savedAt);
+    return Number.isFinite(made) && made > fixture.slotPickAfter;
+  }
+  return true;
+}
+
+/** The open games this player still owes a pick on, in one league. */
+function unpickedFor(code) {
+  const state = leagueStateFor(code);
+  return openLineupFixtures(code).filter((fixture) => !hasCountingPick(fixture, state));
+}
+
+/**
+ * One league's open periods, each with what it is still owed. A legacy league
+ * has at most one; a round-slot league can have several at once. Labels are
+ * the server's (periodLabel → slotLabelFor for a slot).
+ */
+function openPeriodsFor(code) {
+  const state = leagueStateFor(code);
+  if (!state) return [];
+  const keyOf = (fixture) => (state.mixed ? mixedPeriodOf(fixture)
+    : fixture.matchday == null ? null : String(fixture.matchday));
+  const byPeriod = new Map();
+  for (const fixture of openLineupFixtures(code)) {
+    const period = keyOf(fixture);
+    if (period == null) continue;
+    if (!byPeriod.has(period)) byPeriod.set(period, { period, fixtures: [], unpicked: 0 });
+    const entry = byPeriod.get(period);
+    entry.fixtures.push(fixture);
+    if (!hasCountingPick(fixture, state)) entry.unpicked++;
+  }
+  return [...byPeriod.values()]
+    .sort((a, b) => comparePeriods(a.period, b.period))
+    .map((entry) => ({ ...entry, label: isSlotKey(entry.period) ? slotLabelFor(entry.period) : periodLabel(entry.period) }));
+}
+
+/** How many OTHER leagues still have unpicked games in any open period (the header badge). */
+function otherLeaguesNeedingPicks(active = activeLeague) {
+  return leagueCodes.filter((code) => code !== active && unpickedFor(code).length > 0).length;
 }
 
 // --- Week naming ------------------------------------------------------------
@@ -735,22 +798,15 @@ const comparePeriods = (a, b) => {
  * itself, which is replaced wholesale whenever the feed loads, so a changed
  * revision invalidates this for free.
  */
-let periodIndexCache = { source: null, list: [], index: new Map(), slotLabels: new Map() };
+let periodIndexCache = { source: null, list: [], index: new Map() };
 
 function periodIndex() {
   if (periodIndexCache.source === fixtures) return periodIndexCache;
   const list = [...new Set(fixtures.map(periodOfFixture).filter((key) => key != null))].sort(comparePeriods);
-  const bySlot = new Map();
-  for (const fixture of fixtures) {
-    if (!fixture?.slotEra || !fixture.slot) continue;
-    if (!bySlot.has(fixture.slot)) bySlot.set(fixture.slot, []);
-    bySlot.get(fixture.slot).push(fixture);
-  }
   periodIndexCache = {
     source: fixtures,
     list,
     index: new Map(list.map((period, at) => [String(period), at])),
-    slotLabels: new Map([...bySlot].map(([slot, group]) => [slot, slotLabelFrom(slot, group)])),
   };
   return periodIndexCache;
 }
@@ -2841,7 +2897,7 @@ function pickWeekGroups(list, mixed) {
     .sort((a, b) => comparePeriods(a[0], b[0]))
     .map(([period, matches]) => ({
       period,
-      label: isSlotKey(period) ? slotLabelFrom(period, matches) : isWindowKey(period) ? weekDateRange(period) : `Matchweek ${period}`,
+      label: isSlotKey(period) ? slotLabelFor(period) : isWindowKey(period) ? weekDateRange(period) : `Matchweek ${period}`,
       matches,
     }));
 }

@@ -2692,7 +2692,7 @@ dialog.sheet::backdrop { background: rgba(20, 10, 24, .55); }
 .qp-down { background: #5B235B; color: #fff; }
 .qp-score { font-size: 4.375rem; font-weight: 900; line-height: 1; }
 .qp-score.is-empty { color: #B89BBD; }
-.qp-dash { align-self: center; margin-top: 150px; color: #B794C2; font-size: 2.5rem; font-weight: 900; }
+.qp-dash { align-self: flex-start; margin-top: 184px; color: #B794C2; font-size: 2.5rem; font-weight: 900; }
 .qp-error { margin: 0 0 8px; padding: 8px 12px; border-radius: 12px; background: #FFE9D3; color: #8A3D00; font-size: .8125rem; font-weight: 800; }
 .qp-save {
   min-height: 62px; border: 0; border-bottom: 4px solid #0B8A4B; border-radius: 18px;
@@ -2700,3 +2700,6 @@ dialog.sheet::backdrop { background: rgba(20, 10, 24, .55); }
 }
 .qp-save:disabled { border-bottom-color: transparent; background: #5B235B; color: #CDB7D6; }
 .qp-skip { min-height: 44px; margin-top: 6px; border: 0; background: none; color: #D9C8E0; font-size: .8125rem; font-weight: 700; }
+/* The title never gives way to its pill: a long pill ellipsises instead. */
+.tab-title { flex: none; max-width: 70%; }
+.tab-title-row .status-pill { flex: 0 1 auto; min-width: 0; }

@@ -93,6 +93,12 @@ test("C2 · the My Picks pill: orange while picks are owed, green when done; spo
 test("C2/C9 · League and Results: AS IT STANDS (amber) while a round is in play, '… SETTLED' (green) after", () => {
   const live = world({ states: { ...STATES, AAA: { ...STATES.AAA, currentMatchdayHasResults: true } }, active: "AAA", fixtures: FIX });
   assert.deepEqual(plain(live.tabHeaderModel("league").pill), { text: "AS IT STANDS", tone: "live", spoken: "Matchweek 23 in progress, as it stands" });
+  // Kicked off with no result yet is live too; a round still to start is not.
+  const kicked = world({ states: { ...STATES, AAA: { ...STATES.AAA, currentSlate: { lockAt: "2027-02-04T11:00:00Z", locked: false } } }, active: "AAA", fixtures: FIX });
+  assert.equal(kicked.tabHeaderModel("league").pill.text, "AS IT STANDS");
+  const notYet = world({ states: { ...STATES, AAA: { ...STATES.AAA, currentSlate: { lockAt: "2027-02-06T12:30:00Z", locked: false }, currentMatchdayStatus: "in progress" } },
+    active: "AAA", fixtures: FIX, rounds: { "AAA:23": { status: "in progress" } } });
+  assert.equal(notYet.tabHeaderModel("league").pill, null, "pending games alone are not 'as it stands'");
   const settled = world({ states: STATES, active: "AAA", fixtures: FIX,
     rounds: { "AAA:22": { complete: true, slate: { fixtureIds: ["pl-x"] }, fixtureIds: ["pl-x"] } } });
   assert.deepEqual(plain(settled.tabHeaderModel("results").pill), { text: "MATCHWEEK 22 SETTLED", tone: "done", spoken: "Matchweek 22 settled" });

@@ -8350,8 +8350,12 @@ function weekStatusPill(code = activeLeague) {
   const state = leagueStateFor(code);
   if (!state) return null;
   const period = state.currentPeriod;
-  const current = period == null ? null : cachedRoundState(code, period);
-  if (period != null && (state.currentMatchdayHasResults || (current && current.status === "in progress"))) {
+  // In progress means the round has STARTED: a result is in, or its line-up has
+  // locked (its first game kicked off). A round still to start is not live.
+  const started = state.currentMatchdayHasResults === true
+    || (state.currentSlate && (state.currentSlate.locked === true
+      || (state.currentSlate.lockAt && Date.parse(state.currentSlate.lockAt) <= Date.now())));
+  if (period != null && started && state.currentMatchdayStatus !== "complete") {
     return { text: "AS IT STANDS", tone: "live", spoken: `${weekWording(period)} in progress, as it stands` };
   }
   const previous = previousPeriod(period, state);
@@ -8594,8 +8598,8 @@ const VIEW_SHELLS = {
   // paint first" was walking the whole fixture list. On Adam's phone the shell
   // itself did not reach the DOM until 2908ms. A shell that has to compute
   // anything is not a shell.
-  picks: () => `<div class="section-head"><div><span class="eyebrow">Your league</span><h2>My Picks</h2></div></div>${pulsingStatus("Loading this week…")}`,
-  league: () => `<div class="section-head"><div><span class="eyebrow">Private predictor leagues</span><h2>League table</h2></div></div>${pulsingStatus("Loading your leagues…")}`,
+  picks: () => `<div class="section-head tab-dup"><div><span class="eyebrow">Your league</span><h2>My Picks</h2></div></div>${pulsingStatus("Loading this week…")}`,
+  league: () => `<div class="section-head tab-dup"><div><span class="eyebrow">Private predictor leagues</span><h2>League table</h2></div></div>${pulsingStatus("Loading your leagues…")}`,
   today: () => pulsingStatus("Loading fixtures…"),
   results: () => `<div class="section-head tab-dup"><div><span class="eyebrow">Your leagues</span><h2>Results</h2></div></div>${pulsingStatus("Loading results…")}`,
   // Static and cheap, but it goes through the same door so the rule has no

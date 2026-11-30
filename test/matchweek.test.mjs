@@ -114,7 +114,7 @@ test("A1 · the week lives on My Picks, and Matchweek is not in the navigation",
   const box = world({ live: leagueState({ code: "AAA", name: "Sunday Six", ids: ["pl-001"] }) });
   assert.match(box.picksView(), /<h2>My Picks<\/h2>/);
   // And the shell that answers the tap says the same thing.
-  assert.match(APP, /picks: \(\) => `<div class="section-head">[\s\S]*?<h2>My Picks<\/h2>/);
+  assert.match(APP, /picks: \(\) => `<div class="section-head tab-dup">[\s\S]*?<h2>My Picks<\/h2>/);
 });
 
 test("A1 · installed clients still work: the old route redirects rather than breaking", () => {

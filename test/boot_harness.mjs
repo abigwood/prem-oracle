@@ -22,6 +22,10 @@ const INDEX = readFileSync(new URL("index.html", ROOT), "utf8")
   .replace(/<script[^>]*src=[^>]*><\/script>/g, "")
   .replace(/<script>window\.PREM_API[^<]*<\/script>/, "");
 const APP_JS = readFileSync(new URL("app.js", ROOT), "utf8");
+// Compiled once and run in each device's own context: a boot is then the
+// app's work, not 400 KB of parsing, which keeps this file from starving the
+// timing-sensitive tests that run beside it.
+const APP_SCRIPT = new vm.Script(APP_JS, { filename: "app.js" });
 export const API = "https://api.test";
 
 /**
@@ -89,7 +93,7 @@ export async function bootDevice(server, { storage = {}, pushTap = null, launchU
   const context = dom.getInternalVMContext();
   const errors = [];
   win.addEventListener("error", (event) => errors.push(event.message));
-  vm.runInContext(APP_JS, context, { filename: "app.js" });
+  APP_SCRIPT.runInContext(context);
 
   const device = {
     dom, win, doc: win.document, requests, errors, listeners,

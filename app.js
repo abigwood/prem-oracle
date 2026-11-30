@@ -2877,19 +2877,18 @@ function hiddenPickIds(contexts = leaguePickContexts()) {
 // An index, rebuilt when the list is replaced (it always is, wholesale) or
 // changes length: the tab header asks this for every league's line-up on
 // every paint, and a linear scan of nine hundred fixtures each time adds up.
-const fixtureById = (() => {
-  let source = null;
-  let size = -1;
-  let map = new Map();
-  return (id) => {
-    if (source !== fixtures || size !== (fixtures || []).length) {
-      source = fixtures;
-      size = (fixtures || []).length;
-      map = new Map((fixtures || []).map((fixture) => [String(fixture.id), fixture]));
-    }
-    return map.get(String(id)) || extraFixtures[String(id)] || null;
-  };
-})();
+// Held on the function itself, so lifting the one declaration lifts it all.
+const fixtureById = (id) => {
+  let index = fixtureById.index;
+  if (!index || index.source !== fixtures || index.size !== (fixtures || []).length) {
+    index = fixtureById.index = {
+      source: fixtures,
+      size: (fixtures || []).length,
+      map: new Map((fixtures || []).map((fixture) => [String(fixture.id), fixture])),
+    };
+  }
+  return index.map.get(String(id)) || extraFixtures[String(id)] || null;
+};
 
 /** Every fixture the viewer has predicted and is allowed to see. */
 function visiblePickedFixtures(hidden = hiddenPickIds()) {
@@ -9008,18 +9007,6 @@ async function handlePickerClick(event) {
 }
 
 document.addEventListener("click", async (event) => {
-  // v1.10: the header's league name, the My Leagues sheet. Synchronous until
-  // the choice is made, so the sheet opens on the tap.
-  if (event.target.closest("[data-open-leagues]")) { openLeaguesSheet(); return; }
-  const chosen = event.target.closest("[data-choose-league]");
-  if (chosen) { chooseLeague(chosen.dataset.chooseLeague); return; }
-  if (event.target.closest("[data-leagues-close]")) { closeLeaguesSheet(); return; }
-  if (event.target.closest("[data-leagues-manage]")) {
-    closeLeaguesSheet();
-    leagueManageOpen = true;
-    navigateToView("league");
-    return;
-  }
   // Invite mates comes FIRST, before this handler awaits anything. The branches
   // below it await async handlers, and anything after the first `await` has left
   // the tap behind — which is why the sheet used to need several goes.
@@ -9037,7 +9024,19 @@ document.addEventListener("click", async (event) => {
   if (promptDismiss) {
     dismissSharePrompt(promptDismiss.dataset.sharePromptDismiss);
     return;
+  }  // v1.10: the header's league name, the My Leagues sheet. Synchronous until
+  // the choice is made, so the sheet opens on the tap.
+  if (event.target.closest("[data-open-leagues]")) { openLeaguesSheet(); return; }
+  const chosen = event.target.closest("[data-choose-league]");
+  if (chosen) { chooseLeague(chosen.dataset.chooseLeague); return; }
+  if (event.target.closest("[data-leagues-close]")) { closeLeaguesSheet(); return; }
+  if (event.target.closest("[data-leagues-manage]")) {
+    closeLeaguesSheet();
+    leagueManageOpen = true;
+    navigateToView("league");
+    return;
   }
+
   // My Picks opens one editable row at a time, as a DOM edit rather than a
   // re-render, so working down the list never loses your place.
   const pickRowHead = event.target.closest("[data-expand-pick]");

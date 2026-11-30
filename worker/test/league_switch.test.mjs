@@ -573,8 +573,9 @@ function renderer() {
     const requestAnimationFrame = () => {};
     let currentView = "today";
     const todayView = () => view;
-    const picksView = todayView, leagueView = todayView, rulesView = todayView;
+    const picksView = todayView, leagueView = todayView, rulesView = todayView, resultsView = todayView;
     const renderPickerLayer = () => {};
+    const renderTabHeader = () => {};   // v1.10: the header has its own tests (test/slice_c_nav)
     const playerInitial = () => "A";
     const centreWeekStrip = () => { centred++; };
     let centred = 0;

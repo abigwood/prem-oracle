@@ -83,8 +83,10 @@ test("B2 · the reviewed bindings are configured, and named exactly", () => {
   // LeagueRegistrar — and nothing else; a second producer would be a second
   // name for the same switch, and a second consumer would double every delivery.
   assert.equal((active.match(/name = "NOTIFY_LEDGER"\nclass_name = "NotifyLedger"/g) || []).length, 1);
-  // v1.9 Slice 2 adds a third — RevealSlot — and build 37 a fourth — PrefsStore.
-  assert.equal(active.match(/\[\[durable_objects\.bindings\]\]/g).length, 4);
+  // v1.9 Slice 2 adds a third — RevealSlot — build 37 a fourth — PrefsStore —
+  // and v1.10 a fifth — PickStore.
+  assert.equal(active.match(/\[\[durable_objects\.bindings\]\]/g).length, 5);
+  assert.match(active, /name = "PICK_STORE"\nclass_name = "PickStore"/);
   assert.match(active, /name = "PREFS_STORE"\nclass_name = "PrefsStore"/);
   assert.match(active, /name = "LEAGUE_REGISTRAR"\nclass_name = "LeagueRegistrar"/);
   assert.match(active, /name = "REVEAL_SLOT"\nclass_name = "RevealSlot"/);
@@ -117,9 +119,11 @@ test("B2 · activation adds a binding, never a second migration", () => {
   const active = directives();
   assert.match(active, /\[\[migrations\]\]/);
   assert.match(active, /new_sqlite_classes = \["NotifyLedger"\]/);
-  // v1 (NotifyLedger), v2 (LeagueRegistrar), v3 (RevealSlot), v4 (PrefsStore) — all additive.
-  assert.equal(active.match(/\[\[migrations\]\]/g).length, 4);
-  assert.equal(active.match(/^tag = /gm).length, 4);
+  // v1 (NotifyLedger), v2 (LeagueRegistrar), v3 (RevealSlot), v4 (PrefsStore),
+  // v5 (PickStore, v1.10) — all additive.
+  assert.equal(active.match(/\[\[migrations\]\]/g).length, 5);
+  assert.equal(active.match(/^tag = /gm).length, 5);
+  assert.match(active, /tag = "v5"\nnew_sqlite_classes = \["PickStore"\]/);
   assert.match(active, /tag = "v4"\nnew_sqlite_classes = \["PrefsStore"\]/);
   assert.match(active, /tag = "v3"\nnew_sqlite_classes = \["RevealSlot"\]/);
   assert.match(active, /tag = "v1"/, "the applied migration tag changed");

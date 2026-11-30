@@ -56,6 +56,7 @@ import { mergeWeather, withoutWeather, weatherConfigured, weatherKey, weatherPas
 import { NotifyLedger, utcDay } from "./notify/ledger.js";
 import { LeagueRegistrar } from "./league_registrar.js";
 import { PrefsStore, applyPrefs, withAlerts } from "./prefs_store.js";
+import { PickStore } from "./pick_store.js";
 import {
   RevealSlot, PLAN_AHEAD_MS, REVEAL_EXPIRY_MS, RESULTS_EXPIRY_MS,
   slotName, dayName, revealKey, resultsAlertKey, revealCollapseId, resultsCollapseId,
@@ -2426,6 +2427,18 @@ async function savePick(env, body) {
     return json({ error: "fixture start information is unavailable; pick not saved" }, 503, env);
   }
   await ensureUser(env, uid, body.nickname);
+  // v1.10: one ordered writer per fixture, so two saves at the same instant
+  // can never erase each other (the 1.9 read-modify-write could). Without the
+  // binding (rollback), the old KV path.
+  if (env.PICK_STORE) {
+    const stub = env.PICK_STORE.get(env.PICK_STORE.idFromName(matchId));
+    const response = await stub.fetch("https://pick-store/rpc", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ op: "set", fixtureId: matchId, uid, p1, p2, ts: Date.now() }),
+    });
+    if (!response.ok) return json({ error: "pick not saved; please try again" }, 503, env);
+    return json({ ok: true, matchId, p1, p2 }, 200, env);
+  }
   const picks = (await kvGet(env, `picks:${matchId}`)) || {};
   picks[uid] = { p1, p2, ts: Date.now() };
   await kvPut(env, `picks:${matchId}`, picks);
@@ -4735,6 +4748,7 @@ export { NotifyLedger };
 export { LeagueRegistrar };
 export { RevealSlot };
 export { PrefsStore };
+export { PickStore };
 
 async function route(request, env) {
   const url = new URL(request.url);

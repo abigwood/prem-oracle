@@ -80,13 +80,11 @@ test("Option B · a 1.9 pick saves per fixture through the 1.9 app's own code, a
   const { s, wkd } = await scene();
   const old = await bootDevice(s, { storage: device("d19"), build: V19 });
   const neu = await bootDevice(s, { storage: device("d110") });
-  // One after the other: two saves of the SAME fixture in the same instant
-  // race in /pick's read-modify-write of picks:<id> (an existing worker
-  // property, unchanged by Option B — see the Slice C report).
+  // Both apps save the SAME fixture in the same instant: the v1.10 PickStore
+  // orders the writes, so neither erases the other (Slice D server fix 1).
   old.run(`savePick(${JSON.stringify(wkd[0].id)}, 2, 1)`);
-  await old.settle();
   neu.run(`savePick(${JSON.stringify(wkd[0].id)}, 2, 1)`);
-  await neu.settle();
+  await Promise.all([old.settle(), neu.settle()]);
   const stored = JSON.parse(s.kv.store.get(`picks:${wkd[0].id}`));
   assert.deepEqual(Object.keys(stored).sort(), ["d110", "d19"]);
   assert.deepEqual([stored.d19.p1, stored.d19.p2], [2, 1]);

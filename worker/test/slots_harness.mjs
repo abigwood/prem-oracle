@@ -4,6 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import currentWorker, { weeklyLoop as currentWeeklyLoop } from "../src/worker.js";
 import { RevealSlot as CurrentRevealSlot } from "../src/reveal.js";
 import { NotifyLedger as CurrentNotifyLedger } from "../src/notify/ledger.js";
+import { PickStore as CurrentPickStore } from "../src/pick_store.js";
 import { _resetTokenCache as currentResetTokens } from "../src/apns.js";
 
 /** The worker under test. A differential test passes another build's modules. */
@@ -70,7 +71,20 @@ export function ledgerNamespace(NotifyLedger = CurrentNotifyLedger) {
   return { idFromName: (name) => ({ name }), get: () => ({ fetch: (url, init) => ledger.fetch(new Request(url, init)) }) };
 }
 
-export function world({ fixtures, cutoff = CUTOFF, leagues = [], push = {}, modules = CURRENT, ledger = false, client = "1.10" }) {
+/** v1.10: one PickStore per fixture, over SQLite. A world without it is the 1.9 KV path. */
+export function pickNamespace(env) {
+  const instances = new Map();
+  return {
+    idFromName: (name) => ({ name }),
+    get(id) {
+      if (!instances.has(id.name)) instances.set(id.name, new CurrentPickStore({ storage: { sql: sqlShim(new DatabaseSync(":memory:")) } }, env));
+      const inst = instances.get(id.name);
+      return { fetch: (url, init) => inst.fetch(new Request(url, init)) };
+    },
+  };
+}
+
+export function world({ fixtures, cutoff = CUTOFF, leagues = [], push = {}, modules = CURRENT, ledger = false, client = "1.10", pickStore = true }) {
   const { worker, weeklyLoop } = modules;
   const seed = {};
   for (const l of leagues) {
@@ -95,6 +109,7 @@ export function world({ fixtures, cutoff = CUTOFF, leagues = [], push = {}, modu
     ...(ledger ? { NOTIFY_LEDGER: ledgerNamespace(modules.NotifyLedger) } : {}),
   };
   ns.env = env;
+  if (pickStore) env.PICK_STORE = pickNamespace(env);
   const fetcher = async (url, init = {}) => {
     const href = String(url);
     if (href.startsWith(PL_FEED) || href.startsWith(ELC_FEED)) {

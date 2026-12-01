@@ -76,7 +76,7 @@ test("D · each card: date and time on two lines, 46px circles named in full, 'N
   const mates = card.querySelector("[data-whos-in]");
   assert.equal(mates.textContent.trim(), "2 of 5 mates picked ›");
   assert.equal(mates.getAttribute("aria-label"), "2 of 5 mates picked. See who's in");
-  assert.equal(d.doc.querySelector(`[data-pick-row="${f1.id}"] .pk-label`).textContent, "First lock in this round");
+  assert.equal(d.doc.querySelector(`[data-pick-row="${f1.id}"] .pk-label`).textContent, "Locks next", "v1.10 P2: the prototype's words");
   // The rest of the card opens the 1.9 match card; "‹ All picks" closes it.
   await d.tap(`[data-pick-row="${f2.id}"] [data-expand-pick]`);
   assert.ok(card.querySelector(".match-card"), "the match card is open");
@@ -113,9 +113,9 @@ test("D · the lock bar: next lock, small circles, 'N days to go' over 24 hours,
   d.close();
 });
 
-test("D · more than six games keep the six-game height and scroll (thin bar); six or fewer stretch", async () => {
+test("D · more than six games keep the six-game height and scroll (thin bar); six or fewer keep that height too (P2)", async () => {
   const four = await bootDevice(await server(), { storage: DEVICE });
-  assert.equal(four.doc.querySelector(".pk-list").classList.contains("is-scrolling"), false, "four stretch to fill");
+  assert.equal(four.doc.querySelector(".pk-list").classList.contains("is-scrolling"), false, "four: no scrolling");
   four.close();
   const nine = await bootDevice(await server({ games: 9 }), { storage: DEVICE });
   const list = nine.doc.querySelector(".pk-list");
@@ -126,6 +126,8 @@ test("D · more than six games keep the six-game height and scroll (thin bar); s
   const css = (await import("node:fs")).readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.match(css, /\.pk-list\.is-scrolling \.pk-card \{ flex: none; height: max\(5\.6rem, calc\(\(100cqh - 25px\) \/ 6\)\); \}/);
   assert.match(css, /\.pk-list\.is-scrolling::-webkit-scrollbar \{ width: 4px; \}/);
+  // v1.10 P2: a short round's cards are the same height, not stretched.
+  assert.match(css, /\.pk-list:not\(\.has-detail\) \.pk-card:not\(\.is-open\) \{ flex: none; height: max\(5\.6rem, calc\(\(100cqh - 25px\) \/ 6\)\); \}/);
 });
 
 

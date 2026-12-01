@@ -2756,6 +2756,9 @@ main:has(.pk-list) > :not(.pk-list), main:has(.results-games-d) > :not(.results-
   padding: 6px 10px; border: 1px solid #DDE1E8; border-radius: 14px; background: #fff; color: #141A26;
 }
 .pk-list.is-scrolling .pk-card { flex: none; height: max(5.6rem, calc((100cqh - 25px) / 6)); }
+/* v1.10 P2: ONE card, whatever the round. A short round (a midweek of 4) keeps
+   the weekend card's height — a sixth of the list — instead of stretching. */
+.pk-list:not(.has-detail) .pk-card:not(.is-open) { flex: none; height: max(5.6rem, calc((100cqh - 25px) / 6)); }
 .pk-top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px; font-size: .625rem; font-weight: 700; color: #5E6676; }
 .pk-label { overflow: hidden; color: #7A3500; text-overflow: ellipsis; white-space: nowrap; }
 .pk-wx { display: inline-flex; align-items: center; gap: 3px; justify-content: center; }
@@ -3127,3 +3130,29 @@ button.notif-denied b { color: #0B6B3A; font-weight: 900; white-space: nowrap; }
 .live-teams { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
 .live-teams em { font-style: normal; font-size: .6875rem; font-weight: 800; color: #5E6676; }
 .live-note { margin: 0; padding: 8px 12px 10px; border-top: 1px solid #EEF0F3; font-size: .75rem; font-weight: 700; color: #5E6676; }
+
+/* --- v1.10 P2 · League: the your-week bar, mates' picks, the table ---------------
+   One slim bar (~56px): place, large, on the left; points and the gap, then the
+   latest result in the app's own badges, on the right. "See mates' picks ›"
+   matches its height and corners. The table card takes the rest. */
+.week-bar-d {
+  display: flex; flex: none; align-items: center; gap: 10px; min-height: 3.5rem; box-sizing: border-box; padding: 6px 14px;
+  border-bottom: 3px solid #14E77C; border-radius: 14px; background: #420A42; color: #fff;
+}
+.wb-place { flex: none; font-size: 1.375rem; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.wb-lines { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; line-height: 1.25; }
+.wb-line { overflow: hidden; font-size: .8125rem; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.wb-line-wrap { white-space: normal; }
+.wb-res { display: flex; align-items: center; gap: 5px; min-width: 0; margin-top: 2px; color: #EADFF0; font-size: .75rem; font-weight: 800; white-space: nowrap; }
+.wb-res-none { display: block; overflow: hidden; font-weight: 700; text-overflow: ellipsis; }
+.wb-teams { display: inline-flex; flex: none; align-items: center; gap: 5px; }
+.wb-teams .crest-d .team-crest { border-width: 1.5px; }
+.wb-score { color: #fff; font-variant-numeric: tabular-nums; }
+.wb-you { overflow: hidden; font-weight: 700; text-overflow: ellipsis; }
+.pts-badge.wb-badge { flex: none; padding: 1px 6px; border-radius: 7px; font-size: .6875rem; }
+.pts-badge.pts-5.wb-badge { box-shadow: 0 0 0 1.5px #FFF4D6; }
+.cta-d.mates-cta-d { min-height: 3.5rem; padding: 0 14px; border-bottom-width: 3px; border-radius: 14px; }
+.mates-cta-d .cta-d-main { font-size: .9375rem; }
+/* "Updated at full time" sits in the table's header row, left of PTS. */
+.tr-head-label { flex: 1 1 auto; min-width: 0; }
+.tr-updated { color: #5E6676; font-size: .5625rem; font-weight: 700; letter-spacing: 0; text-transform: none; }

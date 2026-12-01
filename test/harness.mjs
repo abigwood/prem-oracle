@@ -140,6 +140,8 @@ export function load(names, stubs = {}, TEXT = APP) {
     resultsSheetId: null,
     roundCompleteOpen: null,
     weekCompleteByTap: false,
+    weekBarD: () => "",
+    matesPicksButtonD: () => "",
     scheduleSecondReminderAsk: () => {},
     resultsRoundDone: new Set(),
     offline: false,

@@ -1,0 +1,5 @@
+2026-12-01 19:20:39.252 Df App[30699:c5f52a] [com.apple.UserNotifications:Connections] [com.abigwood.premoracle] Requesting authorization with options 7
+2026-12-01 19:20:39.254 Df SpringBoard[8916:c5f4ca] [com.apple.UserNotifications:Connections] [com.abigwood.premoracle] Requesting authorization with options 7
+2026-12-01 19:20:39.256 Df SpringBoard[8916:c5f22d] [com.apple.UserNotifications:Settings] [com.abigwood.premoracle] Requesting authorization with options 7
+2026-12-01 19:20:54.718 Df SpringBoard[8916:c5f49c] [com.apple.UserNotifications:Settings] [com.abigwood.premoracle] Approved by user
+2026-12-01 19:20:54.718 Df SpringBoard[8916:c5f49c] [com.apple.UserNotifications:DataProvider] [com.abigwood.premoracle] Requesting authorization status: 2 options: 7 scheduledDelivery: NO

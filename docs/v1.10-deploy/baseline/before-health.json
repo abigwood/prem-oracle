@@ -1,0 +1,14 @@
+{
+ "path": "/health",
+ "status": 200,
+ "at": "2026-12-01T20:57:14.614Z",
+ "body": {
+  "ok": true,
+  "service": "prem-oracle-window"
+ },
+ "shape": [
+  "$.ok:boolean",
+  "$.service:string",
+  "$:object"
+ ]
+}

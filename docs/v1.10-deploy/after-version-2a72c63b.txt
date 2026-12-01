@@ -1,0 +1,35 @@
+
+ ⛅️ wrangler 4.170.0
+────────────────────
+Version ID:  2a72c63b-f039-4b70-9332-67ae680bb992
+Created:     2026-12-01T22:17:01.167Z
+Author:      ops.ab80@gmail.com
+Source:      Upload
+Tag:         -
+Message:     v1.10 release/1.10 4223594
+
+Handlers:            scheduled, fetch, queue
+Compatibility Date:  2026-06-25
+Secrets:
+Secret Name:  APNS_KEY
+Secret Name:  APNS_KEY_ID
+Secret Name:  APNS_TEAM_ID
+Secret Name:  FOOTBALL_DATA_TOKEN
+Secret Name:  MIGRATION_SECRET
+Secret Name:  SETTLE_SECRET
+Secret Name:  WEATHERKIT_KEY
+Secret Name:  WEATHERKIT_KEY_ID
+Secret Name:  WEATHERKIT_SERVICE_ID
+Your Worker has access to the following bindings:
+Binding                                                                Resource                  
+env.LEAGUE_REGISTRAR (LeagueRegistrar)                                 Durable Object            
+env.NOTIFY_LEDGER (NotifyLedger)                                       Durable Object            
+env.PICK_STORE (PickStore)                                             Durable Object            
+env.PREFS_STORE (PrefsStore)                                           Durable Object            
+env.REVEAL_SLOT (RevealSlot)                                           Durable Object            
+env.KV (4d6fa971722242a69e1644725ef2b11b)                              KV Namespace              
+env.NOTIFY_QUEUE (prem-oracle-notify)                                  Queue                     
+env.ALLOWED_ORIGIN ("https://abigwood.github.io")                      Environment Variable      
+env.FIXTURES_URL ("https://abigwood.github.io/prem-oracl...")          Environment Variable      
+env.FIXTURES_URL_ELC ("https://abigwood.github.io/prem-oracl...")      Environment Variable      
+

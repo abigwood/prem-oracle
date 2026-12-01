@@ -1,0 +1,2564 @@
+{
+ "path": "/state?code=VL4353&uid=prem_36314029-e05d-4b48-b195-c9d8a5b3775d&appVersion=1.10.0",
+ "status": 200,
+ "at": "2026-12-01T22:18:50.966Z",
+ "body": {
+  "code": "VL4353",
+  "name": "Burtons Premier",
+  "owner": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+  "competitions": [
+   "PL",
+   "ELC"
+  ],
+  "competitionNames": [
+   "Premier League",
+   "EFL Championship"
+  ],
+  "mixed": true,
+  "weeklyRule": {
+   "method": "manual",
+   "competitionScope": "mixed",
+   "count": 6
+  },
+  "weeklyRuleSource": "stored",
+  "setAndForget": false,
+  "fixtureMode": "limited",
+  "fixtureLimit": 6,
+  "competition": "PL",
+  "competitionName": "Premier League",
+  "customMix": true,
+  "currentPeriod": "w2026-12-01",
+  "currentMatchday": null,
+  "currentWindowLabel": "Tue 1 – Mon 7 Dec",
+  "currentSlotLabel": null,
+  "openSlots": [],
+  "currentPoolSize": 32,
+  "currentFixtureCount": {
+   "mode": "limited",
+   "default": 6,
+   "min": 1,
+   "max": 32,
+   "capped": false,
+   "rule": {
+    "method": "manual",
+    "competitionScope": "mixed",
+    "count": 6,
+    "source": "stored"
+   }
+  },
+  "currentMatchdayStatus": "in progress",
+  "currentMatchdayHasResults": false,
+  "currentSlate": {
+   "period": "w2026-12-01",
+   "matchweek": null,
+   "status": "published",
+   "mode": "custom",
+   "fixtureIds": [
+    "pl-2026-27-123-brentford-arsenal",
+    "pl-2026-27-129-newcastle-united-manchester-united",
+    "pl-2026-27-130-tottenham-hotspur-fulham",
+    "pl-2026-27-137-manchester-united-coventry-city",
+    "pl-2026-27-138-newcastle-united-sunderland",
+    "pl-2026-27-140-tottenham-hotspur-arsenal"
+   ],
+   "count": 6,
+   "ruleSource": "host",
+   "setBy": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+   "lockedAt": "2026-11-30T08:28:39.310Z",
+   "publishedAt": "2026-11-30T08:28:39.310Z",
+   "amendedAt": null,
+   "snapshot": {
+    "periodKey": "w2026-12-01",
+    "ruleSource": "host",
+    "takenAt": "2026-11-30T08:28:39.310Z",
+    "fixtures": [
+     {
+      "id": "pl-2026-27-123-brentford-arsenal",
+      "competition": "PL",
+      "kickoffAt": "2026-12-02T20:15:00+00:00",
+      "label": "Brentford v Arsenal"
+     },
+     {
+      "id": "pl-2026-27-129-newcastle-united-manchester-united",
+      "competition": "PL",
+      "kickoffAt": "2026-12-02T20:15:00+00:00",
+      "label": "Newcastle United v Manchester United"
+     },
+     {
+      "id": "pl-2026-27-130-tottenham-hotspur-fulham",
+      "competition": "PL",
+      "kickoffAt": "2026-12-03T20:00:00+00:00",
+      "label": "Tottenham Hotspur v Fulham"
+     },
+     {
+      "id": "pl-2026-27-137-manchester-united-coventry-city",
+      "competition": "PL",
+      "kickoffAt": "2026-12-05T15:00:00+00:00",
+      "label": "Manchester United v Coventry City"
+     },
+     {
+      "id": "pl-2026-27-138-newcastle-united-sunderland",
+      "competition": "PL",
+      "kickoffAt": "2026-12-06T14:00:00+00:00",
+      "label": "Newcastle United v Sunderland"
+     },
+     {
+      "id": "pl-2026-27-140-tottenham-hotspur-arsenal",
+      "competition": "PL",
+      "kickoffAt": "2026-12-06T16:30:00+00:00",
+      "label": "Tottenham Hotspur v Arsenal"
+     }
+    ]
+   },
+   "autoPicked": false,
+   "version": 1,
+   "versionCount": 1,
+   "changed": null,
+   "lockAt": "2026-12-02T20:15:00.000Z",
+   "locked": false
+  },
+  "currentDraft": null,
+  "awaitingPublish": false,
+  "lineupFixtureIds": [
+   "elc-2026-27-001-wolverhampton-wanderers-blackburn-rovers",
+   "elc-2026-27-003-bristol-city-millwall",
+   "elc-2026-27-005-middlesbrough-lincoln-city",
+   "elc-2026-27-007-portsmouth-queens-park-rangers",
+   "elc-2026-27-010-burnley-west-ham-united",
+   "elc-2026-27-012-cardiff-city-wrexham",
+   "pl-2026-27-001-arsenal-coventry-city",
+   "pl-2026-27-002-hull-city-manchester-united",
+   "elc-2026-27-013-birmingham-city-bristol-city",
+   "pl-2026-27-006-brentford-tottenham-hotspur",
+   "pl-2026-27-008-manchester-city-afc-bournemouth",
+   "pl-2026-27-009-newcastle-united-liverpool",
+   "pl-2026-27-012-liverpool-nottingham-forest",
+   "elc-2026-27-027-bristol-city-portsmouth",
+   "elc-2026-27-031-middlesbrough-west-bromwich-albion",
+   "pl-2026-27-015-tottenham-hotspur-newcastle-united",
+   "pl-2026-27-017-leeds-united-brentford",
+   "pl-2026-27-019-manchester-united-ipswich-town",
+   "pl-2026-27-022-newcastle-united-afc-bournemouth",
+   "pl-2026-27-026-manchester-city-coventry-city",
+   "pl-2026-27-027-nottingham-forest-tottenham-hotspur",
+   "pl-2026-27-028-hull-city-aston-villa",
+   "pl-2026-27-029-everton-manchester-united",
+   "pl-2026-27-030-arsenal-chelsea",
+   "pl-2026-27-031-afc-bournemouth-brentford",
+   "pl-2026-27-035-liverpool-fulham",
+   "pl-2026-27-036-tottenham-hotspur-everton",
+   "pl-2026-27-037-sunderland-arsenal",
+   "pl-2026-27-038-coventry-city-brighton-hove-albion",
+   "pl-2026-27-039-manchester-united-manchester-city",
+   "pl-2026-27-042-tottenham-hotspur-aston-villa",
+   "elc-2026-27-086-bristol-city-watford",
+   "elc-2026-27-094-stoke-city-sheffield-united",
+   "pl-2026-27-043-brighton-hove-albion-arsenal",
+   "pl-2026-27-045-leeds-united-crystal-palace",
+   "pl-2026-27-048-nottingham-forest-coventry-city",
+   "elc-2026-27-097-blackburn-rovers-cardiff-city",
+   "elc-2026-27-101-middlesbrough-wolverhampton-wanderers",
+   "elc-2026-27-103-sheffield-united-lincoln-city",
+   "elc-2026-27-105-swansea-city-norwich-city",
+   "elc-2026-27-106-watford-burnley",
+   "pl-2026-27-052-aston-villa-brentford",
+   "pl-2026-27-064-everton-chelsea",
+   "elc-2026-27-129-swansea-city-west-ham-united",
+   "pl-2026-27-065-fulham-hull-city",
+   "pl-2026-27-068-newcastle-united-aston-villa",
+   "pl-2026-27-066-leeds-united-manchester-united",
+   "pl-2026-27-069-nottingham-forest-arsenal",
+   "pl-2026-27-072-aston-villa-manchester-city",
+   "pl-2026-27-071-arsenal-everton",
+   "pl-2026-27-075-crystal-palace-newcastle-united",
+   "pl-2026-27-078-liverpool-brighton-hove-albion",
+   "pl-2026-27-079-manchester-united-afc-bournemouth",
+   "pl-2026-27-080-sunderland-leeds-united",
+   "pl-2026-27-084-chelsea-manchester-united",
+   "pl-2026-27-085-coventry-city-sunderland",
+   "pl-2026-27-086-hull-city-ipswich-town",
+   "pl-2026-27-090-tottenham-hotspur-crystal-palace",
+   "pl-2026-27-082-aston-villa-fulham",
+   "pl-2026-27-087-liverpool-arsenal",
+   "elc-2026-27-174-derby-county-bolton-wanderers",
+   "pl-2026-27-097-leeds-united-tottenham-hotspur",
+   "elc-2026-27-169-birmingham-city-swansea-city",
+   "pl-2026-27-091-arsenal-hull-city",
+   "pl-2026-27-092-brighton-hove-albion-brentford",
+   "pl-2026-27-100-sunderland-chelsea",
+   "pl-2026-27-101-afc-bournemouth-nottingham-forest",
+   "pl-2026-27-104-chelsea-leeds-united",
+   "pl-2026-27-110-tottenham-hotspur-ipswich-town",
+   "pl-2026-27-109-newcastle-united-arsenal",
+   "pl-2026-27-106-hull-city-brighton-hove-albion",
+   "pl-2026-27-107-liverpool-manchester-united",
+   "pl-2026-27-117-leeds-united-coventry-city",
+   "pl-2026-27-118-manchester-united-brentford",
+   "pl-2026-27-114-everton-liverpool",
+   "pl-2026-27-115-fulham-afc-bournemouth",
+   "pl-2026-27-120-sunderland-tottenham-hotspur",
+   "pl-2026-27-111-arsenal-manchester-city",
+   "pl-2026-27-123-brentford-arsenal",
+   "pl-2026-27-129-newcastle-united-manchester-united",
+   "pl-2026-27-130-tottenham-hotspur-fulham",
+   "pl-2026-27-137-manchester-united-coventry-city",
+   "pl-2026-27-138-newcastle-united-sunderland",
+   "pl-2026-27-140-tottenham-hotspur-arsenal"
+  ],
+  "droppedFixtureIds": [
+   "elc-2026-27-037-birmingham-city-southampton",
+   "elc-2026-27-046-millwall-wrexham",
+   "elc-2026-27-048-west-bromwich-albion-charlton-athletic",
+   "elc-2026-27-054-preston-north-end-blackburn-rovers",
+   "elc-2026-27-111-burnley-charlton-athletic",
+   "elc-2026-27-118-norwich-city-southampton",
+   "pl-2026-27-070-tottenham-hotspur-coventry-city"
+  ],
+  "table": [
+   {
+    "uid": "prem_f3762699-40e1-4429-a18a-80532322ce34",
+    "nick": "Spreadsheet Phil v.2",
+    "pts": 48,
+    "exact": 5,
+    "correct": 22,
+    "rank": 1,
+    "previousRank": 1,
+    "movement": 0,
+    "wins": 6,
+    "podiums": {
+     "gold": 6,
+     "silver": 3,
+     "bronze": 1
+    }
+   },
+   {
+    "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+    "nick": "Adam",
+    "pts": 47,
+    "exact": 2,
+    "correct": 30,
+    "rank": 2,
+    "previousRank": 2,
+    "movement": 0,
+    "wins": 7,
+    "podiums": {
+     "gold": 7,
+     "silver": 4,
+     "bronze": 2
+    }
+   },
+   {
+    "uid": "prem_f019cd7e-a5cb-400e-9e01-096d04f7c25d",
+    "nick": "Ron Bendell",
+    "pts": 15,
+    "exact": 2,
+    "correct": 5,
+    "rank": 3,
+    "previousRank": 3,
+    "movement": 0,
+    "wins": 1,
+    "podiums": {
+     "gold": 1,
+     "silver": 1,
+     "bronze": 1
+    }
+   },
+   {
+    "uid": "prem_7ff22c8c-c1ed-4c41-b170-c90596aebf48",
+    "nick": "Jay",
+    "pts": 6,
+    "exact": 1,
+    "correct": 2,
+    "rank": 4,
+    "previousRank": 4,
+    "movement": 0,
+    "wins": 0,
+    "podiums": {
+     "gold": 0,
+     "silver": 1,
+     "bronze": 0
+    }
+   },
+   {
+    "uid": "prem_9c65c6b9-5dd9-4c95-a702-08476baf7747",
+    "nick": "Tom",
+    "pts": 5,
+    "exact": 1,
+    "correct": 1,
+    "rank": 5,
+    "previousRank": 5,
+    "movement": 0,
+    "wins": 0,
+    "podiums": {
+     "gold": 0,
+     "silver": 0,
+     "bronze": 1
+    }
+   },
+   {
+    "uid": "prem_af47773c-bf42-4348-8df2-62882592bb3b",
+    "nick": "jinpachi ego",
+    "pts": 0,
+    "exact": 0,
+    "correct": 0,
+    "rank": 6,
+    "previousRank": 6,
+    "movement": 0,
+    "wins": 0,
+    "podiums": {
+     "gold": 0,
+     "silver": 0,
+     "bronze": 0
+    }
+   },
+   {
+    "uid": "prem_fab81390-2334-44f2-9d38-7861959f4615",
+    "nick": "Luke",
+    "pts": 0,
+    "exact": 0,
+    "correct": 0,
+    "rank": 7,
+    "previousRank": 7,
+    "movement": 0,
+    "wins": 0,
+    "podiums": {
+     "gold": 0,
+     "silver": 0,
+     "bronze": 0
+    }
+   }
+  ],
+  "reveals": [
+   {
+    "matchId": "pl-2026-27-111-arsenal-manchester-city",
+    "match": "Arsenal v Manchester City",
+    "player1": "Arsenal",
+    "player2": "Manchester City",
+    "startAt": "2026-11-29T18:45:38.540Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 2,
+     "p2": 2
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam",
+      "asleep": false,
+      "p1": 3,
+      "p2": 1,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_9c65c6b9-5dd9-4c95-a702-08476baf7747",
+      "nick": "Tom",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f3762699-40e1-4429-a18a-80532322ce34",
+      "nick": "Spreadsheet Phil v.2",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_af47773c-bf42-4348-8df2-62882592bb3b",
+      "nick": "jinpachi ego",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fab81390-2334-44f2-9d38-7861959f4615",
+      "nick": "Luke",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f019cd7e-a5cb-400e-9e01-096d04f7c25d",
+      "nick": "Ron Bendell",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_7ff22c8c-c1ed-4c41-b170-c90596aebf48",
+      "nick": "Jay",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "pl-2026-27-115-fulham-afc-bournemouth",
+    "match": "Fulham v AFC Bournemouth",
+    "player1": "Fulham",
+    "player2": "AFC Bournemouth",
+    "startAt": "2026-11-29T16:15:38.142Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 1,
+     "p2": 2
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam",
+      "asleep": false,
+      "p1": 1,
+      "p2": 2,
+      "pts": 5,
+      "exact": true,
+      "hit": true,
+      "settled": true
+     },
+     {
+      "uid": "prem_9c65c6b9-5dd9-4c95-a702-08476baf7747",
+      "nick": "Tom",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f3762699-40e1-4429-a18a-80532322ce34",
+      "nick": "Spreadsheet Phil v.2",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_af47773c-bf42-4348-8df2-62882592bb3b",
+      "nick": "jinpachi ego",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fab81390-2334-44f2-9d38-7861959f4615",
+      "nick": "Luke",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f019cd7e-a5cb-400e-9e01-096d04f7c25d",
+      "nick": "Ron Bendell",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_7ff22c8c-c1ed-4c41-b170-c90596aebf48",
+      "nick": "Jay",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "pl-2026-27-120-sunderland-tottenham-hotspur",
+    "match": "Sunderland v Tottenham Hotspur",
+    "player1": "Sunderland",
+    "player2": "Tottenham Hotspur",
+    "startAt": "2026-11-29T16:15:38.142Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 0,
+     "p2": 2
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam",
+      "asleep": false,
+      "p1": 1,
+      "p2": 3,
+      "pts": 2,
+      "exact": false,
+      "hit": true,
+      "settled": true
+     },
+     {
+      "uid": "prem_9c65c6b9-5dd9-4c95-a702-08476baf7747",
+      "nick": "Tom",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f3762699-40e1-4429-a18a-80532322ce34",
+      "nick": "Spreadsheet Phil v.2",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_af47773c-bf42-4348-8df2-62882592bb3b",
+      "nick": "jinpachi ego",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fab81390-2334-44f2-9d38-7861959f4615",
+      "nick": "Luke",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f019cd7e-a5cb-400e-9e01-096d04f7c25d",
+      "nick": "Ron Bendell",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_7ff22c8c-c1ed-4c41-b170-c90596aebf48",
+      "nick": "Jay",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "pl-2026-27-114-everton-liverpool",
+    "match": "Everton v Liverpool",
+    "player1": "Everton",
+    "player2": "Liverpool",
+    "startAt": "2026-11-29T14:00:39.030Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 1,
+     "p2": 1
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam",
+      "asleep": false,
+      "p1": 1,
+      "p2": 3,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_9c65c6b9-5dd9-4c95-a702-08476baf7747",
+      "nick": "Tom",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f3762699-40e1-4429-a18a-80532322ce34",
+      "nick": "Spreadsheet Phil v.2",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_af47773c-bf42-4348-8df2-62882592bb3b",
+      "nick": "jinpachi ego",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fab81390-2334-44f2-9d38-7861959f4615",
+      "nick": "Luke",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f019cd7e-a5cb-400e-9e01-096d04f7c25d",
+      "nick": "Ron Bendell",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_7ff22c8c-c1ed-4c41-b170-c90596aebf48",
+      "nick": "Jay",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "pl-2026-27-117-leeds-united-coventry-city",
+    "match": "Leeds United v Coventry City",
+    "player1": "Leeds United",
+    "player2": "Coventry City",
+    "startAt": "2026-11-28T17:30:37.604Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 3,
+     "p2": 0
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam",
+      "asleep": false,
+      "p1": 3,
+      "p2": 2,
+      "pts": 1,
+      "exact": false,
+      "hit": true,
+      "settled": true
+     },
+     {
+      "uid": "prem_9c65c6b9-5dd9-4c95-a702-08476baf7747",
+      "nick": "Tom",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f3762699-40e1-4429-a18a-80532322ce34",
+      "nick": "Spreadsheet Phil v.2",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_af47773c-bf42-4348-8df2-62882592bb3b",
+      "nick": "jinpachi ego",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fab81390-2334-44f2-9d38-7861959f4615",
+      "nick": "Luke",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f019cd7e-a5cb-400e-9e01-096d04f7c25d",
+      "nick": "Ron Bendell",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_7ff22c8c-c1ed-4c41-b170-c90596aebf48",
+      "nick": "Jay",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "pl-2026-27-118-manchester-united-brentford",
+    "match": "Manchester United v Brentford",
+    "player1": "Manchester United",
+    "player2": "Brentford",
+    "startAt": "2026-11-28T17:30:37.604Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 0,
+     "p2": 4
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam",
+      "asleep": false,
+      "p1": 3,
+      "p2": 2,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_9c65c6b9-5dd9-4c95-a702-08476baf7747",
+      "nick": "Tom",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f3762699-40e1-4429-a18a-80532322ce34",
+      "nick": "Spreadsheet Phil v.2",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_af47773c-bf42-4348-8df2-62882592bb3b",
+      "nick": "jinpachi ego",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fab81390-2334-44f2-9d38-7861959f4615",
+      "nick": "Luke",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f019cd7e-a5cb-400e-9e01-096d04f7c25d",
+      "nick": "Ron Bendell",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_7ff22c8c-c1ed-4c41-b170-c90596aebf48",
+      "nick": "Jay",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "pl-2026-27-107-liverpool-manchester-united",
+    "match": "Liverpool v Manchester United",
+    "player1": "Liverpool",
+    "player2": "Manchester United",
+    "startAt": "2026-11-22T18:45:47.724Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 4,
+     "p2": 0
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam",
+      "asleep": false,
+      "p1": 4,
+      "p2": 1,
+      "pts": 1,
+      "exact": false,
+      "hit": true,
+      "settled": true
+     },
+     {
+      "uid": "prem_9c65c6b9-5dd9-4c95-a702-08476baf7747",
+      "nick": "Tom",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f3762699-40e1-4429-a18a-80532322ce34",
+      "nick": "Spreadsheet Phil v.2",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_af47773c-bf42-4348-8df2-62882592bb3b",
+      "nick": "jinpachi ego",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fab81390-2334-44f2-9d38-7861959f4615",
+      "nick": "Luke",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f019cd7e-a5cb-400e-9e01-096d04f7c25d",
+      "nick": "Ron Bendell",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_7ff22c8c-c1ed-4c41-b170-c90596aebf48",
+      "nick": "Jay",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "pl-2026-27-106-hull-city-brighton-hove-albion",
+    "match": "Hull City v Brighton & Hove Albion",
+    "player1": "Hull City",
+    "player2": "Brighton & Hove Albion",
+    "startAt": "2026-11-22T16:15:47.702Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 2,
+     "p2": 0
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam",
+      "asleep": false,
+      "p1": 1,
+      "p2": 2,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_9c65c6b9-5dd9-4c95-a702-08476baf7747",
+      "nick": "Tom",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f3762699-40e1-4429-a18a-80532322ce34",
+      "nick": "Spreadsheet Phil v.2",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_af47773c-bf42-4348-8df2-62882592bb3b",
+      "nick": "jinpachi ego",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fab81390-2334-44f2-9d38-7861959f4615",
+      "nick": "Luke",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f019cd7e-a5cb-400e-9e01-096d04f7c25d",
+      "nick": "Ron Bendell",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_7ff22c8c-c1ed-4c41-b170-c90596aebf48",
+      "nick": "Jay",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "pl-2026-27-109-newcastle-united-arsenal",
+    "match": "Newcastle United v Arsenal",
+    "player1": "Newcastle United",
+    "player2": "Arsenal",
+    "startAt": "2026-11-21T19:45:47.610Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 2,
+     "p2": 2
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam",
+      "asleep": false,
+      "p1": 1,
+      "p2": 4,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_9c65c6b9-5dd9-4c95-a702-08476baf7747",
+      "nick": "Tom",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f3762699-40e1-4429-a18a-80532322ce34",
+      "nick": "Spreadsheet Phil v.2",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_af47773c-bf42-4348-8df2-62882592bb3b",
+      "nick": "jinpachi ego",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fab81390-2334-44f2-9d38-7861959f4615",
+      "nick": "Luke",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f019cd7e-a5cb-400e-9e01-096d04f7c25d",
+      "nick": "Ron Bendell",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_7ff22c8c-c1ed-4c41-b170-c90596aebf48",
+      "nick": "Jay",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "pl-2026-27-104-chelsea-leeds-united",
+    "match": "Chelsea v Leeds United",
+    "player1": "Chelsea",
+    "player2": "Leeds United",
+    "startAt": "2026-11-21T17:15:47.970Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 1,
+     "p2": 4
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam",
+      "asleep": false,
+      "p1": 2,
+      "p2": 1,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_9c65c6b9-5dd9-4c95-a702-08476baf7747",
+      "nick": "Tom",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f3762699-40e1-4429-a18a-80532322ce34",
+      "nick": "Spreadsheet Phil v.2",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_af47773c-bf42-4348-8df2-62882592bb3b",
+      "nick": "jinpachi ego",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fab81390-2334-44f2-9d38-7861959f4615",
+      "nick": "Luke",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f019cd7e-a5cb-400e-9e01-096d04f7c25d",
+      "nick": "Ron Bendell",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_7ff22c8c-c1ed-4c41-b170-c90596aebf48",
+      "nick": "Jay",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "pl-2026-27-110-tottenham-hotspur-ipswich-town",
+    "match": "Tottenham Hotspur v Ipswich Town",
+    "player1": "Tottenham Hotspur",
+    "player2": "Ipswich Town",
+    "startAt": "2026-11-21T17:15:47.970Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 2,
+     "p2": 0
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam",
+      "asleep": false,
+      "p1": 3,
+      "p2": 0,
+      "pts": 1,
+      "exact": false,
+      "hit": true,
+      "settled": true
+     },
+     {
+      "uid": "prem_9c65c6b9-5dd9-4c95-a702-08476baf7747",
+      "nick": "Tom",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f3762699-40e1-4429-a18a-80532322ce34",
+      "nick": "Spreadsheet Phil v.2",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_af47773c-bf42-4348-8df2-62882592bb3b",
+      "nick": "jinpachi ego",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fab81390-2334-44f2-9d38-7861959f4615",
+      "nick": "Luke",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f019cd7e-a5cb-400e-9e01-096d04f7c25d",
+      "nick": "Ron Bendell",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_7ff22c8c-c1ed-4c41-b170-c90596aebf48",
+      "nick": "Jay",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "pl-2026-27-101-afc-bournemouth-nottingham-forest",
+    "match": "AFC Bournemouth v Nottingham Forest",
+    "player1": "AFC Bournemouth",
+    "player2": "Nottingham Forest",
+    "startAt": "2026-11-21T17:00:47.661Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 2,
+     "p2": 0
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam",
+      "asleep": false,
+      "p1": 2,
+      "p2": 1,
+      "pts": 1,
+      "exact": false,
+      "hit": true,
+      "settled": true
+     },
+     {
+      "uid": "prem_9c65c6b9-5dd9-4c95-a702-08476baf7747",
+      "nick": "Tom",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f3762699-40e1-4429-a18a-80532322ce34",
+      "nick": "Spreadsheet Phil v.2",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_af47773c-bf42-4348-8df2-62882592bb3b",
+      "nick": "jinpachi ego",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fab81390-2334-44f2-9d38-7861959f4615",
+      "nick": "Luke",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f019cd7e-a5cb-400e-9e01-096d04f7c25d",
+      "nick": "Ron Bendell",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_7ff22c8c-c1ed-4c41-b170-c90596aebf48",
+      "nick": "Jay",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "pl-2026-27-092-brighton-hove-albion-brentford",
+    "match": "Brighton & Hove Albion v Brentford",
+    "player1": "Brighton & Hove Albion",
+    "player2": "Brentford",
+    "startAt": "2026-11-08T16:15:23.076Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 2,
+     "p2": 0
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam",
+      "asleep": false,
+      "p1": 3,
+      "p2": 1,
+      "pts": 2,
+      "exact": false,
+      "hit": true,
+      "settled": true
+     },
+     {
+      "uid": "prem_9c65c6b9-5dd9-4c95-a702-08476baf7747",
+      "nick": "Tom",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f3762699-40e1-4429-a18a-80532322ce34",
+      "nick": "Spreadsheet Phil v.2",
+      "asleep": false,
+      "p1": 1,
+      "p2": 1,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_af47773c-bf42-4348-8df2-62882592bb3b",
+      "nick": "jinpachi ego",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fab81390-2334-44f2-9d38-7861959f4615",
+      "nick": "Luke",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f019cd7e-a5cb-400e-9e01-096d04f7c25d",
+      "nick": "Ron Bendell",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_7ff22c8c-c1ed-4c41-b170-c90596aebf48",
+      "nick": "Jay",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "pl-2026-27-100-sunderland-chelsea",
+    "match": "Sunderland v Chelsea",
+    "player1": "Sunderland",
+    "player2": "Chelsea",
+    "startAt": "2026-11-08T16:15:23.076Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 1,
+     "p2": 0
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam",
+      "asleep": false,
+      "p1": 1,
+      "p2": 3,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_9c65c6b9-5dd9-4c95-a702-08476baf7747",
+      "nick": "Tom",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f3762699-40e1-4429-a18a-80532322ce34",
+      "nick": "Spreadsheet Phil v.2",
+      "asleep": false,
+      "p1": 0,
+      "p2": 2,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_af47773c-bf42-4348-8df2-62882592bb3b",
+      "nick": "jinpachi ego",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fab81390-2334-44f2-9d38-7861959f4615",
+      "nick": "Luke",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f019cd7e-a5cb-400e-9e01-096d04f7c25d",
+      "nick": "Ron Bendell",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_7ff22c8c-c1ed-4c41-b170-c90596aebf48",
+      "nick": "Jay",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "elc-2026-27-169-birmingham-city-swansea-city",
+    "match": "Birmingham City v Swansea City",
+    "player1": "Birmingham City",
+    "player2": "Swansea City",
+    "startAt": "2026-11-07T17:15:24.589Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 2,
+     "p2": 1
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam",
+      "asleep": false,
+      "p1": 1,
+      "p2": 2,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_9c65c6b9-5dd9-4c95-a702-08476baf7747",
+      "nick": "Tom",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f3762699-40e1-4429-a18a-80532322ce34",
+      "nick": "Spreadsheet Phil v.2",
+      "asleep": false,
+      "p1": 1,
+      "p2": 2,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_af47773c-bf42-4348-8df2-62882592bb3b",
+      "nick": "jinpachi ego",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fab81390-2334-44f2-9d38-7861959f4615",
+      "nick": "Luke",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f019cd7e-a5cb-400e-9e01-096d04f7c25d",
+      "nick": "Ron Bendell",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_7ff22c8c-c1ed-4c41-b170-c90596aebf48",
+      "nick": "Jay",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "pl-2026-27-091-arsenal-hull-city",
+    "match": "Arsenal v Hull City",
+    "player1": "Arsenal",
+    "player2": "Hull City",
+    "startAt": "2026-11-07T17:15:22.555Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 1,
+     "p2": 0
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam",
+      "asleep": false,
+      "p1": 3,
+      "p2": 0,
+      "pts": 1,
+      "exact": false,
+      "hit": true,
+      "settled": true
+     },
+     {
+      "uid": "prem_9c65c6b9-5dd9-4c95-a702-08476baf7747",
+      "nick": "Tom",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f3762699-40e1-4429-a18a-80532322ce34",
+      "nick": "Spreadsheet Phil v.2",
+      "asleep": false,
+      "p1": 3,
+      "p2": 0,
+      "pts": 1,
+      "exact": false,
+      "hit": true,
+      "settled": true
+     },
+     {
+      "uid": "prem_af47773c-bf42-4348-8df2-62882592bb3b",
+      "nick": "jinpachi ego",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fab81390-2334-44f2-9d38-7861959f4615",
+      "nick": "Luke",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f019cd7e-a5cb-400e-9e01-096d04f7c25d",
+      "nick": "Ron Bendell",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_7ff22c8c-c1ed-4c41-b170-c90596aebf48",
+      "nick": "Jay",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "pl-2026-27-097-leeds-united-tottenham-hotspur",
+    "match": "Leeds United v Tottenham Hotspur",
+    "player1": "Leeds United",
+    "player2": "Tottenham Hotspur",
+    "startAt": "2026-11-07T14:45:23.162Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 1,
+     "p2": 0
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam",
+      "asleep": false,
+      "p1": 2,
+      "p2": 2,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_9c65c6b9-5dd9-4c95-a702-08476baf7747",
+      "nick": "Tom",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f3762699-40e1-4429-a18a-80532322ce34",
+      "nick": "Spreadsheet Phil v.2",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_af47773c-bf42-4348-8df2-62882592bb3b",
+      "nick": "jinpachi ego",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fab81390-2334-44f2-9d38-7861959f4615",
+      "nick": "Luke",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f019cd7e-a5cb-400e-9e01-096d04f7c25d",
+      "nick": "Ron Bendell",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_7ff22c8c-c1ed-4c41-b170-c90596aebf48",
+      "nick": "Jay",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "elc-2026-27-174-derby-county-bolton-wanderers",
+    "match": "Derby County v Bolton Wanderers",
+    "player1": "Derby County",
+    "player2": "Bolton Wanderers",
+    "startAt": "2026-11-06T22:00:26.274Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 3,
+     "p2": 1
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam",
+      "asleep": false,
+      "p1": 1,
+      "p2": 1,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_9c65c6b9-5dd9-4c95-a702-08476baf7747",
+      "nick": "Tom",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f3762699-40e1-4429-a18a-80532322ce34",
+      "nick": "Spreadsheet Phil v.2",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_af47773c-bf42-4348-8df2-62882592bb3b",
+      "nick": "jinpachi ego",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fab81390-2334-44f2-9d38-7861959f4615",
+      "nick": "Luke",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f019cd7e-a5cb-400e-9e01-096d04f7c25d",
+      "nick": "Ron Bendell",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_7ff22c8c-c1ed-4c41-b170-c90596aebf48",
+      "nick": "Jay",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "pl-2026-27-087-liverpool-arsenal",
+    "match": "Liverpool v Arsenal",
+    "player1": "Liverpool",
+    "player2": "Arsenal",
+    "startAt": "2026-11-01T19:15:22.548Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 0,
+     "p2": 1
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam",
+      "asleep": false,
+      "p1": 1,
+      "p2": 1,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_9c65c6b9-5dd9-4c95-a702-08476baf7747",
+      "nick": "Tom",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f3762699-40e1-4429-a18a-80532322ce34",
+      "nick": "Spreadsheet Phil v.2",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_af47773c-bf42-4348-8df2-62882592bb3b",
+      "nick": "jinpachi ego",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fab81390-2334-44f2-9d38-7861959f4615",
+      "nick": "Luke",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f019cd7e-a5cb-400e-9e01-096d04f7c25d",
+      "nick": "Ron Bendell",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_7ff22c8c-c1ed-4c41-b170-c90596aebf48",
+      "nick": "Jay",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "pl-2026-27-082-aston-villa-fulham",
+    "match": "Aston Villa v Fulham",
+    "player1": "Aston Villa",
+    "player2": "Fulham",
+    "startAt": "2026-10-31T22:15:22.336Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 1,
+     "p2": 1
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam",
+      "asleep": false,
+      "p1": 4,
+      "p2": 0,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_9c65c6b9-5dd9-4c95-a702-08476baf7747",
+      "nick": "Tom",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f3762699-40e1-4429-a18a-80532322ce34",
+      "nick": "Spreadsheet Phil v.2",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_af47773c-bf42-4348-8df2-62882592bb3b",
+      "nick": "jinpachi ego",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fab81390-2334-44f2-9d38-7861959f4615",
+      "nick": "Luke",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_f019cd7e-a5cb-400e-9e01-096d04f7c25d",
+      "nick": "Ron Bendell",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_7ff22c8c-c1ed-4c41-b170-c90596aebf48",
+      "nick": "Jay",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   }
+  ],
+  "cabinet": {
+   "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+   "nick": "Adam",
+   "gold": 7,
+   "silver": 4,
+   "bronze": 2,
+   "podiums": 13,
+   "weeks": [
+    {
+     "period": "w2026-11-24",
+     "matchweek": null,
+     "place": "gold",
+     "rank": 1,
+     "pts": 8,
+     "slateType": "custom",
+     "fixtures": 6
+    },
+    {
+     "period": "w2026-11-17",
+     "matchweek": null,
+     "place": "gold",
+     "rank": 1,
+     "pts": 3,
+     "slateType": "custom",
+     "fixtures": 6
+    },
+    {
+     "period": "w2026-11-03",
+     "matchweek": null,
+     "place": "gold",
+     "rank": 1,
+     "pts": 3,
+     "slateType": "custom",
+     "fixtures": 6
+    },
+    {
+     "period": "w2026-10-27",
+     "matchweek": null,
+     "place": "gold",
+     "rank": 1,
+     "pts": 2,
+     "slateType": "custom",
+     "fixtures": 6
+    },
+    {
+     "period": "w2026-10-20",
+     "matchweek": null,
+     "place": "gold",
+     "rank": 1,
+     "pts": 3,
+     "slateType": "custom",
+     "fixtures": 6
+    },
+    {
+     "period": "w2026-10-13",
+     "matchweek": null,
+     "place": "gold",
+     "rank": 1,
+     "pts": 2,
+     "slateType": "custom",
+     "fixtures": 6
+    },
+    {
+     "period": "w2026-10-06",
+     "matchweek": null,
+     "place": "silver",
+     "rank": 2,
+     "pts": 3,
+     "slateType": "custom",
+     "fixtures": 6
+    },
+    {
+     "period": "w2026-09-15",
+     "matchweek": null,
+     "place": "silver",
+     "rank": 2,
+     "pts": 1,
+     "slateType": "custom",
+     "fixtures": 6
+    },
+    {
+     "period": "w2026-09-08",
+     "matchweek": null,
+     "place": "silver",
+     "rank": 2,
+     "pts": 3,
+     "slateType": "custom",
+     "fixtures": 6
+    },
+    {
+     "period": "w2026-09-01",
+     "matchweek": null,
+     "place": "gold",
+     "rank": 1,
+     "pts": 10,
+     "slateType": "custom",
+     "fixtures": 6
+    },
+    {
+     "period": "w2026-08-25",
+     "matchweek": null,
+     "place": "silver",
+     "rank": 2,
+     "pts": 3,
+     "slateType": "custom",
+     "fixtures": 6
+    },
+    {
+     "period": "w2026-08-18",
+     "matchweek": null,
+     "place": "bronze",
+     "rank": 3,
+     "pts": 5,
+     "slateType": "custom",
+     "fixtures": 6
+    },
+    {
+     "period": "w2026-08-11",
+     "matchweek": null,
+     "place": "bronze",
+     "rank": 3,
+     "pts": 1,
+     "slateType": "custom",
+     "fixtures": 6
+    }
+   ]
+  },
+  "cabinetTable": [
+   {
+    "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+    "nick": "Adam",
+    "gold": 7,
+    "silver": 4,
+    "bronze": 2,
+    "podiums": 13,
+    "rank": 1,
+    "tied": false,
+    "movement": 0
+   },
+   {
+    "uid": "prem_f3762699-40e1-4429-a18a-80532322ce34",
+    "nick": "Spreadsheet Phil v.2",
+    "gold": 6,
+    "silver": 3,
+    "bronze": 1,
+    "podiums": 10,
+    "rank": 2,
+    "tied": false,
+    "movement": 0
+   },
+   {
+    "uid": "prem_f019cd7e-a5cb-400e-9e01-096d04f7c25d",
+    "nick": "Ron Bendell",
+    "gold": 1,
+    "silver": 1,
+    "bronze": 1,
+    "podiums": 3,
+    "rank": 3,
+    "tied": false,
+    "movement": 0
+   },
+   {
+    "uid": "prem_7ff22c8c-c1ed-4c41-b170-c90596aebf48",
+    "nick": "Jay",
+    "gold": 0,
+    "silver": 1,
+    "bronze": 0,
+    "podiums": 1,
+    "rank": 4,
+    "tied": false,
+    "movement": 0
+   },
+   {
+    "uid": "prem_9c65c6b9-5dd9-4c95-a702-08476baf7747",
+    "nick": "Tom",
+    "gold": 0,
+    "silver": 0,
+    "bronze": 1,
+    "podiums": 1,
+    "rank": 5,
+    "tied": false,
+    "movement": 0
+   },
+   {
+    "uid": "prem_af47773c-bf42-4348-8df2-62882592bb3b",
+    "nick": "jinpachi ego",
+    "gold": 0,
+    "silver": 0,
+    "bronze": 0,
+    "podiums": 0,
+    "rank": 6,
+    "tied": true,
+    "movement": 0
+   },
+   {
+    "uid": "prem_fab81390-2334-44f2-9d38-7861959f4615",
+    "nick": "Luke",
+    "gold": 0,
+    "silver": 0,
+    "bronze": 0,
+    "podiums": 0,
+    "rank": 6,
+    "tied": true,
+    "movement": 0
+   }
+  ],
+  "cabinetSettledPeriod": "w2026-11-24",
+  "pickedBy": {
+   "pl-2026-27-123-brentford-arsenal": [
+    "prem_36314029-e05d-4b48-b195-c9d8a5b3775d"
+   ],
+   "pl-2026-27-129-newcastle-united-manchester-united": [
+    "prem_36314029-e05d-4b48-b195-c9d8a5b3775d"
+   ],
+   "pl-2026-27-130-tottenham-hotspur-fulham": [
+    "prem_36314029-e05d-4b48-b195-c9d8a5b3775d"
+   ],
+   "pl-2026-27-137-manchester-united-coventry-city": [
+    "prem_36314029-e05d-4b48-b195-c9d8a5b3775d"
+   ],
+   "pl-2026-27-138-newcastle-united-sunderland": [
+    "prem_36314029-e05d-4b48-b195-c9d8a5b3775d"
+   ],
+   "pl-2026-27-140-tottenham-hotspur-arsenal": [
+    "prem_36314029-e05d-4b48-b195-c9d8a5b3775d"
+   ]
+  },
+  "memberCount": 7,
+  "autoPickCount": 6,
+  "slotRounds": {}
+ },
+ "shape": [
+  "$.autoPickCount:number",
+  "$.awaitingPublish:boolean",
+  "$.cabinet.bronze:number",
+  "$.cabinet.gold:number",
+  "$.cabinet.nick:string",
+  "$.cabinet.podiums:number",
+  "$.cabinet.silver:number",
+  "$.cabinet.uid:string",
+  "$.cabinet.weeks:array",
+  "$.cabinet.weeks[].fixtures:number",
+  "$.cabinet.weeks[].matchweek:null",
+  "$.cabinet.weeks[].period:string",
+  "$.cabinet.weeks[].place:string",
+  "$.cabinet.weeks[].pts:number",
+  "$.cabinet.weeks[].rank:number",
+  "$.cabinet.weeks[].slateType:string",
+  "$.cabinet.weeks[]:object",
+  "$.cabinet:object",
+  "$.cabinetSettledPeriod:string",
+  "$.cabinetTable:array",
+  "$.cabinetTable[].bronze:number",
+  "$.cabinetTable[].gold:number",
+  "$.cabinetTable[].movement:number",
+  "$.cabinetTable[].nick:string",
+  "$.cabinetTable[].podiums:number",
+  "$.cabinetTable[].rank:number",
+  "$.cabinetTable[].silver:number",
+  "$.cabinetTable[].tied:boolean",
+  "$.cabinetTable[].uid:string",
+  "$.cabinetTable[]:object",
+  "$.code:string",
+  "$.competition:string",
+  "$.competitionName:string",
+  "$.competitionNames:array",
+  "$.competitionNames[]:string",
+  "$.competitions:array",
+  "$.competitions[]:string",
+  "$.currentDraft:null",
+  "$.currentFixtureCount.capped:boolean",
+  "$.currentFixtureCount.default:number",
+  "$.currentFixtureCount.max:number",
+  "$.currentFixtureCount.min:number",
+  "$.currentFixtureCount.mode:string",
+  "$.currentFixtureCount.rule.competitionScope:string",
+  "$.currentFixtureCount.rule.count:number",
+  "$.currentFixtureCount.rule.method:string",
+  "$.currentFixtureCount.rule.source:string",
+  "$.currentFixtureCount.rule:object",
+  "$.currentFixtureCount:object",
+  "$.currentMatchday:null",
+  "$.currentMatchdayHasResults:boolean",
+  "$.currentMatchdayStatus:string",
+  "$.currentPeriod:string",
+  "$.currentPoolSize:number",
+  "$.currentSlate.amendedAt:null",
+  "$.currentSlate.autoPicked:boolean",
+  "$.currentSlate.changed:null",
+  "$.currentSlate.count:number",
+  "$.currentSlate.fixtureIds:array",
+  "$.currentSlate.fixtureIds[]:string",
+  "$.currentSlate.lockAt:string",
+  "$.currentSlate.locked:boolean",
+  "$.currentSlate.lockedAt:string",
+  "$.currentSlate.matchweek:null",
+  "$.currentSlate.mode:string",
+  "$.currentSlate.period:string",
+  "$.currentSlate.publishedAt:string",
+  "$.currentSlate.ruleSource:string",
+  "$.currentSlate.setBy:string",
+  "$.currentSlate.snapshot.fixtures:array",
+  "$.currentSlate.snapshot.fixtures[].competition:string",
+  "$.currentSlate.snapshot.fixtures[].id:string",
+  "$.currentSlate.snapshot.fixtures[].kickoffAt:string",
+  "$.currentSlate.snapshot.fixtures[].label:string",
+  "$.currentSlate.snapshot.fixtures[]:object",
+  "$.currentSlate.snapshot.periodKey:string",
+  "$.currentSlate.snapshot.ruleSource:string",
+  "$.currentSlate.snapshot.takenAt:string",
+  "$.currentSlate.snapshot:object",
+  "$.currentSlate.status:string",
+  "$.currentSlate.version:number",
+  "$.currentSlate.versionCount:number",
+  "$.currentSlate:object",
+  "$.currentSlotLabel:null",
+  "$.currentWindowLabel:string",
+  "$.customMix:boolean",
+  "$.droppedFixtureIds:array",
+  "$.droppedFixtureIds[]:string",
+  "$.fixtureLimit:number",
+  "$.fixtureMode:string",
+  "$.lineupFixtureIds:array",
+  "$.lineupFixtureIds[]:string",
+  "$.memberCount:number",
+  "$.mixed:boolean",
+  "$.name:string",
+  "$.openSlots:array",
+  "$.owner:string",
+  "$.pickedBy.pl-2026-27-123-brentford-arsenal:array",
+  "$.pickedBy.pl-2026-27-123-brentford-arsenal[]:string",
+  "$.pickedBy.pl-2026-27-129-newcastle-united-manchester-united:array",
+  "$.pickedBy.pl-2026-27-129-newcastle-united-manchester-united[]:string",
+  "$.pickedBy.pl-2026-27-130-tottenham-hotspur-fulham:array",
+  "$.pickedBy.pl-2026-27-130-tottenham-hotspur-fulham[]:string",
+  "$.pickedBy.pl-2026-27-137-manchester-united-coventry-city:array",
+  "$.pickedBy.pl-2026-27-137-manchester-united-coventry-city[]:string",
+  "$.pickedBy.pl-2026-27-138-newcastle-united-sunderland:array",
+  "$.pickedBy.pl-2026-27-138-newcastle-united-sunderland[]:string",
+  "$.pickedBy.pl-2026-27-140-tottenham-hotspur-arsenal:array",
+  "$.pickedBy.pl-2026-27-140-tottenham-hotspur-arsenal[]:string",
+  "$.pickedBy:object",
+  "$.reveals:array",
+  "$.reveals[].match:string",
+  "$.reveals[].matchId:string",
+  "$.reveals[].picks:array",
+  "$.reveals[].picks[].asleep:boolean",
+  "$.reveals[].picks[].exact:boolean",
+  "$.reveals[].picks[].hit:boolean",
+  "$.reveals[].picks[].nick:string",
+  "$.reveals[].picks[].p1:null",
+  "$.reveals[].picks[].p1:number",
+  "$.reveals[].picks[].p2:null",
+  "$.reveals[].picks[].p2:number",
+  "$.reveals[].picks[].pts:number",
+  "$.reveals[].picks[].settled:boolean",
+  "$.reveals[].picks[].uid:string",
+  "$.reveals[].picks[]:object",
+  "$.reveals[].player1:string",
+  "$.reveals[].player2:string",
+  "$.reveals[].result.p1:number",
+  "$.reveals[].result.p2:number",
+  "$.reveals[].result:object",
+  "$.reveals[].settled:boolean",
+  "$.reveals[].startAt:string",
+  "$.reveals[].voided:boolean",
+  "$.reveals[]:object",
+  "$.setAndForget:boolean",
+  "$.slotRounds:object",
+  "$.table:array",
+  "$.table[].correct:number",
+  "$.table[].exact:number",
+  "$.table[].movement:number",
+  "$.table[].nick:string",
+  "$.table[].podiums.bronze:number",
+  "$.table[].podiums.gold:number",
+  "$.table[].podiums.silver:number",
+  "$.table[].podiums:object",
+  "$.table[].previousRank:number",
+  "$.table[].pts:number",
+  "$.table[].rank:number",
+  "$.table[].uid:string",
+  "$.table[].wins:number",
+  "$.table[]:object",
+  "$.weeklyRule.competitionScope:string",
+  "$.weeklyRule.count:number",
+  "$.weeklyRule.method:string",
+  "$.weeklyRule:object",
+  "$.weeklyRuleSource:string",
+  "$:object"
+ ]
+}

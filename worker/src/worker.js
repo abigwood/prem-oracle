@@ -56,6 +56,7 @@ import { mergeWeather, withoutWeather, weatherConfigured, weatherKey, weatherPas
 import { NotifyLedger, utcDay } from "./notify/ledger.js";
 import { LeagueRegistrar } from "./league_registrar.js";
 import { PrefsStore, applyPrefs, withAlerts } from "./prefs_store.js";
+import { invitePreview } from "./invite_preview.js";
 import { PickStore } from "./pick_store.js";
 import { cabinetTable, pickedByFor, slotRoundsFor } from "./slice_d.js";
 import {
@@ -4779,6 +4780,8 @@ async function route(request, env) {
       if (path === "/state") return await state(env, url);
       if (path === "/stats") return await stats(env, url);
       if (path.startsWith("/ics/")) return await fixtureIcs(env, url, path);
+      // v1.10 F: the invite link preview (Open Graph). Not yet the shared link.
+      if (path.startsWith("/join/")) return await invitePreview(env, path, (code) => kvGet(env, `league:${code}`));
     }
     if (request.method === "POST") {
       const body = await request.json().catch(() => ({}));

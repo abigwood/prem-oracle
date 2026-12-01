@@ -6322,7 +6322,7 @@ function pickerConfirm(total) {
       <strong>${pickerAmending
         ? `Update the line-up to ${count} ${count === 1 ? "fixture" : "fixtures"}?`
         : pickerMode === "full" ? `Publish all ${total} fixtures?` : `Publish these ${count} fixtures?`}</strong>
-      <p>You can amend the line-up until the first kickoff.</p>
+      <p>You can change the games until the first kick-off.</p>
       <div class="picker-confirm-actions">
         <button class="secondary" type="button" data-picker-cancel ${pickerBusy ? "disabled" : ""}>Back</button>
         <button class="primary" type="button" data-picker-commit ${pickerBusy ? "disabled" : ""}>${pickerBusy ? "Publishing…" : pickerAmending ? "Update" : "Publish"}</button>
@@ -6764,7 +6764,7 @@ async function advanceWizard() {
     await loadLeagueState();
     // Same one-time recovery moment as joining. It overlays the share step; the
     // Continue button simply reveals the invite underneath.
-    if (response.recovery) openRecoveryOnboarding(response.recovery, null);
+    if (response.recovery) openRecoveryOnboarding(response.recovery, null, "create");
   } catch (error) {
     wizard.busy = false;
     wizard.error = error.message;
@@ -8121,7 +8121,24 @@ function sharePodiumNow(code, period) {
 // acknowledged that choice. Every save sends the whole state, one at a time
 // (latest wins), and no answer or GET older than the device's own choice can
 // untick a box. Offers only ever go false -> true.
-const ALERT_PREFS_BLANK = { reveal: false, results: false, offers: { reveal: false, results: false }, loaded: false, updatedAt: 0, dirty: false };
+const ALERT_PREFS_BLANK = { reveal: false, results: false, alerts: null, offers: { reveal: false, results: false }, loaded: false, updatedAt: 0, dirty: false };
+
+// v1.10 F · the five player alerts, one switch each (worker alerts.js
+// ALERT_TYPES; the admin's own reminder is not a player switch). The server
+// answers a 1.10 app with the whole map — all ON for a new player, and a 1.9
+// player's own reveal/results choice kept (the Slice B rule) — and the legacy
+// reveal/results booleans mirror it.
+const PLAYER_ALERT_TYPES = ["gamesIn", "lock", "reveal", "results", "roundComplete"];
+
+/** Is this alert on, as this device knows it? Unknown new types are ON (Slice B). */
+function alertIsOn(type, prefs = alertPrefs) {
+  if (prefs.alerts && typeof prefs.alerts[type] === "boolean") return prefs.alerts[type];
+  if (type === "reveal" || type === "results") return prefs[type] === true;
+  return true;
+}
+
+/** The whole map as this device knows it. */
+const alertMap = (prefs = alertPrefs) => Object.fromEntries(PLAYER_ALERT_TYPES.map((type) => [type, alertIsOn(type, prefs)]));
 let alertPrefs = { ...ALERT_PREFS_BLANK, ...(readJSON(STORAGE.alertPrefs, null) || {}) };
 let alertPrefsRev = 0;          // bumped on every local change
 let alertPrefsSync = null;      // the one save in flight, if any
@@ -8138,9 +8155,12 @@ const mergedOffers = (mine, theirs) => ({
 
 /** Adopt the server's choice (it is at least as new as ours). */
 function applyAlertPrefs(answer) {
+  const alerts = answer?.alerts && typeof answer.alerts === "object"
+    ? Object.fromEntries(PLAYER_ALERT_TYPES.map((type) => [type, answer.alerts[type] !== false])) : null;
   alertPrefs = {
-    reveal: answer?.reveal === true,
-    results: answer?.results === true,
+    reveal: alerts ? alerts.reveal : answer?.reveal === true,
+    results: alerts ? alerts.results : answer?.results === true,
+    alerts,
     offers: mergedOffers(alertPrefs.offers, answer?.offers),
     loaded: true,
     updatedAt: Number(answer?.updatedAt) || 0,
@@ -8170,7 +8190,11 @@ function syncAlertPrefs() {
         // Never chosen on this device: send only the offers, so a dismissal
         // cannot switch off an alert another device turned on.
         const body = { uid: uid(), appVersion: APP_VERSION, offers: { ...alertPrefs.offers } };
-        if (alertPrefs.updatedAt > 0) Object.assign(body, { reveal: alertPrefs.reveal, results: alertPrefs.results, updatedAt: alertPrefs.updatedAt });
+        if (alertPrefs.updatedAt > 0) {
+          Object.assign(body, { reveal: alertPrefs.reveal, results: alertPrefs.results, updatedAt: alertPrefs.updatedAt });
+          // v1.10 F: the whole per-type map, as chosen on this device.
+          if (alertPrefs.alerts) body.alerts = { ...alertPrefs.alerts };
+        }
         let answer;
         try { answer = await api("/notification-prefs", body); } catch { return; } // stays dirty; retried on next open or reconnect
         if (rev !== alertPrefsRev) continue;           // a newer local choice is queued: it wins
@@ -8232,14 +8256,16 @@ async function ensurePushPermission() {
 }
 
 async function setAlertPref(kind, on) {
-  if (!["reveal", "results"].includes(kind)) return false;
+  if (!PLAYER_ALERT_TYPES.includes(kind)) return false;
   if (on && !(await ensurePushPermission())) {
     syncAlertCheckboxes();
     renderNotificationsDenied(await pushPermission());
     return false;
   }
-  // Strictly later than any choice this device already knows of.
-  changeAlertPrefs({ [kind]: !!on, updatedAt: Math.max(Date.now(), (alertPrefs.updatedAt || 0) + 1) });
+  // Strictly later than any choice this device already knows of. The map is
+  // written whole; reveal and results mirror it.
+  const alerts = { ...alertMap(), [kind]: !!on };
+  changeAlertPrefs({ alerts, reveal: alerts.reveal, results: alerts.results, updatedAt: Math.max(Date.now(), (alertPrefs.updatedAt || 0) + 1) });
   return true;
 }
 
@@ -8256,7 +8282,7 @@ const ALERT_OFFER_COPY = {
 
 /** Native only, once the server has said what is set, and never when already on. */
 function alertOffer(kind) {
-  if (!isNativeApp() || !alertPrefs.loaded || alertPrefs[kind] || alertPrefs.offers?.[kind]) return "";
+  if (!isNativeApp() || !alertPrefs.loaded || alertIsOn(kind) || alertPrefs.offers?.[kind]) return "";
   return `<div class="alert-offer" data-alert-offer="${kind}" role="group" aria-label="Matchday alert">
     <p>${escapeHTML(ALERT_OFFER_COPY[kind])}</p>
     <button type="button" class="primary" data-alert-offer-on="${kind}">Turn on</button>
@@ -8264,9 +8290,13 @@ function alertOffer(kind) {
   </div>`;
 }
 
+// v1.10 F · Profile → Alerts: one switch per player alert, in the order a week runs.
 const ALERT_SWITCHES = [
-  { kind: "reveal", label: "Mates' picks revealed", sub: "One alert per kick-off time, after picks lock" },
-  { kind: "results", label: "Matchday results", sub: "Scorecard after your last game each day" },
+  { kind: "gamesIn", label: "Games are in", sub: "When your admin publishes the week" },
+  { kind: "lock", label: "1 hour before a lock", sub: "Only if you still have picks to make" },
+  { kind: "reveal", label: "Picks revealed", sub: "At kick-off: see your mates' picks" },
+  { kind: "results", label: "Results", sub: "After each day of games, with your points" },
+  { kind: "roundComplete", label: "Week complete", sub: "Where you finished, and the podium" },
 ];
 
 async function renderMatchdayAlerts() {
@@ -8275,23 +8305,28 @@ async function renderMatchdayAlerts() {
   if (!wrap || !list) return;
   if (!isNativeApp()) { wrap.hidden = true; return; }
   wrap.hidden = false;
-  list.innerHTML = ALERT_SWITCHES.map((entry) => `<label class="notif-row notif-row-sub">
+  list.innerHTML = ALERT_SWITCHES.map((entry) => `<label class="notif-row notif-row-sub alert-switch">
     <span><span class="notif-label">${escapeHTML(entry.label)}</span><small>${escapeHTML(entry.sub)}</small></span>
-    <input type="checkbox" data-alert-pref="${entry.kind}"${alertPrefs[entry.kind] ? " checked" : ""}>
+    <input type="checkbox" role="switch" data-alert-pref="${entry.kind}"${alertIsOn(entry.kind) ? " checked" : ""}>
   </label>`).join("");
   renderNotificationsDenied(await pushPermission());
   loadAlertPrefs();
 }
 
 function syncAlertCheckboxes() {
-  document.querySelectorAll("[data-alert-pref]").forEach((box) => { box.checked = !!alertPrefs[box.dataset.alertPref]; });
+  document.querySelectorAll("[data-alert-pref]").forEach((box) => { box.checked = alertIsOn(box.dataset.alertPref); });
 }
 
-/** Denied in iOS Settings: say so, offer the way there, and disable every box. */
+/**
+ * Off in iOS Settings: the switches would be a lie, so they are replaced by
+ * one line that goes to Settings; the reminder boxes are disabled too.
+ */
 function renderNotificationsDenied(permission) {
   const denied = permission === "denied";
   const note = document.getElementById("notificationsDenied");
   if (note) note.hidden = !denied;
+  const list = document.getElementById("matchdayAlertsList");
+  if (list) list.hidden = denied;
   document.querySelectorAll("[data-alert-pref], [data-notif-competition]").forEach((box) => { box.disabled = denied; });
 }
 
@@ -9133,13 +9168,17 @@ function firstRoundEnds(state) {
   return last ? dayDate(last) : null;
 }
 
+/** "🏆 No trophies yet …": the empty cabinet, also under a brand-new league's table. */
+function cabinetEmptyD(state) {
+  const slots = isSlotKey(state.currentPeriod);
+  const ends = firstRoundEnds(state);
+  return `<div class="cabinet-empty-d" role="status">🏆 <b>No trophies yet.</b> Win a ${slots ? "round" : "weekly"} podium to earn one.${ends ? ` Your first ${slots ? "round" : "week"} ends ${escapeHTML(ends)}.` : ""}</div>`;
+}
+
 function cabinetD(state) {
   const rows = state.cabinetTable || [];
   const slots = isSlotKey(state.currentPeriod);
-  if (!rows.some((r) => r.podiums > 0)) {
-    const ends = firstRoundEnds(state);
-    return `<div class="cabinet-empty-d" role="status">🏆 <b>No trophies yet.</b> Win a ${slots ? "round" : "weekly"} podium to earn one.${ends ? ` Your first ${slots ? "round" : "week"} ends ${escapeHTML(ends)}.` : ""}</div>`;
-  }
+  if (!rows.some((r) => r.podiums > 0)) return cabinetEmptyD(state);
   const dash = (n) => (n ? n : "–");
   const leaderKey = (r) => `${r.gold}/${r.silver}/${r.bronze}`;
   const top = leaderKey(rows[0]);
@@ -9164,6 +9203,7 @@ function seasonPlaceD(state) {
 
 function leagueSliceD(state) {
   const code = state.code;
+  if (adminLiveOpen && adminLiveOpen.code === code && state.owner === uid()) return adminLiveView(state);
   const isAdmin = state.owner === uid();
   const current = state.currentPeriod;
   const period = leagueRoundPeriod(state);
@@ -9204,27 +9244,24 @@ function leagueSliceD(state) {
        <div class="tr-list" role="table" aria-label="${leagueBoard === "season" ? "Season table" : escapeHTML(`${roundLabel} table`)}">${leagueBoard === "season" ? seasonTableD(state) : weekTableD(round, code, period, state)}</div>`;
   // v1.10 E: a week with no full time yet says when its table starts, where the note sits.
   const pendingWeek = leagueBoard === "week" && weekTablePending(round, state, period);
-  // The admin's live round: how many are in for the next game to lock.
-  const liveCard = isAdmin && next && state.currentSlate && !live
-    ? (() => {
-      const total = memberCountOf(state);
-      const inn = pickedUids(state, next.id).length;
-      const name = roundNameD(state, current).split(" · ")[0];
-      return `<div class="admin-live-d"><div class="admin-live-text"><div class="admin-live-big">${inn} of ${total} picked so far</div><div class="admin-live-sub">Picks stay hidden until each kick\u2011off</div></div>
-        <button type="button" class="cta-d is-small" data-whos-in="${escapeHTML(String(next.id))}" data-whos-from="round" data-whos-period="${escapeHTML(String(current))}" aria-label="${escapeHTML(`Who's in for ${next.player1} v ${next.player2}, ${name}`)}"><span class="cta-d-main" aria-hidden="true">Who's in ›</span></button></div>`;
-    })()
-    : "";
+  // v1.10 F: the admin's round, as one big door — "Pick games for Week 14"
+  // (with when Prem Oracle picks instead), or "Week 14 is live ›".
+  const adminCta = isAdmin ? adminRoundCta(state, live) : "";
+  // v1.10 F: a league of one — say so, and offer the invite.
+  const lonely = memberCountOf(state) <= 1 && leagueBoard !== "cabinet"
+    ? `<button type="button" class="lonely-d" data-share-league="${escapeHTML(code)}">Just you so far · invite mates ›</button>${cabinetEmptyD(state)}` : "";
   return `${lockBarD(next, { whosFrom: "league", code })}
     <div class="league-d">
       <div class="hero-d"><div class="hero-main">${hero}</div>
         <div class="hero-season"><div class="hero-k2">Season</div><div class="hero-place">${escapeHTML(season.place)}</div>${season.mv}</div></div>
+      ${adminCta}
       ${missingCta(state)}
-      ${liveCard}
       ${isAdmin ? adminRoundControls(state) : ""}
       <div class="board-d">
         <div class="board-pills">${pill("week", isSlotKey(current) ? "This round" : "This week")}${pill("season", "Season")}${pill("cabinet", "🏆 Trophy cabinet")}</div>
         ${nav}
         <div class="board-body">${body}</div>
+        ${lonely}
         ${leagueBoard === "cabinet" ? "" : pendingWeek ? `<p class="board-note tr-pending">Table starts at the first full time.</p>` : `<p class="board-note">Updated at full time.</p>`}
         <div class="invite-row-d"><span>Invite mates · code <b>${escapeHTML(code)}</b></span><button type="button" class="link-d" data-share-league="${escapeHTML(code)}">Share link ›</button></div>
         <div class="create-row-d">${isAdmin ? `<button type="button" class="ghost-pill" data-manage-open>Manage leagues</button>` : ""}<button type="button" class="ghost-pill" data-create-own>＋ Create your own league</button></div>
@@ -9239,8 +9276,92 @@ function leagueSliceD(state) {
  */
 function adminRoundControls(state) {
   const others = (state.openSlots || []).filter((slot) => String(slot.period) !== String(state.currentPeriod) && !slot.published && !slot.locked);
-  return `<div class="slate-slot">${hostSlateControl(state)}</div>${others.map((slot) =>
+  return `${others.map((slot) =>
     `<button class="secondary wide host-slate-banner" type="button" data-open-picker="${escapeHTML(slot.period)}">Pick the games for ${escapeHTML(slot.label || roundNameD(state, slot.period))}</button>`).join("")}`;
+}
+
+// --- v1.10 F · the admin's round ---------------------------------------------
+
+/** Which admin round screen is open: { code, period } or null ("Week 14 is live"). */
+let adminLiveOpen = null;
+
+/** The games this round can be picked from: not started, not called off. */
+function adminPoolFor(state, period) {
+  const slot = (state.openSlots || []).find((x) => String(x.period) === String(period));
+  if (slot?.fixtureIds?.length) return slot.fixtureIds.map((id) => fixtureById(id)).filter(Boolean);
+  return fixtures.filter((f) => periodOfFixture(f) === String(period) && !["postponed", "cancelled", "abandoned"].includes(String(f.status || "").toLowerCase()));
+}
+
+/**
+ * What the admin is told about a round still waiting for its games: its name,
+ * its days, the usual count, and when Prem Oracle deals a random N instead
+ * (the worker's fallback: a day before the round's first kick-off).
+ */
+function adminPickModel(state, period) {
+  const pool = adminPoolFor(state, period);
+  const kicks = pool.map((f) => Date.parse(f.startAt)).filter(Number.isFinite).sort((a, b) => a - b);
+  if (!kicks.length) return null;
+  const slot = (state.openSlots || []).find((x) => String(x.period) === String(period));
+  const deadline = Date.parse(slot?.autoPickAt) || kicks[0] - 24 * 3600e3;
+  const rule = state.weeklyRule;
+  const setCount = rule?.count ?? state.fixtureLimit ?? DEFAULT_FIXTURE_COUNT;
+  // "You usually pick": what the picker opens on (last week's size, else the
+  // league's count). The fallback deals the league's count — never more than the pool.
+  const round = cachedRoundState(state.code, period);
+  const preload = state.preload || (round && !round.error ? round.preload : null);
+  const usual = preload?.count ?? setCount;
+  const count = Math.max(1, Math.min(setCount, slot?.poolSize || pool.length));
+  const first = dayDate(kicks[0]);
+  const last = dayDate(kicks[kicks.length - 1]);
+  const [d1, m1] = [first.split(" ").slice(0, 2).join(" "), first.split(" ")[2]];
+  const days = first === last ? first : m1 === last.split(" ")[2] ? `${d1} – ${last}` : `${first} – ${last}`;
+  return { name: roundNameD(state, period).split(" · ")[0], days, usual, count, deadline, poolSize: pool.length };
+}
+
+/** The admin's door on the League tab: pick the games, or the round is live. */
+function adminRoundCta(state, live) {
+  const period = state.currentPeriod;
+  if (period == null || live) return "";
+  const slate = state.currentSlate;
+  if (!slate) {
+    const m = adminPickModel(state, period);
+    if (!m) return "";
+    return `<button type="button" class="cta-d admin-pick-d" data-open-picker="${escapeHTML(String(period))}"><span class="cta-d-main">Pick games for ${escapeHTML(m.name)}</span><span class="cta-d-sub">${escapeHTML(`${m.days} · you usually pick ${m.usual}`)}</span></button>
+      <p class="admin-deadline-d">Not picked by <b>${escapeHTML(dayTime(m.deadline))}</b>? We'll pick a random ${m.count} for you.</p>`;
+  }
+  const n = lineupIdsFor(state, period).length || (slate.fixtureIds || []).length;
+  const name = roundNameD(state, period).split(" · ")[0];
+  return `<button type="button" class="cta-d admin-live-cta" data-admin-live="${escapeHTML(String(period))}"><span class="cta-d-main">${escapeHTML(name)} is live ›</span><span class="cta-d-sub">${n} ${n === 1 ? "game" : "games"} · see who's picked</span></button>`;
+}
+
+/** "Week 14 is live": the published games, Edit line-up, and who's in so far. */
+function adminLiveView(state) {
+  const period = adminLiveOpen.period;
+  const name = roundNameD(state, period).split(" · ")[0];
+  const unit = isSlotKey(period) ? "round" : "week";
+  const ids = lineupIdsFor(state, period);
+  const games = ids.map((id) => fixtureById(id)).filter(Boolean).sort((a, b) => (Date.parse(a.startAt) || 0) - (Date.parse(b.startAt) || 0));
+  const total = memberCountOf(state) || (state.table || []).length;
+  const next = nextLockOf(games);
+  const inn = next ? pickedUids(state, next.id).length : 0;
+  const slate = String(period) === String(state.currentPeriod) ? state.currentSlate : null;
+  const canEdit = state.owner === uid() && slate && !slateLocked(slate) && !(games[0] && Date.parse(games[0].startAt) <= Date.now());
+  const auto = roundAutoPicked(state, period);
+  const back = `<button type="button" class="whos-back" data-admin-live-close aria-label="Back to League"><span aria-hidden="true">‹ League</span></button>`;
+  const row = (f) => `<li class="live-game"><span class="live-time">${escapeHTML(pickerKickoff(f))}</span><span class="live-teams">${crestD(f.player1, 34)}<em>v</em>${crestD(f.player2, 34)}</span>${competitionChip(f)}<span class="sr-only">${escapeHTML(`${f.player1} v ${f.player2}`)}</span></li>`;
+  return `${lockBarD(next, { whosFrom: "round", code: state.code })}
+    <section class="admin-live-d2" aria-label="${escapeHTML(`${name} is live`)}">
+      ${back}
+      <div class="live-hero"><span class="live-tick" aria-hidden="true">✓</span><div><div class="live-big">${escapeHTML(name)} is live</div><div class="live-sub">${games.length} ${games.length === 1 ? "game" : "games"} · ${total} ${total === 1 ? "player" : "players"}</div></div></div>
+      ${auto ? `<p class="live-auto">🎲 Picked by Prem Oracle this ${unit}</p>` : ""}
+      <div class="live-card">
+        <div class="live-card-head"><span>THIS ${unit.toUpperCase()}'S GAMES</span>${canEdit ? `<button type="button" class="link-d" data-open-picker="${escapeHTML(String(period))}" data-amend="1">Edit line-up ›</button>` : ""}</div>
+        <ul class="live-games">${games.map(row).join("")}</ul>
+        ${canEdit ? `<p class="live-note">You can change these until the first kick-off</p>` : ""}
+      </div>
+      ${next ? `<div class="admin-live-d"><div class="admin-live-text"><div class="admin-live-big">${inn} of ${total} picked</div><div class="admin-live-sub">Picks stay hidden until each kick\u2011off</div></div>
+        <button type="button" class="cta-d is-small" data-whos-in="${escapeHTML(String(next.id))}" data-whos-from="round" data-whos-period="${escapeHTML(String(period))}" data-whos-in-league="${escapeHTML(state.code)}" aria-label="${escapeHTML(`Who's in for ${next.player1} v ${next.player2}, ${name}`)}"><span class="cta-d-main" aria-hidden="true">Who's in ›</span></button></div>` : ""}
+    </section>`;
 }
 
 /**
@@ -9455,6 +9576,9 @@ function handleSliceDClick(event) {
   const who = t.closest("[data-whos-in]");
   if (who) { openWhosIn(who.dataset.whosInLeague || activeLeague, who.dataset.whosIn, who.dataset.whosFrom || "picks", who.dataset.whosPeriod || null); return true; }
   if (t.closest("[data-whos-back]")) { closeWhosIn(); return true; }
+  const adminLive = t.closest("[data-admin-live]");
+  if (adminLive) { adminLiveOpen = { code: activeLeague, period: adminLive.dataset.adminLive }; render({ scrollTop: true }); return true; }
+  if (t.closest("[data-admin-live-close]")) { adminLiveOpen = null; render({ scrollTop: true }); return true; }
   if (t.closest("[data-pk-back]")) { if (expandedPickId) expandPick(expandedPickId); return true; }
   const roundTab = t.closest("[data-picks-round]");
   if (roundTab) { picksRoundSel = { ...picksRoundSel, [activeLeague]: roundTab.dataset.picksRound }; expandedPickId = null; render(); return true; }
@@ -9843,6 +9967,8 @@ async function commitSlate() {
       ? `${periodLabel(period)} line-up updated — ${fixtureIds.length} fixtures.`
       : `${periodLabel(period)} is published — ${fixtureIds.length} fixtures.`);
     await loadLeagueState();
+    // v1.10 F: published (or amended) — land on "Week 14 is live".
+    if (String(period) === String(leagueState?.currentPeriod)) adminLiveOpen = { code: activeLeague, period: String(period) };
   } catch (error) {
     pickerBusy = false;
     pickerConfirmOpen = false;
@@ -10259,10 +10385,14 @@ document.addEventListener("click", async (event) => {
   const offerOff = event.target.closest("[data-alert-offer-dismiss]");
   if (offerOff) { retireAlertOffer(offerOff.dataset.alertOfferDismiss); return; }
   if (event.target.closest("[data-open-ios-settings]")) { openIosSettings(); return; }
+  // v1.10 F: Profile → Alerts → See examples ›, over Profile; Done or the scrim closes it.
+  if (event.target.closest("[data-alert-examples]")) { const d = document.getElementById("alertExamples"); if (d && !d.open) d.showModal(); return; }
+  if (event.target.closest("[data-alert-examples-close]") || event.target.id === "alertExamples") { document.getElementById("alertExamples")?.close(); return; }
   const nav = event.target.closest("[data-view]");
   if (nav) {
     // A tab tap always lands on that tab itself, never on a matchday screen.
     matchdayScreen = null;
+    adminLiveOpen = null;
     // The onboarding CTA lands on the League tab with the wizard already open.
     if (nav.hasAttribute("data-launch-create")) openWizard();
     navigateToView(nav.dataset.view);
@@ -10904,11 +11034,17 @@ async function startQuickPick(code, name, recovery = null) {
 
 function finishQuickPick(destination) {
   if (!quickPick) return;
+  const savedAny = Object.values(quickPick.saved || {}).some(Boolean);
   quickPick = null;
   renderQuickPick();
   // The first natural stop after joining. A code issued by this join is
   // already stored (the join saved it); one owed from before is offered too.
-  offerRecovery(() => navigateToView(destination));
+  // v1.10 F: then, if this Quick pick saved any picks — "You're in" — the
+  // one-time alerts ask (it never covers the recovery code: it follows it).
+  offerRecovery(() => {
+    navigateToView(destination);
+    if (savedAny) scheduleReminderOffer("youre-in");
+  });
 }
 
 function quickPickAdvance() {
@@ -11060,7 +11196,7 @@ const recoveryOwed = () => !!localStorage.getItem(STORAGE.recovery) && !recovery
 /** Something the player is in the middle of, which the moment must not cover. */
 function screenIsBusy() {
   if (quickPick) return true;
-  return ["joinDialog", "profileDialog", "leaguesSheet", "notifyDialog", "nickDialog", "recoveryDialog"]
+  return ["joinDialog", "profileDialog", "leaguesSheet", "notifyDialog", "nickDialog", "recoveryDialog", "alertExamples"]
     .some((id) => document.getElementById(id)?.open);
 }
 
@@ -11075,8 +11211,11 @@ function offerRecovery(then = null) {
   return true;
 }
 
-function openRecoveryOnboarding(code, onContinue) {
+function openRecoveryOnboarding(code, onContinue, moment = "join") {
   recoveryContinue = typeof onContinue === "function" ? onContinue : null;
+  // v1.10 F: the same words after a create as after a join; only the eyebrow says which.
+  const eyebrow = document.getElementById("recoveryEyebrow");
+  if (eyebrow) eyebrow.textContent = moment === "create" ? "League created" : "You're in";
   const dialog = document.getElementById("recoveryDialog");
   const codeEl = document.getElementById("recoveryCode");
   const copied = document.getElementById("recoveryCopied");
@@ -11098,7 +11237,7 @@ async function copyRecovery(codeId = "recoveryCode", copiedId = "recoveryCopied"
   try {
     if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error("clipboard unavailable");
     await navigator.clipboard.writeText(code);
-    copied.textContent = "Copied — store it somewhere safe.";
+    copied.textContent = "Copied.";
   } catch {
     copied.textContent = "Couldn't copy automatically — select the code above and save it by hand.";
   }
@@ -11407,10 +11546,17 @@ let reminderOfferScheduled = false;
 // player identities.
 const notifyAskKey = () => `${STORAGE.notifyAsk}:${uid()}`;
 
-function scheduleReminderOffer() {
+// v1.10 F: the ask comes after the FIRST PICKS are saved — at the end of Quick
+// pick ("You're in"), or on the first save in My Picks for a player who never
+// went through Quick pick (a league's creator). Never at launch, never on the
+// join itself, never over Quick pick or another sheet. `moment` only words it.
+let reminderOfferMoment = "save";
+
+function scheduleReminderOffer(moment = "save") {
   if (reminderOfferScheduled) return;
   if (localStorage.getItem(notifyAskKey()) === "shown") return;
   reminderOfferScheduled = true;
+  reminderOfferMoment = moment;
   // Let the save visibly settle (the "Saved" chip and flash) before we ask.
   setTimeout(() => { reminderOfferScheduled = false; maybeOfferReminders(); }, 900);
 }
@@ -11423,8 +11569,13 @@ async function maybeOfferReminders() {
   let permission;
   try { permission = await push.checkPermissions(); } catch { return; }
   if (permission.receive !== "prompt") return;                      // granted or denied → don't ask
+  // v1.10 F: never over Quick pick or another sheet (the recovery code above
+  // all). Not marked shown, so the end of Quick pick or the next save asks.
+  if (screenIsBusy()) return;
   // Marked shown the moment it appears, so a dismissal is never re-pressured.
   localStorage.setItem(notifyAskKey(), "shown");
+  const eyebrow = document.getElementById("notifyEyebrow");
+  if (eyebrow) eyebrow.textContent = reminderOfferMoment === "youre-in" ? "You're in" : "Nice pick";
   const dialog = document.getElementById("notifyDialog");
   if (dialog && !dialog.open) dialog.showModal();
 }

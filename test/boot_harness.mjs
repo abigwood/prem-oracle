@@ -54,7 +54,8 @@ export const API = "https://api.test";
  * Boot one device. `storage` seeds localStorage (a relaunch passes the last
  * boot's). `pushTap` / `launchUrl` are what iOS holds for a CLOSED app.
  */
-export async function bootDevice(server, { storage = {}, pushTap = null, launchUrl = null, url = "https://abigwood.github.io/prem-oracle/", online = true, build = null } = {}) {
+export async function bootDevice(server, { storage = {}, pushTap = null, launchUrl = null, url = "https://abigwood.github.io/prem-oracle/", online = true, build = null,
+  permission = "granted", afterAsk = "granted" } = {}) {
   const dom = new JSDOM(build ? build.index : INDEX, { url, runScripts: "outside-only", pretendToBeVisual: true });
   const win = dom.window;
   for (const [key, value] of Object.entries(storage)) win.localStorage.setItem(key, value);
@@ -71,6 +72,7 @@ export async function bootDevice(server, { storage = {}, pushTap = null, launchU
 
   // --- Capacitor, as iOS drives it -------------------------------------------
   const listeners = { push: [], url: [] };
+  const notify = { permission, asks: 0, registers: 0 };
   let retainedTap = pushTap;
   const PushNotifications = {
     async addListener(name, fn) {
@@ -81,9 +83,10 @@ export async function bootDevice(server, { storage = {}, pushTap = null, launchU
       }
       return { remove() {} };
     },
-    async checkPermissions() { return { receive: "granted" }; },
-    async requestPermissions() { return { receive: "granted" }; },
-    async register() {},
+    // v1.10 F: iOS's notification permission, and every time the app asks it.
+    async checkPermissions() { return { receive: notify.permission }; },
+    async requestPermissions() { notify.asks += 1; notify.permission = afterAsk; return { receive: afterAsk }; },
+    async register() { notify.registers += 1; },
   };
   const App = {
     async addListener(name, fn) { if (name === "appUrlOpen") listeners.url.push(fn); return { remove() {} }; },
@@ -124,7 +127,7 @@ export async function bootDevice(server, { storage = {}, pushTap = null, launchU
 
   OPEN_DEVICES.add(win);
   const device = {
-    dom, win, doc: win.document, requests, errors, listeners, unversioned,
+    dom, win, doc: win.document, requests, errors, listeners, unversioned, notify,
     peek: () => build ? vm.runInContext(`({ view: normaliseView(currentView), league: activeLeague, leagues: [...leagueCodes] })`, context) : vm.runInContext(`({
       view: normaliseView(currentView), league: activeLeague, leagues: [...leagueCodes],
       matchday: matchdayScreen ? { view: matchdayScreen.view, t: matchdayScreen.t ?? null, d: matchdayScreen.d ?? null } : null,

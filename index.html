@@ -10,6 +10,21 @@
   <meta name="apple-itunes-app" content="app-id=6790803359">
   <title>Prem Oracle — 2026/27 Predictor</title>
   <meta name="description" content="Predict every score from all 380 Premier League fixtures in the 2026/27 season.">
+  <!-- v1.10 F: the invite link preview. GitHub Pages is static, so these are
+       the same for every league; the worker's /join/<CODE> names the league. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Prem Oracle">
+  <meta property="og:title" content="Join a Prem Oracle league">
+  <meta property="og:description" content="Call the score. Beat your mates.">
+  <meta property="og:url" content="https://abigwood.github.io/prem-oracle/">
+  <meta property="og:image" content="https://abigwood.github.io/prem-oracle/og/invite.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Prem Oracle: Call the score. Beat your mates.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Join a Prem Oracle league">
+  <meta name="twitter:description" content="Call the score. Beat your mates.">
+  <meta name="twitter:image" content="https://abigwood.github.io/prem-oracle/og/invite.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -79,12 +94,10 @@
         <p class="notif-hint">Kick-off reminders, per competition.</p>
         <div id="notificationPrefsList"></div>
       </div>
+      <!-- v1.10 F: one switch per player alert; off in iOS, one line to Settings instead. -->
       <div id="matchdayAlerts" class="notif-prefs" hidden>
-        <span class="eyebrow">Matchday alerts</span>
-        <div id="notificationsDenied" class="notif-denied" role="status" hidden>
-          <p>Notifications are off for Prem Oracle in your iPhone Settings, so no reminders or alerts can reach you.</p>
-          <button class="secondary" type="button" data-open-ios-settings>Open iPhone Settings</button>
-        </div>
+        <div class="alerts-head"><span class="eyebrow">Alerts</span><button type="button" class="alerts-examples" data-alert-examples>See examples ›</button></div>
+        <button type="button" id="notificationsDenied" class="notif-denied" data-open-ios-settings hidden>Notifications are off for Prem Oracle · <b>Turn on in Settings ›</b></button>
         <div id="matchdayAlertsList"></div>
       </div>
       <div id="profileRecovery" class="profile-recovery">
@@ -139,12 +152,12 @@
     <form method="dialog" id="recoveryForm">
       <div class="dialog-head">
         <div>
-          <span class="eyebrow">You're in</span>
-          <h2>Save your recovery code</h2>
+          <span class="eyebrow" id="recoveryEyebrow">You're in</span>
+          <h2>Your recovery code</h2>
         </div>
       </div>
       <p class="field-hint" id="recoveryWhy">If you change phone, this brings back your name, leagues and points. Don't share it.</p>
-      <p class="field-hint">It's always in your Profile too.</p>
+      <p class="field-hint">You can see it again any time in Profile.</p>
       <p class="recovery-code" id="recoveryCode"></p>
       <p class="recovery-copied" id="recoveryCopied" role="status" hidden></p>
       <button class="secondary wide" type="button" id="recoveryCopy" data-recovery-copy>Copy code</button>
@@ -156,15 +169,33 @@
     <form method="dialog" id="notifyForm">
       <div class="dialog-head">
         <div>
-          <span class="eyebrow">Nice pick</span>
-          <h2 id="notifyTitle">Want a kickoff reminder?</h2>
+          <span class="eyebrow" id="notifyEyebrow">Nice pick</span>
+          <h2 id="notifyTitle">Want a nudge before kick-off?</h2>
         </div>
         <button class="icon-button" value="cancel" aria-label="Close" data-notify-dismiss>×</button>
       </div>
-      <p class="field-hint">We can nudge you before kickoff so you never miss a week. You choose which competitions — change it any time in your profile.</p>
+      <p class="field-hint">An hour before a lock if you still have picks to make, plus picks revealed, results and the week's podium. Change any of them in Profile → Alerts.</p>
       <button class="primary wide" type="button" data-notify-allow>Remind me</button>
       <button class="link-quiet" type="button" value="cancel" data-notify-later>Not now</button>
     </form>
+  </dialog>
+
+  <!-- v1.10 F: what each alert looks like on the lock screen. Never a league
+       name, a mate's name or a pick: only your own points. -->
+  <dialog id="alertExamples" class="sheet" aria-labelledby="alertExamplesTitle">
+    <div class="sheet-grip" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 id="alertExamplesTitle">What the alerts look like</h2>
+      <button type="button" class="sheet-done" data-alert-examples-close>Done</button>
+    </div>
+    <ul class="alert-examples">
+      <li><span class="ax-k">Games are in</span><span class="ax-card"><b>Your league</b><span>Week 13 is set — 6 fixtures are open. Get your picks in!</span></span></li>
+      <li><span class="ax-k">1 hour before a lock</span><span class="ax-card"><b>2 games lock in 1 hour</b><span>Both kick off at 15:00 and you haven't picked them yet.</span></span></li>
+      <li><span class="ax-k">Picks revealed</span><span class="ax-card"><b>1 match kicked off</b><span>Picks are locked. See what your mates went for.</span></span></li>
+      <li><span class="ax-k">Results</span><span class="ax-card"><b>Sunday's results are in</b><span>You scored +7 from 2 matches. See everyone's picks and points.</span></span></li>
+      <li><span class="ax-k">Week complete</span><span class="ax-card"><b>Week 13 is complete 🏆</b><span>You finished 1st of 15 with 14 pts. See the podium.</span></span></li>
+    </ul>
+    <p class="sheet-note">Never a league name, a mate's name or a pick on the lock screen.</p>
   </dialog>
 
   <dialog id="nickDialog">

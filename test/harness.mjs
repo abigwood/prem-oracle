@@ -77,7 +77,10 @@ const ALWAYS = ["PICK_SKELETON_ROWS", "pickRowSkeleton", "pickSummarySkeleton", 
   "leagueSliceD", "leagueRoundPeriod", "roundStarted", "weekTableD", "tableRowD", "seasonTableD", "firstRoundEnds",
   "cabinetD", "seasonPlaceD", "nextRoundLine", "movementD", "dayDate", "adminRoundControls", "missingCta",
   // v1.10 Slice E: the points badge every result wears, and the empty week table.
-  "pointsBadge", "pointsSpoken", "weekTablePending"];
+  "pointsBadge", "pointsSpoken", "weekTablePending",
+  // v1.10 Slice F: the admin's round, a league of one, and the alert map.
+  "adminRoundCta", "adminPickModel", "adminPoolFor", "adminLiveView", "cabinetEmptyD",
+  "PLAYER_ALERT_TYPES", "alertIsOn", "alertMap"];
 
 /** As load(), over another build's app.js (a differential against a release). */
 export function loadFrom(text, names, stubs = {}) { return load(names, stubs, text); }
@@ -89,6 +92,7 @@ export function load(names, stubs = {}, TEXT = APP) {
     extraFixtures: {},
     leagueState: null,
     leagueStates: {},
+    adminLiveOpen: null,
     leagueCodes: [],
     matesState: null,
     escapeHTML: (value) => String(value ?? "").replace(/[&<>"']/g, (c) =>

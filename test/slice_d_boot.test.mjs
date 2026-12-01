@@ -233,12 +233,14 @@ test("D · Who's in: no nudge once everyone has picked; from League it says '‹
   d.close();
 });
 
-test("D · the admin's live round: 'N of M picked so far', Who's in for it, back says the round's name", async () => {
+test("D/F · the admin's live round: 'Matchweek 23 is live ›' opens it — 'N of M picked', Who's in for it, back says the round's name", async () => {
   const s = await server({ owner: "me" });
   const d = await bootDevice(s, { storage: DEVICE });
   await d.tap('.bottom-nav button[data-view="league"]');
+  // v1.10 F: the League tab carries the round's door; the numbers live behind it.
+  await d.tap("[data-admin-live]");
   const card = d.doc.querySelector(".admin-live-d");
-  assert.equal(card.querySelector(".admin-live-big").textContent, "2 of 5 picked so far");
+  assert.equal(card.querySelector(".admin-live-big").textContent, "2 of 5 picked");
   await d.tap(".admin-live-d [data-whos-in]");
   assert.equal(d.doc.querySelector("#tabHead [data-whos-back]").textContent.trim(), "‹ Matchweek 23");
   d.close();

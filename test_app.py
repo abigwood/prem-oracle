@@ -1065,7 +1065,7 @@ class CustomMixTests(unittest.TestCase):
     def test_setting_a_slate_needs_one_confirmation(self):
         # v1.5k: publishing is no longer final — it is final at the first
         # kickoff, and the confirm says so.
-        self.assertIn("You can amend the line-up until the first kickoff.", self.app)
+        self.assertIn("You can change the games until the first kick-off.", self.app)
         self.assertNotIn("Your league cannot change them after this.", self.app)
         self.assertIn("Publish these ${count} fixtures?", self.app)
         self.assertIn("Update the line-up to ${count}", self.app)
@@ -1886,7 +1886,7 @@ class AmendBeforeKickoffTests(unittest.TestCase):
         self.assertIn("if (pickerAmending) return;", saver)
 
     def test_the_confirm_says_amendable_until_kickoff(self):
-        self.assertIn("You can amend the line-up until the first kickoff.", self.app)
+        self.assertIn("You can change the games until the first kick-off.", self.app)
         self.assertNotIn("Your league cannot change them after this.", self.app)
 
     # --- the version chain ------------------------------------------------
@@ -3061,12 +3061,15 @@ class RecoveryOnboardingTests(unittest.TestCase):
         self.assertIn("await startQuickPick(data.code, data.name, data.recovery || null);", submit)
         finish = self._fn("finishQuickPick")
         # v1.10: offered while OWED (a stored code, not yet acknowledged).
-        self.assertIn("offerRecovery(() => navigateToView(destination));", finish)
+        self.assertIn("offerRecovery(() => {", finish)
+        self.assertIn("navigateToView(destination);", finish)
+        # v1.10 F: the alerts ask follows the recovery moment, inside its continuation.
+        self.assertLess(finish.index("offerRecovery(() => {"), finish.index('scheduleReminderOffer("youre-in")'))
         offer = self._fn("offerRecovery")
         self.assertIn("openRecoveryOnboarding(localStorage.getItem(STORAGE.recovery), go);", offer)
 
     def test_create_shows_recovery(self):
-        self.assertIn("openRecoveryOnboarding(response.recovery, null)", self._fn("advanceWizard"))
+        self.assertIn('openRecoveryOnboarding(response.recovery, null, "create")', self._fn("advanceWizard"))
 
     def test_open_only_displays_and_never_auto_copies(self):
         fn = self._fn("openRecoveryOnboarding")
@@ -3079,7 +3082,7 @@ class RecoveryOnboardingTests(unittest.TestCase):
     def test_copy_is_explicit_confirms_and_is_honest(self):
         fn = self._fn("copyRecovery")
         self.assertIn("navigator.clipboard.writeText(code)", fn)
-        self.assertIn("Copied — store it somewhere safe.", fn)
+        self.assertIn("Copied.", fn)
         self.assertIn("catch", fn)
         self.assertIn("Couldn't copy", fn)
         # Never clears the clipboard, and never writes an empty string.
@@ -3195,7 +3198,7 @@ class ManageLeaguesAndCreationTests(unittest.TestCase):
         adv = self._fn("advanceWizard")
         self.assertIn('if (wizard.step !== "confirm") {', adv)
         # recovery onboarding is surfaced after create, before the invite step.
-        self.assertIn("openRecoveryOnboarding(response.recovery, null)", adv)
+        self.assertIn('openRecoveryOnboarding(response.recovery, null, "create")', adv)
 
     def test_invite_journey_is_not_routed_through_manage_or_creation(self):
         # The join sheet never toggles the management surface.

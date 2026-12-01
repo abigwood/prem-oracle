@@ -22,7 +22,7 @@ const FIX = [
 
 function qp({ api = async () => ({ ok: true }), picks = {} } = {}) {
   const dom = new JSDOM(HTML);
-  const calls = { nav: [], recovery: [], api: [], flash: [] };
+  const calls = { nav: [], recovery: [], api: [], flash: [], ask: [] };
   const store = new Map();
   const box = load(["startQuickPick", "finishQuickPick", "quickPickAdvance", "quickPickStep", "saveQuickPick", "quickPickHtml",
     "renderQuickPick", "isNetworkError", "clamp", "unpickedFor", "openLineupFixtures", "hasCountingPick", "leagueStateFor",
@@ -43,6 +43,8 @@ function qp({ api = async () => ({ ok: true }), picks = {} } = {}) {
     navigateToView: async (v) => { calls.nav.push(v); },
     openRecoveryOnboarding: (code, cont) => { calls.recovery.push(code); cont(); },
     setFlash: (m) => calls.flash.push(m),
+    // v1.10 F: the one-time alerts ask, after the first picks are saved.
+    scheduleReminderOffer: (moment) => calls.ask.push(moment),
     quickPick: null,
   });
   const layer = () => dom.window.document.getElementById("quickPickLayer");
@@ -111,6 +113,8 @@ test("C7 · Finish later → League, nothing lost; the recovery moment comes fir
   assert.equal(layer().hidden, true);
   assert.equal(box.evalIn("quickPick"), null);
   assert.equal(calls.api.length, 1, "the saved pick stands");
+  // v1.10 F: "You're in" — the alerts ask follows the recovery code, never before it.
+  assert.deepEqual(calls.ask, ["youre-in"]);
 });
 
 test("C7 · a save that fails offline says so once, keeps the score, and lets them retry or skip", async () => {

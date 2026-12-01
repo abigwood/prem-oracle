@@ -488,7 +488,7 @@ function settings({ native = true, permission = "granted", answer = {}, afterAsk
   };
   const box = load(["storeAlertPrefs", "mergedOffers", "applyAlertPrefs", "changeAlertPrefs", "syncAlertPrefs", "loadAlertPrefs", "pushPlugin", "pushPermission", "ensurePushPermission",
     "setAlertPref", "retireAlertOffer", "ALERT_OFFER_COPY", "alertOffer", "ALERT_SWITCHES", "renderMatchdayAlerts",
-    "syncAlertCheckboxes", "renderNotificationsDenied"], {
+    "syncAlertCheckboxes", "renderNotificationsDenied", "PLAYER_ALERT_TYPES", "alertIsOn", "alertMap"], {
     document, API: "https://api.test", STORAGE: { alertPrefs: "ap", notifyAsk: "ask" },
     readJSON: () => null, isNativeApp: () => native,
     alertPrefs: prefs || { reveal: false, results: false, offers: { reveal: false, results: false }, loaded: false, updatedAt: 0, dirty: false },
@@ -503,17 +503,19 @@ function settings({ native = true, permission = "granted", answer = {}, afterAsk
   return { box, document, posts, asked, storage };
 }
 
-test("Profile · 'Matchday alerts': two boxes, both OFF by default, on native only; reminders untouched", async () => {
+test("F · Profile → Alerts: five switches in the order a week runs, on native only; reminders untouched", async () => {
   const s = settings();
   await s.box.renderMatchdayAlerts();
   await flush();
   const wrap = s.document.getElementById("matchdayAlerts");
   assert.equal(wrap.hidden, false);
-  const rows = [...wrap.querySelectorAll(".notif-row")].map((r) => `${r.querySelector(".notif-label").textContent} ${r.querySelector("small").textContent}`);
-  assert.deepEqual(rows, ["Mates' picks revealed One alert per kick-off time, after picks lock",
-    "Matchday results Scorecard after your last game each day"]);
-  assert.deepEqual([...wrap.querySelectorAll("[data-alert-pref]")].map((b) => b.checked), [false, false]);
-  assert.match(wrap.querySelector(".eyebrow").textContent, /^Matchday alerts$/);
+  const rows = [...wrap.querySelectorAll(".notif-row")].map((r) => `${r.querySelector(".notif-label").textContent} · ${r.querySelector("small").textContent}`);
+  assert.deepEqual(rows, ["Games are in · When your admin publishes the week", "1 hour before a lock · Only if you still have picks to make",
+    "Picks revealed · At kick-off: see your mates' picks", "Results · After each day of games, with your points", "Week complete · Where you finished, and the podium"]);
+  assert.deepEqual([...wrap.querySelectorAll("[data-alert-pref]")].map((b) => b.dataset.alertPref), ["gamesIn", "lock", "reveal", "results", "roundComplete"]);
+  assert.ok([...wrap.querySelectorAll("[data-alert-pref]")].every((b) => b.getAttribute("role") === "switch"));
+  assert.equal(wrap.querySelector(".eyebrow").textContent, "Alerts");
+  assert.equal(wrap.querySelector("[data-alert-examples]").textContent, "See examples ›");
   // The reminder boxes are exactly as they were, and no reminders switch was added.
   assert.match(HTML, /<p class="notif-hint">Kick-off reminders, per competition\.<\/p>/);
   assert.doesNotMatch(HTML + APP, /Deadline reminders/);
@@ -522,42 +524,72 @@ test("Profile · 'Matchday alerts': two boxes, both OFF by default, on native on
   assert.equal(web.document.getElementById("matchdayAlerts").hidden, true);
 });
 
-test("Profile · iOS notifications denied: the message, the Settings button, and every box disabled", async () => {
+test("F · Alerts: all ON by default — the server's map for a new player; a 1.9 player's own reveal/results choice kept (Slice B)", async () => {
+  const on = (s) => [...s.document.querySelectorAll("[data-alert-pref]")].map((b) => b.checked);
+  // A new player: the server answers a 1.10 app with every type ON.
+  const fresh = settings({ answer: { alerts: { gamesIn: true, lock: true, reveal: true, results: true, roundComplete: true, adminReminder: true }, reveal: true, results: true, updatedAt: 0 } });
+  await fresh.box.renderMatchdayAlerts();
+  await flush(); await flush();
+  assert.deepEqual(on(fresh), [true, true, true, true, true]);
+  // A 1.9 player who had reveal off: the new types ON, their own choice kept.
+  const legacy = settings({ answer: { alerts: { gamesIn: true, lock: true, reveal: false, results: true, roundComplete: true }, reveal: false, results: true, updatedAt: 0 } });
+  await legacy.box.renderMatchdayAlerts();
+  await flush(); await flush();
+  assert.deepEqual(on(legacy), [true, true, false, true, true]);
+  // Before any answer, a type the device has never heard of shows ON (the server's default).
+  const unknown = settings({ api: () => new Promise(() => {}) });
+  await unknown.box.renderMatchdayAlerts();
+  assert.deepEqual(on(unknown), [true, true, false, false, true]);
+});
+
+test("F · Alerts with notifications off in iOS: one line to Settings instead of the switches; every box disabled", async () => {
   const s = settings({ permission: "denied" });
   s.document.getElementById("notificationPrefsList").innerHTML = `<input type="checkbox" data-notif-competition="PL">`;
   await s.box.renderMatchdayAlerts();
   const note = s.document.getElementById("notificationsDenied");
   assert.equal(note.hidden, false);
-  assert.equal(note.querySelector("p").textContent,
-    "Notifications are off for Prem Oracle in your iPhone Settings, so no reminders or alerts can reach you.");
-  assert.equal(note.querySelector("[data-open-ios-settings]").textContent, "Open iPhone Settings");
+  assert.equal(note.tagName, "BUTTON");
+  assert.equal(note.textContent, "Notifications are off for Prem Oracle · Turn on in Settings ›");
+  assert.ok(note.hasAttribute("data-open-ios-settings"));
+  assert.equal(s.document.getElementById("matchdayAlertsList").hidden, true, "the switches are replaced, not shown greyed");
   assert.ok([...s.document.querySelectorAll("[data-alert-pref], [data-notif-competition]")].every((b) => b.disabled));
   assert.match(sourceOf("openIosSettings"), /"app-settings:"/);
+  // Allowed again: the switches come back.
+  const ok = settings({ permission: "granted" });
+  await ok.box.renderMatchdayAlerts();
+  assert.equal(ok.document.getElementById("notificationsDenied").hidden, true);
+  assert.equal(ok.document.getElementById("matchdayAlertsList").hidden, false);
 });
 
-test("Profile · ticking a box when iOS was never asked asks on that tap, then saves the whole state", async () => {
+test("Profile · switching one ON when iOS was never asked asks on that tap, then saves the whole map", async () => {
   const s = settings({ permission: "prompt" });
   await s.box.renderMatchdayAlerts();
   assert.equal(await s.box.setAlertPref("reveal", true), true);
   await flush();
   assert.deepEqual(s.asked, ["request", "register"]);
-  assert.equal(s.posts.length, 1);
-  const { updatedAt, ...sent } = s.posts[0];
-  // v1.10 B7: the app says which version it is (the worker gates v1.10 alerts on it).
-  assert.deepEqual(sent, { uid: "u1", appVersion: "1.10.0", offers: { reveal: false, results: false }, reveal: true, results: false });
+  const save = s.posts.find((p) => p.updatedAt);
+  const { updatedAt, ...sent } = save;
+  // v1.10 B7: the app says which version it is; v1.10 F: the whole map, with reveal/results mirroring it.
+  assert.deepEqual(sent, { uid: "u1", appVersion: "1.10.0", offers: { reveal: false, results: false }, reveal: true, results: false,
+    alerts: { gamesIn: true, lock: true, reveal: true, results: false, roundComplete: true } });
   assert.ok(updatedAt > 0, "a choice carries when it was made");
   assert.equal(s.document.querySelector("[data-alert-pref='reveal']").checked, true);
   // Refused at the prompt: nothing saved, the box falls back.
   const no = settings({ permission: "prompt", afterAsk: "denied" });
   await no.box.renderMatchdayAlerts();
+  const before = no.posts.length;
   no.document.querySelector("[data-alert-pref='results']").checked = true;
   assert.equal(await no.box.setAlertPref("results", true), false);
-  assert.deepEqual(no.posts, []);
+  assert.equal(no.posts.length, before);
   assert.equal(no.document.querySelector("[data-alert-pref='results']").checked, false);
-  // Turning one off never asks anything.
+  // Turning one off never asks anything, and sends that type OFF.
   const off = settings({ permission: "prompt" });
-  await off.box.setAlertPref("reveal", false);
+  await off.box.setAlertPref("lock", false);
+  await flush();
   assert.deepEqual(off.asked, []);
+  assert.equal(off.posts.at(-1).alerts.lock, false);
+  // Unknown types are refused.
+  assert.equal(await off.box.setAlertPref("adminReminder", false), false);
 });
 
 test("Profile · reminder consent is never reused: the switches read no reminder state, and set none", () => {
@@ -604,7 +636,8 @@ function gatedApi(serverFor) {
   fn.fail = async (i = 0) => { const p = pending.splice(i, 1)[0]; p.reject(new Error("offline")); await flush(); await flush(); };
   return fn;
 }
-const boxes = (s) => [...s.document.querySelectorAll("[data-alert-pref]")].map((b) => b.checked);
+// The two v1.9 switches (now two of five): the stickiness rules hold for every switch alike.
+const boxes = (s) => ["reveal", "results"].map((k) => s.document.querySelector(`[data-alert-pref='${k}']`).checked);
 const echo = ({ body }) => ({ ...body, offers: { reveal: false, results: false, ...(body?.offers || {}) }, stale: false });
 
 test("build 37 · rapid tick of both boxes: one save in flight, the second carries both, nothing unticks", async () => {

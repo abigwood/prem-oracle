@@ -19,6 +19,8 @@ function render({ codes, ls, manage }) {
     leagueSwitcher: () => "<SWITCHER>",
     createLeagueCard: () => "<CREATE-WIZARD>",
     hostSlateControl: () => "<HOST-SLATE>",
+    // v1.10 F: the admin's round control on the League tab is its round door.
+    adminRoundCta: () => "<HOST-SLATE>",
     leagueSettings: () => "<ADMIN-SETTINGS>",
     roundToggle: () => "<ROUND-TOGGLE>",
     leagueSummaryLine: () => "summary",

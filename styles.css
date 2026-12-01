@@ -3064,3 +3064,54 @@ main:has(.pk-list) > .matchweek-context:empty { display: none; }
 /* v1.10 E2 · Rules: "How Prem Oracle works" in the app's own heading face (as the
    prototype), not the 1.9 serif. */
 .rules-card h2 { font-family: inherit; font-size: 1.375rem; font-weight: 800; letter-spacing: -.01em; }
+
+/* --- v1.10 F · Profile → Alerts ----------------------------------------------------
+   Five iOS-style switches (a real checkbox, role="switch"), "See examples ›",
+   and, when notifications are off in iOS, one line to Settings instead. */
+.alerts-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.alerts-examples { min-height: 44px; padding: 0 2px; border: 0; background: none; color: #0B8A4B; font: inherit; font-size: .8125rem; font-weight: 800; cursor: pointer; }
+.alert-switch input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none; position: relative; flex: none;
+  width: 50px; height: 30px; border-radius: 15px; background: #DDE1E8; cursor: pointer; transition: background .15s;
+}
+.alert-switch input[type="checkbox"]::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: left .15s;
+}
+.alert-switch input[type="checkbox"]:checked { background: #14E77C; }
+.alert-switch input[type="checkbox"]:checked::after { left: 23px; }
+.alert-switch input[type="checkbox"]:focus-visible { outline: 3px solid #420A42; outline-offset: 2px; }
+button.notif-denied {
+  display: block; width: 100%; min-height: 48px; margin: 8px 0 4px; padding: 12px 14px; border: 1.5px solid #F2C14E;
+  border-radius: 12px; background: #FFF4D6; color: #5A3D00; font: inherit; font-size: .8125rem; font-weight: 700; line-height: 1.4; text-align: left; cursor: pointer;
+}
+button.notif-denied[hidden] { display: none; }
+button.notif-denied b { color: #0B6B3A; font-weight: 900; white-space: nowrap; }
+.alert-examples { margin: 4px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.alert-examples li { display: flex; flex-direction: column; gap: 4px; }
+.ax-k { font-size: .6875rem; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; color: #5E6676; }
+.ax-card { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 16px; background: #F4F5F8; border: 1px solid #DDE1E8; font-size: .8125rem; line-height: 1.35; color: #141A26; }
+.ax-card b { font-size: .875rem; font-weight: 800; }
+
+/* --- v1.10 F · the admin's round, and a league of one ---------------------------- */
+.admin-pick-d { min-height: 70px; }
+.admin-deadline-d { margin: -2px 4px 0; font-size: .75rem; line-height: 1.45; color: #5E6676; }
+.admin-deadline-d b { color: #141A26; }
+.lonely-d { display: block; width: calc(100% - 24px); margin: 10px 12px; min-height: 48px; padding: 12px; border: 2px dashed #CDB7D6; border-radius: 12px; background: none; color: #420A42; font: inherit; font-size: .875rem; font-weight: 900; text-align: center; cursor: pointer; }
+.board-d .cabinet-empty-d { margin: 0 12px 10px; }
+.admin-live-d2 { display: flex; flex-direction: column; gap: 10px; padding: 0 16px 16px; }
+.admin-live-d2 .whos-back { align-self: flex-start; min-height: 44px; padding: 0; border: 0; background: none; color: #0B8A4B; font: inherit; font-size: .8125rem; font-weight: 800; cursor: pointer; }
+.live-hero { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 18px; background: #420A42; color: #fff; border-bottom: 4px solid #14E77C; }
+.live-tick { display: flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: #14E77C; color: #0B3D22; font-weight: 900; }
+.live-big { font-size: 1.25rem; font-weight: 900; line-height: 1.15; }
+.live-sub { margin-top: 2px; font-size: .75rem; font-weight: 700; color: #EADFF0; }
+.live-auto { margin: 0; font-size: .8125rem; font-weight: 800; color: #420A42; }
+.live-card { background: #fff; border: 1px solid #DDE1E8; border-radius: 16px; overflow: hidden; }
+.live-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px 4px; font-size: .625rem; font-weight: 900; letter-spacing: .12em; color: #420A42; }
+.live-card-head .link-d { min-height: 40px; }
+.live-games { margin: 0; padding: 0; list-style: none; }
+.live-game { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-top: 1px solid #EEF0F3; }
+.live-time { width: 74px; flex: none; font-size: .75rem; font-weight: 800; color: #5E6676; }
+.live-teams { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+.live-teams em { font-style: normal; font-size: .6875rem; font-weight: 800; color: #5E6676; }
+.live-note { margin: 0; padding: 8px 12px 10px; border-top: 1px solid #EEF0F3; font-size: .75rem; font-weight: 700; color: #5E6676; }

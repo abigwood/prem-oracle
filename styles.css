@@ -3156,3 +3156,10 @@ button.notif-denied b { color: #0B6B3A; font-weight: 900; white-space: nowrap; }
 /* "Updated at full time" sits in the table's header row, left of PTS. */
 .tr-head-label { flex: 1 1 auto; min-width: 0; }
 .tr-updated { color: #5E6676; font-size: .5625rem; font-weight: 700; letter-spacing: 0; text-transform: none; }
+
+/* --- v1.10 final · softer movement arrows, filled saved picks ---------------------
+   Arrows in every league table: still green / red / grey and still spoken in
+   words, but quieter than the names and points beside them. */
+.mv-d.mv-up, .mv-d.mv-down, .mv-d.mv-same { font-size: .6875rem; font-weight: 800; opacity: .55; }
+/* A saved pick on My Picks: a filled box, white digits (the prototype). */
+.pk-box:not(.is-empty) { border-color: #420A42; background: #420A42; color: #fff; }

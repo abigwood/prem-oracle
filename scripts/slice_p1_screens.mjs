@@ -31,6 +31,7 @@ const SMP = ["Kav", "Duey", "Eddie McKie", "Hoops", "Sully", "Rich", "Benaud", "
 // [code, name, members (first owns unless `owner`), slate for 23: null | { n, auto }]
 const LEAGUES = [
   ["SPORTS", "Sports Media Prem", ["Taff", ...SMP], null],                       // admin, Week 23 not picked
+  ["DRAFTX", "Barasti Prem", ["Taff", "Pete", "Jim", "Lofty", "Spud", "Ollie"], null],   // admin, a draft saved (v1.10 final)
   ["LIVEWK", "Barasti Prem", ["Taff", "Pete", "Jim", "Lofty", "Spud", "Ollie"], { n: 6 }],   // admin, published
   ["AUTOPK", "Thursday Five", ["Taff", "Ash", "Bev", "Cal", "Dot"], { n: 6, auto: true }],    // admin, Prem Oracle picked
   ["OFFICE", "Office Predictor", ["Kav", "Lou", "Taff", "Priya", "Matt"], { n: 6 }],          // a player only
@@ -59,6 +60,9 @@ async function sliceFWorld() {
     if (slate) s.kv.store.set(`custom_slate:${code}:23`, JSON.stringify(mk("23", md23.slice(0, slate.n).map((f) => f.id), slate.auto ? { autoPicked: true, ruleSource: "auto-published:fallback-random" } : {})));
   }
   users.me.recovery = "amber-score-oracle";
+  // v1.10 final: Barasti Prem's admin has saved (not published) a draft of four.
+  const drafted = await s.post("/league/slate", { uid: "me", code: "DRAFTX", period: "23", action: "draft", mode: "custom", fixtureIds: md23.slice(0, 4).map((f) => f.id) });
+  if (drafted.status !== 200) throw new Error(`draft: ${JSON.stringify(drafted.body)}`);
   for (const [uid, user] of Object.entries(users)) s.kv.store.set(`user:${uid}`, JSON.stringify(user));
   // Matchweek 22 picks, so tables and seasons have numbers.
   const PICK = [{ 5: [2, 1], 2: [3, 2], 1: [3, 0], 0: [0, 1] }, { 5: [1, 1], 2: [0, 0], 1: [2, 0], 0: [2, 0] }, { 5: [0, 2], 2: [1, 3], 1: [0, 1], 0: [2, 0] }, { 5: [3, 1], 2: [2, 0], 1: [1, 0], 0: [0, 0] }];
@@ -97,6 +101,7 @@ const qp = [click('[data-qp-step="0"][data-qp-delta="1"]'), click('[data-qp-step
 const ASKED = { "prem_oracle_notify_ask:me": "shown", "prem_oracle_notify_ask:declined:me": "1" };
 const SCENARIOS = {
   "01-admin-tab": { storage: device("SPORTS"), steps: [tab("league")] },
+  "12-admin-tab-saved-draft": { storage: device("DRAFTX"), steps: [tab("league")] },
   "02-admin-picker": { storage: device("SPORTS"), steps: [tab("league"), click(".admin-pick-d")] },
   "03-profile-alerts": { storage: device("SPORTS"), permission: "granted", steps: [click("#profileButton"), "document.querySelector('#matchdayAlerts')?.scrollIntoView()"] },
   "04-profile-alerts-championship-off": { storage: { ...device("SPORTS"), prem_oracle_muted_competitions: JSON.stringify(["ELC"]) }, permission: "granted",

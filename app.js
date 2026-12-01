@@ -9440,7 +9440,7 @@ function adminPickModel(state, period) {
   const last = dayDate(kicks[kicks.length - 1]);
   const [d1, m1] = [first.split(" ").slice(0, 2).join(" "), first.split(" ")[2]];
   const days = first === last ? first : m1 === last.split(" ")[2] ? `${d1} – ${last}` : `${first} – ${last}`;
-  return { name: roundNameD(state, period).split(" · ")[0], days, usual: count, count, deadline, poolSize: pool.length };
+  return { name: roundNameD(state, period).split(" · ")[0], days, usual: count, count, deadline, poolSize: pool.length, draft: adminSavedDraft(state, period, pool) };
 }
 
 /**
@@ -9456,6 +9456,22 @@ function adminAutoPickCount(state, period, poolSize) {
   return Math.max(1, Math.min(setCount, slot?.poolSize || poolSize || setCount));
 }
 
+/**
+ * v1.10 final · the admin's saved, unpublished draft for this round, when the
+ * worker's fallback would publish it: non-empty, and with at least one of its
+ * games still in the pool (the fallback re-validates; an empty or dead draft
+ * is never published — the dice deal instead). Else null.
+ */
+function adminSavedDraft(state, period, pool) {
+  const round = cachedRoundState(state.code, period);
+  const draft = (String(state.currentPeriod) === String(period) ? state.currentDraft : null)
+    || (round && !round.error ? round.draft : null);
+  if (!draft || draft.status !== "draft" || String(draft.period ?? period) !== String(period)) return null;
+  const live = new Set((pool || []).map((f) => String(f.id)));
+  const ids = (draft.fixtureIds || []).map(String).filter((id) => live.has(id));
+  return ids.length ? { ...draft, liveCount: ids.length } : null;
+}
+
 /** The admin's door on the League tab: pick the games, or the round is live. */
 function adminRoundCta(state, live) {
   const period = state.currentPeriod;
@@ -9465,7 +9481,9 @@ function adminRoundCta(state, live) {
     const m = adminPickModel(state, period);
     if (!m) return "";
     return `<button type="button" class="cta-d admin-pick-d" data-open-picker="${escapeHTML(String(period))}"><span class="cta-d-main">Pick games for ${escapeHTML(m.name)}</span><span class="cta-d-sub">${escapeHTML(`${m.days} · you usually pick ${m.usual}`)}</span></button>
-      <p class="admin-deadline-d">Not picked by <b>${escapeHTML(dayTime(m.deadline))}</b>? We'll pick a random ${m.count} for you.</p>`;
+      <p class="admin-deadline-d">${m.draft
+        ? `Not published by <b>${escapeHTML(dayTime(m.deadline))}</b>? We'll publish your saved draft.`
+        : `Not picked by <b>${escapeHTML(dayTime(m.deadline))}</b>? We'll pick a random ${m.count} for you.`}</p>`;
   }
   const n = lineupIdsFor(state, period).length || (slate.fixtureIds || []).length;
   const name = roundNameD(state, period).split(" · ")[0];

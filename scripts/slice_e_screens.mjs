@@ -70,6 +70,8 @@ const LEAGUES = [
   ["FIVEAS", "Five-a-side Lads of the Rose & Crown Sunday League", LONG.map((n, i) => [n, [16, 14, 13, 13, 12, 11, 11, 9, 9, 8, 8, 7, 6, 6, 5, 4, 4, 3, 2, 2, 0][i], i < 3 ? 1 : 0]), [1, 2, 3, 4]],
   ["TIETWO", "Barasti Prem", [["Pete", 12, 1], ["Jim", 12, 1], ["Lofty", 8, 0], ["Spud", 6, 0]], [1, 2, 3, 4]],
   ["TIEFOR", "Office Sweepstake", [["Benaud", 12, 1], ["Sully", 12, 1], ["Rich", 12, 1], ["Mo", 12, 1], ["Gaz", 11, 1], ["Deano", 4, 0], ["Wardy", 2, 0]], [1, 2, 3, 4]],
+  // E2: a tie for 2nd. Taff (10) is 4th, so the server awards no bronze.
+  ["TIE2ND", "Thursday Five", [["Ash", 14, 2], ["Bev", 11, 1], ["Cal", 11, 1], ["Dot", 9, 0]], [1, 2, 3, 4]],
   ["DUOXXX", "Me & Dad", [["Dad", 6, 0]], [1, 2, 3, 4]],
   // Games 2-4 only: my exact game isn't in it, and nobody else is exact either.
   ["NOEXAC", "Sunday Six", [["Lofty", 6, 0], ["Spud", 4, 0], ["Ollie", 5, 0], ["Wes", 2, 0], ["Kenny", 0, 0]], [2, 3, 4]],
@@ -173,6 +175,17 @@ const SCENARIOS = {
   "25-profile-exact": { scene: "e", storage: device("SPORTS"), steps: [click("#profileButton")] },
   "26-larger-text-week-complete": { scene: "e", storage: device("TIEFOR"), larger: true, steps: complete },
   "27-larger-text-rules": { scene: "e", storage: device("SPORTS"), larger: true, steps: [tab("rules")] },
+  // E2 (node scripts/slice_e_screens.mjs docs/v1.10-sliceE2 with SHOTS=e2-): medal places only.
+  "e2-01-tie-4-way": { scene: "e", storage: device("TIEFOR"), steps: complete },
+  "e2-02-tie-4-way-card": { scene: "e", storage: device("TIEFOR"), steps: [SHOW_CARD, ...complete, click("[data-share-podium]")] },
+  "e2-03-tie-4-way-list": { scene: "e", storage: device("TIEFOR"), steps: [...complete, click("[data-podium-all]")] },
+  "e2-04-tie-2-way": { scene: "e", storage: device("TIETWO"), steps: complete },
+  "e2-05-tie-2-way-card": { scene: "e", storage: device("TIETWO"), steps: [SHOW_CARD, ...complete, click("[data-share-podium]")] },
+  "e2-06-tie-for-2nd": { scene: "e", storage: device("TIE2ND"), steps: complete },
+  "e2-07-tie-for-2nd-card": { scene: "e", storage: device("TIE2ND"), steps: [SHOW_CARD, ...complete, click("[data-share-podium]")] },
+  "e2-08-no-exact-sheet": { scene: "e", storage: device("NOEXAC"), steps: [tab("results"), "", "", click("[data-results-game]")] },
+  "e2-09-rules": { scene: "e", storage: device("SPORTS"), steps: [tab("rules")] },
+  "e2-10-2-player-league": { scene: "e", storage: device("DUOXXX"), steps: complete },
 };
 
 const TYPES = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webmanifest": "application/manifest+json" };

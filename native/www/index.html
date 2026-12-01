@@ -10,24 +10,40 @@
   <meta name="apple-itunes-app" content="app-id=6790803359">
   <title>Prem Oracle — 2026/27 Predictor</title>
   <meta name="description" content="Predict every score from all 380 Premier League fixtures in the 2026/27 season.">
+  <!-- v1.10 F: the invite link preview. GitHub Pages is static, so these are
+       the same for every league; the worker's /join/<CODE> names the league. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Prem Oracle">
+  <meta property="og:title" content="Join a Prem Oracle league">
+  <meta property="og:description" content="Call the score. Beat your mates.">
+  <meta property="og:url" content="https://abigwood.github.io/prem-oracle/">
+  <meta property="og:image" content="https://abigwood.github.io/prem-oracle/og/invite.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Prem Oracle: Call the score. Beat your mates.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Join a Prem Oracle league">
+  <meta name="twitter:description" content="Call the score. Beat your mates.">
+  <meta name="twitter:image" content="https://abigwood.github.io/prem-oracle/og/invite.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=20261126d">
+  <link rel="stylesheet" href="styles.css?v=20261201a">
 </head>
 <body>
-  <header class="app-header">
-    <div class="brand">
-      <span class="brand-mark" aria-hidden="true">PO</span>
-      <div>
-        <strong>Prem Oracle</strong>
-        <span>2026/27 score predictor</span>
-      </div>
-    </div>
-    <button class="profile-button" id="profileButton" type="button" aria-label="Set player name">
-      <span id="profileInitial">A</span>
+  <header class="app-header tab-header">
+    <span class="brand-mark" role="img" aria-label="Prem Oracle">PO</span>
+    <!-- v1.10: the tab's title and status pill, and the selected league with its
+         switcher, written by renderTabHeader() on every paint. -->
+    <div class="tab-head" id="tabHead"></div>
+    <button class="profile-button" id="profileButton" type="button" aria-label="Profile">
+      <span id="profileInitial" aria-hidden="true">A</span>
     </button>
   </header>
+  <div class="offline-bar" id="offlineBar" role="status" hidden>
+    <span>Offline · showing what this phone last saw</span>
+    <button type="button" data-offline-retry>Retry</button>
+  </div>
 
   <main id="app" tabindex="-1"></main>
 
@@ -36,10 +52,24 @@
   </footer>
 
   <nav class="bottom-nav" aria-label="Main navigation">
-    <button class="active" type="button" data-view="picks" aria-current="page"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></svg>My Picks</button>
     <button type="button" data-view="league"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="20" x2="6" y2="12"/><line x1="12" y1="20" x2="12" y2="5"/><line x1="18" y1="20" x2="18" y2="14"/><line x1="3" y1="20.5" x2="21" y2="20.5"/></svg>League</button>
+    <button class="active" type="button" data-view="picks" aria-current="page"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></svg>My Picks</button>
+    <button type="button" data-view="results"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M6 5H4v2a3 3 0 0 0 4 2.8M18 5h2v2a3 3 0 0 1-4 2.8"/><path d="M12 13v4M8 20h8"/></svg>Results</button>
     <button type="button" data-view="rules"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4"/><path d="M9 12.5h6M9 16h6"/></svg>Rules</button>
   </nav>
+
+  <!-- v1.10: switching league. One selection, shared by League, My Picks and
+       Results, kept across relaunch. Rows written by renderLeaguesSheet(). -->
+  <dialog id="leaguesSheet" class="sheet" aria-labelledby="leaguesSheetTitle">
+    <div class="sheet-grip" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 id="leaguesSheetTitle">My Leagues</h2>
+      <button type="button" class="sheet-done" data-leagues-close>Done</button>
+    </div>
+    <div class="sheet-rows" id="leaguesSheetRows"></div>
+    <p class="sheet-note">One pick per match counts in every league that has that game.</p>
+    <button type="button" class="secondary wide" data-leagues-manage>Join or create a league</button>
+  </dialog>
 
   <dialog id="profileDialog">
     <form method="dialog" id="profileForm">
@@ -53,18 +83,19 @@
       <label for="playerName">Display name</label>
       <input id="playerName" maxlength="24" autocomplete="nickname" placeholder="Adam">
       <p class="field-hint">Used in your leagues unless you set a league name.</p>
-      <div id="notificationPrefs" class="notif-prefs" hidden>
-        <span class="eyebrow">Notifications</span>
-        <p class="notif-hint">Kick-off reminders, per competition.</p>
-        <div id="notificationPrefsList"></div>
+      <!-- v1.10 E: the season's exact scores, from this player's own picks. -->
+      <p class="profile-stats" id="profileStats" hidden></p>
+      <div id="profileLeagues" class="notif-prefs profile-leagues" hidden>
+        <span class="eyebrow">My leagues</span>
+        <div id="profileLeaguesList"></div>
       </div>
+      <!-- v1.10 F: one switch per player alert; off in iOS, one line to Settings instead. -->
       <div id="matchdayAlerts" class="notif-prefs" hidden>
-        <span class="eyebrow">Matchday alerts</span>
-        <div id="notificationsDenied" class="notif-denied" role="status" hidden>
-          <p>Notifications are off for Prem Oracle in your iPhone Settings, so no reminders or alerts can reach you.</p>
-          <button class="secondary" type="button" data-open-ios-settings>Open iPhone Settings</button>
-        </div>
+        <div class="alerts-head"><span class="eyebrow">Alerts</span><button type="button" class="alerts-examples" data-alert-examples>See examples ›</button></div>
+        <button type="button" id="notificationsDenied" class="notif-denied" data-open-ios-settings hidden>Notifications are off for Prem Oracle · <b>Turn on in Settings ›</b></button>
         <div id="matchdayAlertsList"></div>
+        <!-- v1.10 P1: the 1.9 per-competition mute, folded in as one row (it still filters the lock alert). -->
+        <p id="alertCompetitions" class="alert-competitions" hidden></p>
       </div>
       <div id="profileRecovery" class="profile-recovery">
         <span class="eyebrow">Account recovery</span>
@@ -95,11 +126,21 @@
         <button class="icon-button" value="cancel" aria-label="Close" data-join-cancel>×</button>
       </div>
       <p class="field-hint" id="joinIntro">Pick the name your mates will see, then you're in.</p>
+      <!-- v1.10 E: how it works, with the same points badges as every result. -->
+      <div class="join-how" aria-label="How it works">
+        <p class="join-how-k">HOW IT WORKS</p>
+        <ol>
+          <li>Pick the score of each match.</li>
+          <li>Picks stay hidden until kick-off. Then everyone's are revealed.</li>
+          <li><span class="pts-badge pts-5 is-inline" role="img" aria-label="Exact score, 5 points">🎯 +5</span> exact · <span class="pts-badge pts-2 is-inline" role="img" aria-label="2 points">+2</span> right draw or goal difference · <span class="pts-badge pts-1 is-inline" role="img" aria-label="1 point">+1</span> right result.</li>
+        </ol>
+      </div>
       <label for="joinDisplayName">Display name</label>
       <input id="joinDisplayName" name="joinDisplayName" maxlength="24" autocomplete="nickname" placeholder="Your name" required>
       <p class="join-taken" id="joinTaken" hidden></p>
       <div class="join-suggestions" id="joinSuggestions" hidden></div>
-      <button class="primary wide" id="joinSubmit" value="join">Join league</button>
+      <!-- v1.10: the membership is made by THIS tap; Quick pick follows. -->
+      <button class="primary wide join-cta" id="joinSubmit" value="join"><span class="join-cta-main">Join &amp; make my picks</span><span class="join-cta-sub">You're in straight away · picks take a minute</span></button>
       <button class="link-quiet" type="button" value="cancel" data-join-recover>Returning player? Restore with your code</button>
     </form>
   </dialog>
@@ -108,11 +149,12 @@
     <form method="dialog" id="recoveryForm">
       <div class="dialog-head">
         <div>
-          <span class="eyebrow">You're in</span>
-          <h2>Save your recovery code</h2>
+          <span class="eyebrow" id="recoveryEyebrow">You're in</span>
+          <h2>Your recovery code</h2>
         </div>
       </div>
-      <p class="field-hint">These three words restore your identity, leagues and standings on another device. You can find them later under your profile.</p>
+      <p class="field-hint" id="recoveryWhy">If you change phone, this brings back your name, leagues and points. Don't share it.</p>
+      <p class="field-hint">You can see it again any time in Profile.</p>
       <p class="recovery-code" id="recoveryCode"></p>
       <p class="recovery-copied" id="recoveryCopied" role="status" hidden></p>
       <button class="secondary wide" type="button" id="recoveryCopy" data-recovery-copy>Copy code</button>
@@ -124,15 +166,33 @@
     <form method="dialog" id="notifyForm">
       <div class="dialog-head">
         <div>
-          <span class="eyebrow">Nice pick</span>
-          <h2 id="notifyTitle">Want a kickoff reminder?</h2>
+          <span class="eyebrow" id="notifyEyebrow">Nice pick</span>
+          <h2 id="notifyTitle">Want a nudge before kick-off?</h2>
         </div>
         <button class="icon-button" value="cancel" aria-label="Close" data-notify-dismiss>×</button>
       </div>
-      <p class="field-hint">We can nudge you before kickoff so you never miss a week. You choose which competitions — change it any time in your profile.</p>
+      <p class="field-hint" id="notifyHint">An hour before a lock if you still have picks to make, plus picks revealed, results and the week's podium. Change any of them in Profile → Alerts.</p>
       <button class="primary wide" type="button" data-notify-allow>Remind me</button>
       <button class="link-quiet" type="button" value="cancel" data-notify-later>Not now</button>
     </form>
+  </dialog>
+
+  <!-- v1.10 F: what each alert looks like on the lock screen. Never a league
+       name, a mate's name or a pick: only your own points. -->
+  <dialog id="alertExamples" class="sheet" aria-labelledby="alertExamplesTitle">
+    <div class="sheet-grip" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 id="alertExamplesTitle">What the alerts look like</h2>
+      <button type="button" class="sheet-done" data-alert-examples-close>Done</button>
+    </div>
+    <ul class="alert-examples">
+      <li><span class="ax-k">Games are in</span><span class="ax-card"><b>Your league</b><span>Week 13 is set — 6 fixtures are open. Get your picks in!</span></span></li>
+      <li><span class="ax-k">1 hour before a lock</span><span class="ax-card"><b>2 games lock in 1 hour</b><span>Both kick off at 15:00 and you haven't picked them yet.</span></span></li>
+      <li><span class="ax-k">Picks revealed</span><span class="ax-card"><b>1 match kicked off</b><span>Picks are locked. See what your mates went for.</span></span></li>
+      <li><span class="ax-k">Results</span><span class="ax-card"><b>Sunday's results are in</b><span>You scored +7 from 2 matches. See everyone's picks and points.</span></span></li>
+      <li><span class="ax-k">Week complete</span><span class="ax-card"><b>Week 13 is complete 🏆</b><span>You finished 1st of 15 with 14 pts. See the podium.</span></span></li>
+    </ul>
+    <p class="sheet-note">Never a league name, a mate's name or a pick on the lock screen.</p>
   </dialog>
 
   <dialog id="nickDialog">
@@ -158,6 +218,6 @@
   <script src="vendor/capacitor/share.js" defer></script>
   <script src="vendor/capacitor/filesystem.js" defer></script>
   <script src="vendor/capacitor/in-app-review.js" defer></script>
-  <script src="app.js?v=20261126d" defer></script>
+  <script src="app.js?v=20261201a" defer></script>
 </body>
 </html>

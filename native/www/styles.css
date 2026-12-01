@@ -2553,3 +2553,613 @@ body.picker-open { overflow: hidden; }
 .notif-row input:disabled { opacity: .45; }
 .round-standings tr.is-you td { background: var(--purple-soft); }
 .round-standings tr.is-you .player-name { color: var(--purple); font-weight: 900; }
+
+/* ==========================================================================
+   v1.10 Slice C — tab headers, the shared league, status pills, the sheet,
+   joining, offline. Colours from the 1.10 prototype.
+   ========================================================================== */
+.tab-header {
+  justify-content: flex-start;
+  gap: 10px;
+  background: #420A42;
+  border-bottom: 3px solid #12F27F;
+}
+.tab-header .brand-mark { flex: none; width: 38px; height: 38px; font-size: .75rem; color: #0B6B3A; background: #14E77C; }
+.tab-head { flex: 1 1 auto; min-width: 0; }
+.tab-title-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.tab-title { flex: 0 1 auto; min-width: 0; overflow: hidden; font-size: 1.125rem; font-weight: 800; line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
+.tab-league {
+  display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-height: 28px;
+  margin-top: 3px; padding: 2px 0; border: 0; border-radius: 0; background: none;
+  color: #14E77C; font-size: .8125rem; font-weight: 800; text-align: left;
+}
+.tab-league-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab-league-chev { flex: none; }
+.other-badge {
+  flex: none; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: #F28C28; color: #2A1200; font-size: .6875rem; font-weight: 900; line-height: 18px; text-align: center;
+}
+.tab-header .profile-button { flex: none; width: 32px; height: 32px; border: 0; color: #0B6B3A; background: #fff; font-size: .875rem; }
+
+/* The view titles the header now carries stay in the page for screen readers
+   (each view keeps its heading) but are not drawn twice. */
+.section-head.tab-dup > div > h2,
+.section-head.tab-dup > div > .eyebrow {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.section-head.tab-dup { margin-top: 0; }
+
+/* ONE status pill, everywhere: green = done, orange = act, amber = in
+   progress. Same size, radius, weight and spacing in every tone; the tone is
+   never the only cue (the words are, and each pill speaks its meaning). */
+.status-pill {
+  display: inline-flex; flex: none; align-items: center; max-width: 100%;
+  padding: 4px 10px; border-radius: 999px;
+  font-size: .6875rem; font-weight: 900; letter-spacing: .02em; line-height: 1.2;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.status-pill > span[aria-hidden] { overflow: hidden; text-overflow: ellipsis; }
+.status-pill.is-done { background: #14E77C; color: #0B3D22; }
+.status-pill.is-act { background: #F28C28; color: #2A1200; }
+.status-pill.is-live { background: #FFC93C; color: #3D2A00; }
+.status-pill.is-neutral { background: #DDE1E8; color: #3A4152; }
+/* The match-card FINAL / IN PLAY badges are the same pill. */
+.result-badge { padding: 4px 10px; font-size: .6875rem; font-weight: 900; letter-spacing: .02em; line-height: 1.2; }
+.result-badge { color: #0B3D22; background: #14E77C; }
+.result-badge-pending { color: #3D2A00; background: #FFC93C; }
+.result-badge-void { color: #3A4152; background: #DDE1E8; }
+
+/* The My Leagues sheet: a modal dialog drawn as a bottom sheet. */
+dialog.sheet {
+  position: fixed; inset: auto 0 0 0; width: 100%; max-width: 560px; max-height: 85vh; margin: 0 auto;
+  padding: 10px 16px calc(24px + env(safe-area-inset-bottom)); border: 0; border-radius: 22px 22px 0 0;
+  background: #fff; color: #141A26; overflow-y: auto;
+}
+dialog.sheet::backdrop { background: rgba(20, 10, 24, .55); }
+.sheet-grip { width: 40px; height: 5px; margin: 0 auto 6px; border-radius: 3px; background: #DDE1E8; }
+.sheet-head { display: flex; align-items: center; }
+.sheet-head h2 { flex: 1; margin: 0; font-size: 1.125rem; font-weight: 900; }
+.sheet-done { min-height: 44px; border: 0; background: none; color: #0B8A4B; font-size: .8125rem; font-weight: 800; }
+.sheet-rows { display: flex; flex-direction: column; gap: 8px; }
+.sheet-row {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 12px;
+  border: 1px solid #DDE1E8; border-radius: 14px; background: #fff; color: #141A26; text-align: left;
+}
+.sheet-row.is-selected { border: 2px solid #420A42; background: #F6F0FB; }
+.league-badge {
+  display: flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px;
+  border-radius: 50%; color: #fff; font-size: 1rem; font-weight: 900;
+}
+.sheet-row-text { flex: 1; min-width: 0; }
+.sheet-row-name, .sheet-row-line { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet-row-name { font-size: .9375rem; font-weight: 900; }
+.sheet-row-line { margin-top: 2px; color: #5E6676; font-size: .75rem; font-weight: 700; }
+.sheet-note { margin: 10px 0; color: #5E6676; font-size: .6875rem; font-weight: 600; line-height: 1.4; text-align: center; }
+
+/* Profile: the same league choice. */
+.profile-league {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin-top: 6px; padding: 6px 8px;
+  border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); text-align: left;
+}
+.profile-league .league-badge { width: 32px; height: 32px; font-size: .875rem; }
+.profile-league.is-selected { border-color: #420A42; background: #F6F0FB; }
+.profile-league-name { flex: 1; min-width: 0; overflow: hidden; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.profile-league-on { color: #420A42; font-size: .75rem; font-weight: 900; }
+
+/* Joining: the membership is made by this tap. */
+.join-cta { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 62px; }
+.join-cta-main { font-size: 1.125rem; font-weight: 900; }
+.join-cta-sub { font-size: .75rem; font-weight: 700; opacity: .9; }
+
+/* Offline: what this phone last saw stays on screen; one quiet bar says so. */
+.offline-bar {
+  display: flex; align-items: center; justify-content: center; gap: 10px; flex: none;
+  padding: 6px 14px; background: #3A4152; color: #fff; font-size: .75rem; font-weight: 800;
+}
+.offline-bar[hidden] { display: none; }
+.offline-bar button { min-height: 32px; padding: 0 12px; border: 1px solid rgba(255,255,255,.6); border-radius: 999px; background: transparent; color: #fff; font-size: .75rem; font-weight: 900; }
+
+/* Four tabs. */
+.bottom-nav { grid-template-columns: repeat(4, 1fr); }
+
+/* Quick pick (v1.10 C7): full screen over the tabs, the prototype's purple. */
+.quick-pick {
+  position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; overflow-y: auto;
+  padding: calc(14px + env(safe-area-inset-top)) 18px calc(22px + env(safe-area-inset-bottom));
+  background: #420A42; color: #fff;
+}
+.quick-pick[hidden] { display: none; }
+.qp-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.qp-link { min-height: 44px; padding: 0 2px; border: 0; background: none; color: #D9C8E0; font-size: .8125rem; font-weight: 700; }
+.qp-link:disabled { opacity: .4; }
+.qp-count { min-width: 0; overflow: hidden; font-size: .75rem; font-weight: 900; letter-spacing: .12em; text-overflow: ellipsis; white-space: nowrap; }
+.qp-in { margin: 4px 0 0; overflow: hidden; color: #14E77C; font-size: .75rem; font-weight: 800; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.qp-hint { margin: 3px 0 0; color: #D9C8E0; font-size: .6875rem; text-align: center; }
+.qp-hint b { color: #14E77C; }
+.qp-loading { margin: 40px 0; color: #D9C8E0; text-align: center; }
+.qp-dots { display: flex; justify-content: center; gap: 5px; margin-top: 8px; }
+.qp-dot { width: 32px; height: 6px; border-radius: 3px; background: #6B3A6B; }
+.qp-dot.is-saved { background: #14E77C; }
+.qp-dot.is-on { background: #fff; }
+.qp-match { flex: 1; padding: 14px 0 10px; }
+.qp-when { margin: 0; color: #D9C8E0; font-size: .75rem; font-weight: 700; }
+.qp-sides { display: flex; align-items: flex-start; justify-content: center; gap: 6px; margin-top: 10px; }
+.qp-side { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; gap: 10px; min-width: 0; }
+.qp-side .team-crest { width: 60px; height: 60px; font-size: .8rem; }
+.qp-team { max-width: 100%; overflow: hidden; font-size: 1rem; font-weight: 800; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.qp-step { width: 66px; height: 66px; border: 0; border-radius: 18px; font-size: 2rem; font-weight: 900; }
+.qp-up { background: #14E77C; color: #0B3D22; }
+.qp-down { background: #5B235B; color: #fff; }
+.qp-score { font-size: 4.375rem; font-weight: 900; line-height: 1; }
+.qp-score.is-empty { color: #B89BBD; }
+.qp-dash { align-self: flex-start; margin-top: 184px; color: #B794C2; font-size: 2.5rem; font-weight: 900; }
+.qp-error { margin: 0 0 8px; padding: 8px 12px; border-radius: 12px; background: #FFE9D3; color: #8A3D00; font-size: .8125rem; font-weight: 800; }
+.qp-save {
+  min-height: 62px; border: 0; border-bottom: 4px solid #0B8A4B; border-radius: 18px;
+  background: #14E77C; color: #0B3D22; font-size: 1.1875rem; font-weight: 900;
+}
+.qp-save:disabled { border-bottom-color: transparent; background: #5B235B; color: #CDB7D6; }
+.qp-skip { min-height: 44px; margin-top: 6px; border: 0; background: none; color: #D9C8E0; font-size: .8125rem; font-weight: 700; }
+/* The title never gives way to its pill: a long pill ellipsises instead. */
+.tab-title { flex: none; max-width: 70%; }
+.tab-title-row .status-pill { flex: 0 1 auto; min-width: 0; }
+
+/* ==========================================================================
+   v1.10 Slice D — League, My Picks, Who's in, Results (the prototype's values)
+   rem throughout, so the first Larger Text step (112%) scales every line.
+   ========================================================================== */
+main:has(.pk-list), main:has(.results-games-d), main:has(.league-d) { display: flex; flex-direction: column; }
+main:has(.pk-list) > :not(.pk-list), main:has(.results-games-d) > :not(.results-games-d), main:has(.league-d) > :not(.league-d) { flex: none; }
+
+/* Team circles: the live badge, sized by its wrapper. */
+.crest-d { display: inline-flex; flex: none; }
+.crest-d .team-crest { width: var(--crest, 46px); height: var(--crest, 46px); font-size: calc(var(--crest, 46px) * .24); }
+
+/* Movement: shape and words, never colour alone. */
+.mv-d { display: inline-block; min-width: 2.25rem; font-size: .75rem; font-weight: 900; text-align: center; font-variant-numeric: tabular-nums; }
+.mv-up { color: #0B8A4B; }
+.mv-down { color: #B3261E; }
+.mv-same { color: #8A93A3; }
+.mv-new { color: #420A42; font-size: .5625rem; letter-spacing: .04em; }
+.mv-d.is-small { min-width: 0; margin-top: 1px; }
+
+/* The lock bar. */
+.lock-bar-d {
+  display: flex; align-items: center; gap: 8px; margin: -8px 0 8px; padding: 7px 12px; border-radius: 12px;
+  background: #ECEFF4; color: #3A4152; font-size: .75rem; font-weight: 800;
+}
+.lock-bar-d > svg { flex: none; }
+.lock-bar-what { display: flex; flex: 1 1 auto; align-items: center; gap: 5px; min-width: 0; white-space: nowrap; overflow: hidden; }
+.lock-bar-what .crest-d .team-crest { border-width: 1.5px; }
+.lock-bar-v { font-weight: 700; }
+.lock-bar-clock { flex: none; font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.lock-bar-d.is-note > span { flex: 1 1 auto; min-width: 0; line-height: 1.35; }
+
+/* The round switcher. */
+.round-switch-d { display: flex; gap: 6px; margin: 0 0 8px; }
+.round-switch-tab {
+  display: flex; flex: 1 1 0; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; min-height: 44px;
+  padding: 7px 10px; border: 1px solid #DDE1E8; border-radius: 12px; background: #fff; color: #3A4152; text-align: left;
+}
+.round-switch-tab.is-on { border-color: #420A42; background: #420A42; color: #fff; }
+.round-switch-name { font-size: .8125rem; font-weight: 900; }
+.round-switch-line { max-width: 100%; overflow: hidden; font-size: .625rem; font-weight: 700; opacity: .85; text-overflow: ellipsis; white-space: nowrap; }
+.auto-picked-d { margin: -2px 0 8px; color: #3A4152; font-size: .8125rem; font-weight: 800; }
+
+/* My Picks cards: ≤ 6 stretch to fill the screen; more keep that height and scroll. */
+.pk-list { display: flex; flex: 1 1 auto; flex-direction: column; gap: 5px; min-height: 0; container-type: size; }
+.pk-list.is-scrolling { overflow-y: auto; scrollbar-width: thin; scrollbar-color: #CDB7D6 transparent; }
+.pk-list.is-scrolling::-webkit-scrollbar { width: 4px; }
+.pk-list.is-scrolling::-webkit-scrollbar-thumb { border-radius: 2px; background: #CDB7D6; }
+.pk-card {
+  display: flex; flex: 1 1 0; flex-direction: column; justify-content: center; gap: 3px; min-height: 5.6rem;
+  padding: 6px 10px; border: 1px solid #DDE1E8; border-radius: 14px; background: #fff; color: #141A26;
+}
+.pk-list.is-scrolling .pk-card { flex: none; height: max(5.6rem, calc((100cqh - 25px) / 6)); }
+/* v1.10 P2: ONE card, whatever the round. A short round (a midweek of 4) keeps
+   the weekend card's height — a sixth of the list — instead of stretching. */
+.pk-list:not(.has-detail) .pk-card:not(.is-open) { flex: none; height: max(5.6rem, calc((100cqh - 25px) / 6)); }
+.pk-top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px; font-size: .625rem; font-weight: 700; color: #5E6676; }
+.pk-label { overflow: hidden; color: #7A3500; text-overflow: ellipsis; white-space: nowrap; }
+.pk-wx { display: inline-flex; align-items: center; gap: 3px; justify-content: center; }
+.pk-mates-cell { text-align: right; }
+.pk-mates { min-height: 24px; padding: 3px 8px; border: 0; border-radius: 999px; background: #E3F8EC; color: #0B6B3A; font-size: .625rem; font-weight: 800; white-space: nowrap; }
+.pk-card .pk-head {
+  position: relative; display: flex; align-items: center; gap: 6px; width: 100%; min-height: 0; padding: 0;
+  border: 0; background: none; color: inherit; text-align: left;
+}
+.pk-when { display: flex; flex: none; flex-direction: column; width: 5.6rem; font-size: .9375rem; font-weight: 900; line-height: 1.2; white-space: nowrap; }
+.pk-teams { display: flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 6px; min-width: 0; }
+.pk-v { color: #5E6676; font-size: .6875rem; font-weight: 800; }
+.pk-boxes { display: flex; flex: none; align-items: center; gap: 4px; }
+.pk-box {
+  display: flex; align-items: center; justify-content: center; width: 2.375rem; height: 2.375rem; border: 2px solid #420A42; border-radius: 10px;
+  background: #F6F0FB; color: #420A42; font-size: 1.1875rem; font-weight: 900; font-variant-numeric: tabular-nums;
+}
+.pk-box.is-empty { border-style: dashed; border-color: #B9A6C3; background: #fff; color: #8A93A3; }
+.pk-dash { color: #5E6676; font-weight: 900; }
+.pk-card .pick-row-mark { width: auto; }
+.pk-card .pick-row-outcome { position: static; }
+.pk-card.is-void { background: #ECEFF4; color: #8A93A3; }
+.pk-card.is-void .crest-d { opacity: .45; }
+.pk-void-note { color: #5E6676; font-weight: 800; }
+.pk-card.is-finished { background: #ECEFF4; }
+.pk-card.is-open { flex: none; height: auto; }
+.pk-card .pick-row-body:empty { display: none; }
+.pk-detail-back { display: none; margin: 0 0 6px; }
+main:has(.pk-list.has-detail) .pk-detail-back { display: block; }
+.pk-list.has-detail { overflow: visible; container-type: normal; }
+.pk-list.has-detail > .pk-card:not(.is-open) { display: none; }
+.wx-credit-d { margin: 6px 0 0; color: #5E6676; font-size: .6875rem; text-align: center; }
+.wx-credit-d a { color: inherit; font-weight: 700; }
+.link-d { min-height: 36px; padding: 0; border: 0; background: none; color: #0B8A4B; font-size: .8125rem; font-weight: 800; }
+
+/* The green call to action. */
+.cta-d {
+  display: flex; flex: none; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-height: 54px;
+  border: 0; border-bottom: 4px solid #0B8A4B; border-radius: 18px; background: #14E77C; color: #0B3D22; text-align: center;
+}
+.cta-d-main { font-size: 1.0625rem; font-weight: 900; }
+.cta-d-sub { font-size: .6875rem; font-weight: 700; }
+
+/* League. */
+.league-d { display: flex; flex: 1 1 auto; flex-direction: column; gap: 9px; min-height: 0; }
+.hero-d {
+  display: flex; flex: none; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 4px solid #14E77C; border-radius: 18px;
+  background: #420A42; color: #fff;
+}
+.hero-main { flex: 1 1 auto; min-width: 0; }
+.hero-k { color: #C9B6D0; font-size: .625rem; font-weight: 800; letter-spacing: .14em; }
+.hero-k2 { color: #C9B6D0; font-size: .6875rem; }
+.hero-big { font-size: 1.625rem; font-weight: 900; line-height: 1.1; }
+.hero-big.hero-mid { font-size: 1rem; line-height: 1.3; }
+.hero-small { color: #EADFF0; font-size: .9375rem; }
+.hero-line { margin-top: 3px; overflow: hidden; color: #EADFF0; font-size: .75rem; text-overflow: ellipsis; white-space: nowrap; }
+.hero-line b { color: #14E77C; }
+.hero-season { flex: none; text-align: center; }
+.hero-place { font-size: 1.25rem; font-weight: 900; }
+.hero-season .mv-up { color: #14E77C; }
+.hero-season .mv-new { color: #14E77C; }
+.hero-season .mv-down { color: #FF9C94; }
+.hero-season .mv-same { color: #C9B6D0; }
+.board-d { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 14rem; overflow: hidden; border: 1px solid #DDE1E8; border-radius: 16px; background: #fff; }
+.board-pills { display: flex; flex: none; flex-wrap: wrap; gap: 6px; padding: 8px 12px 4px; }
+.board-pill {
+  min-height: 30px; padding: 6px 12px; border: 1px solid #DDE1E8; border-radius: 999px; background: #fff; color: #3A4152;
+  font-size: .6875rem; font-weight: 800; white-space: nowrap;
+}
+.board-pill.is-on { border-color: #420A42; background: #420A42; color: #fff; }
+.round-nav-d { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 12px 6px; }
+.round-nav-label { min-width: 0; overflow: hidden; color: #141A26; font-size: .75rem; font-weight: 800; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.round-nav-btn { flex: none; width: 36px; height: 30px; border: 0; border-radius: 10px; background: #F1EAF8; color: #420A42; font-size: 1rem; font-weight: 900; }
+.round-nav-btn:disabled { background: #F4F5F8; color: #C3C7D0; cursor: default; }
+.board-body { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; overflow-y: auto; }
+.tr-headings, .tr-d, .cab-head { display: flex; align-items: center; gap: 8px; padding: 7px 12px; }
+.tr-headings { flex: none; padding: 4px 12px; border-top: 1px solid #EEF0F3; color: #5E6676; font-size: .5625rem; font-weight: 800; letter-spacing: .06em; }
+.tr-d { border-top: 1px solid #EEF0F3; font-size: .8125rem; font-weight: 700; }
+.tr-d.is-leader { background: #FFF6DD; }
+.tr-d.is-you { background: #F6F0FB; box-shadow: inset 3px 0 0 #420A42; color: #420A42; font-weight: 800; }
+.tr-pos { flex: none; width: 1.75rem; color: #5E6676; }
+.tr-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tr-mv { flex: none; width: 2.375rem; text-align: center; }
+.tr-pts { flex: none; width: 2.5rem; text-align: right; font-variant-numeric: tabular-nums; }
+.cab-head { color: #5E6676; font-size: .625rem; font-weight: 800; }
+.cab-n { flex: none; width: 1.875rem; text-align: center; }
+.cab-p { flex: none; width: 3.25rem; text-align: right; }
+.cab-d .tr-pos { width: 1.375rem; }
+.cabinet-empty-d { margin: 10px 12px; padding: 12px 14px; border: 1.5px solid #F2C14E; border-radius: 12px; background: #FFF4D6; color: #5A3D00; font-size: .8125rem; line-height: 1.45; }
+.board-note { flex: none; margin: 0; padding: 6px 12px; border-top: 1px solid #EEF0F3; color: #5E6676; font-size: .6875rem; text-align: center; }
+.invite-row-d { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; border-top: 1px solid #EEF0F3; color: #5E6676; font-size: .75rem; }
+.invite-row-d b { color: #420A42; }
+.create-row-d { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 6px; padding: 0 12px 10px; }
+.ghost-pill { min-height: 32px; padding: 0 12px; border: 1.5px solid #420A42; border-radius: 999px; background: #fff; color: #420A42; font-size: .75rem; font-weight: 800; }
+.empty-d { margin: 10px 12px; color: #3A4152; font-size: .8125rem; line-height: 1.45; }
+.empty-d p { margin: 4px 0 0; }
+
+/* Who's in. */
+.tab-back { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px 0 0; border: 0; background: none; color: #fff; font-size: .9375rem; font-weight: 800; }
+.tab-title-row.is-back { justify-content: space-between; }
+.tab-league-static { display: block; margin-top: 4px; overflow: hidden; color: #D9C8E0; font-size: .5625rem; font-weight: 700; letter-spacing: .14em; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+.whos-in-d { display: flex; flex-direction: column; gap: 11px; }
+.whos-match { display: flex; align-items: center; gap: 8px; }
+.whos-when { flex: 1 1 auto; color: #3A4152; font-size: .8125rem; font-weight: 800; text-align: right; }
+.whos-headline { margin: 0; font-size: 1.5rem; font-weight: 900; line-height: 1.15; }
+.whos-bar { height: 10px; overflow: hidden; border-radius: 5px; background: #DDE1E8; }
+.whos-bar > span { display: block; height: 100%; border-radius: 5px; background: #0B8A4B; }
+.whos-lists { overflow: hidden; border: 1px solid #DDE1E8; border-radius: 16px; background: #fff; }
+.whos-row { display: flex; align-items: flex-start; gap: 8px; padding: 8px 12px; border-top: 1px solid #EEF0F3; font-size: .8125rem; font-weight: 700; }
+.whos-row:first-child { border-top: 0; }
+.whos-tag { flex: none; width: 3.875rem; padding-top: 2px; font-size: .6875rem; font-weight: 800; }
+.whos-tag.is-in { color: #0B8A4B; }
+.whos-tag.is-out { color: #8A3D00; }
+.whos-names { flex: 1 1 auto; min-width: 0; line-height: 1.45; overflow-wrap: anywhere; }
+.whos-name.is-you { color: #420A42; }
+.whos-note { margin: 0; color: #4A4453; font-size: .75rem; line-height: 1.45; }
+.whos-nudge-head { margin: 4px 0 0; color: #5E6676; font-size: .625rem; font-weight: 800; letter-spacing: .12em; }
+.whos-bubble { padding: 12px 14px; border-radius: 16px 16px 4px 16px; background: #E7F8EE; color: #14321F; font-size: .875rem; line-height: 1.45; overflow-wrap: anywhere; }
+.whos-link { color: #0B6B3A; font-weight: 700; }
+.whos-foot { margin: 0; color: #5E6676; font-size: .6875rem; line-height: 1.4; text-align: center; }
+
+/* Results. */
+.results-places { display: flex; flex: none; align-items: flex-start; gap: 14px; }
+.place-link { display: flex; flex-direction: column; align-items: center; min-width: 44px; padding: 0; border: 0; background: none; color: inherit; text-align: center; }
+.place-link.is-season { padding-left: 14px; border-left: 1px solid rgba(255, 255, 255, .2); }
+.place-gold { color: #F2C14E; font-size: 1.375rem; font-weight: 900; }
+.place-white { color: #fff; font-size: 1.375rem; font-weight: 900; }
+.place-cap { color: #C9B6D0; font-size: .625rem; }
+.results-hero .hero-big { font-size: 1.875rem; }
+.podium-link-d {
+  display: flex; flex: none; align-items: center; justify-content: center; gap: 6px; min-height: 40px; margin-top: 9px;
+  border: 1.5px solid #F2C14E; border-radius: 12px; background: #FFF4D6; color: #5A3D00; font-size: .8125rem; font-weight: 900;
+}
+.games-head-d { margin: 10px 4px 5px; color: #5E6676; font-size: .5625rem; font-weight: 800; letter-spacing: .1em; }
+.results-games-d { display: flex; flex: 1 1 auto; flex-direction: column; gap: 6px; min-height: 0; }
+.rg-card {
+  display: flex; flex: 1 1 0; align-items: center; gap: 10px; min-height: 4.25rem; max-height: 6.5rem; padding: 0 12px;
+  border: 1px solid #DDE1E8; border-radius: 14px; background: #fff; color: inherit; text-align: left;
+}
+.rg-card.is-void { background: #ECEFF4; color: #8A93A3; }
+.rg-score { display: flex; flex: none; align-items: center; gap: 8px; }
+.rg-score b { min-width: 2.75rem; color: #3D0A3D; font-size: 1.375rem; text-align: center; font-variant-numeric: tabular-nums; }
+.rg-you { display: flex; flex: 1 1 auto; align-items: center; justify-content: center; align-self: stretch; min-width: 0; border-left: 1px solid #EEF0F3; color: #5E6676; font-size: .8125rem; font-weight: 700; white-space: nowrap; }
+.rg-pill { flex: none; }
+.rg-chev { flex: none; color: #B9A6C3; font-size: 1rem; font-weight: 900; }
+.sheet-d { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; justify-content: flex-end; }
+.sheet-d-scrim { position: absolute; inset: 0; background: rgba(20, 10, 24, .55); }
+.sheet-d-panel {
+  position: relative; display: flex; flex-direction: column; gap: 10px; max-height: 80%; padding: 10px 16px calc(28px + var(--safe-bottom));
+  border-radius: 22px 22px 0 0; background: #fff;
+}
+.sheet-d .sheet-grip { display: block; width: auto; height: auto; margin: 0 auto; padding: 4px 20px; border: 0; background: none; }
+.sheet-d .sheet-grip > span { display: block; width: 40px; height: 5px; border-radius: 3px; background: #DDE1E8; }
+.sheet-d-head { display: flex; align-items: center; gap: 10px; }
+.sheet-d-score { color: #3D0A3D; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.sheet-d-tag { margin-left: auto; color: #0B8A4B; font-size: .625rem; font-weight: 900; letter-spacing: .1em; }
+.sheet-d-sum { margin: 0; color: #5E6676; font-size: .75rem; font-weight: 700; }
+.sheet-d-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; border: 1px solid #EEF0F3; border-radius: 12px; }
+.sheet-d-row { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid #EEF0F3; font-size: .8125rem; font-weight: 700; }
+.sheet-d-row:first-child { border-top: 0; }
+.sheet-d-row.is-you { background: #F6F0FB; box-shadow: inset 3px 0 0 #420A42; color: #420A42; }
+.sheet-d-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet-d-pick { flex: none; width: 3.5rem; text-align: center; font-variant-numeric: tabular-nums; }
+.sheet-d-pts { flex: none; width: 4.25rem; text-align: right; }
+.sheet-d-close { min-height: 48px; border: 2px solid #420A42; border-radius: 14px; background: #fff; color: #420A42; font-size: .9375rem; font-weight: 900; }
+
+/* Round complete. */
+.whos-back.is-light { align-self: flex-start; min-height: 36px; padding: 0; border: 0; background: none; color: #0B8A4B; font-size: .8125rem; font-weight: 800; }
+.podium-d { display: flex; flex-direction: column; gap: 10px; padding: 16px 14px 0; border-bottom: 4px solid #14E77C; border-radius: 20px; background: linear-gradient(180deg, #420A42 0%, #2A0F2E 100%); color: #fff; }
+.podium-k { margin: 0; color: #C9B6D0; font-size: .625rem; font-weight: 900; letter-spacing: .16em; text-align: center; }
+.podium-steps { display: flex; align-items: flex-end; gap: 8px; height: 19rem; }
+.pod-col { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
+.pod-medal { font-size: 1.375rem; }
+.pod-avatar { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 3px solid; border-radius: 50%; background: #fff; color: #420A42; font-size: 1.0625rem; font-weight: 900; }
+.pod-avatar.is-gold { border-color: #F2C14E; }
+.pod-avatar.is-silver { border-color: #C9CED6; }
+.pod-avatar.is-bronze { border-color: #D9945A; }
+.pod-avatar.is-you { border-color: #fff; background: #14E77C; color: #0B3D22; }
+.pod-name { max-width: 100%; overflow: hidden; font-size: .8125rem; font-weight: 900; line-height: 1.2; text-align: center; text-overflow: ellipsis; }
+.pod-pts { color: #C9B6D0; font-size: .75rem; font-weight: 800; }
+.pod-block { display: flex; align-items: flex-start; justify-content: center; width: 100%; padding-top: 6px; border-radius: 12px 12px 0 0; color: #2A1A2C; font-size: 1.375rem; font-weight: 900; }
+.pod-block.is-gold { height: 9.4rem; background: #F2C14E; }
+.pod-block.is-silver { height: 6.75rem; background: #C9CED6; }
+.pod-block.is-bronze { height: 4.75rem; background: #D9945A; }
+.you-finished { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 12px 16px; border: 1px solid #DDE1E8; border-radius: 16px; background: #fff; }
+.you-finished.is-won { border: 2px solid #F2C14E; background: #FFF6DD; }
+.yf-main { flex: 1 1 auto; min-width: 0; }
+.you-finished .hero-k2 { color: #5E6676; font-weight: 900; letter-spacing: .12em; font-size: .625rem; }
+.yf-place { color: #141A26; font-size: 1.625rem; font-weight: 900; line-height: 1.1; }
+.yf-place span { color: #5E6676; font-size: .9375rem; }
+.yf-line { margin-top: 2px; color: #3A4152; font-size: .75rem; font-weight: 700; }
+.yf-season { flex: none; text-align: center; }
+.yf-season-place { color: #141A26; font-size: 1.25rem; font-weight: 900; }
+.podium-actions { display: flex; gap: 8px; margin-top: 12px; }
+.podium-share { display: flex; flex: 1 1 0; }
+.podium-share > * { flex: 1 1 auto; }
+.ghost-cta { flex: 1 1 0; min-height: 52px; border: 2px solid #420A42; border-radius: 16px; background: #fff; color: #420A42; font-size: .9375rem; font-weight: 900; }
+.podium-note { margin: 10px 0 0; color: #5E6676; font-size: .6875rem; text-align: center; }
+.lock-bar-d.is-door { width: 100%; border: 0; text-align: left; font: inherit; font-size: .75rem; font-weight: 800; }
+.admin-live-d { display: flex; flex: none; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid #DDE1E8; border-radius: 16px; background: #fff; }
+.admin-live-text { flex: 1 1 auto; min-width: 0; }
+.admin-live-big { color: #141A26; font-size: .9375rem; font-weight: 900; }
+.admin-live-sub { color: #5E6676; font-size: .75rem; font-weight: 700; }
+.cta-d.is-small { width: auto; min-height: 44px; padding: 0 16px; }
+.cta-d.is-small .cta-d-main { font-size: .875rem; }
+
+/* Quick pick, with the 1.9 match details back: compacted to fit one screen. */
+.qp-match { padding: 8px 0 6px; }
+.qp-match .match-intel-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin-top: 6px; }
+.qp-match .intel-pill { color: #141A26; background: #fff; }
+.qp-match .weather-attribution img { filter: invert(1); }
+.qp-sides { margin-top: 8px; }
+.qp-side { gap: 6px; }
+.qp-side .team-crest { width: 48px; height: 48px; font-size: .72rem; }
+.qp-step { width: 54px; height: 54px; border-radius: 16px; font-size: 1.75rem; }
+.qp-score { font-size: 3.25rem; }
+.qp-dash { margin-top: 150px; }
+.qp-match .form-guide { margin-top: 8px; padding: 6px 10px; border-radius: 12px; background: rgba(255, 255, 255, .08); }
+.qp-match .form-team strong { color: #fff; }
+.qp-forecast { margin-top: 8px; }
+.qp-forecast .oracle-prob { margin: 0; padding: 9px 12px; border-radius: 12px; background: #fff; color: #141A26; }
+/* Slice D cards: the prototype's own values win over the 1.9 compact row's. */
+.pk-card .pick-row-mark.pk-boxes { flex-direction: row; align-items: center; justify-content: flex-end; }
+.pk-card .pk-when .pick-row-date, .pk-card .pk-when .pick-row-time { color: #141A26; font-size: .9375rem; font-weight: 900; }
+.pick-row.pk-card.is-needed { border-color: #DDE1E8; }
+.pk-card.is-finished { border-color: #DCE1E8; }
+.tab-auto { margin: 1px 0 0; overflow: hidden; color: #D9C8E0; font-size: .6875rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+body.is-whos-in .tab-header .brand-mark, body.is-whos-in .tab-header .profile-button { display: none; }
+.podium-share-d { flex: 1 1 0; min-height: 52px; width: auto; }
+.podium-share-d .cta-d-main { font-size: .9375rem; }
+/* A visually hidden "(you)" sits at the end of a name that may be cut with …;
+   the name cell contains (and clips) it, so it never widens the page. */
+.tr-name, .sheet-d-name { position: relative; }
+/* The Slice D screens' heading block is for VoiceOver only: no height at all. */
+.section-head.tab-dup-all { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* The table keeps room for its rows; the page scrolls instead of squeezing it. */
+.board-d { min-height: 20rem; }
+/* The 1.9 sticky context bar is empty on the Slice D screens: no space. */
+main:has(.pk-list) > .matchweek-context:empty { display: none; }
+
+/* --- v1.10 E · points badges: colours rise with the points ----------------------
+   0 grey · 1 pale green · 2 green · 🎯 5 gold. One rule set for every badge:
+   Results game cards, the mates' sheet, My Picks rows, matchday, Rules, Invite. */
+.pts-badge { display: inline-block; border-radius: 8px; padding: 3px 9px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: center; }
+.pts-badge.pts-5 { background: linear-gradient(135deg, #FFE07A, #F2C14E); color: #3D2A00; box-shadow: 0 0 0 2px #FFF4D6, 0 2px 6px rgba(242, 193, 78, .55); }
+.pts-badge.pts-2 { background: #14E77C; color: #0B3D22; }
+.pts-badge.pts-1 { background: #DDF7E9; color: #0B6B3A; }
+.pts-badge.pts-0 { background: #ECEFF4; color: #3A4152; }
+.pts-badge.is-inline { padding: 0 5px; border-radius: 6px; }
+.rg-pill .pts-badge { font-size: .8125rem; }
+.sheet-d-pts .pts-badge { display: block; width: 100%; box-sizing: border-box; padding: 3px 0; font-size: .8125rem; }
+
+/* --- v1.10 E · Rules: the scoring table ---------------------------------------- */
+.rules-lead { margin: 6px 0 10px; color: var(--muted); line-height: 1.45; }
+.rules-lead strong { color: var(--ink); }
+.score-table { margin: 0 0 12px; padding: 0; overflow: hidden; border: 1px solid #DDE1E8; border-radius: 16px; background: #fff; list-style: none; }
+.score-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; }
+.score-row + .score-row { border-top: 1px solid #EEF0F3; }
+.score-badge { flex: none; width: 4rem; box-sizing: border-box; padding: 6px 0; border-radius: 10px; font-size: 1rem; }
+.score-text { flex: 1 1 auto; min-width: 0; color: #141A26; font-size: .875rem; font-weight: 800; line-height: 1.25; }
+.score-eg { flex: none; color: #5E6676; font-size: .6875rem; font-weight: 700; line-height: 1.35; text-align: right; white-space: nowrap; }
+
+/* --- v1.10 E · Invite: how it works -------------------------------------------- */
+.join-how { margin: 4px 0 12px; padding: 12px 14px; border: 1px solid #DDE1E8; border-radius: 16px; background: #fff; }
+.join-how-k { margin: 0 0 8px; color: #5E6676; font-size: .625rem; font-weight: 800; letter-spacing: .12em; }
+.join-how ol { display: flex; flex-direction: column; gap: 8px; margin: 0; padding-left: 1.25rem; color: #141A26; font-size: .8125rem; line-height: 1.45; }
+
+/* --- v1.10 E · League: a week with no full time yet ---------------------------- */
+.board-note.tr-pending { color: #420A42; font-weight: 800; }
+
+/* --- v1.10 E · Week complete: the podium ---------------------------------------
+   Steps are graded by MEDAL (gold tallest, silver, bronze) and only medals
+   stand (E2): a step the server awarded no medal for is not drawn. */
+.podium-steps { justify-content: center; }
+.podium-steps .pod-col { max-width: calc((100% - 16px) / 3); }
+/* Everyone tied for gold: one step, centred and wider. */
+.podium-steps.is-1 .pod-col { max-width: 56%; }
+.pod-step-1 .pod-block { height: 9.4rem; }
+.pod-step-2 .pod-block { height: 6.75rem; }
+.pod-step-3 .pod-block { height: 4.75rem; }
+.pod-block.is-gold { background: #F2C14E; }
+.pod-block.is-silver { background: #C9CED6; }
+.pod-block.is-bronze { background: #D9945A; }
+.pod-block.is-plain { background: #6E4A72; color: #fff; font-size: 1rem; }
+.pod-avatar.is-plain { border-color: #B9A6C3; }
+.pod-avatars { display: flex; }
+.pod-avatar-2 { margin-left: -14px; font-size: .75rem; }
+.pod-name { display: flex; flex-direction: column; width: 100%; max-width: 100%; min-width: 0; color: #fff; }
+.pod-name-line { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pod-name-line.is-more { display: flex; justify-content: center; min-width: 0; }
+.pod-name-cut { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pod-name-keep { flex: none; white-space: pre; }
+.pod-name-more { padding: 2px 0; border: 0; background: none; font: inherit; font-size: .8125rem; font-weight: 900; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .45); text-underline-offset: 3px; cursor: pointer; min-height: 44px; }
+.pod-col.has-you .pod-name { color: #14E77C; }
+.podium-none { margin: 0; padding: 26px 0 30px; color: #EADFF0; font-size: .875rem; font-weight: 700; text-align: center; }
+.pod-all { margin-top: 10px; padding: 10px 14px; border: 1px solid #DDE1E8; border-radius: 16px; background: #fff; }
+.pod-all-head { display: flex; align-items: center; justify-content: space-between; color: #141A26; font-size: .8125rem; }
+.pod-all-close { min-height: 44px; padding: 0 4px; border: 0; background: none; color: #0B8A4B; font: inherit; font-weight: 800; cursor: pointer; }
+.pod-all ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 2px; padding: 0; list-style: none; }
+.pod-all li { padding: 4px 10px; border-radius: 999px; background: #F6F0FB; color: #420A42; font-size: .8125rem; font-weight: 800; }
+.pod-all li.is-you { background: #14E77C; color: #0B3D22; }
+
+/* --- v1.10 E · Profile: the season's exact scores ------------------------------- */
+.profile-stats { margin: 6px 0 0; color: #3A4152; font-size: .8125rem; font-weight: 800; }
+
+/* v1.10 E2 · Rules: "How Prem Oracle works" in the app's own heading face (as the
+   prototype), not the 1.9 serif. */
+.rules-card h2 { font-family: inherit; font-size: 1.375rem; font-weight: 800; letter-spacing: -.01em; }
+
+/* --- v1.10 F · Profile → Alerts ----------------------------------------------------
+   Five iOS-style switches (a real checkbox, role="switch"), "See examples ›",
+   and, when notifications are off in iOS, one line to Settings instead. */
+.alerts-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.alerts-examples { min-height: 44px; padding: 0 2px; border: 0; background: none; color: #0B8A4B; font: inherit; font-size: .8125rem; font-weight: 800; cursor: pointer; }
+.alert-switch input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none; position: relative; flex: none;
+  width: 50px; height: 30px; border-radius: 15px; background: #DDE1E8; cursor: pointer; transition: background .15s;
+}
+.alert-switch input[type="checkbox"]::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: left .15s;
+}
+.alert-switch input[type="checkbox"]:checked { background: #14E77C; }
+.alert-switch input[type="checkbox"]:checked::after { left: 23px; }
+.alert-switch input[type="checkbox"]:focus-visible { outline: 3px solid #420A42; outline-offset: 2px; }
+button.notif-denied {
+  display: block; width: 100%; min-height: 48px; margin: 8px 0 4px; padding: 12px 14px; border: 1.5px solid #F2C14E;
+  border-radius: 12px; background: #FFF4D6; color: #5A3D00; font: inherit; font-size: .8125rem; font-weight: 700; line-height: 1.4; text-align: left; cursor: pointer;
+}
+button.notif-denied[hidden] { display: none; }
+button.notif-denied b { color: #0B6B3A; font-weight: 900; white-space: nowrap; }
+.alert-examples { margin: 4px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.alert-examples li { display: flex; flex-direction: column; gap: 4px; }
+.ax-k { font-size: .6875rem; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; color: #5E6676; }
+.ax-card { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 16px; background: #F4F5F8; border: 1px solid #DDE1E8; font-size: .8125rem; line-height: 1.35; color: #141A26; }
+.ax-card b { font-size: .875rem; font-weight: 800; }
+
+/* v1.10 P1 · the per-competition mute as one row under the switches.
+   A row like the switches': "Competitions:" as its label, the toggles under it. */
+.alert-competitions { display: flex; flex-direction: column; margin: 0; padding: 10px 0 0; border-top: 1px solid #EEF0F4; font-size: .8125rem; color: #3A4152; }
+.alert-competitions[hidden] { display: none; }
+.alert-comp-list { display: flex; flex-wrap: wrap; align-items: center; }
+.alert-comp { min-height: 40px; padding: 0 2px; border: 0; background: none; font: inherit; font-weight: 800; color: #8A91A0; cursor: pointer; white-space: nowrap; }
+.alert-comp.is-on { color: #0B6B3A; }
+.alert-comp:disabled { opacity: .5; cursor: default; }
+.alert-comp-sep { color: #8A91A0; padding: 0 4px; }
+/* The second ask has no eyebrow and no body: .eyebrow and .field-hint set display. */
+#notifyEyebrow[hidden], #notifyHint[hidden] { display: none; }
+
+/* --- v1.10 F · the admin's round, and a league of one ---------------------------- */
+.admin-pick-d { min-height: 70px; }
+.admin-deadline-d { margin: -2px 4px 0; font-size: .75rem; line-height: 1.45; color: #5E6676; }
+.admin-deadline-d b { color: #141A26; }
+.lonely-d { display: block; width: calc(100% - 24px); margin: 10px 12px; min-height: 48px; padding: 12px; border: 2px dashed #CDB7D6; border-radius: 12px; background: none; color: #420A42; font: inherit; font-size: .875rem; font-weight: 900; text-align: center; cursor: pointer; }
+.board-d .cabinet-empty-d { margin: 0 12px 10px; }
+.admin-live-d2 { display: flex; flex-direction: column; gap: 10px; padding: 0 16px 16px; }
+.admin-live-d2 .whos-back { align-self: flex-start; min-height: 44px; padding: 0; border: 0; background: none; color: #0B8A4B; font: inherit; font-size: .8125rem; font-weight: 800; cursor: pointer; }
+.live-hero { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 18px; background: #420A42; color: #fff; border-bottom: 4px solid #14E77C; }
+.live-tick { display: flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: #14E77C; color: #0B3D22; font-weight: 900; }
+.live-big { font-size: 1.25rem; font-weight: 900; line-height: 1.15; }
+.live-sub { margin-top: 2px; font-size: .75rem; font-weight: 700; color: #EADFF0; }
+.live-auto { margin: 0; font-size: .8125rem; font-weight: 800; color: #420A42; }
+.live-card { background: #fff; border: 1px solid #DDE1E8; border-radius: 16px; overflow: hidden; }
+.live-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px 4px; font-size: .625rem; font-weight: 900; letter-spacing: .12em; color: #420A42; }
+.live-card-head .link-d { min-height: 40px; }
+.live-games { margin: 0; padding: 0; list-style: none; }
+.live-game { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-top: 1px solid #EEF0F3; }
+.live-time { width: 74px; flex: none; font-size: .75rem; font-weight: 800; color: #5E6676; }
+.live-teams { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+.live-teams em { font-style: normal; font-size: .6875rem; font-weight: 800; color: #5E6676; }
+.live-note { margin: 0; padding: 8px 12px 10px; border-top: 1px solid #EEF0F3; font-size: .75rem; font-weight: 700; color: #5E6676; }
+
+/* --- v1.10 P2 · League: the your-week bar, mates' picks, the table ---------------
+   One slim bar (~56px): place, large, on the left; points and the gap, then the
+   latest result in the app's own badges, on the right. "See mates' picks ›"
+   matches its height and corners. The table card takes the rest. */
+.week-bar-d {
+  display: flex; flex: none; align-items: center; gap: 10px; min-height: 3.5rem; box-sizing: border-box; padding: 6px 14px;
+  border-bottom: 3px solid #14E77C; border-radius: 14px; background: #420A42; color: #fff;
+}
+.wb-place { flex: none; font-size: 1.375rem; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.wb-lines { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; line-height: 1.25; }
+.wb-line { overflow: hidden; font-size: .8125rem; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.wb-line-wrap { white-space: normal; }
+.wb-res { display: flex; align-items: center; gap: 5px; min-width: 0; margin-top: 2px; color: #EADFF0; font-size: .75rem; font-weight: 800; white-space: nowrap; }
+.wb-res-none { display: block; overflow: hidden; font-weight: 700; text-overflow: ellipsis; }
+.wb-teams { display: inline-flex; flex: none; align-items: center; gap: 5px; }
+.wb-teams .crest-d .team-crest { border-width: 1.5px; }
+.wb-score { color: #fff; font-variant-numeric: tabular-nums; }
+.wb-you { overflow: hidden; font-weight: 700; text-overflow: ellipsis; }
+.pts-badge.wb-badge { flex: none; padding: 1px 6px; border-radius: 7px; font-size: .6875rem; }
+.pts-badge.pts-5.wb-badge { box-shadow: 0 0 0 1.5px #FFF4D6; }
+.cta-d.mates-cta-d { min-height: 3.5rem; padding: 0 14px; border-bottom-width: 3px; border-radius: 14px; }
+.mates-cta-d .cta-d-main { font-size: .9375rem; }
+/* "Updated at full time" sits in the table's header row, left of PTS. */
+.tr-head-label { flex: 1 1 auto; min-width: 0; }
+.tr-updated { color: #5E6676; font-size: .5625rem; font-weight: 700; letter-spacing: 0; text-transform: none; }
+
+/* --- v1.10 final · softer movement arrows, filled saved picks ---------------------
+   Arrows in every league table: still green / red / grey and still spoken in
+   words, but quieter than the names and points beside them. */
+.mv-d.mv-up, .mv-d.mv-down, .mv-d.mv-same { font-size: .6875rem; font-weight: 800; opacity: .55; }
+/* A saved pick on My Picks: a filled box, white digits (the prototype). */
+.pk-box:not(.is-empty) { border-color: #420A42; background: #420A42; color: #fff; }

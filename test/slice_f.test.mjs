@@ -9,7 +9,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
-import { bootDevice, API } from "./boot_harness.mjs";
+import { bootDevice, buildFromGit, API } from "./boot_harness.mjs";
 import { world, fx } from "../worker/test/slots_harness.mjs";
 
 const HOUR = 3600e3;
@@ -370,4 +370,42 @@ test("F7 · the invite page carries Open Graph tags: 'Join a Prem Oracle league'
   // The shared invite link is unchanged (GitHub Pages: opening the app is untouched).
   assert.match(readFileSync(new URL("../app.js", import.meta.url), "utf8"), /return `\$\{base\}\?league=\$\{code\}`;/);
   assert.ok(API);
+});
+
+test("F9 · a player who already allowed notifications is registered for push on EVERY launch, token sent to the worker — only the question moved", async () => {
+  const s = await server({ leagues: [{ code: "AAAAAA", competitions: ["PL"], members: people("Taff", "Kav") }] });
+  const first = await bootDevice(s, { storage: device(["AAAAAA"]), permission: "granted", apnsToken: "a".repeat(64) });
+  await sleep(50); await first.settle();
+  assert.equal(first.notify.registers, 1, "register() at launch");
+  assert.equal(first.notify.asks, 0, "never asked: already allowed");
+  assert.equal(first.requests.filter((r) => r.startsWith("/push-token")).length, 1, "token sent");
+  assert.equal(JSON.parse(s.kv.store.get("push:me")).token, "a".repeat(64));
+  const stored = first.storage();
+  first.close();
+  const again = await bootDevice(s, { storage: stored, permission: "granted", apnsToken: "b".repeat(64) });
+  await sleep(50); await again.settle();
+  assert.equal(again.notify.registers, 1, "registered again on the next launch");
+  assert.equal(JSON.parse(s.kv.store.get("push:me")).token, "b".repeat(64), "a new token reaches the worker");
+  again.close();
+  // Never asked yet: launch neither asks nor registers (unchanged since v1.8).
+  const fresh = await bootDevice(s, { storage: device(["AAAAAA"]), permission: "prompt", apnsToken: "c".repeat(64) });
+  await sleep(50); await fresh.settle();
+  assert.equal(fresh.notify.asks, 0);
+  assert.equal(fresh.notify.registers, 0);
+  fresh.close();
+});
+
+test("F9 · launch registration is the same as Slice E's build (00062f0): register() and token on each launch", async (t) => {
+  const sliceE = buildFromGit("00062f0");
+  if (!sliceE) { t.skip("00062f0 not in local history"); return; }
+  const s = await server({ leagues: [{ code: "AAAAAA", competitions: ["PL"], members: people("Taff", "Kav") }] });
+  const seen = [];
+  for (const build of [sliceE, null]) {
+    const d = await bootDevice(s, { storage: device(["AAAAAA"]), permission: "granted", apnsToken: "d".repeat(64), build });
+    await sleep(50); await d.settle();
+    seen.push({ registers: d.notify.registers, asks: d.notify.asks, tokens: d.requests.filter((r) => r.startsWith("/push-token")).length });
+    d.close();
+  }
+  assert.deepEqual(seen[1], seen[0], "Slice F launches exactly as Slice E did");
+  assert.deepEqual(seen[0], { registers: 1, asks: 0, tokens: 1 });
 });

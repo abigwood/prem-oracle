@@ -55,7 +55,7 @@ export const API = "https://api.test";
  * boot's). `pushTap` / `launchUrl` are what iOS holds for a CLOSED app.
  */
 export async function bootDevice(server, { storage = {}, pushTap = null, launchUrl = null, url = "https://abigwood.github.io/prem-oracle/", online = true, build = null,
-  permission = "granted", afterAsk = "granted" } = {}) {
+  permission = "granted", afterAsk = "granted", apnsToken = null } = {}) {
   const dom = new JSDOM(build ? build.index : INDEX, { url, runScripts: "outside-only", pretendToBeVisual: true });
   const win = dom.window;
   for (const [key, value] of Object.entries(storage)) win.localStorage.setItem(key, value);
@@ -71,7 +71,7 @@ export async function bootDevice(server, { storage = {}, pushTap = null, launchU
   Object.defineProperty(win.navigator, "onLine", { configurable: true, get: () => isOnline });
 
   // --- Capacitor, as iOS drives it -------------------------------------------
-  const listeners = { push: [], url: [] };
+  const listeners = { push: [], url: [], registration: [] };
   const notify = { permission, asks: 0, registers: 0 };
   let retainedTap = pushTap;
   const PushNotifications = {
@@ -81,12 +81,14 @@ export async function bootDevice(server, { storage = {}, pushTap = null, launchU
         // A tap that launched a closed app was retained; the first listener gets it.
         if (retainedTap) { const tap = retainedTap; retainedTap = null; setTimeout(() => fn(tap), 0); }
       }
+      if (name === "registration") listeners.registration.push(fn);
       return { remove() {} };
     },
     // v1.10 F: iOS's notification permission, and every time the app asks it.
     async checkPermissions() { return { receive: notify.permission }; },
     async requestPermissions() { notify.asks += 1; notify.permission = afterAsk; return { receive: afterAsk }; },
-    async register() { notify.registers += 1; },
+    // With `apnsToken`, iOS answers register() with a token, as a signed build does.
+    async register() { notify.registers += 1; if (apnsToken) for (const fn of listeners.registration) setTimeout(() => fn({ value: apnsToken }), 0); },
   };
   const App = {
     async addListener(name, fn) { if (name === "appUrlOpen") listeners.url.push(fn); return { remove() {} }; },

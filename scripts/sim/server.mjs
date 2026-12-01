@@ -39,6 +39,9 @@ for (const [code, name] of Object.entries(NAMES)) {
   const league = JSON.parse(s.kv.store.get(`league:${code}`));
   s.kv.store.set(`league:${code}`, JSON.stringify({ ...league, name }));
 }
+// v1.10 F: Barasti Prem (the invite target) has Matchweek 23 published too, so
+// joining it goes through Quick pick to "You're in" (the permission ask).
+await s.post("/league/slate", { uid: "hostC", code: "CCCCCC", period: "23", mode: "custom", fixtureIds: md23.slice(0, 2).map((f) => f.id) });
 for (const [owner, code] of [["hostA", "AAAAAA"], ["mateB", "BBBBBB"]]) {
   await s.post("/league/slate", { uid: owner, code, period: "23", mode: "custom", fixtureIds: md23.map((f) => f.id) });
   const slate = JSON.parse(s.kv.store.get(`custom_slate:${code}:23`));

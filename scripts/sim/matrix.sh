@@ -2,6 +2,9 @@
 # Every alert type and the invite link, from a terminated and a backgrounded
 # app, on the iOS Simulator. Payloads are the worker's own shapes (v1.10).
 D=${0:A:h}
+# v1.10 F: refuse to run on an install iOS hasn't authorized — otherwise every
+# closed-app push silently shows no banner (it happened once: see the F report).
+python3 $D/authorized.py ${SIM_UDID:-14EFCD15-CC71-46C3-A760-D87616401EE6} || { echo "ABORT: notifications not authorized for this install — run testAllow"; exit 2; }
 SC=$(curl -s http://127.0.0.1:8787/__scenario)
 F1=$(echo $SC | python3 -c "import json,sys; print(json.load(sys.stdin)['md23'][0][0])")
 F2=$(echo $SC | python3 -c "import json,sys; print(json.load(sys.stdin)['md23'][1][0])")

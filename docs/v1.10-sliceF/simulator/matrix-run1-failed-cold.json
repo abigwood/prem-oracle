@@ -1,0 +1,275 @@
+[
+ {
+  "case": "admin-bg",
+  "tap": "banner tapped",
+  "running": "running",
+  "title": "",
+  "league": "Matchweek 24 • Burtons Premier",
+  "markers": [
+   "Publish"
+  ],
+  "asked": [
+   "/state?code=AAAAAA",
+   "/state?code=BBBBBB",
+   "/state?code=BBBBBB&period=23"
+  ],
+  "text": "17:02 | Pick your fixtures | Matchweek 24 • Burtons Premier | Select 1-2 • 0 selected | Surprise me | Only 2 fixtures on this week - fewer than your usual 2. | Tue 18:31 | LEE | CHE | v | EVE | HUL | Tue 20:31 | Use all 2 this week | Publish to league"
+ },
+ {
+  "case": "games-in-bg",
+  "tap": "banner tapped",
+  "running": "running",
+  "title": "My Picks",
+  "league": "Burtons Premier",
+  "markers": [
+   "results"
+  ],
+  "asked": [
+   "/state?code=AAAAAA",
+   "/state?code=BBBBBB&period=23"
+  ],
+  "text": "16:56 | My Picks | 0 OF 3 | PO | Burtons Premier | CHE | LEE | Next lock Wed 12:31 • | 19:35:47 | 1 of 5 mates picked › | First lock in this ro... | Wed 2 Dec | LEE | CHE | 12:31 | 1 of 5 mates picked › | Wed 2 Dec | HUL | EVE | 12:31 | 0 of 5 mates picked › | Wed 2 Dec | IPS | FUL | v | 18:31 | Rules | Results | League | My Picks"
+ },
+ {
+  "case": "invite-member-bg",
+  "tap": "link opened",
+  "running": "running",
+  "title": "My Picks",
+  "league": "Burtons Premier",
+  "markers": [
+   "results"
+  ],
+  "asked": [
+   "/state?code=AAAAAA",
+   "/state?code=BBBBBB",
+   "/state?code=BBBBBB&period=23"
+  ],
+  "text": "17:05 | My Picks | 0 OF 3 | PO | Burtons Premier | CHE | LEE | Next lock Wed 12:31 • | 19:26:30 | 1 of 5 mates picked › | First lock in this ro... | Wed 2 Dec | LEE | CHE | 12:31 | 1 of 5 mates picked › | Wed 2 Dec | HUL | EVE | 12:31 | 0 of 5 mates picked › | Wed 2 Dec | IPS | FUL | v | 18:31 | Rules | Results | League | My Picks"
+ },
+ {
+  "case": "invite-new-bg",
+  "tap": "link opened",
+  "running": "running",
+  "title": "",
+  "league": "",
+  "markers": [
+   "Join ",
+   "make my picks"
+  ],
+  "asked": [
+   "/state?code=CCCCCC"
+  ],
+  "text": "17:04 | YOU'RE INVITED | Join Barasti Prem | Pick the name your mates will see, then you're in. | HOW IT WORKS | 1. Pick the score of each match. | 2. Picks stay hidden until kick-off. Then | everyone's are revealed. | +2 | +5 | exact • | right draw or goal | difference • +1 right result. | Display name | Sim | Join & make my picks | You're in straight away • picks take a minute | Returning player"
+ },
+ {
+  "case": "lock1-bg",
+  "tap": "banner tapped",
+  "running": "running",
+  "title": "My Picks",
+  "league": "Burtons Premier •",
+  "markers": [
+   "results",
+   "Prediction"
+  ],
+  "asked": [
+   "/state?code=AAAAAA",
+   "/state?code=BBBBBB&period=23"
+  ],
+  "text": "16:57 | My Picks | 0 OF 3 | PO | Burtons Premier • | CHE | LEE | Next lock Wed 12:31 • | 19:34:43 | ‹ All picks | First lock in this ro... | 1 of 5 mates picked › | Wed 2 Dec | CHE | LEE | 12:31 | MATCHWEEK 23 | WED 2 DEC AT 12:31 | CHE | HOME | Chelsea | VS | AWAY | LEE | Leeds United | CHE | LEE | PREDICTIONS OPEN | 0+ --0 | Lock it in | Hidden from your mates until kick-off, then | everyone rev"
+ },
+ {
+  "case": "lock2-bg",
+  "tap": "banner tapped",
+  "running": "running",
+  "title": "My Picks",
+  "league": "Burtons Premier",
+  "markers": [
+   "results"
+  ],
+  "asked": [
+   "/state?code=AAAAAA",
+   "/state?code=BBBBBB&period=23"
+  ],
+  "text": "16:58 | My Picks | 0 OF 3 | PO | Burtons Premier | CHE | LEE | Next lock Wed 12:31 • | 19:33:37 | 1 of 5 mates picked › | First lock in this ro... | Wed 2 Dec | LEE | CHE | 12:31 | 1 of 5 mates picked › | Wed 2 Dec | HUL | EVE | 12:31 | 0 of 5 mates picked › | Wed 2 Dec | IPS | FUL | v | 18:31 | Rules | Results | League | My Picks"
+ },
+ {
+  "case": "results-bg",
+  "tap": "banner tapped",
+  "running": "running",
+  "title": "My Picks",
+  "league": "Sunday Six",
+  "markers": [
+   "results"
+  ],
+  "asked": [
+   "/state?code=AAAAAA&period=22",
+   "/state?code=AAAAAA&period=23",
+   "/state?code=BBBBBB",
+   "/state?code=BBBBBB&period=22"
+  ],
+  "text": "17:00 | My Picks | PO | Sunday Six v | ‹ My Picks | MATCHWEEK 22 COMPLETE | +14 pts • 2 weeks won | Your weekly and season places • See › | SUN 29 NOV • MATCHWEEK 22 | Sunday's scorecard | Burtons Premier | Sunday Six | Today's table | 1 | Sim | +7 | YOU | +7 | 1 Sim | +5 | Gav | 2-1 | LEE | CHE | FT | 2-1 | Sim | ©* +5 exact | YOU | Gav | 2-1 | ©* +5 exact | ®* +5 exact | Sim | 2-1 | Rules | Resu"
+ },
+ {
+  "case": "reveal-bg",
+  "tap": "banner tapped",
+  "running": "running",
+  "title": "My Picks",
+  "league": "Sunday Six",
+  "markers": [
+   "Mates' picks",
+   "kicked off",
+   "results"
+  ],
+  "asked": [
+   "/reveal-slot?t=1795962713342",
+   "/state?code=AAAAAA&period=23",
+   "/state?code=BBBBBB"
+  ],
+  "text": "16:59 | My Picks | PO | Sunday Six v | ‹ My Picks | JUST KICKED OFF | Mates' picks | Picks locked at 14:31 | Sunday Six • Matchweek 22 | LEE | See › | CHE | EVE | HUL | See › | Burtons Premier • Matchweek 22 | See › | LEE | CHE | See › | EVE | HUL | v | = | My Picks | Results | Rules | League"
+ },
+ {
+  "case": "round-bg",
+  "tap": "banner tapped",
+  "running": "running",
+  "title": "",
+  "league": "Burtons Premier",
+  "markers": [
+   "results"
+  ],
+  "asked": [
+   "/state?code=AAAAAA",
+   "/state?code=BBBBBB",
+   "/state?code=BBBBBB&period=23"
+  ],
+  "text": "17:01 | COMPLETE | Matchweek 22 | PO | Burtons Premier v | • Results | THE MATCHWEEK 22 PODIUM | Sim | Sim | 7 pts | K | Kav | 6 pts | 3 | YOU FINISHED | Season | 1st of 5 | 1st | You won the week with 7 pts. | g added to | your cabinet. • •* 1 exact | Share the podium | Full table › | Medals go into the league's Trophy cabinet. | Rules | Results | League | My PIcks"
+ },
+ {
+  "case": "succession-bg",
+  "tap": "banner tapped",
+  "running": "running",
+  "title": "My League",
+  "league": "Burtons Premier",
+  "markers": [
+   "results"
+  ],
+  "asked": [
+   "/state?code=AAAAAA",
+   "/state?code=BBBBBB",
+   "/state?code=BBBBBB&period=23"
+  ],
+  "text": "17:03 | SETTLED | My League | PO | Burtons Premier v | CHE | LEE | Next lock Wed 12:31 • | 19:28:14 | YOUR WEEK | Season | 1st | 0 of 3 picked | Beat Sim: won Matchweek 22 with 7 pts | Matchweek 23 is live › | 3 games • see who's picked | Pick 3 more games | Next lock Wed 12:31 | Season | This week | Trophy cabinet | Matchweek 23 • this week | PTS | Biggers | Duey | Kav | Table starts at the first"
+ },
+ {
+  "case": "admin-cold",
+  "tap": "NO BANNER",
+  "running": "not-running",
+  "title": "",
+  "league": "",
+  "markers": [],
+  "asked": [],
+  "text": "16:51 | Contacts | Fitness | Watch | Files | Prem | Oracle | Prem Oracle | Preview | Utilities | Taps-Runner | Q Search"
+ },
+ {
+  "case": "games-in-cold",
+  "tap": "NO BANNER",
+  "running": "not-running",
+  "title": "",
+  "league": "",
+  "markers": [],
+  "asked": [],
+  "text": "16:38 | Contacts | Watch | Files | Fitness | Prem | Oracle | Prem Oracle | Preview | Utilities | Taps-Runner | Q Search"
+ },
+ {
+  "case": "invite-member-cold",
+  "tap": "link opened",
+  "running": "running",
+  "title": "My Picks",
+  "league": "Burtons Premier",
+  "markers": [
+   "results"
+  ],
+  "asked": [
+   "/state?code=AAAAAA",
+   "/state?code=BBBBBB",
+   "/state?code=BBBBBB&period=23"
+  ],
+  "text": "16:54 | My Picks | 0 OF 3 | PO | Burtons Premier | CHE | LEE | Next lock Wed 12:31 • | 19:36:55 | 1 of 5 mates picked › | First lock in this ro... | Wed 2 Dec | LEE | CHE | 12:31 | \"Prem Oracle\" Would Like to | Send You Notifications | Notifications may include alerts, | sounds and icon badges. These can | be configured in Settings. | 1: | Don't Allow | Allow | 0 of 5 mates picked › | Wed 2 Dec | "
+ },
+ {
+  "case": "invite-new-cold",
+  "tap": "link opened",
+  "running": "running",
+  "title": "",
+  "league": "",
+  "markers": [
+   "Join ",
+   "make my picks"
+  ],
+  "asked": [
+   "/state?code=AAAAAA",
+   "/state?code=AAAAAA&period=23",
+   "/state?code=CCCCCC"
+  ],
+  "text": "16:54 | YOU'RE INVITED | Join Barasti Prem | Pick the name your mates will see, then you're in. | HOW IT WORKS | \"Prem Oracle\" Would Like to | Send You Notifications | Notifications may include alerts, | sounds and icon badges. These can | be configured in Settings. | Allow | Don't Allow | Join & make my picks | You're in straight away • picks take a minute | Returning player? Restore with your co"
+ },
+ {
+  "case": "lock1-cold",
+  "tap": "NO BANNER",
+  "running": "not-running",
+  "title": "",
+  "league": "",
+  "markers": [],
+  "asked": [],
+  "text": "16:40 | Contacts | Fitness | Watch | Files | Prem | Oracle | Prem Oracle | Preview | Utilities | Taps-Runner | Q Search"
+ },
+ {
+  "case": "lock2-cold",
+  "tap": "NO BANNER",
+  "running": "not-running",
+  "title": "",
+  "league": "",
+  "markers": [],
+  "asked": [],
+  "text": "16:42 | Contacts | Fitness | Watch | Files | Prem | Oracle | Prem Oracle | Preview | Utilities | Taps-Runner | Q Search"
+ },
+ {
+  "case": "results-cold",
+  "tap": "NO BANNER",
+  "running": "not-running",
+  "title": "",
+  "league": "",
+  "markers": [],
+  "asked": [],
+  "text": "16:47 | Contacts | Fitness | Watch | Files | Prem | Oracle | Prem Oracle | Preview | Utilities | Taps-Runner | Q Search"
+ },
+ {
+  "case": "reveal-cold",
+  "tap": "NO BANNER",
+  "running": "not-running",
+  "title": "",
+  "league": "",
+  "markers": [],
+  "asked": [],
+  "text": "16:45 | Contacts | Fitness | Watch | Files | Prem | Oracle | Prem Oracle | Preview | Utilities | Taps-Runner | Q Search"
+ },
+ {
+  "case": "round-cold",
+  "tap": "NO BANNER",
+  "running": "not-running",
+  "title": "",
+  "league": "",
+  "markers": [],
+  "asked": [],
+  "text": "16:49 | Contacts | Fitness | Watch | Files | Prem | Oracle | Prem Oracle | Preview | Utilities | Taps-Runner | Q Search"
+ },
+ {
+  "case": "succession-cold",
+  "tap": "NO BANNER",
+  "running": "not-running",
+  "title": "",
+  "league": "",
+  "markers": [],
+  "asked": [],
+  "text": "16:53 | Contacts | Watch | Files | Fitness | Prem | Oracle | Prem Oracle | Preview | Utilities | Taps-Runner | Q Search"
+ }
+]

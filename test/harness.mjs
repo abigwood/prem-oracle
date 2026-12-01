@@ -139,6 +139,8 @@ export function load(names, stubs = {}, TEXT = APP) {
     whosIn: null,
     resultsSheetId: null,
     roundCompleteOpen: null,
+    weekCompleteByTap: false,
+    scheduleSecondReminderAsk: () => {},
     resultsRoundDone: new Set(),
     offline: false,
     cachedRoundState: () => null,

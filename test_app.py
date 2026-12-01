@@ -810,7 +810,9 @@ class CompetitionAppTests(unittest.TestCase):
         self.assertIn('class="podium-block"', self.app)
 
     def test_per_competition_notification_preferences(self):
-        self.assertIn('id="notificationPrefs"', self.html)
+        # v1.10 P1: the same mute, as one row inside Profile → Alerts.
+        self.assertIn('id="alertCompetitions"', self.html)
+        self.assertNotIn('id="notificationPrefs"', self.html)
         self.assertIn("function renderNotificationPrefs()", self.app)
         self.assertIn("data-notif-competition", self.app)
         self.assertIn('await api("/notification-prefs", { uid: uid(), mute: mutedCompetitions });', self.app)
@@ -3278,9 +3280,9 @@ class ContextualNotificationAskTests(unittest.TestCase):
         self.assertIn('[data-notify-later], [data-notify-dismiss]', self.app)
 
     def test_profile_preferences_and_server_are_unchanged(self):
-        # Existing per-competition prefs under Profile remain.
+        # Existing per-competition prefs under Profile remain (v1.10 P1: as a row in Alerts).
         self.assertIn("function renderNotificationPrefs()", self.app)
-        self.assertIn('id="notificationPrefs"', self.html)
+        self.assertIn('id="alertCompetitions"', self.html)
         # No new notification endpoint or broadened type on the worker; the
         # client still posts only the existing push token.
         self.assertIn("/push-token", self.app)

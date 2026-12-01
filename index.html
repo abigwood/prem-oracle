@@ -89,16 +89,13 @@
         <span class="eyebrow">My leagues</span>
         <div id="profileLeaguesList"></div>
       </div>
-      <div id="notificationPrefs" class="notif-prefs" hidden>
-        <span class="eyebrow">Notifications</span>
-        <p class="notif-hint">Kick-off reminders, per competition.</p>
-        <div id="notificationPrefsList"></div>
-      </div>
       <!-- v1.10 F: one switch per player alert; off in iOS, one line to Settings instead. -->
       <div id="matchdayAlerts" class="notif-prefs" hidden>
         <div class="alerts-head"><span class="eyebrow">Alerts</span><button type="button" class="alerts-examples" data-alert-examples>See examples ›</button></div>
         <button type="button" id="notificationsDenied" class="notif-denied" data-open-ios-settings hidden>Notifications are off for Prem Oracle · <b>Turn on in Settings ›</b></button>
         <div id="matchdayAlertsList"></div>
+        <!-- v1.10 P1: the 1.9 per-competition mute, folded in as one row (it still filters the lock alert). -->
+        <p id="alertCompetitions" class="alert-competitions" hidden></p>
       </div>
       <div id="profileRecovery" class="profile-recovery">
         <span class="eyebrow">Account recovery</span>
@@ -174,7 +171,7 @@
         </div>
         <button class="icon-button" value="cancel" aria-label="Close" data-notify-dismiss>×</button>
       </div>
-      <p class="field-hint">An hour before a lock if you still have picks to make, plus picks revealed, results and the week's podium. Change any of them in Profile → Alerts.</p>
+      <p class="field-hint" id="notifyHint">An hour before a lock if you still have picks to make, plus picks revealed, results and the week's podium. Change any of them in Profile → Alerts.</p>
       <button class="primary wide" type="button" data-notify-allow>Remind me</button>
       <button class="link-quiet" type="button" value="cancel" data-notify-later>Not now</button>
     </form>

@@ -6197,7 +6197,14 @@ function pickerPreload() {
 function pickerBounds(poolSize) {
   const preload = pickerPreload();
   const rule = leagueState?.weeklyRule;
-  const preferred = preload?.count
+  // v1.10 P1: a new round opens on the count the auto-pick would deal (the
+  // number the admin card shows), not last week's size. A saved draft or a
+  // published line-up still opens on its own games.
+  const carried = preload && (preload.source === "published" || preload.source === "draft");
+  const preferred = (carried ? preload.count : null)
+    ?? (leagueState && pickerPeriod != null && (leagueState.openSlots || leagueState.autoPickCount != null)
+      ? adminAutoPickCount(leagueState, pickerPeriod, poolSize) : null)
+    ?? preload?.count
     ?? rule?.count
     ?? leagueState?.fixtureLimit
     ?? DEFAULT_FIXTURE_COUNT;
@@ -6207,7 +6214,9 @@ function pickerBounds(poolSize) {
     default: Math.max(min, Math.min(preferred, poolSize)),
     min,
     max: poolSize,
-    capped: preferred > poolSize,
+    // The league's own count, for "fewer than your usual N" when the pool is short.
+    usual: Math.max(preferred, rule?.count ?? leagueState?.fixtureLimit ?? 0),
+    capped: Math.max(preferred, rule?.count ?? leagueState?.fixtureLimit ?? 0) > poolSize,
   };
 }
 
@@ -6436,7 +6445,7 @@ function fixturePickerView() {
 
   const notes = [];
   if (bounds.capped) {
-    notes.push(`Only ${countPhrase(list.length, list.length === 1 ? "fixture" : "fixtures")} on this week — fewer than your usual ${bounds.default}.`);
+    notes.push(`Only ${countPhrase(list.length, list.length === 1 ? "fixture" : "fixtures")} on this week — fewer than your usual ${bounds.usual}.`);
   }
   if (!bounds.capped && bounds.max > bounds.min) {
     notes.push(`Your league usually plays ${countPhrase(bounds.default, "fixtures")} — take more or fewer this week if you like.`);
@@ -7132,6 +7141,7 @@ async function openNotificationTarget(route) {
     // v1.10 E: the alert's screen is Week complete — the podium of the round it
     // names when this league played that round, else the latest settled one.
     roundCompleteOpen = null;
+    weekCompleteByTap = false;   // P1: an alert's (or launch's) Week complete never asks
     await navigateToView("results");
     const state = target ? leagueStateFor(target) : null;
     if (state) {
@@ -8051,46 +8061,76 @@ function drawPodiumCard({ league, label, steps }) {
   const top = CARD_HEAD_H + CARD_GAP;
   const floor = top + stepsH;
   const order = podiumOrderD(steps);
-  const gap = 28;
-  const third = (CARD_W - CARD_PAD * 2 - gap * 2) / 3;
-  // A lone step (everyone tied for gold) stands centred and wider.
-  const colW = order.length === 1 ? third * 1.6 : third;
-  const blockH = [640, 470, 340];
+  const layout = podiumCardLayout(order, stepsH);
+  const { colW, gap, type } = layout;
   // Two steps sit centred, one sits in the middle: no empty plinths.
   const offset = (CARD_W - CARD_PAD * 2 - (order.length * colW + (order.length - 1) * gap)) / 2;
   order.forEach((step, i) => {
     const x = CARD_PAD + offset + i * (colW + gap);
     const centre = x + colW / 2;
-    const h = blockH[step.index];
+    const h = layout.blockH[step.index];
     const blockTop = floor - h;
     roundedRect(ctx, x, blockTop, colW, h + 20, 22);
     ctx.fillStyle = PODIUM_CARD_STYLE.step[step.place || "plain"];
     ctx.fill();
     // The block repaints a 20px skirt so the rounded bottom never shows.
     ctx.fillRect(x, floor - 4, colW, 4);
-    drawFitted(ctx, step.label, centre, blockTop + 92, colW - 24, { max: 76, min: 40, colour: step.place ? PODIUM_CARD_STYLE.label : CARD.ink, align: "center" });
+    drawFitted(ctx, step.label, centre, blockTop + type.label + 16, colW - 24, { max: type.label, min: 40, colour: step.place ? PODIUM_CARD_STYLE.label : CARD.ink, align: "center" });
     const fitted = podiumNamesD(step);
     // "Benaud +3": the name is cut with … if it must be, the +3 never is.
     const names = fitted.more ? [{ text: step.people[0].nick, keep: ` +${fitted.more}` }] : fitted.lines.map((text) => ({ text, keep: "" }));
     let y = blockTop - 30;
     ctx.textAlign = "center";
     ctx.fillStyle = CARD.muted;
-    ctx.font = cardFont(800, 38);
+    ctx.font = cardFont(800, type.pts);
     ctx.fillText(`${step.pts} pts`, centre, y);
-    y -= 58;
+    y -= type.line;
     [...names].reverse().forEach((name) => {
-      drawFitted(ctx, name.text, centre, y, colW - 8, { max: 48, min: 30, colour: step.you ? PODIUM_CARD_STYLE.you : CARD.ink, align: "center", keep: name.keep });
-      y -= 58;
+      drawFitted(ctx, name.text, centre, y, colW - 8, { max: type.name, min: 30, colour: step.you ? PODIUM_CARD_STYLE.you : CARD.ink, align: "center", keep: name.keep });
+      y -= type.line;
     });
     if (step.medal) {
       ctx.textAlign = "center";
-      ctx.font = cardFont(400, 96);
+      ctx.font = cardFont(400, type.medal);
       ctx.fillText(step.medal, centre, y - 10);
     }
     ctx.textAlign = "left";
   });
   drawCardFooter(ctx, floor + CARD_GAP, { code: league.code, link: inviteLinkFor(league.code) });
   return canvas;
+}
+
+/**
+ * v1.10 P1 · the podium card's steps fill the space between header and footer
+ * whatever their number. The tallest step's medal sits a fixed margin under the
+ * header; the other steps keep their 1st : 2nd : 3rd proportions; with fewer
+ * steps the columns are wider and the medal, names and points larger. Pure
+ * (numbers only), so a test can check 1, 2 and 3 steps fill the frame.
+ */
+const PODIUM_STEP_RATIO = [1, 0.74, 0.54];
+function podiumCardLayout(order, stepsH) {
+  const n = Math.max(1, Math.min(3, order.length));
+  const gap = 28;
+  const third = (CARD_W - CARD_PAD * 2 - gap * 2) / 3;
+  // One step stands centred and wider; two share more of the width than three.
+  const colW = n === 1 ? third * 1.6 : n === 2 ? third * 1.25 : third;
+  const k = n === 1 ? 1.4 : n === 2 ? 1.2 : 1;
+  const type = { medal: Math.round(96 * k), name: Math.round(48 * k), pts: Math.round(38 * k), line: Math.round(58 * k), label: Math.round(76 * k) };
+  // What stands above a block: points, the name lines, the medal.
+  const above = (step) => {
+    const fitted = podiumNamesD(step);
+    const lines = fitted.more ? 1 : Math.max(1, fitted.lines.length);
+    return 30 + type.line * (lines + 1) + (step.medal ? type.medal : 0) + 10;
+  };
+  const margin = 56;
+  const tallestIndex = Math.min(...order.map((step) => step.index));
+  // Each step's height relative to the tallest one standing; the step whose
+  // column (block + what stands on it) would reach highest sets the scale.
+  const rel = (step) => PODIUM_STEP_RATIO[step.index] / PODIUM_STEP_RATIO[tallestIndex];
+  const unit = Math.min(...order.map((step) => (stepsH - margin - above(step)) / rel(step)));
+  const blockH = {};
+  for (const step of order) blockH[step.index] = Math.max(160, Math.round(unit * rel(step)));
+  return { n, gap, colW, type, blockH, margin, above: Object.fromEntries(order.map((step) => [step.index, above(step)])) };
 }
 
 /** Share the podium (v1.10 E): the card above, through the iOS share sheet. */
@@ -8327,6 +8367,8 @@ function renderNotificationsDenied(permission) {
   if (note) note.hidden = !denied;
   const list = document.getElementById("matchdayAlertsList");
   if (list) list.hidden = denied;
+  const competitions = document.getElementById("alertCompetitions");
+  if (competitions && competitions.innerHTML) competitions.hidden = denied;
   document.querySelectorAll("[data-alert-pref], [data-notif-competition]").forEach((box) => { box.disabled = denied; });
 }
 
@@ -9303,19 +9345,28 @@ function adminPickModel(state, period) {
   if (!kicks.length) return null;
   const slot = (state.openSlots || []).find((x) => String(x.period) === String(period));
   const deadline = Date.parse(slot?.autoPickAt) || kicks[0] - 24 * 3600e3;
-  const rule = state.weeklyRule;
-  const setCount = rule?.count ?? state.fixtureLimit ?? DEFAULT_FIXTURE_COUNT;
-  // "You usually pick": what the picker opens on (last week's size, else the
-  // league's count). The fallback deals the league's count — never more than the pool.
-  const round = cachedRoundState(state.code, period);
-  const preload = state.preload || (round && !round.error ? round.preload : null);
-  const usual = preload?.count ?? setCount;
-  const count = Math.max(1, Math.min(setCount, slot?.poolSize || pool.length));
+  // v1.10 P1: ONE number for "you usually pick" and "a random N": what the
+  // worker's fallback would actually deal (the league's count, capped by the
+  // games available), as the worker reports it.
+  const count = adminAutoPickCount(state, period, pool.length);
   const first = dayDate(kicks[0]);
   const last = dayDate(kicks[kicks.length - 1]);
   const [d1, m1] = [first.split(" ").slice(0, 2).join(" "), first.split(" ")[2]];
   const days = first === last ? first : m1 === last.split(" ")[2] ? `${d1} – ${last}` : `${first} – ${last}`;
-  return { name: roundNameD(state, period).split(" · ")[0], days, usual, count, deadline, poolSize: pool.length };
+  return { name: roundNameD(state, period).split(" · ")[0], days, usual: count, count, deadline, poolSize: pool.length };
+}
+
+/**
+ * How many games Prem Oracle deals if the admin doesn't pick: the worker's own
+ * figure for this period (slot or current period). An older worker without it
+ * gets the same rule worked out here: the league's count, capped by the pool.
+ */
+function adminAutoPickCount(state, period, poolSize) {
+  const slot = (state?.openSlots || []).find((x) => String(x.period) === String(period));
+  if (Number.isFinite(slot?.autoPickCount) && slot.autoPickCount > 0) return slot.autoPickCount;
+  if (String(state?.currentPeriod) === String(period) && Number.isFinite(state?.autoPickCount) && state.autoPickCount > 0) return state.autoPickCount;
+  const setCount = state?.weeklyRule?.count ?? state?.fixtureLimit ?? DEFAULT_FIXTURE_COUNT;
+  return Math.max(1, Math.min(setCount, slot?.poolSize || poolSize || setCount));
 }
 
 /** The admin's door on the League tab: pick the games, or the round is live. */
@@ -9405,6 +9456,9 @@ function resultsPeriodFor(state) {
 
 /** Results: the round whose podium (Round complete) is open, or null. */
 let roundCompleteOpen = null;
+/** v1.10 P1: Week complete was opened by the player's own tap (the second ask's only door). */
+let weekCompleteByTap = false;
+let secondAskScheduled = false;
 
 /**
  * v1.10 E · the podium's steps, from the round's table.
@@ -9517,6 +9571,8 @@ function roundCompleteView(state, period) {
   const memberCount = memberCountOf(state) || (round.table || []).length;
   const steps = podiumStepsD(round.table, round.podium, memberCount);
   const order = podiumOrderD(steps);
+  // v1.10 P1: the one gentle second ask — a settled podium the player opened themselves.
+  if (weekCompleteByTap && (round.table || []).some((r) => r.uid === uid())) scheduleSecondReminderAsk();
   const stepHtml = (step) => {
     const names = podiumNamesD(step);
     const cls = step.place ? ` is-${step.place}` : " is-plain";
@@ -9617,7 +9673,7 @@ function handleSliceDClick(event) {
     return true;
   }
   const complete = t.closest("[data-round-complete]");
-  if (complete) { roundCompleteOpen = complete.dataset.roundComplete; resultsSheetId = null; podiumListOpen = null; render({ scrollTop: true }); return true; }
+  if (complete) { roundCompleteOpen = complete.dataset.roundComplete; weekCompleteByTap = true; resultsSheetId = null; podiumListOpen = null; render({ scrollTop: true }); return true; }
   if (t.closest("[data-round-complete-close]")) { roundCompleteOpen = null; podiumListOpen = null; render({ scrollTop: true }); return true; }
   const all = t.closest("[data-podium-all]");
   if (all) { const i = Number(all.dataset.podiumAll); podiumListOpen = podiumListOpen === i ? null : i; render(); return true; }
@@ -10770,19 +10826,24 @@ document.addEventListener("toggle", (event) => {
 
 let mutedCompetitions = readJSON(STORAGE.mutedCompetitions, []);
 
+/**
+ * v1.10 P1 · the same per-competition mute, as one compact row under the Alerts
+ * switches: "Competitions: Premier League ✓ · Championship ✓". Same storage,
+ * same /notification-prefs call, same server filter (the 1-hour lock alert and
+ * a 1.9 device's kick-off reminder), so nobody's delivery changes. Only shown
+ * once more than one competition exists, and not while iOS has notifications off.
+ */
 function renderNotificationPrefs() {
-  const wrap = document.getElementById("notificationPrefs");
-  const list = document.getElementById("notificationPrefsList");
+  const row = document.getElementById("alertCompetitions");
+  if (!row) return;
   const codes = availableCompetitions();
-  if (!wrap || !list || codes.length < 2) {
-    if (wrap) wrap.hidden = true;
-    return;
-  }
-  wrap.hidden = false;
-  list.innerHTML = codes.map((code) => `<label class="notif-row">
-    <span>${escapeHTML(competitionMeta(code).name)}</span>
-    <input type="checkbox" data-notif-competition="${code}"${mutedCompetitions.includes(code) ? "" : " checked"}>
-  </label>`).join("");
+  if (codes.length < 2) { row.hidden = true; row.innerHTML = ""; return; }
+  row.hidden = document.getElementById("matchdayAlertsList")?.hidden === true;
+  row.innerHTML = `<span class="notif-label alert-competitions-label">Competitions:</span> <span class="alert-comp-list">${codes.map((code) => {
+    const on = !mutedCompetitions.includes(code);
+    const name = competitionMeta(code).short;
+    return `<button type="button" class="alert-comp${on ? " is-on" : ""}" data-notif-competition="${code}" aria-pressed="${on}" aria-label="${escapeHTML(`Alerts for ${competitionMeta(code).name}`)}">${escapeHTML(name)} ${on ? "✓" : "✕"}</button>`;
+  }).join('<span class="alert-comp-sep" aria-hidden="true"> · </span>')}</span>`;
 }
 
 async function saveNotificationPrefs() {
@@ -10822,12 +10883,18 @@ document.addEventListener("change", (event) => {
   }
   const alertBox = event.target.closest("[data-alert-pref]");
   if (alertBox) { setAlertPref(alertBox.dataset.alertPref, alertBox.checked); return; }
-  const toggle = event.target.closest("[data-notif-competition]");
-  if (!toggle) return;
+});
+
+// v1.10 P1 · a competition in the Alerts row is a toggle button, not a box.
+document.addEventListener("click", (event) => {
+  const toggle = event.target.closest?.("button[data-notif-competition]");
+  if (!toggle || toggle.disabled) return;
   const code = toggle.dataset.notifCompetition;
-  mutedCompetitions = toggle.checked
+  const on = mutedCompetitions.includes(code);
+  mutedCompetitions = on
     ? mutedCompetitions.filter((entry) => entry !== code)
     : [...new Set([...mutedCompetitions, code])];
+  renderNotificationPrefs();
   saveNotificationPrefs();
 });
 
@@ -11290,7 +11357,10 @@ document.getElementById("recoveryDialog").addEventListener("close", () => {
 document.getElementById("notifyDialog").addEventListener("click", (event) => {
   if (event.target.closest("[data-notify-allow]")) { requestReminders(); return; }
   if (event.target.closest("[data-notify-later], [data-notify-dismiss]")) {
-    document.getElementById("notifyDialog").close();
+    const dialog = document.getElementById("notifyDialog");
+    // v1.10 P1: a "Not now" (or ×) on the FIRST ask earns the one second ask.
+    if (dialog.dataset.ask !== "second") { try { localStorage.setItem(notifyDeclinedKey(), "1"); } catch { /* quota: no second ask */ } }
+    dialog.close();
   }
 });
 
@@ -11574,10 +11644,62 @@ async function maybeOfferReminders() {
   if (screenIsBusy()) return;
   // Marked shown the moment it appears, so a dismissal is never re-pressured.
   localStorage.setItem(notifyAskKey(), "shown");
-  const eyebrow = document.getElementById("notifyEyebrow");
-  if (eyebrow) eyebrow.textContent = reminderOfferMoment === "youre-in" ? "You're in" : "Nice pick";
   const dialog = document.getElementById("notifyDialog");
+  if (dialog) dialog.dataset.ask = "first";
+  setNotifyCopy("first", reminderOfferMoment);
   if (dialog && !dialog.open) dialog.showModal();
+}
+
+/**
+ * v1.10 P1 · ONE gentle second ask. A player who said "Not now" (or ×) to the
+ * soft prompt, with iOS itself never asked, is asked once more the first time
+ * they open Week complete on a settled round from Results: "Want a ping when
+ * the podium's in?". Never if iOS has answered, never over another sheet,
+ * never at launch or from an alert (only the player's own tap opens it), and
+ * after this one, never again — Profile → Alerts still works.
+ */
+const notifyDeclinedKey = () => `${STORAGE.notifyAsk}:declined:${uid()}`;
+const notifySecondKey = () => `${STORAGE.notifyAsk}:second:${uid()}`;
+
+function secondAskOwed() {
+  return localStorage.getItem(notifyAskKey()) === "shown"
+    && localStorage.getItem(notifyDeclinedKey()) === "1"
+    && localStorage.getItem(notifySecondKey()) !== "shown";
+}
+
+function scheduleSecondReminderAsk() {
+  if (secondAskScheduled || !secondAskOwed()) return;
+  secondAskScheduled = true;
+  // After the podium has drawn, as the first ask waits for a save to settle.
+  setTimeout(() => { secondAskScheduled = false; maybeSecondReminderAsk(); }, 900);
+}
+
+async function maybeSecondReminderAsk() {
+  if (!secondAskOwed() || !weekCompleteByTap || roundCompleteOpen == null) return;
+  const cap = window.Capacitor;
+  const push = window.capacitorPushNotifications?.PushNotifications || cap?.Plugins?.PushNotifications;
+  if (!cap?.isNativePlatform?.() || !push) return;
+  let permission;
+  try { permission = await push.checkPermissions(); } catch { return; }
+  if (permission.receive !== "prompt") return;                      // iOS has answered: never
+  if (screenIsBusy()) return;                                       // not over a sheet; next visit may
+  localStorage.setItem(notifySecondKey(), "shown");                 // shown once, whatever is tapped
+  const dialog = document.getElementById("notifyDialog");
+  if (!dialog || dialog.open) return;
+  dialog.dataset.ask = "second";
+  setNotifyCopy("second");
+  dialog.showModal();
+}
+
+/** The soft prompt's words: the first ask, or the podium's second ask. */
+function setNotifyCopy(ask, moment = "save") {
+  const eyebrow = document.getElementById("notifyEyebrow");
+  const title = document.getElementById("notifyTitle");
+  const hint = document.getElementById("notifyHint");
+  const second = ask === "second";
+  if (eyebrow) { eyebrow.hidden = second; eyebrow.textContent = moment === "youre-in" ? "You're in" : "Nice pick"; }
+  if (title) title.textContent = second ? "Want a ping when the podium's in?" : "Want a nudge before kick-off?";
+  if (hint) hint.hidden = second;
 }
 
 // The ONLY path that may trigger the native iOS permission dialog.

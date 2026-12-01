@@ -3093,6 +3093,18 @@ button.notif-denied b { color: #0B6B3A; font-weight: 900; white-space: nowrap; }
 .ax-card { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 16px; background: #F4F5F8; border: 1px solid #DDE1E8; font-size: .8125rem; line-height: 1.35; color: #141A26; }
 .ax-card b { font-size: .875rem; font-weight: 800; }
 
+/* v1.10 P1 · the per-competition mute as one row under the switches.
+   A row like the switches': "Competitions:" as its label, the toggles under it. */
+.alert-competitions { display: flex; flex-direction: column; margin: 0; padding: 10px 0 0; border-top: 1px solid #EEF0F4; font-size: .8125rem; color: #3A4152; }
+.alert-competitions[hidden] { display: none; }
+.alert-comp-list { display: flex; flex-wrap: wrap; align-items: center; }
+.alert-comp { min-height: 40px; padding: 0 2px; border: 0; background: none; font: inherit; font-weight: 800; color: #8A91A0; cursor: pointer; white-space: nowrap; }
+.alert-comp.is-on { color: #0B6B3A; }
+.alert-comp:disabled { opacity: .5; cursor: default; }
+.alert-comp-sep { color: #8A91A0; padding: 0 4px; }
+/* The second ask has no eyebrow and no body: .eyebrow and .field-hint set display. */
+#notifyEyebrow[hidden], #notifyHint[hidden] { display: none; }
+
 /* --- v1.10 F · the admin's round, and a league of one ---------------------------- */
 .admin-pick-d { min-height: 70px; }
 .admin-deadline-d { margin: -2px 4px 0; font-size: .75rem; line-height: 1.45; color: #5E6676; }

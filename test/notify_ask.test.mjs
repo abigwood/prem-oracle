@@ -24,7 +24,7 @@ function harness({ native = true, plugin = null, stored = null, uid = "u1" } = {
   const store = {};
   let currentUid = uid;
   if (stored) store[scopedKey(uid)] = stored;   // the flag is per-identity
-  const dialog = { open: false, shows: 0, closes: 0,
+  const dialog = { open: false, shows: 0, closes: 0, dataset: {},
     showModal() { this.open = true; this.shows++; },
     close() { this.open = false; this.closes++; } };
   const apiCalls = [];
@@ -36,7 +36,7 @@ function harness({ native = true, plugin = null, stored = null, uid = "u1" } = {
     capacitorPushNotifications: plugin ? { PushNotifications: plugin } : undefined,
   };
   const box = load(
-    ["notifyAskKey", "maybeOfferReminders", "requestReminders", "setupNativePushNotifications", "registerPushToken", "scheduleReminderOffer"],
+    ["notifyAskKey", "maybeOfferReminders", "requestReminders", "setupNativePushNotifications", "registerPushToken", "scheduleReminderOffer", "setNotifyCopy"],
     {
       window,
       document: { getElementById: (id) => (id === "notifyDialog" ? dialog : null) },

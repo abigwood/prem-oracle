@@ -191,7 +191,7 @@ function recorder() {
   }, { get: (t, k) => (k in t ? t[k] : state[k]), set: (t, k, v) => { state[k] = v; return true; } });
   return { canvas: { width: 0, height: 0, getContext: () => ctx, toDataURL: () => "data:image/png;base64,AAAA" }, marks, fills };
 }
-const CARD_NAMES = ["drawPodiumCard", "drawRevealCard", "podiumNamesD", "podiumOrderD", "cardCanvas", "drawCardHeader", "drawCardFooter", "drawFitted", "fitText", "ellipsise",
+const CARD_NAMES = ["drawPodiumCard", "podiumCardLayout", "PODIUM_STEP_RATIO", "drawRevealCard", "podiumNamesD", "podiumOrderD", "cardCanvas", "drawCardHeader", "drawCardFooter", "drawFitted", "fitText", "ellipsise",
   "roundedRect", "cardFont", "CARD", "CARD_W", "CARD_W_PX", "CARD_H_PX", "CARD_PAD", "CARD_HEAD_H", "CARD_GAP", "CARD_FOOT_H", "CARD_ROW_H",
   "CARD_TYPE_FLOOR", "PODIUM_CARD_STYLE", "CARD_PICKS_WASH", "MATCHDAY_ROWS_SHOWN"];
 function cardBox() {

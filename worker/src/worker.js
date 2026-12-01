@@ -2911,6 +2911,7 @@ async function openSlotsFor(env, league, byPeriod, currentPeriod, currentStored,
       lastKickoff: new Date(last).toISOString(),
       autoPickAt: new Date(first - AUTO_PICK_LEAD_MS).toISOString(),
       poolSize: pool.length,
+      autoPickCount: autoPickCount(league, period, pool),
       fixtureIds: pool.map((match) => String(match.id)),
       published: !!published,
       autoPicked: published?.autoPicked === true,
@@ -3177,6 +3178,8 @@ async function state(env, url) {
     body.cabinetSettledPeriod = cabinetBoard.settledPeriod;
     body.pickedBy = pickedByFor(lineup, matchList, picks, memberList);
     body.memberCount = memberList.length;
+    // v1.10 P1: what the fallback would deal for the current period (see autoPickCount).
+    body.autoPickCount = currentPeriod == null ? null : autoPickCount(league, currentPeriod, selectablePool(currentPeriod, currentPool));
     if (isMixedLeague(league)) body.slotRounds = slotRoundsFor(byPeriod, isSlotKey);
     return json(body, 200, env);
   }
@@ -3653,6 +3656,17 @@ function resolveRuleSelection(rule, league, period, pool) {
     mode: "custom",
     ruleSource: rule.method === "random" ? "random" : "fallback-random",
   };
+}
+
+/**
+ * v1.10 P1 · how many games the fallback would deal for this period if nobody
+ * picks: the SAME resolveRuleSelection the fallback runs (the league's count,
+ * from its scoped competitions, never more than the pool). The admin's card
+ * shows this one number, so the card and the dice can't disagree.
+ */
+export function autoPickCount(league, period, pool) {
+  const selection = resolveRuleSelection(leagueWeeklyRule(league), league, period, pool || []);
+  return selection ? selection.fixtureIds.length : 0;
 }
 
 /** A set-and-forget league publishes itself the moment its pool opens. */

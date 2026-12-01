@@ -516,8 +516,9 @@ test("F · Profile → Alerts: five switches in the order a week runs, on native
   assert.ok([...wrap.querySelectorAll("[data-alert-pref]")].every((b) => b.getAttribute("role") === "switch"));
   assert.equal(wrap.querySelector(".eyebrow").textContent, "Alerts");
   assert.equal(wrap.querySelector("[data-alert-examples]").textContent, "See examples ›");
-  // The reminder boxes are exactly as they were, and no reminders switch was added.
-  assert.match(HTML, /<p class="notif-hint">Kick-off reminders, per competition\.<\/p>/);
+  // v1.10 P1: the 1.9 per-competition block is gone; the same mute is one row inside Alerts.
+  assert.doesNotMatch(HTML, /Kick-off reminders, per competition/);
+  assert.ok(wrap.querySelector("#alertCompetitions"), "the competitions row lives in the Alerts section");
   assert.doesNotMatch(HTML + APP, /Deadline reminders/);
   const web = settings({ native: false });
   await web.box.renderMatchdayAlerts();
@@ -544,7 +545,7 @@ test("F · Alerts: all ON by default — the server's map for a new player; a 1.
 
 test("F · Alerts with notifications off in iOS: one line to Settings instead of the switches; every box disabled", async () => {
   const s = settings({ permission: "denied" });
-  s.document.getElementById("notificationPrefsList").innerHTML = `<input type="checkbox" data-notif-competition="PL">`;
+  s.document.getElementById("alertCompetitions").innerHTML = `<button type="button" data-notif-competition="PL">Premier League ✓</button>`;
   await s.box.renderMatchdayAlerts();
   const note = s.document.getElementById("notificationsDenied");
   assert.equal(note.hidden, false);
@@ -552,6 +553,7 @@ test("F · Alerts with notifications off in iOS: one line to Settings instead of
   assert.equal(note.textContent, "Notifications are off for Prem Oracle · Turn on in Settings ›");
   assert.ok(note.hasAttribute("data-open-ios-settings"));
   assert.equal(s.document.getElementById("matchdayAlertsList").hidden, true, "the switches are replaced, not shown greyed");
+  assert.equal(s.document.getElementById("alertCompetitions").hidden, true, "and the competitions row with them");
   assert.ok([...s.document.querySelectorAll("[data-alert-pref], [data-notif-competition]")].every((b) => b.disabled));
   assert.match(sourceOf("openIosSettings"), /"app-settings:"/);
   // Allowed again: the switches come back.

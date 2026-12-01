@@ -5056,11 +5056,12 @@ function ellipsise(ctx, text, maxWidth) {
   return `${cut}…`;
 }
 
-function drawFitted(ctx, text, x, y, maxWidth, { weight = 900, max = 48, min = 28, colour = CARD.ink, align = "left" } = {}) {
+function drawFitted(ctx, text, x, y, maxWidth, { weight = 900, max = 48, min = 28, colour = CARD.ink, align = "left", keep = "" } = {}) {
   ctx.textAlign = align;
   ctx.fillStyle = colour;
-  fitText(ctx, text, maxWidth, (size) => cardFont(weight, size), max, min);
-  const shown = ellipsise(ctx, text, maxWidth);
+  fitText(ctx, `${text}${keep}`, maxWidth, (size) => cardFont(weight, size), max, min);
+  // `keep` (E2: a podium's " +3") is never cut: only the text before it is.
+  const shown = keep ? `${ellipsise(ctx, text, maxWidth - ctx.measureText(keep).width)}${keep}` : ellipsise(ctx, text, maxWidth);
   ctx.fillText(shown, x, y);
   // What was actually drawn, so a marker can sit beside the name rather than
   // beside where a full-length name would have ended.
@@ -8039,7 +8040,7 @@ const PODIUM_CARD_STYLE = {
 /**
  * v1.10 E · the podium card. #420A42 body, the brand header with its green
  * bar, "<ROUND> PODIUM", the steps drawn exactly as Week complete draws them
- * (same tie rule, from podiumStepsD), and the usual invite footer.
+ * (same tie rule, from podiumStepsD: medal places only), and the usual invite footer.
  */
 function drawPodiumCard({ league, label, steps }) {
   // The card fills the portrait frame: header at the top, footer at the bottom.
@@ -8049,12 +8050,14 @@ function drawPodiumCard({ league, label, steps }) {
   drawCardHeader(ctx, league.name || league.code, `${String(label).toUpperCase()} PODIUM`);
   const top = CARD_HEAD_H + CARD_GAP;
   const floor = top + stepsH;
-  const order = steps.length === 3 ? [steps[1], steps[0], steps[2]] : steps.length === 2 ? [steps[1], steps[0]] : steps;
+  const order = podiumOrderD(steps);
   const gap = 28;
-  const colW = (CARD_W - CARD_PAD * 2 - gap * 2) / 3;
+  const third = (CARD_W - CARD_PAD * 2 - gap * 2) / 3;
+  // A lone step (everyone tied for gold) stands centred and wider.
+  const colW = order.length === 1 ? third * 1.6 : third;
   const blockH = [640, 470, 340];
   // Two steps sit centred, one sits in the middle: no empty plinths.
-  const offset = (3 - order.length) * (colW + gap) / 2;
+  const offset = (CARD_W - CARD_PAD * 2 - (order.length * colW + (order.length - 1) * gap)) / 2;
   order.forEach((step, i) => {
     const x = CARD_PAD + offset + i * (colW + gap);
     const centre = x + colW / 2;
@@ -8066,7 +8069,9 @@ function drawPodiumCard({ league, label, steps }) {
     // The block repaints a 20px skirt so the rounded bottom never shows.
     ctx.fillRect(x, floor - 4, colW, 4);
     drawFitted(ctx, step.label, centre, blockTop + 92, colW - 24, { max: 76, min: 40, colour: step.place ? PODIUM_CARD_STYLE.label : CARD.ink, align: "center" });
-    const names = podiumNamesD(step).lines;
+    const fitted = podiumNamesD(step);
+    // "Benaud +3": the name is cut with … if it must be, the +3 never is.
+    const names = fitted.more ? [{ text: step.people[0].nick, keep: ` +${fitted.more}` }] : fitted.lines.map((text) => ({ text, keep: "" }));
     let y = blockTop - 30;
     ctx.textAlign = "center";
     ctx.fillStyle = CARD.muted;
@@ -8074,7 +8079,7 @@ function drawPodiumCard({ league, label, steps }) {
     ctx.fillText(`${step.pts} pts`, centre, y);
     y -= 58;
     [...names].reverse().forEach((name) => {
-      drawFitted(ctx, name, centre, y, colW - 8, { max: 48, min: 30, colour: step.you ? PODIUM_CARD_STYLE.you : CARD.ink, align: "center" });
+      drawFitted(ctx, name.text, centre, y, colW - 8, { max: 48, min: 30, colour: step.you ? PODIUM_CARD_STYLE.you : CARD.ink, align: "center", keep: name.keep });
       y -= 58;
     });
     if (step.medal) {
@@ -9283,45 +9288,58 @@ let roundCompleteOpen = null;
 /**
  * v1.10 E · the podium's steps, from the round's table.
  *
- * THE TIE RULE. The three steps show the round's top three SCORES, highest
- * first, so a tie never empties a step: everyone on a score stands on that
- * score's step, and the next step holds the next score down, labelled with its
- * real place. 9-9-7-6 is "A & B" on the 1st step, the 7 on the 2nd step
- * labelled 3rd, the 6 on the 3rd step labelled 4th. A four-way tie for 1st
- * puts the 5th-placed player on the 2nd step, labelled 5th.
- *
- * Medals are the server's (round.podium) and nobody else's: a step whose place
- * is outside the top three stands without one, exactly as the Trophy cabinet
- * counts it. Nobody on 0 stands on a step at all. A league of two has at most
- * two steps; of one, one. Names on a shared step keep the server's table order.
+ * THE TIE RULE (E2, option A): only medal places stand on the podium. A step
+ * exists only for a medal the server actually awards (round.podium, the same
+ * awards the Trophy cabinet counts), so a 4th, 5th or 6th never stands on one.
+ * Competition ranking on points: 9-9-9-9 is one gold step for four; 9-9-7 is a
+ * gold step for two and a bronze step, no silver; 9-7-7-6 is gold, a shared
+ * silver and no bronze. Nobody on 0 is ever awarded, so nobody scored means no
+ * steps. A league of two has at most gold and silver. Names on a shared step
+ * keep the server's table order. Without an award list (an older cache) the
+ * server's own rule is applied here, so the answer is the same.
  */
-function podiumStepsD(table, podium = [], memberCount = (table || []).length, me = uid()) {
+function podiumStepsD(table, podium, memberCount = (table || []).length, me = uid()) {
   const rows = [...(table || [])];
   if (!rows.length || Math.max(...rows.map((r) => Number(r.pts) || 0)) <= 0) return [];
-  const awards = new Map((podium || []).map((p) => [p.uid, p.place]));
-  // A zero is never a podium finish, so nobody on 0 stands on a step.
-  const scores = [...new Set(rows.map((r) => Number(r.pts) || 0))].filter((pts) => pts > 0).sort((a, b) => b - a);
-  const steps = Math.min(3, scores.length, Math.max(1, memberCount || rows.length));
-  return scores.slice(0, steps).map((pts, index) => {
-    const people = rows.filter((r) => (Number(r.pts) || 0) === pts);
-    const rank = rows.filter((r) => (Number(r.pts) || 0) > pts).length + 1;
-    const place = awards.get(people[0].uid) || null;
+  const awards = Array.isArray(podium) ? podium : podiumAwardsD(rows, memberCount);
+  const order = new Map(rows.map((r, i) => [r.uid, i]));
+  return ["gold", "silver", "bronze"].map((place, index) => {
+    const won = awards.filter((p) => p.place === place)
+      .sort((a, b) => (order.get(a.uid) ?? 1e9) - (order.get(b.uid) ?? 1e9));
+    if (!won.length) return null;
+    const people = won.map((p) => rows.find((r) => r.uid === p.uid) || p);
+    const pts = Number(people[0].pts ?? won[0].pts) || 0;
     return {
-      index, rank, pts, place,
-      medal: place ? PLACE_EMOJI[place] : "",
+      index, rank: index + 1, pts, place,
+      medal: PLACE_EMOJI[place],
       shared: people.length > 1,
-      // The block says the step's own place, plainly; a later place says so in words.
-      label: rank === index + 1 ? String(rank) : ordinal(rank),
+      label: String(index + 1),
       people: people.map((r) => ({ uid: r.uid, nick: r.nick, you: r.uid === me })),
       you: people.some((r) => r.uid === me),
     };
+  }).filter(Boolean);
+}
+
+/** The server's podium rule (worker logic.js podiumFromTable), for a cache without one. */
+function podiumAwardsD(rows, memberCount) {
+  const places = Math.min(3, Math.max(1, memberCount || rows.length));
+  return rows.flatMap((row) => {
+    const pts = Number(row.pts) || 0;
+    if (pts <= 0) return [];
+    const rank = rows.filter((other) => (Number(other.pts) || 0) > pts).length + 1;
+    return rank > places ? [] : [{ uid: row.uid, nick: row.nick, pts, place: ["gold", "silver", "bronze"][rank - 1] }];
   });
 }
 
-/** What a step's name line says: one name, two names, or "Benaud +3". */
+/** The steps left to right as a podium stands: 2nd · 1st · 3rd, missing ones skipped. */
+function podiumOrderD(steps) {
+  return [1, 0, 2].map((i) => steps.find((s) => s.index === i)).filter(Boolean);
+}
+
+/** What a step's name line says: up to three names one per line, or "Benaud +3". */
 function podiumNamesD(step) {
   const names = step.people.map((p) => p.nick);
-  if (names.length <= 2) return { lines: names, more: 0 };
+  if (names.length <= 3) return { lines: names, more: 0 };
   return { lines: [`${names[0]} +${names.length - 1}`], more: names.length - 1 };
 }
 
@@ -9377,14 +9395,17 @@ function roundCompleteView(state, period) {
   }
   const memberCount = memberCountOf(state) || (round.table || []).length;
   const steps = podiumStepsD(round.table, round.podium, memberCount);
-  const order = steps.length === 3 ? [steps[1], steps[0], steps[2]] : steps.length === 2 ? [steps[1], steps[0]] : steps;
+  const order = podiumOrderD(steps);
   const stepHtml = (step) => {
     const names = podiumNamesD(step);
     const cls = step.place ? ` is-${step.place}` : " is-plain";
     const first = step.people[0];
     const initial = (String(first.nick || "?").trim()[0] || "?").toUpperCase();
     const second = step.people[1] ? (String(step.people[1].nick || "?").trim()[0] || "?").toUpperCase() : "";
-    const nameLines = names.lines.map((line) => `<span class="pod-name-line">${escapeHTML(line)}</span>`).join("");
+    // "Benaud +3": the name is cut with … if it must be, the +3 never is.
+    const nameLines = names.more
+      ? `<span class="pod-name-line is-more"><span class="pod-name-cut">${escapeHTML(first.nick)}</span><span class="pod-name-keep"> +${names.more}</span></span>`
+      : names.lines.map((line) => `<span class="pod-name-line">${escapeHTML(line)}</span>`).join("");
     const nameEl = names.more
       ? `<button type="button" class="pod-name pod-name-more" data-podium-all="${step.index}" aria-expanded="${podiumListOpen === step.index}" aria-label="${escapeHTML(`${podiumStepSpoken(step)}. Show all ${step.people.length}`)}"><span aria-hidden="true">${nameLines}</span></button>`
       : `<span class="pod-name" aria-hidden="true">${nameLines}</span>`;
@@ -9575,7 +9596,9 @@ function resultsSheetD(id, round) {
     return { nick: p.nick, you: p.uid === uid(), pick: none ? "No pick" : `${p.p1}-${p.p2}`, pts, exact: p.exact ?? scored.exact };
   }).sort((a, b) => (b.pts ?? -1) - (a.pts ?? -1) || a.nick.localeCompare(b.nick));
   const exactN = rows.filter((r) => r.exact).length;
-  const summary = actual ? `${exactN ? "🎯 " : ""}${exactN} exact · ${rows.filter((r) => r.pts > 0).length} of ${rows.length} got the result` : "Picks reveal at kick-off";
+  // E2: a round with no exact score never says "0 exact".
+  const got = `${rows.filter((r) => r.pts > 0).length} of ${rows.length} got the result`;
+  const summary = actual ? (exactN ? `🎯 ${exactN} exact · ${got}` : got) : "Picks reveal at kick-off";
   return `<div class="sheet-d" role="dialog" aria-modal="true" aria-label="${escapeHTML(`${match.player1} v ${match.player2}: picks and points`)}">
     <div class="sheet-d-scrim" data-results-sheet-close></div>
     <div class="sheet-d-panel">

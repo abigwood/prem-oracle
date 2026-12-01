@@ -3027,10 +3027,12 @@ main:has(.pk-list) > .matchweek-context:empty { display: none; }
 .board-note.tr-pending { color: #420A42; font-weight: 800; }
 
 /* --- v1.10 E · Week complete: the podium ---------------------------------------
-   Steps are graded by POSITION (1st tallest, 2nd, 3rd), coloured by MEDAL; a
-   step that won no medal (a later place after a tie) is plain. */
+   Steps are graded by MEDAL (gold tallest, silver, bronze) and only medals
+   stand (E2): a step the server awarded no medal for is not drawn. */
 .podium-steps { justify-content: center; }
 .podium-steps .pod-col { max-width: calc((100% - 16px) / 3); }
+/* Everyone tied for gold: one step, centred and wider. */
+.podium-steps.is-1 .pod-col { max-width: 56%; }
 .pod-step-1 .pod-block { height: 9.4rem; }
 .pod-step-2 .pod-block { height: 6.75rem; }
 .pod-step-3 .pod-block { height: 4.75rem; }
@@ -3043,6 +3045,9 @@ main:has(.pk-list) > .matchweek-context:empty { display: none; }
 .pod-avatar-2 { margin-left: -14px; font-size: .75rem; }
 .pod-name { display: flex; flex-direction: column; width: 100%; max-width: 100%; min-width: 0; color: #fff; }
 .pod-name-line { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pod-name-line.is-more { display: flex; justify-content: center; min-width: 0; }
+.pod-name-cut { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pod-name-keep { flex: none; white-space: pre; }
 .pod-name-more { padding: 2px 0; border: 0; background: none; font: inherit; font-size: .8125rem; font-weight: 900; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .45); text-underline-offset: 3px; cursor: pointer; min-height: 44px; }
 .pod-col.has-you .pod-name { color: #14E77C; }
 .podium-none { margin: 0; padding: 26px 0 30px; color: #EADFF0; font-size: .875rem; font-weight: 700; text-align: center; }
@@ -3055,3 +3060,7 @@ main:has(.pk-list) > .matchweek-context:empty { display: none; }
 
 /* --- v1.10 E · Profile: the season's exact scores ------------------------------- */
 .profile-stats { margin: 6px 0 0; color: #3A4152; font-size: .8125rem; font-weight: 800; }
+
+/* v1.10 E2 · Rules: "How Prem Oracle works" in the app's own heading face (as the
+   prototype), not the 1.9 serif. */
+.rules-card h2 { font-family: inherit; font-size: 1.375rem; font-weight: 800; letter-spacing: -.01em; }

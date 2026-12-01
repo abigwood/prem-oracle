@@ -12,7 +12,7 @@ import { bootDevice, tapOf } from "./boot_harness.mjs";
 import { world, fx } from "../worker/test/slots_harness.mjs";
 
 const plain = (v) => JSON.parse(JSON.stringify(v));
-const PODIUM = ["podiumStepsD", "podiumNamesD", "podiumStepSpoken", "youFinishedModel", "ordinal", "weeklyRanks", "sharedRankByUid", "PLACE_EMOJI", "ORDINALS"];
+const PODIUM = ["podiumStepsD", "podiumAwardsD", "podiumOrderD", "podiumNamesD", "podiumStepSpoken", "youFinishedModel", "ordinal", "weeklyRanks", "sharedRankByUid", "PLACE_EMOJI", "ORDINALS"];
 const box = () => load(PODIUM, { uid: () => "me" });
 
 /** The server's podium rule (worker/src/logic.js podiumFromTable), for the fixtures below. */
@@ -37,28 +37,36 @@ test("E · ties: no tie — 1st, 2nd, 3rd on their steps with 🏆 🥈 🥉", (
   ]);
 });
 
-test("E · ties: two tied for 1st stand together on the 1st step; the 2nd step shows the 3rd place, labelled 3rd", () => {
+test("E2 · ties: two tied for 1st share the gold step, the next player is bronze on the 3rd step; no 2nd step, no 4th", () => {
   const s = steps(table(9, 9, 7, 6));
   assert.deepEqual(summary(s), [
     { label: "1", medal: "🏆", who: ["Taff", "Benaud"], pts: 9 },
-    { label: "3rd", medal: "🥉", who: ["Kav"], pts: 7 },
-    { label: "4th", medal: "", who: ["Duey"], pts: 6 },
+    { label: "3", medal: "🥉", who: ["Kav"], pts: 7 },
   ]);
   // Two names: both on the step, one line each (never "+1").
   assert.deepEqual(plain(box().podiumNamesD(s[0])), { lines: ["Taff", "Benaud"], more: 0 });
   assert.match(box().podiumStepSpoken(s[0]), /^Joint 1st, gold medal: Taff \(you\) and Benaud, 9 points$/);
 });
 
-test("E · ties: four tied for 1st — 'Taff +3' (the first in table order) on the 1st step, the full list one tap away; the 2nd step is the 5th place, labelled 5th", () => {
+test("E2 · ties: four tied for 1st is ONE gold step — 'Taff +3' (first in table order), the full list one tap away; nobody else stands", () => {
   const s = steps(table(10, 10, 10, 10, 6, 4));
-  assert.deepEqual(summary(s), [
-    { label: "1", medal: "🏆", who: ["Taff", "Benaud", "Kav", "Duey"], pts: 10 },
-    { label: "5th", medal: "", who: ["Hoops"], pts: 6 },
-    { label: "6th", medal: "", who: ["Robbo"], pts: 4 },
-  ]);
+  assert.deepEqual(summary(s), [{ label: "1", medal: "🏆", who: ["Taff", "Benaud", "Kav", "Duey"], pts: 10 }]);
   assert.deepEqual(plain(box().podiumNamesD(s[0])), { lines: ["Taff +3"], more: 3 });
-  // Every step is still drawn: a tie never empties the podium.
-  assert.equal(s.length, 3);
+  // Three tied for 1st: still one step, the three names one per line.
+  const three = steps(table(9, 9, 9, 5));
+  assert.deepEqual(summary(three), [{ label: "1", medal: "🏆", who: ["Taff", "Benaud", "Kav"], pts: 9 }]);
+  assert.deepEqual(plain(box().podiumNamesD(three[0])), { lines: ["Taff", "Benaud", "Kav"], more: 0 });
+});
+
+test("E2 · ties: a tie for 2nd shares the silver step; no bronze step, because the server awards none", () => {
+  assert.deepEqual(summary(steps(table(12, 10, 10, 8))), [
+    { label: "1", medal: "🏆", who: ["Taff"], pts: 12 },
+    { label: "2", medal: "🥈", who: ["Benaud", "Kav"], pts: 10 },
+  ]);
+  // Three tied for 2nd: one per line on the silver step.
+  const s = steps(table(12, 10, 10, 10, 8));
+  assert.deepEqual(summary(s).map((x) => x.label), ["1", "2"]);
+  assert.deepEqual(plain(box().podiumNamesD(s[1])), { lines: ["Benaud", "Kav", "Duey"], more: 0 });
 });
 
 test("E · ties: a tie for 3rd — both on the 3rd step, both bronze", () => {
@@ -75,6 +83,8 @@ test("E · a 2-player league shows two steps, a 1-player league one; nobody scor
     { label: "1", medal: "🏆", who: ["Taff"], pts: 7 },
     { label: "2", medal: "🥈", who: ["Benaud"], pts: 3 },
   ]);
+  // Level in a league of two: one gold step for both.
+  assert.deepEqual(summary(steps(table(7, 7))), [{ label: "1", medal: "🏆", who: ["Taff", "Benaud"], pts: 7 }]);
   assert.deepEqual(summary(steps(table(4))), [{ label: "1", medal: "🏆", who: ["Taff"], pts: 4 }]);
   assert.deepEqual(steps(table(0, 0, 0)), []);
   // A 0 is never a podium finish: it doesn't stand on a step.
@@ -82,12 +92,20 @@ test("E · a 2-player league shows two steps, a 1-player league one; nobody scor
   assert.deepEqual(summary(steps(table(9, 9, 0, 0))), [{ label: "1", medal: "🏆", who: ["Taff", "Benaud"], pts: 9 }]);
 });
 
-test("E · the medals are the server's: a step never shows a medal the Trophy cabinet didn't award", () => {
-  for (const pts of [[9, 9, 9], [9, 7, 7], [10, 10, 10, 10, 6], [8, 8, 6, 6, 6, 2], [3, 2, 1, 1]]) {
+test("E2 · only medal places stand: the people on the steps are exactly the server's award list, every step has its medal", () => {
+  for (const pts of [[9, 9, 9], [9, 7, 7], [10, 10, 10, 10, 6], [8, 8, 6, 6, 6, 2], [3, 2, 1, 1], [12, 10, 10, 8], [6, 5, 4, 3, 2, 1]]) {
     const t = table(...pts);
-    const awarded = new Set(serverPodium(t).map((p) => p.uid));
-    for (const step of steps(t)) for (const p of step.people) assert.equal(!!step.medal, awarded.has(p.uid), `${pts}: ${p.nick}`);
+    const awarded = serverPodium(t);
+    const s = steps(t);
+    assert.deepEqual(s.flatMap((x) => x.people.map((p) => p.uid)).sort(), awarded.map((p) => p.uid).sort(), String(pts));
+    for (const step of s) {
+      assert.ok(step.medal, `${pts}: step ${step.label} has a medal`);
+      for (const p of step.people) assert.equal(awarded.find((a) => a.uid === p.uid).place, step.place, `${pts}: ${p.nick}`);
+    }
   }
+  // An older cache with no award list: the server's own rule, the same answer.
+  const t = table(9, 9, 7, 6);
+  assert.deepEqual(plain(box().podiumStepsD(t, undefined, t.length, "me")), steps(t));
 });
 
 // --- YOU FINISHED ------------------------------------------------------------------
@@ -148,6 +166,15 @@ test("E · every points badge in the app is pointsBadge: game cards, the mates' 
   assert.match(APP, /Tap <b>\+<\/b> and <b>\\u2212<\/b> \\u00b7 🎯 exact score = 5 points/);
 });
 
+test("E2 · Rules: 'How Prem Oracle works' wears the app's heading face, not the 1.9 serif (the last rule for it wins)", () => {
+  const CSS = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  const rules = [...CSS.matchAll(/(^|\})\s*([^{}]*\.rules-card h2[^{}]*)\{([^}]*)\}/g)].filter((m) => !/@media/.test(m[2]));
+  const families = rules.map((m) => /font-family:\s*([^;]+)/.exec(m[3])?.[1]).filter(Boolean);
+  assert.equal(families.at(-1), "inherit");
+  assert.match(CSS, /body \{[^}]*font-family: Inter, ui-sans-serif/);
+  assert.match(sourceOf("rulesView"), /<h2>How Prem Oracle works<\/h2>/);
+});
+
 // --- share cards -------------------------------------------------------------------
 
 function recorder() {
@@ -164,7 +191,7 @@ function recorder() {
   }, { get: (t, k) => (k in t ? t[k] : state[k]), set: (t, k, v) => { state[k] = v; return true; } });
   return { canvas: { width: 0, height: 0, getContext: () => ctx, toDataURL: () => "data:image/png;base64,AAAA" }, marks, fills };
 }
-const CARD_NAMES = ["drawPodiumCard", "drawRevealCard", "podiumNamesD", "cardCanvas", "drawCardHeader", "drawCardFooter", "drawFitted", "fitText", "ellipsise",
+const CARD_NAMES = ["drawPodiumCard", "drawRevealCard", "podiumNamesD", "podiumOrderD", "cardCanvas", "drawCardHeader", "drawCardFooter", "drawFitted", "fitText", "ellipsise",
   "roundedRect", "cardFont", "CARD", "CARD_W", "CARD_W_PX", "CARD_H_PX", "CARD_PAD", "CARD_HEAD_H", "CARD_GAP", "CARD_FOOT_H", "CARD_ROW_H",
   "CARD_TYPE_FLOOR", "PODIUM_CARD_STYLE", "CARD_PICKS_WASH", "MATCHDAY_ROWS_SHOWN"];
 function cardBox() {
@@ -192,19 +219,36 @@ test("E · the podium card: #420A42 body, brand header with the green bar, 'WEEK
   assert.ok(x("Benaud") < x("Taff") && x("Taff") < x("Kav"));
 });
 
-test("E · the podium card uses the same tie rule, and never throws or overflows on long names", () => {
+test("E2 · the podium card uses the same tie rule: a 4-way tie is one wider gold step; never throws or overflows on long names", () => {
   const b = cardBox();
   const t = table(10, 10, 10, 10, 6, 4).map((r) => ({ ...r, nick: `${LONG} ${r.nick}` }));
   assert.doesNotThrow(() => b.drawPodiumCard({ league: { name: LONG.repeat(2), code: "ZZZZZZ" }, label: "Weekend round", steps: steps(t) }));
   const { marks } = b.__made.at(-1);
-  assert.ok(marks.some((m) => /\+3$/.test(m.text) || /…$/.test(m.text)), "four tied: one name +3, cut with …");
-  assert.ok(marks.some((m) => m.text === "5th"), "the 2nd step says 5th");
-  // Each name stays inside its column (a third of the card, less the gaps).
+  assert.ok(marks.some((m) => /^Bartholomew.*… \+3$/.test(m.text)), "four tied: one name, cut with …, and the +3 is never cut");
+  for (const gone of ["2", "3", "4th", "5th", "6th", "🥈", "🥉", "6 pts", "4 pts"]) assert.ok(!marks.some((m) => m.text === gone), `no ${gone}`);
+  assert.equal(marks.filter((m) => m.text === "🏆").length, 1);
+  // Centred, and wider than a third: the name gets more room than a three-step card gives.
+  const name = marks.find((m) => /\+3$/.test(m.text));
+  assert.equal(name.x, b.CARD_W / 2);
+  // Each name stays inside its column, cut with … if needed.
   for (const m of marks.filter((m) => m.text.startsWith("Bartholomew"))) assert.match(m.text, /…$|\+3$/);
   for (const n of [1, 2]) {
     const small = table(...[7, 3].slice(0, n)).map((r) => ({ ...r, nick: LONG }));
     assert.doesNotThrow(() => b.drawPodiumCard({ league: { name: "Two", code: "TWOTWO" }, label: "Matchweek 1", steps: steps(small) }));
   }
+});
+
+test("E2 · the podium card, 2-way tie for 1st: both names on gold, then bronze; no silver, no 4th", () => {
+  const b = cardBox();
+  b.drawPodiumCard({ league: { name: "Family Cup", code: "BBBBBB" }, label: "Matchweek 22", steps: steps(table(9, 9, 7, 6)) });
+  const text = b.__made.at(-1).marks.map((m) => m.text);
+  for (const t of ["🏆", "🥉", "Taff", "Benaud", "Kav", "1", "3", "9 pts", "7 pts"]) assert.ok(text.includes(t), t);
+  for (const t of ["🥈", "Duey", "6 pts", "4th", "2"]) assert.ok(!text.includes(t), `no ${t}`);
+  // Tie for 2nd: a shared silver step, no bronze.
+  b.drawPodiumCard({ league: { name: "Family Cup", code: "BBBBBB" }, label: "Matchweek 22", steps: steps(table(12, 10, 10, 8)) });
+  const t2 = b.__made.at(-1).marks.map((m) => m.text);
+  for (const t of ["🏆", "🥈", "Benaud", "Kav"]) assert.ok(t2.includes(t), t);
+  for (const t of ["🥉", "Duey", "8 pts"]) assert.ok(!t2.includes(t), `no ${t}`);
 });
 
 test("E · the picks card's body runs #180020 → #420A42; header and footer as before; long names don't throw", () => {
@@ -335,29 +379,32 @@ test("E · Week complete from a BACKGROUNDED app, and from Results' podium link:
   d.close();
 });
 
-test("E · a 2-way tie for 1st on screen: both names on the 1st step, the 2nd step is 3rd; a 4-way tie: 'Taff +3' opens the full list", async () => {
+test("E2 · a 2-way tie for 1st on screen: both names on gold, then the bronze step only; a 4-way tie: one gold step, 'Taff +3' opens the full list", async () => {
   const two = await server({ picks: (k, i) => (k <= 1 ? exactly(i) : k === 2 && i === 0 ? exactly(i) : miss(i)) });
   let d = await bootDevice(two, { storage: DEVICE, pushTap: ROUND_TAP });
   await d.settle();
   assert.deepEqual(podium(d), [
-    { block: "3rd", medal: "🥉", names: ["Kav"], pts: "5 pts" },
     // The server's table order on a shared step (its tie-breaks, then the name).
     { block: "1", medal: "🏆", names: ["Biggers", "Taff"], pts: "15 pts" },
+    { block: "3", medal: "🥉", names: ["Kav"], pts: "5 pts" },
   ]);
   d.close();
   const four = await server({ nicks: ["Taff", "Benaud", "Kav", "Duey", "Hoops", "Robbo"], picks: (k, i) => (k <= 3 ? exactly(i) : k === 4 && i < 2 ? exactly(i) : miss(i)) });
   d = await bootDevice(four, { storage: DEVICE, pushTap: ROUND_TAP });
   await d.settle();
   const got = podium(d);
-  assert.deepEqual(got.map((c) => c.block), ["5th", "1"]);
-  assert.equal(got[1].names.length, 1);
-  assert.match(got[1].names[0], /^\S+ \+3$/, "one name, +3");
-  assert.equal(got[0].medal, "", "5th wins no medal");
+  assert.equal(got.length, 1, "one step: only the gold");
+  assert.equal(got[0].block, "1");
+  assert.equal(got[0].medal, "🏆");
+  assert.ok(d.doc.querySelector(".podium-steps").classList.contains("is-1"), "the lone step is centred and wider");
+  assert.equal(got[0].names.length, 1);
+  assert.match(got[0].names[0], /^\S+ \+3$/, "one name, +3");
+  assert.ok(!d.doc.querySelector(".podium-steps").textContent.includes("Hoops"), "5th is only in the table");
   assert.equal(d.doc.querySelector(".pod-all"), null);
   await d.tap("[data-podium-all]");
   const all = [...d.doc.querySelectorAll(".pod-all li")].map((e) => e.textContent);
   assert.deepEqual([...all].sort(), ["Benaud", "Duey", "Kav", "Taff (you)"]);
-  assert.equal(got[1].names[0], `${all[0].replace(" (you)", "")} +3`, "the step names the list's first");
+  assert.equal(got[0].names[0], `${all[0].replace(" (you)", "")} +3`, "the step names the list's first");
   assert.equal(d.doc.querySelector("[data-podium-all]").getAttribute("aria-expanded"), "true");
   await d.tap(".pod-all-close");
   assert.equal(d.doc.querySelector(".pod-all"), null);
@@ -404,7 +451,8 @@ test("E · the mates' sheet: 🎯 +5, +2, +1 and 0 side by side; '🎯 N exact �
   assert.equal(d.doc.querySelector(`[data-results-game="${s.md22[0].id}"] .pts-badge`).textContent, "🎯 +5 exact");
   await d.tap(".sheet-d-close");
   await d.tap(`[data-results-game="${s.md22[1].id}"]`);
-  assert.equal(d.doc.querySelector(".sheet-d-sum").textContent, "0 exact · 0 of 5 got the result");
+  // E2: no exact score, no "0 exact" — just who got the result.
+  assert.equal(d.doc.querySelector(".sheet-d-sum").textContent, "0 of 5 got the result");
   d.close();
 });
 

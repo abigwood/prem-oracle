@@ -6,6 +6,7 @@
 // STAGE moves the Matchweek 14 weekend through time (kick-offs relative to now):
 //   pre   nothing kicked off; Taff has picked all six
 //   s3    windows 1–2 settled (3 games); the 17:30-style game is next
+//   s3r   as s3, with that game kicked off 2 minutes ago (its picks revealed)
 //   s5    windows 1–4 settled (5 games); the last game is next
 //   done  all six settled: the week is complete
 // Matchweek 13 is settled a week earlier (season, cabinet); Matchweek 15 is on
@@ -16,7 +17,8 @@
 //   CCCCCC Five-a-side Lads    Taff runs it, 14 published        → "Matchweek 14 is live ›"
 //   DDDDDD Taff's Lot          Taff runs it, never published     → "Set your first matches"
 import http from "node:http";
-import worker from "../../worker/src/worker.js";
+import worker, { planRevealSlots } from "../../worker/src/worker.js";
+import { slotName } from "../../worker/src/reveal.js";
 import { world, fx } from "../../worker/test/slots_harness.mjs";
 
 const STAGE = process.argv[2] || "pre";
@@ -30,11 +32,12 @@ const done = (f, result) => ({ ...f, status: "complete", result });
 const KICKS = {
   pre: [30, 32.5, 32.5, 35, 53.5, 56],
   s3: [-7, -4.5, -4.5, 0.5, 19.5, 22],
+  s3r: [-7, -4.5, -4.5, -0.04, 19.5, 22],     // as s3, the 17:30-style game kicked off 2 minutes ago (picks revealed)
   s5: [-31, -28.5, -28.5, -26, -2.5, 0.5],
   done: [-33, -30.5, -30.5, -28, -4.5, -2.2],
 }[STAGE];
 if (!KICKS) throw new Error(`unknown stage ${STAGE}`);
-const SETTLED = { pre: 0, s3: 3, s5: 5, done: 6 }[STAGE];
+const SETTLED = { pre: 0, s3: 3, s3r: 3, s5: 5, done: 6 }[STAGE];
 const TEAMS = [["Manchester United", "Brentford"], ["Newcastle United", "Fulham"], ["Arsenal", "Everton"],
   ["Liverpool", "Aston Villa"], ["Chelsea", "AFC Bournemouth"], ["Tottenham Hotspur", "Brighton & Hove Albion"]];
 const RESULTS = [[2, 1], [1, 1], [2, 0], [3, 1], [0, 2], [1, 2]];
@@ -103,6 +106,11 @@ async function enrol(uid) {
   [[1, 0], [1, 1], [0, 2], [2, 0], [1, 1], [1, 3]].forEach((p, k) => put(md13[k], uid, p));
   flush();
   await s.loop(Date.now());
+  // Seal the reveal for every kick-off already past (picks shown only after lock).
+  for (const kick of [...new Set(md14.map((f) => Date.parse(f.startAt)))].filter((t) => t <= Date.now())) {
+    await s.call(() => planRevealSlots(s.env, kick - 20 * 60e3));
+    await s.call(() => s.ns.instance(slotName(kick)).alarm());
+  }
   console.log(`enrolled ${uid}`);
 }
 

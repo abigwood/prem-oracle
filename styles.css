@@ -3359,3 +3359,14 @@ main:has(.podium-d) > :not(.podium-d) { flex: none; }
 .cta-d.cta-one.mates-cta-d .cta-d-main { font-size: .9375rem; }
 /* The bar's "Week 15 opens when …" note: smaller, so it stays whole on one line. */
 .week-bar-d.is-one .wb-line.is-note { font-size: .8125rem; font-weight: 800; }
+
+/* ==========================================================================
+   Build 41 · H3 — the League tab's "⇧ Share" pill (item 17). Four pills on one
+   line: they never wrap (11px, padding 3px 9px); Share sits at the right end.
+   ========================================================================== */
+.board-pills { flex-wrap: nowrap; align-items: center; gap: 6px; padding: 8px 10px 4px; }
+.board-pill { flex: none; min-height: 26px; padding: 3px 9px; font-size: .6875rem; white-space: nowrap; }
+.board-share {
+  display: inline-flex; flex: none; align-items: center; gap: 4px; min-height: 26px; margin-left: auto; padding: 3px 9px;
+  border: 0; border-radius: 999px; background: #14E77C; color: #0B3D22; font-size: .6875rem; font-weight: 900; white-space: nowrap;
+}

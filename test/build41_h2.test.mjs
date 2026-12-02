@@ -167,7 +167,7 @@ test("build 41 · 7: one-line lock bar, '🎯 +5' badges all one fixed size, the
   d.close();
 });
 
-test("build 41 · 7: 'Share my week' shares the existing weekly card for the settled round, inside the tap", async () => {
+test("build 41 · 7/14: 'Share my week' shares the week card for the settled round, inside the tap", async () => {
   const s = await windows({ stage: 3 });
   const d = await results(s);
   const shared = [];
@@ -183,7 +183,7 @@ test("build 41 · 7: 'Share my week' shares the existing weekly card for the set
   await d.tap("[data-share-my-week]");
   await d.settle();
   assert.equal(shared.length, 1);
-  assert.equal(shared[0].title, "Sports Media Prem Matchweek 23 result");
+  assert.equal(shared[0].title, "Sports Media Prem · Taff's Matchweek 23");
   assert.match([...shared[0].files][0], /prem-oracle-week-AAAAAA-23\.png$/);
   d.close();
 });

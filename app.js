@@ -7588,6 +7588,9 @@ async function loadRevealScreen(screen) {
   screen.shareable = true;
   const pairs = revealPairs(data);
   if (pairs.length === 1) screen.pair = pairs[0].key;
+  // Build 41 · 8: the round's own reveal (every eligible pick, after lock) so
+  // the share card can carry every mate, not the slot's first eight.
+  for (const league of data?.leagues || []) if (league.period != null) requestResultsRound(league.code, league.period);
 }
 
 function revealPairs(data) {
@@ -8105,45 +8108,11 @@ function shareRevealNow(key) {
   if (screen?.view !== "reveal" || !screen.shareable) return;
   const pair = revealPairs(screen.data).find((entry) => entry.key === key);
   if (!pair) return;
-  const canvas = drawRevealCard(pair);
+  // Build 41 · 8: every mate on the one image, when this phone holds the round.
+  const canvas = drawRevealCard(pair, revealCardRows(pair.league, pair.fixture));
   const title = `${pair.league.name} · ${pair.fixture.player1} v ${pair.fixture.player2} picks`;
   const text = `${title} — join league ${pair.league.code}: ${inviteLinkFor(pair.league.code)}`;
   shareCardFile([cardPng(canvas, `prem-oracle-picks-${pair.fixture.id}.png`)], { title, text });
-}
-
-function drawRevealCard({ league, fixture }) {
-  const rows = (fixture.rows || []).slice(0, MATCHDAY_ROWS_SHOWN);
-  const more = Number(fixture.more) || 0;
-  const titleH = 110;
-  const bodyH = titleH + rows.length * CARD_ROW_H + (more ? 64 : 0);
-  const contentHeight = CARD_HEAD_H + CARD_GAP + bodyH + CARD_GAP + CARD_FOOT_H;
-  // v1.10 E: the picks card's body runs #180020 → #420A42; header and footer as before.
-  const { canvas, ctx } = cardCanvas(contentHeight, { background: CARD_PICKS_WASH });
-  drawCardHeader(ctx, league.name || league.code, `${league.weekLabel || ""} · picks locked`);
-  let y = CARD_HEAD_H + CARD_GAP;
-  drawFitted(ctx, `${fixture.player1} v ${fixture.player2}`, CARD_PAD, y + 64, CARD_W - CARD_PAD * 2, { max: 52, min: 30 });
-  y += titleH;
-  rows.forEach((row, index) => {
-    ctx.fillStyle = index % 2 ? CARD.rowAlt : CARD.row;
-    ctx.fillRect(CARD_PAD, y, CARD_W - CARD_PAD * 2, CARD_ROW_H - 4);
-    const baseline = y + CARD_ROW_H / 2 + 12;
-    drawFitted(ctx, row.you ? `${row.nick} (you)` : row.nick, CARD_PAD + 24, baseline, CARD_W - CARD_PAD * 2 - 260,
-      { max: 36, min: CARD_TYPE_FLOOR, colour: row.you ? CARD.green : CARD.ink });
-    ctx.textAlign = "right";
-    ctx.fillStyle = row.noPick ? CARD.muted : CARD.green;
-    ctx.font = cardFont(900, 38);
-    ctx.fillText(row.noPick ? "No pick" : `${row.p1}-${row.p2}`, CARD_W - CARD_PAD - 24, baseline);
-    ctx.textAlign = "left";
-    y += CARD_ROW_H;
-  });
-  if (more) {
-    ctx.fillStyle = CARD.muted;
-    ctx.font = cardFont(800, 28);
-    ctx.fillText(`+ ${more} more mate${more === 1 ? "" : "s"}`, CARD_PAD + 24, y + 44);
-    y += 64;
-  }
-  drawCardFooter(ctx, y + CARD_GAP, { code: league.code, link: inviteLinkFor(league.code) });
-  return canvas;
 }
 
 /* --- Build 41 · 15: "Share this result" ------------------------------------------
@@ -8153,7 +8122,9 @@ function drawRevealCard({ league, fixture }) {
  * the one-line footer. Played games only — the share is built from the same
  * revealed, settled rows PICKS AND POINTS shows, so it can never carry a pick
  * before its kick-off. Two columns past 22 players, so it is always one image. */
-const RESULT_CARD = { body: "#420A42", headH: 230, footH: 150, single: 22, maxRow: 74, gap: 6 };
+// Build 41 · H3 tidy: rows grow to fill the card (14 players no longer leave a
+// band under the list), capped at 112 so a small league isn't cartoonish.
+const RESULT_CARD = { body: "#420A42", headH: 230, footH: 150, single: 22, maxRow: 112, gap: 6 };
 const BADGE_STYLE = {
   5: { bg: ["#FFE07A", "#F2C14E"], ink: "#3D2A00" },
   2: { bg: "#14E77C", ink: "#0B3D22" },
@@ -8213,10 +8184,10 @@ function drawSlimFooter(ctx, y, { code, link }, tagline) {
 }
 
 /** Rows into one or two columns: one up to 22 players, then two, always one card. */
-function resultCardLayout(count, top, bottom) {
+function resultCardLayout(count, top, bottom, { maxRow = RESULT_CARD.maxRow } = {}) {
   const columns = count > RESULT_CARD.single ? 2 : 1;
   const perColumn = Math.max(1, Math.ceil(count / columns));
-  const rowH = Math.min(RESULT_CARD.maxRow, Math.floor((bottom - top) / perColumn));
+  const rowH = Math.min(maxRow, Math.floor((bottom - top) / perColumn));
   const colGap = 24;
   const colW = (CARD_W - CARD_PAD * 2 - colGap * (columns - 1)) / columns;
   return { columns, perColumn, rowH, colW, colGap };
@@ -8257,7 +8228,7 @@ function drawResultCard({ league, fixture, model }) {
   const rows = model.rows;
   const lay = resultCardLayout(rows.length, top, footY - CARD_GAP);
   const badgeW = lay.columns === 1 ? 140 : 112;
-  const badgeH = Math.round(Math.min(52, lay.rowH * 0.66));
+  const badgeH = Math.round(Math.min(60, lay.rowH * 0.58));
   rows.forEach((row, index) => {
     const col = Math.floor(index / lay.perColumn);
     const x = CARD_PAD + col * (lay.colW + lay.colGap);
@@ -8265,7 +8236,7 @@ function drawResultCard({ league, fixture, model }) {
     ctx.fillStyle = index % 2 ? CARD.rowAlt : CARD.row;
     ctx.fillRect(x, y, lay.colW, lay.rowH - 4);
     const base = y + (lay.rowH - 4) / 2;
-    const type = Math.round(Math.min(36, lay.rowH * 0.48));
+    const type = Math.round(Math.min(44, lay.rowH * 0.44));
     const pickW = lay.columns === 1 ? 120 : 96;
     drawFitted(ctx, row.you ? `${row.nick} (you)` : row.nick, x + 20, base + type * 0.36, lay.colW - badgeW - pickW - 56,
       { max: type, min: CARD_TYPE_FLOOR, colour: row.you ? CARD.green : CARD.ink });
@@ -8291,6 +8262,353 @@ function shareResultNow(id) {
   const title = `${league.name} · ${fixture.player1} v ${fixture.player2}`;
   const text = `${title} — join league ${league.code}: ${inviteLinkFor(league.code)}`;
   shareCardFile([cardPng(canvas, `prem-oracle-result-${fixture.id}.png`)], { title, text });
+}
+
+/* --- Build 41 · H3: the share images (items 8, 14 and 17) --------------------------
+ * Every card is ONE purple 1080×1920 image through the same canvas pipeline as
+ * drawRevealCard (cardCanvas → cardPng → shareCardFile): the slim two-line
+ * header (#38003C, the #00FF87 bar), rows that fill the frame, and the one-line
+ * "PREM ORACLE · …" footer with the join code and link. */
+
+/** "Matchweek 13" → "MW13", "Week 13" → "WK13"; a round slot keeps its name. */
+const roundTag = (label) => String(label || "").split(" · ")[0]
+  .replace(/^Matchweek (\d+)$/, "MW$1").replace(/^Week (\d+)$/, "WK$1").toUpperCase();
+
+/** The slim header: league name (cut with …) with a green tag on the right, then `sub(y)`. */
+function drawCardSlimHead(ctx, title, tag, sub) {
+  const H = RESULT_CARD.headH;
+  ctx.fillStyle = CARD.brand;
+  ctx.fillRect(0, 0, CARD_W, H - 8);
+  ctx.fillStyle = CARD.green;
+  ctx.fillRect(0, H - 8, CARD_W, 8);
+  ctx.font = cardFont(900, 32);
+  const tagW = tag ? ctx.measureText(tag).width + 24 : 0;
+  drawFitted(ctx, title, CARD_PAD, 92, CARD_W - CARD_PAD * 2 - tagW, { max: 52, min: 30 });
+  if (tag) {
+    ctx.textAlign = "right";
+    ctx.fillStyle = CARD.green;
+    ctx.font = cardFont(900, 32);
+    ctx.fillText(tag, CARD_W - CARD_PAD, 92);
+    ctx.textAlign = "left";
+  }
+  sub(168);
+}
+
+/* --- 8 · the picks card: every mate on one image ---------------------------------- */
+
+/**
+ * The rows the picks card shows. The reveal slot sends the first eight and a
+ * count; the round this phone already reads (the same /state the Results sheet
+ * uses) carries every eligible member's pick once the game has locked — so
+ * when it holds this fixture, revealed, with every row, the card has them all.
+ * Nothing here can show a pick early: both sources are the server's, after lock.
+ */
+function revealCardRows(league, fixture) {
+  const round = league?.period == null ? null : cachedRoundState(league.code, league.period);
+  const entry = (round?.reveal || []).find((e) => String(e.id) === String(fixture.id));
+  const total = Number(fixture.total) || (fixture.rows || []).length;
+  if (entry?.revealed && Array.isArray(entry.picks) && entry.picks.length >= total) {
+    const me = uid();
+    return entry.picks.map((p) => ({ nick: p.nick, you: p.uid === me, p1: p.p1, p2: p.p2, noPick: p.p1 == null || p.p2 == null }))
+      .sort((a, b) => (b.you - a.you) || a.nick.localeCompare(b.nick));
+  }
+  return fixture.rows || [];
+}
+
+function drawRevealCard({ league, fixture }, rows = fixture.rows || []) {
+  // v1.10 E: the picks card's body runs #180020 → #420A42; build 41 · 8: one image for everyone.
+  const { canvas, ctx } = cardCanvas(CARD_H_PX, { background: CARD_PICKS_WASH });
+  const more = Math.max(0, (Number(fixture.total) || 0) - rows.length);
+  const players = rows.length + more;
+  drawCardSlimHead(ctx, league.name || league.code, roundTag(league.weekLabel), (y) => {
+    drawCardCrest(ctx, CARD_PAD + 28, y - 2, 28, fixture.player1);
+    ctx.fillStyle = CARD.muted;
+    ctx.font = cardFont(900, 30);
+    ctx.textAlign = "center";
+    ctx.fillText("v", CARD_PAD + 84, y + 9);
+    ctx.textAlign = "left";
+    drawCardCrest(ctx, CARD_PAD + 140, y - 2, 28, fixture.player2);
+    drawFitted(ctx, `picks locked · ${players} ${players === 1 ? "player" : "players"}`, CARD_PAD + 190, y + 10, CARD_W - CARD_PAD * 2 - 190,
+      { weight: 800, max: 30, min: CARD_TYPE_FLOOR, colour: CARD.muted });
+  });
+  const top = RESULT_CARD.headH + CARD_GAP;
+  const footY = CARD_H_PX - RESULT_CARD.footH;
+  const lay = resultCardLayout(rows.length + (more ? 1 : 0), top, footY - CARD_GAP, { maxRow: 96 });
+  rows.forEach((row, index) => {
+    const col = Math.floor(index / lay.perColumn);
+    const x = CARD_PAD + col * (lay.colW + lay.colGap);
+    const y = top + (index % lay.perColumn) * lay.rowH;
+    ctx.fillStyle = index % 2 ? CARD.rowAlt : CARD.row;
+    ctx.fillRect(x, y, lay.colW, lay.rowH - 4);
+    const type = Math.round(Math.min(40, lay.rowH * 0.46));
+    const base = y + (lay.rowH - 4) / 2 + type * 0.36;
+    const pickW = lay.columns === 1 ? 170 : 130;
+    drawFitted(ctx, row.you ? `${row.nick} (you)` : row.nick, x + 20, base, lay.colW - pickW - 40,
+      { max: type, min: CARD_TYPE_FLOOR, colour: row.you ? CARD.green : CARD.ink });
+    ctx.textAlign = "right";
+    ctx.fillStyle = row.noPick ? CARD.muted : row.you ? CARD.green : CARD.ink;
+    ctx.font = cardFont(row.noPick ? 700 : 900, row.noPick ? Math.round(type * 0.8) : type);
+    ctx.fillText(row.noPick ? "No pick" : `${row.p1}-${row.p2}`, x + lay.colW - 20, base);
+    ctx.textAlign = "left";
+  });
+  if (more) {
+    // Only when this phone holds just the reveal slot's eight.
+    const index = rows.length;
+    const x = CARD_PAD + Math.floor(index / lay.perColumn) * (lay.colW + lay.colGap);
+    const y = top + (index % lay.perColumn) * lay.rowH;
+    drawFitted(ctx, `+ ${more} more mate${more === 1 ? "" : "s"}`, x + 20, y + lay.rowH / 2 + 10, lay.colW - 40,
+      { weight: 800, max: 28, min: CARD_TYPE_FLOOR, colour: CARD.muted });
+  }
+  drawSlimFooter(ctx, footY, { code: league.code, link: inviteLinkFor(league.code) }, "Think you can call it?");
+  return canvas;
+}
+
+/* --- 14 · "Share my week" ------------------------------------------------------------ */
+
+/**
+ * The settled round, as Results shows it: points, this week's place (shared
+ * ranks, "=2nd"), the season place, and every game with its final score, your
+ * pick and its points. Null until the round is settled — the card is only
+ * offered then.
+ */
+function weekCardModel(state, period, me = uid()) {
+  const round = state ? cachedRoundState(state.code, period) : null;
+  if (!state || !roundSettled(round)) return null;
+  const table = round.table || [];
+  const mine = table.find((r) => r.uid === me);
+  const rank = weeklyRanks(table).get(me);
+  const tied = mine && table.filter((r) => Number(r.pts) === Number(mine.pts)).length > 1;
+  const label = roundNameD(state, period).split(" · ")[0];
+  const games = roundIds(round).map((id) => fixtureById(id)).filter(Boolean).map((match) => {
+    const voided = ["postponed", "void"].includes(matchweekRowState(match));
+    const actual = voided ? null : finalScore(match);
+    const pick = picks[String(match.id)];
+    const none = !pick || pick.p1 == null || pick.p2 == null;
+    const scored = !none && actual ? scorePickLocal(pick, { p1: actual[0], p2: actual[1] }) : { pts: 0, exact: false };
+    return { home: match.player1, away: match.player2, score: actual, voided, you: none ? null : `${pick.p1}-${pick.p2}`, pts: scored.pts, exact: scored.exact };
+  });
+  // The name this league knows you by (the card is about this league's week).
+  const name = mine?.nick || playerName || "My";
+  return {
+    league: { name: state.name || leagueDisplayName(state.code), code: state.code },
+    tag: roundTag(label), who: name, label,
+    pts: mine ? Number(mine.pts) || 0 : 0,
+    week: rank && mine ? `${tied ? "=" : ""}${ordinal(rank)}` : "–",
+    season: seasonPlaceD(state).place,
+    games,
+  };
+}
+
+function drawWeekCard(model) {
+  const { canvas, ctx } = cardCanvas(CARD_H_PX, { background: RESULT_CARD.body });
+  const n = model.games.length;
+  drawCardSlimHead(ctx, model.league.name, model.tag, (y) => {
+    drawFitted(ctx, `${model.who}'s week · ${n} ${n === 1 ? "game" : "games"} · full time`, CARD_PAD, y + 10, CARD_W - CARD_PAD * 2,
+      { weight: 800, max: 32, min: CARD_TYPE_FLOOR, colour: CARD.muted });
+  });
+  // MY WEEK +N pts, this week's and the season's place.
+  const heroY = RESULT_CARD.headH + CARD_GAP;
+  const heroH = 210;
+  ctx.fillStyle = CARD.row;
+  roundedRect(ctx, CARD_PAD, heroY, CARD_W - CARD_PAD * 2, heroH, 28);
+  ctx.fill();
+  ctx.fillStyle = CARD.muted;
+  ctx.font = cardFont(900, 30);
+  ctx.fillText("MY WEEK", CARD_PAD + 40, heroY + 66);
+  ctx.fillStyle = CARD.ink;
+  ctx.font = cardFont(900, 96);
+  ctx.fillText(`+${model.pts} pts`, CARD_PAD + 40, heroY + 168);
+  const place = (cx, big, cap, colour) => {
+    ctx.textAlign = "center";
+    ctx.fillStyle = colour;
+    ctx.font = cardFont(900, 64);
+    ctx.fillText(big, cx, heroY + 112);
+    ctx.fillStyle = CARD.muted;
+    ctx.font = cardFont(800, 28);
+    ctx.fillText(cap, cx, heroY + 156);
+    ctx.textAlign = "left";
+  };
+  place(CARD_W - CARD_PAD - 330, model.week, "this week", CARD.gold);
+  place(CARD_W - CARD_PAD - 110, model.season, "season", CARD.ink);
+  // Every game: (HOME) score (AWAY) · you 2-1 · fixed-width badge.
+  const top = heroY + heroH + CARD_GAP;
+  const footY = CARD_H_PX - RESULT_CARD.footH;
+  const rowH = Math.min(220, Math.floor((footY - CARD_GAP - top) / Math.max(1, n)));
+  const r = Math.round(Math.min(46, rowH * 0.3));
+  const badgeW = 170;
+  const badgeH = Math.round(Math.min(64, rowH * 0.42));
+  model.games.forEach((g, i) => {
+    const y = top + i * rowH;
+    ctx.fillStyle = i % 2 ? CARD.rowAlt : CARD.row;
+    roundedRect(ctx, CARD_PAD, y, CARD_W - CARD_PAD * 2, rowH - 12, 22);
+    ctx.fill();
+    const mid = y + (rowH - 12) / 2;
+    drawCardCrest(ctx, CARD_PAD + 32 + r, mid, r, g.home);
+    ctx.textAlign = "center";
+    ctx.fillStyle = g.voided ? CARD.muted : CARD.ink;
+    ctx.font = cardFont(900, Math.round(r * 1.25));
+    ctx.fillText(g.voided ? "P" : `${g.score[0]}-${g.score[1]}`, CARD_PAD + 32 + r * 2 + 80, mid + r * 0.44);
+    ctx.textAlign = "left";
+    drawCardCrest(ctx, CARD_PAD + 32 + r * 3 + 160, mid, r, g.away);
+    const youX = CARD_PAD + 32 + r * 4 + 196;
+    drawFitted(ctx, g.voided ? "postponed" : g.you ? `you ${g.you}` : "no pick", youX, mid + 12, CARD_W - CARD_PAD - badgeW - 32 - youX,
+      { weight: 800, max: 36, min: CARD_TYPE_FLOOR, colour: CARD.muted });
+    if (!g.voided) drawCardBadge(ctx, CARD_W - CARD_PAD - badgeW - 24, mid - badgeH / 2, badgeW, badgeH, g.pts, g.exact);
+  });
+  drawSlimFooter(ctx, footY, { code: model.league.code, link: inviteLinkFor(model.league.code) }, "Think you can beat that next week?");
+  return canvas;
+}
+
+/* --- 17 · the League tab's "⇧ Share": whichever view is highlighted ------------------ */
+
+/**
+ * The week table, the season table or the Trophy cabinet as one card's rows.
+ * Week medals use the podium's own rule (podiumStepsD / round.podium, slice E):
+ * by finishing position, ties share, a skipped position gets none — and only
+ * once the week is complete. The season card has no medals (it isn't finished)
+ * and a movement column instead. Leaders: every row on the top score / rank 1.
+ */
+function boardCardModel(state, board, me = uid()) {
+  const league = { name: state.name || leagueDisplayName(state.code), code: state.code };
+  if (board === "season") {
+    const table = state.table || [];
+    const top = Math.max(0, ...table.map((r) => Number(r.pts) || 0));
+    return {
+      league, kind: "season", tag: "SEASON", sub: "SEASON · AS IT STANDS",
+      rows: table.map((row, index) => {
+        const rank = row.rank || index + 1;
+        return { pos: `${table.filter((o) => (o.rank || 0) === rank).length > 1 ? "=" : ""}${rank}`, nick: row.nick, you: row.uid === me,
+          leader: top > 0 && rank === 1, mv: row.previousRank == null && row.movement === 0 ? 0 : row.movement, pts: Number(row.pts) || 0 };
+      }),
+    };
+  }
+  if (board === "cabinet") {
+    const rows = state.cabinetTable || [];
+    const key = (r) => `${r.gold}/${r.silver}/${r.bronze}`;
+    const top = rows[0] ? key(rows[0]) : null;
+    return {
+      league, kind: "cabinet", tag: "TROPHY CABINET", sub: `TROPHY CABINET · ${rows.length} ${rows.length === 1 ? "PLAYER" : "PLAYERS"}`,
+      rows: rows.map((r) => ({ pos: `${r.tied ? "=" : ""}${r.rank}`, nick: r.nick, you: r.uid === me, leader: !!r.podiums && key(r) === top,
+        mv: r.movement, gold: r.gold, silver: r.silver, bronze: r.bronze, podiums: r.podiums })),
+    };
+  }
+  const period = leagueRoundPeriod(state);
+  const round = period == null ? null : cachedRoundState(state.code, period);
+  const label = period == null ? "This week" : roundNameD(state, period).split(" · ")[0];
+  const complete = roundSettled(round);
+  const pending = !round || round.error || weekTablePending(round, state, period);
+  const table = pending ? [...(state.table || [])].sort((a, b) => a.nick.localeCompare(b.nick)).map((r) => ({ ...r, pts: null })) : round.table || [];
+  const ranks = weeklyRanks(table);
+  const memberCount = memberCountOf(state) || table.length;
+  const medals = new Map();
+  if (complete) {
+    for (const step of podiumStepsD(table, round.podium, memberCount, me)) for (const p of step.people) medals.set(p.uid, step.medal);
+  }
+  const top = Math.max(0, ...table.map((r) => Number(r.pts) || 0));
+  return {
+    league, kind: "week", tag: roundTag(label), sub: `${label.toUpperCase()} · ${complete ? "FINAL" : "AS IT STANDS"}`,
+    rows: table.map((row) => {
+      const pts = row.pts == null ? null : Number(row.pts) || 0;
+      const rank = ranks.get(row.uid);
+      const tied = pts != null && table.filter((o) => Number(o.pts) === pts).length > 1;
+      return { pos: pts == null ? "–" : `${tied ? "=" : ""}${rank}`, nick: row.nick, you: row.uid === me,
+        leader: pts != null && top > 0 && pts === top, medal: medals.get(row.uid) || "", pts: pts == null ? "–" : pts };
+    }),
+  };
+}
+
+const BOARD_GOLD = ["#FFE07A", "#F2C14E"];
+
+function drawBoardCard(model) {
+  const { canvas, ctx } = cardCanvas(CARD_H_PX, { background: RESULT_CARD.body });
+  drawCardSlimHead(ctx, model.league.name, model.tag, (y) => {
+    drawFitted(ctx, model.sub, CARD_PAD, y + 10, CARD_W - CARD_PAD * 2, { weight: 900, max: 32, min: CARD_TYPE_FLOOR, colour: CARD.muted });
+  });
+  const R = CARD_W - CARD_PAD - 24;                 // the right edge of the figures
+  const cols = model.kind === "cabinet"
+    ? { mv: R - 470, gold: R - 370, silver: R - 285, bronze: R - 200, last: R }
+    : { mv: R - 200, medal: R - 200, last: R };
+  const nameEnd = (model.kind === "cabinet" ? cols.mv : cols.mv) - 50;
+  // Column heads.
+  const headY = RESULT_CARD.headH + CARD_GAP;
+  ctx.fillStyle = CARD.muted;
+  ctx.font = cardFont(900, 24);
+  ctx.fillText("PLAYER", CARD_PAD + 110, headY + 30);
+  ctx.textAlign = "center";
+  if (model.kind === "cabinet") {
+    ctx.font = cardFont(900, 30);
+    ctx.fillText("🏆", cols.gold, headY + 32);
+    ctx.fillText("🥈", cols.silver, headY + 32);
+    ctx.fillText("🥉", cols.bronze, headY + 32);
+  }
+  ctx.font = cardFont(900, 24);
+  ctx.textAlign = "right";
+  ctx.fillText(model.kind === "cabinet" ? "PODIUMS" : "PTS", cols.last, headY + 30);
+  ctx.textAlign = "left";
+  // Rows: one column, every player, filling the card (capped for small leagues).
+  const top = headY + 52;
+  const footY = CARD_H_PX - RESULT_CARD.footH;
+  const n = model.rows.length;
+  const rowH = Math.min(96, Math.floor((footY - CARD_GAP - top) / Math.max(1, n)));
+  const type = Math.round(Math.min(40, Math.max(CARD_TYPE_FLOOR, rowH * 0.46)));
+  const dash = (v) => (v ? String(v) : "–");
+  model.rows.forEach((row, i) => {
+    const y = top + i * rowH;
+    if (row.leader && ctx.createLinearGradient) {
+      const g = ctx.createLinearGradient(CARD_PAD, 0, CARD_W - CARD_PAD, 0);
+      g.addColorStop(0, BOARD_GOLD[0]);
+      g.addColorStop(1, BOARD_GOLD[1]);
+      ctx.fillStyle = g;
+    } else ctx.fillStyle = row.leader ? BOARD_GOLD[1] : i % 2 ? CARD.rowAlt : CARD.row;
+    ctx.fillRect(CARD_PAD, y, CARD_W - CARD_PAD * 2, rowH - 4);
+    const base = y + (rowH - 4) / 2 + type * 0.36;
+    const ink = row.leader ? "#3D2A00" : CARD.ink;
+    const youInk = row.leader ? "#0B6B3A" : CARD.green;
+    ctx.fillStyle = row.leader ? ink : CARD.muted;
+    ctx.font = cardFont(800, Math.round(type * 0.85));
+    ctx.fillText(row.pos, CARD_PAD + 20, base);
+    drawFitted(ctx, row.you ? `${row.nick} (you)` : row.nick, CARD_PAD + 110, base, nameEnd - CARD_PAD - 110,
+      { weight: row.leader ? 900 : 800, max: type, min: CARD_TYPE_FLOOR, colour: row.you ? youInk : ink });
+    ctx.textAlign = "center";
+    if (model.kind === "week") {
+      if (row.medal) { ctx.font = cardFont(900, type); ctx.fillStyle = ink; ctx.fillText(row.medal, cols.medal, base); }
+    } else {
+      // Movement, frosted like the League tab's (opacity .55): ▲N green, ▼N red, – grey, NEW green.
+      const mv = row.mv;
+      const [text, colour] = mv == null ? ["NEW", CARD.rise] : mv > 0 ? [`▲${mv}`, CARD.rise] : mv < 0 ? [`▼${-mv}`, CARD.fall] : ["–", CARD.muted];
+      ctx.globalAlpha = 0.55;
+      ctx.fillStyle = row.leader ? (mv < 0 ? "#8A1020" : mv > 0 || mv == null ? "#0B6B3A" : "#5A3D00") : colour;
+      ctx.font = cardFont(900, Math.round(type * (mv == null ? 0.6 : 0.75)));
+      ctx.fillText(text, cols.mv, base);
+      ctx.globalAlpha = 1;
+    }
+    ctx.fillStyle = ink;
+    ctx.font = cardFont(900, type);
+    if (model.kind === "cabinet") {
+      ctx.fillText(dash(row.gold), cols.gold, base);
+      ctx.fillText(dash(row.silver), cols.silver, base);
+      ctx.fillText(dash(row.bronze), cols.bronze, base);
+    }
+    ctx.textAlign = "right";
+    ctx.fillText(model.kind === "cabinet" ? dash(row.podiums) : String(row.pts), cols.last, base);
+    ctx.textAlign = "left";
+  });
+  drawSlimFooter(ctx, footY, { code: model.league.code, link: inviteLinkFor(model.league.code) }, "Think you can call it?");
+  return canvas;
+}
+
+/** The pill's tap: the highlighted view, one image, inside the tap. */
+function shareBoardNow(code, board) {
+  const state = leagueStateFor(code);
+  if (!state) return false;
+  const model = boardCardModel(state, board);
+  if (!model.rows.length) return false;
+  const canvas = drawBoardCard(model);
+  const what = board === "season" ? "season table" : board === "cabinet" ? "Trophy cabinet" : `${model.sub.split(" · ")[0].toLowerCase()} table`;
+  const title = `${model.league.name} · ${sentenceCase(what)}`;
+  const text = `${title} — join league ${code}: ${inviteLinkFor(code)}`;
+  shareCardFile([cardPng(canvas, `prem-oracle-${board}-${code}.png`)], { title, text });
+  return true;
 }
 
 const CARD_PICKS_WASH = ["#180020", "#420A42"];
@@ -8389,22 +8707,18 @@ function podiumCardLayout(order, stepsH) {
 
 /** Share the podium (v1.10 E): the card above, through the iOS share sheet. */
 /**
- * Build 41 · 7 · Results' "Share my week": for now the existing weekly results
- * card (drawWeeklyResultCard, through the same pages and share sheet as the
- * League share), for this league's settled round. H3 replaces the card.
+ * Build 41 · 14 · Results' "Share my week": one purple card for this league's
+ * settled round — MY WEEK +N pts with this week's and the season's places,
+ * every game with its score, your pick and its badge. Offered only once the
+ * round is settled (the button is only drawn then); drawn inside the tap.
  */
 function shareMyWeekNow(code, period) {
-  const state = leagueStateFor(code);
-  const round = state ? cachedRoundState(code, period) : null;
-  if (!state || !roundSettled(round)) return false;
-  const plan = weeklyCardPages(state, round);
-  const stem = `prem-oracle-week-${code}-${String(period).replace(/[^\w-]/g, "")}`;
-  const nameFor = (index) => (plan.pages > 1 ? `${stem}-${index + 1}-of-${plan.pages}.png` : `${stem}.png`);
-  const title = `${state.name || leagueDisplayName(code)} ${roundNameD(state, period).split(" · ")[0]} result`;
-  const text = weeklyCardCaption(state, round);
-  const at = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
-  if (plan.pages === 1) { shareCardFile([cardPng(plan.page(0), nameFor(0))], { title, text }); return true; }
-  sharePagesSequentially(plan, { nameFor, title, text, rows: plan.rows, startedAt: at(), at });
+  const model = weekCardModel(leagueStateFor(code), period);
+  if (!model) return false;
+  const canvas = drawWeekCard(model);
+  const title = `${model.league.name} · ${model.who}'s ${model.label}`;
+  const text = `${title} — think you can beat that? Join league ${code}: ${inviteLinkFor(code)}`;
+  shareCardFile([cardPng(canvas, `prem-oracle-week-${code}-${String(period).replace(/[^\w-]/g, "")}.png`)], { title, text });
   return true;
 }
 
@@ -9605,7 +9919,7 @@ function leagueSliceD(state) {
       ${matesBtn}
       ${isAdmin ? adminRoundControls(state) : ""}
       <div class="board-d">
-        <div class="board-pills">${pill("week", isSlotKey(current) ? "This round" : "This week")}${pill("season", "Season")}${pill("cabinet", "🏆 Trophy cabinet")}</div>
+        <div class="board-pills">${pill("week", isSlotKey(current) ? "This round" : "This week")}${pill("season", "Season")}${pill("cabinet", "🏆 Trophy cabinet")}<button type="button" class="board-share" data-share-board="${leagueBoard}" aria-label="${escapeHTML(`Share ${leagueBoard === "season" ? "the season table" : leagueBoard === "cabinet" ? "the Trophy cabinet" : "this week's table"}`)}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7"/></svg>Share</button></div>
         ${nav}
         <div class="board-body">${body}
         ${lonely}
@@ -10117,6 +10431,8 @@ function handleSliceDClick(event) {
   if (t.closest("[data-round-complete-close]")) { roundCompleteOpen = null; podiumListOpen = null; render({ scrollTop: true }); return true; }
   const all = t.closest("[data-podium-all]");
   if (all) { const i = Number(all.dataset.podiumAll); podiumListOpen = podiumListOpen === i ? null : i; render(); return true; }
+  const boardShare = t.closest("[data-share-board]");
+  if (boardShare) { shareBoardNow(activeLeague, boardShare.dataset.shareBoard); return true; }
   const myWeek = t.closest("[data-share-my-week]");
   if (myWeek) { shareMyWeekNow(activeLeague, myWeek.dataset.shareMyWeek); return true; }
   const podiumShare = t.closest("[data-share-podium]");

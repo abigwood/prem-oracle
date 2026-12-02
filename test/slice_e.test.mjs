@@ -191,7 +191,7 @@ function recorder() {
   }, { get: (t, k) => (k in t ? t[k] : state[k]), set: (t, k, v) => { state[k] = v; return true; } });
   return { canvas: { width: 0, height: 0, getContext: () => ctx, toDataURL: () => "data:image/png;base64,AAAA" }, marks, fills };
 }
-const CARD_NAMES = ["drawPodiumCard", "podiumCardLayout", "PODIUM_STEP_RATIO", "drawRevealCard", "podiumNamesD", "podiumOrderD", "cardCanvas", "drawCardHeader", "drawCardFooter", "drawFitted", "fitText", "ellipsise",
+const CARD_NAMES = ["drawPodiumCard", "podiumCardLayout", "PODIUM_STEP_RATIO", "drawRevealCard", "drawCardSlimHead", "roundTag", "drawCardCrest", "drawSlimFooter", "resultCardLayout", "RESULT_CARD", "podiumNamesD", "podiumOrderD", "cardCanvas", "drawCardHeader", "drawCardFooter", "drawFitted", "fitText", "ellipsise",
   "roundedRect", "cardFont", "CARD", "CARD_W", "CARD_W_PX", "CARD_H_PX", "CARD_PAD", "CARD_HEAD_H", "CARD_GAP", "CARD_FOOT_H", "CARD_ROW_H",
   "CARD_TYPE_FLOOR", "PODIUM_CARD_STYLE", "CARD_PICKS_WASH", "MATCHDAY_ROWS_SHOWN"];
 function cardBox() {
@@ -259,7 +259,8 @@ test("E · the picks card's body runs #180020 → #420A42; header and footer as 
   const { fills, marks } = b.__made.at(-1);
   assert.deepEqual(fills[0].fill.stops, [[0, "#180020"], [1, "#420A42"]]);
   assert.ok(fills.some((f) => f.fill === "#38003C") && fills.some((f) => f.fill === "#00FF87"), "the header is unchanged");
-  assert.ok(marks.some((m) => m.text === "Think you can call it?"), "the footer is unchanged");
+  // Build 41 · 8: the footer is the one-line "PREM ORACLE · Think you can call it?".
+  assert.ok(marks.some((m) => m.text === " · Think you can call it?"), "the footer");
 });
 
 // --- the empty week table ----------------------------------------------------------

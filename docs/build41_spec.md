@@ -1,0 +1,111 @@
+# Prem Oracle 1.10: build 41 feedback log (Adam's TestFlight review, 2 Dec 2026)
+
+Build 40 is on TestFlight and the 1.10 worker is live (2a72c63b, rollback 4fb20ea0). Adam is reviewing screens on his iPhone. Each change is approved in chat, then added to the clickable prototype (https://claude.ai/artifact/ES929UJaS3BQGcxwqGVH5S) and the design PDF. Everything goes to Code as ONE build 41 slice once Adam says "that's all". Adam said go at 20:10: prompts in claude/V1.10_Build41_Code_Prompts.md.
+
+The 1 Dec "you usually pick 6" vs a 4-game draft mismatch is now FIXED BY ITEM 10 (that text is removed), so it no longer needs a 1.10.1 fix.
+
+## 14–17. New share cards and live Results (approved by Adam 20:10, "code all these new updates")
+- 14. Board 12b "Share my week" card (19:02; trimmed 19:09 and 19:10): one purple image: slim header "League · MW13 / Name's week · 6 games · full time"; "MY WEEK +N pts" with this-week and season places; all 6 games (home circle, final score, away circle, "you 2-1", fixed-width badge); footer "PREM ORACLE · Think you can beat that next week?" plus join code and link. No exact/results summary line.
+- 15. "Share this result" (19:27, board 07, opened played match): a green one-line 40px button under PICKS AND POINTS opens the share sheet with a purple card for that ONE fixture: header "League · MWN · FT", (HOME) score (AWAY) and "🎯 N exact · X of Y got the result"; every mate's name, pick and fixed-width badge ("you" in green); footer "PREM ORACLE · Think you can call it?" plus join code and link. Played games only (picks stay hidden before kick-off). The earlier "Share this round" button on the list was tried and REMOVED (19:25/19:27).
+- 16. Results "as it stands" (19:39, boards 11b Sat 17:05 and 11c Sun 16:05): Results fills in WINDOW BY WINDOW. Until the last game of the last window settles: gold header badge "AS IT STANDS · DAY HH:MM" (not "WEEK N SETTLED"); lock bar names the next window ("Next results after the 17:30 game · LIV v AVL" / "Week settles after the last game · TOT v BHA 16:30"); "YOUR WEEK SO FAR +N pts" and "=2nd as it stands ›"; settled games show score and badge (tappable for mates' picks); games to come show "v" and their kick-off time in a dashed grey pill where the badge goes (your pick still shown); NO podium / Share my week row. When the final game settles it becomes board 12 (green "WEEK N SETTLED", final place, podium + share row). Uses the same settle events as the League tab.
+- 17. League tab "Share" pill (19:52, boards 06, 06b, 11; new board 06c): a green "⇧ Share" pill at the right end of the This week / Season / 🏆 Trophy cabinet row (same 26px pill size). Shares WHICHEVER view is highlighted as one purple card: week table (all players + week points), season table (all players + season points), or Trophy cabinet (20:02: mirrors the real Trophy cabinet screen: header row PLAYER · 🏆 · 🥈 · 🥉 · PODIUMS; every player in cabinet order with position, name, frosted movement arrow, gold/silver/bronze counts and podium total, "–" for none; leader row gold); "you" in green; usual PREM ORACLE footer + join code. Season card is "SEASON · AS IT STANDS" with NO medal emojis (19:58: the season isn't finished) and a MOVEMENT column instead (19:59: green ▲N, red ▼N, grey –, green "NEW" for first week, same as the League tab, frosted at opacity .55 like the League tab, 20:00); only completed-week cards show medals. Week cards show 🏆 / 🥈 / 🥉 in a small column before the points (19:55); ties share a medal, and medals go to the top three DISTINCT scores (so =2nd gets 🥈 and the next score down gets 🥉). 1st-place row(s) get a GOLD highlight (19:56): gradient #FFE07A→#F2C14E, text #3D2A00, name weight 900; joint leaders all get it. To fit four pills on one line, the pills never wrap (11px, padding 3px 9px).
+
+## 1. My Picks list (approved 11:03, prototype board 07; reconfirmed 14:41; card-size rule updated 15:38 and 18:50; grey darkened 18:52 and 18:53; FT moved 18:55; footer right-aligned 18:57; circles aligned 18:58)
+- Remove the weather and the "N of M mates picked" pill from every card (weekend and midweek). Remove the "Forecasts: Apple Weather" credit from the list (it also overlapped the last card).
+- Compact cards: 38px circles, 32px score boxes, a date and time column, and "Locks next" in small text above the date.
+- ALIGNMENT (18:58): on every card, played or not, the team circles and the score boxes sit in exactly the same horizontal positions, so they line up down the list.
+- Played card: background #C8CDD6, border and footer divider #AEB5C1 (darkened twice at Adam's request, from #E1E4EA / #CFD4DC). The final score sits in the same position as the prediction boxes (white boxes, #B7BDC8 border, dark digits).
+- FT tag (18:55): a small "FT" pill sits IMMEDIATELY LEFT of the final-score boxes ("FT 2 – 0"), so it clearly marks the actual result, not the player's pick. Style: 10px, weight 900, #3A4152 text, white background, 1px #AEB5C1 border, 5px radius. It must NOT take space in the row layout (position it absolutely against the score group, 6px left of the first box), so the circles don't shift.
+- Slim footer row (11px), RIGHT-aligned under the score boxes (18:57): "You 2-1 [badge]" in dark #141A26, weight 700 (was grey), using the pointsBadge colours. "FT" is no longer in the footer.
+- CARD SIZE (final, 18:50): EVERY match card (unplayed, played, weekend, midweek, and the card at the top of the opened played view) is ONE uniform fixed height of about 70px. The played card fits its result row AND the slim footer inside the same 70px; it is NOT taller. Cards never stretch; a round with fewer games just leaves space at the bottom. Fixed 6px gap between cards.
+- Six fixtures, all played, must fit on one iPhone screen (390×844) with no scrolling; more games scroll.
+- Proposed, still to confirm: once all games are played, the lock bar reads "All 6 played · Your week: 14 pts".
+
+## 2. Opened played match (approved 11:09; prototype board 07, tap the played Friday card; alignment 19:28)
+- Top: the same compact played card as in the list (same 70px, grey, "FT 2 – 0" tag and right-aligned "You 2-1 [badge]" footer). No team-name text in the footer; screen readers still get the full names.
+- Remove the weather, the Apple Weather credit, the mates pill, and the big "MATCHWEEK N · FINAL · score · Your pick … · N point" box.
+- A "PICKS AND POINTS" list sits directly underneath, with pointsBadge colours. Summary: "🎯 N exact · X of Y got the result" (never "0 exact").
+- ALIGNMENT (19:28): each pick sits in a fixed-width (about 34px), centred column with tabular digits; every points badge is ONE fixed size (56×24, centred text), so picks and badges line up straight down the list. The "you" row (#F1E6F5) gets a matching 1px border (#E3D2EC) so all row edges line up.
+- No round tabs on the opened view; "‹ All picks" goes back.
+
+## 3. Opened unplayed match / pick screen (approved 11:23, prototype board "Match card"; reconfirmed 14:39 for every match)
+Top to bottom, fitting one iPhone screen:
+- "‹ All picks". No lock bar on this view.
+- Hero card: "Locks next" (only for the next lock), date and time at 15px, 52px team circles, 38px filled pick boxes (#420A42, white digits). NO "SAVED" label (it overlapped the boxes).
+- One info line: "Matchweek N · 📍 venue · weather icon + temp°", plus a small calendar (＋/✓) button on the right.
+- Teams and form card: 32px circle, full club name in bold, 6 round W/D/L form dots on the right; a small grey "vs" between the two rows. No HOME/AWAY labels.
+- Oracle forecast card (moved ABOVE the pick, Adam's choice; percentages only, no scoreline): a three-part bar with "Home N% · Draw N% · Away N%".
+- Row: 🔒 "Your pick is locked in" on the left (when a pick exists; otherwise "Tap + or − to set each score"), and the full "N of M mates picked ›" pill on the right, which opens Who's in.
+- Steppers (− score +, − score +), white with grey borders.
+- "Update pick" button (green #0B7A4B).
+- Weather attribution at the bottom, small: KEEP Apple's OFFICIAL " Weather" mark plus the legal/data-sources link, exactly as WeatherKit requires (the app already uses the mark; don't replace it with plain text). Required wherever weather shows.
+- Removed: the old Matchweek/date header strip, the separate "9°C FORECAST" and venue pills, the big HOME/VS/AWAY block, the "YOUR PICK IS LOCKED IN · Team 2-1 Team · Change it anytime…" panel, the dashed divider, and the "Hidden from your mates…" footnote.
+
+## 4. My Leagues sheet (approved 14:28)
+- Bug: "Done" shows a box/focus ring that overlaps the first league row (iOS draws the keyboard-focus ring because focus is put on Done when the sheet opens).
+- Fix: "Done" is plain green text (16px), top right, with no border or box. Don't auto-focus it on open; the focus ring shows only with keyboard or switch control (`:focus-visible`), never on open by touch.
+- Clear gap (about 14px) between the title row and the first league row.
+- Slightly tighter rows so 6 leagues, the "One pick per match…" note and "Join or create a league" fit without scrolling.
+- Check every other sheet for the same focus-box issue: the mates' sheet "Close", and the league switcher on League, My Picks, Results and Week complete.
+
+## 5. Saving a pick: confirmation (approved 14:37, prototype board 07)
+- Remove the large "Pick saved." banner at the top of My Picks (it pushed the whole list down).
+- Instead, after saving, the card for that game shows small green text "Pick saved" (11px, #0B7A4B) in its TOP-RIGHT corner, above the pick boxes, mirroring "Locks next" on the left. It fades after about 2 seconds and doesn't change the card's size. VoiceOver announces "Pick saved" (role="status").
+- No toast, no tick badge, no outline.
+
+## 6. Results: mates' picks sheet (approved 14:47, prototype board 12)
+- KEEP the existing points badges and the "PICKS & POINTS" heading exactly as they are in build 40: same size, width, bold weight, gold glow and position on the score row. Badges stay one fixed width so the column lines up.
+- ADD a small "FT" tag after the second team circle (e.g. (SUN) 0-2 (TOT) [FT]): 11-12px, #5E6676 on a #ECEEF2 pill with a 6px radius.
+- REMOVE the full-width "Close" button at the bottom (it was cut off behind the tab bar). Replace it with green "Done" text (16px) at the top right, on the same row as the grab handle. Swipe-down still closes. Same focus rule as item 4 (no focus box on open).
+- The sheet must always end ABOVE the tab bar; nothing hidden behind it. In big leagues the sheet grows up to just below the header and only the picks list scrolls; the score, FT, Done and summary stay fixed.
+
+## 7. Results list: uniform badges (approved 14:49, prototype board 12; bottom buttons reworked 19:02 and 19:05; lock bar 19:06)
+- Lock bar (19:06): ONE line, "Week 14 opens when {admin} picks the games". Drop "· we'll ping you". No wrapping; a long admin name truncates with "…".
+- The exact-score badge on the Results game cards reads "🎯 +5". DROP the word "exact" (this replaces slice E's "🎯 +5 exact" label everywhere it's used as a badge).
+- EVERY points badge on the game cards (🎯 +5, +2, +1, 0) is ONE fixed size, the same as the mates' sheet badges (same width and height), so the column lines up and the "you 1-2" pick text never shifts. Gold, green, pale green and grey colours and the gold glow stay the same.
+- Section label shortened to "YOUR 6 GAMES · TAP ONE FOR YOUR MATES' PICKS" (fits on one line).
+- Screen-reader label stays "Exact score, 5 points".
+- Bottom row (19:05): ONE row of two equal buttons, about 40px tall, 8px gap, 12px radius, 14px bold text. LEFT: "🏆 Week 13 podium ›" (gold outline style: #FFF4D6 fill, 1.5px #F2C14E border, #5A3D00 text), moved down from its old spot under the YOUR WEEK card. RIGHT: "Share my week" (green), one line only; the second line "Can you finish above me this week?" is dropped.
+- The height saved (the old podium pill, the old 54px two-line share button and the second lock-bar line) goes to the 6 result cards, which grow to fill the screen between the section label and the button row.
+
+## 8. Picks share card, drawRevealCard (approved 15:00 via artifact comment, prototype board 10b)
+- Goal: ALL mates' picks on ONE card image. No more splitting into "1 of 2 / 2 of 2" swipe cards.
+- Header shrunk to two slim lines: league name (bold, truncates with …) with "MW13" on the right; then small 20px team circles "(MUN) v (BRE) · picks locked · 15 players".
+- REMOVE the big 52px team circles, the big league title, the "PREM ORACLE" eyebrow above it, and "1 of 2".
+- Rows: name left, pick right ("No pick" in muted text), slightly slimmer rows. "you" is still highlighted in green.
+- Footer on one line, "PREM ORACLE · Think you can call it?", plus the small "Join league CODE · link" line.
+- Layout rule for the 1080×1920 image: a single column up to about 22 players; above that, TWO columns (name + pick) so it stays one card. Only fall back to a second image if a league is too big even for two columns (unlikely).
+- Purple #420A42 body / #38003C header / #00FF87 bar stay (slice E). The group-chat preview shows one photo.
+
+## 9. League tab: table first (requested 15:02 and 15:30 via artifact comments, prototype boards 06 and 06b)
+Priority: show as much of the league table as possible (target: all 15 rows on a 390×844 iPhone, no scroll). Applies to every league the player switches to.
+- "Your week" card becomes ONE slim bar (about 40px): "YOUR WEEK · 6 of 6 picked …… Season 15th NEW". Remove the big 26px heading and the "Beat Biggers: he won Week 12…" chase line.
+- This week / Season / 🏆 Trophy cabinet pills are smaller (min-height 26px, padding 3px 10px).
+- Table rows slightly tighter (6px vertical padding).
+- Remove the "Scroll for all N mates/players" hint.
+- Move "Invite mates · code · Share link ›" and "＋ Create your own league" OUT of the fixed area and INTO the end of the scrolling table, as ONE row after the last player: "Invite · CODE · Share link › · ＋ New league". Still shown for every player.
+- Keep the lock bar. Applies to This week, Season and the Trophy cabinet views. When picks are owed, "Pick N more games" still shows (kept compact).
+
+## 10. Admin League tab: main green button (requested 19:12, 19:14 and 19:15 via artifact comments, prototype board A1)
+All three states of this button share one style: ONE line, about 44px tall (was 70px), 16px bold text, 12px radius, no second line.
+- Admin, week not set: "Set matches for Week N" (Adam's wording); new league: "Set your first matches". (Was "Pick games for Week N" / "Pick your first games".) Second line "Sat 5 – Mon 7 Dec · you usually pick 6" removed, which also removes the 1 Dec draft-count mismatch. The "Not picked by Fri 12:30? We'll pick a random 6 for you." line below stays.
+- Admin, week published: "Week N is live ›". Second line "N games · see who's picked" removed.
+- Player in someone else's league (e.g. Kav's): "6 of 6 picked ✓". Second line "Kav runs this one · next lock Sat 15:00" removed (the lock bar already shows the next lock).
+
+## 11. League tab during the weekend (live after a kick-off window) (requested 19:31 and 19:33 via artifact comments, prototype board 11)
+- The purple "your place" bar becomes ONE line: big place ("=2nd"), then the latest game: (MUN) 2-1 (BRE) · you 2-1 [badge].
+- REMOVE the first text line "N pts · behind {leader} / top of the table" ("no need").
+- "See mates' picks ›" button: 40px tall (was 56px), one line, 12px radius.
+- The space saved goes to the league table, which fills down to the tab bar (11 rows visible before scrolling on a 390×844 iPhone, up from about 9). Same table-first rules as item 9.
+
+## 12. Who's in (requested 19:43 via artifact comment, prototype board 08)
+- REMOVE the line "You see who has picked. Nobody sees what anyone picked until this match kicks off." The progress bar goes straight into the PICKED / NOT YET box.
+- Nudge button (19:45): reads just "Share" (was "Send to the group chat" + "Opens your share sheet"); one line, 40px, 15px bold, 12px radius. Still opens the share sheet.
+- Bug fix (included at 20:10): the nudge text said "Fourteen of us are" when 13 of 14 had picked; it must use the real picked count.
+
+## 13. Week complete: the podium (requested 19:49 via artifact comment, prototype board P5)
+- REMOVE the footnote "Medals go into each league's Trophy cabinet. Week N+1 opens when {admin} picks the games." The screen ends with the Share the podium / Full table buttons.
+- Podium fills the screen (19:50): podium area 430px tall (was 360); blocks 1st 215px, 2nd 160px, 3rd 115px (were 150/108/76). The "You finished" card and the button row sit just above the tab bar; no empty space.
+
+## Weather (house rule: weather is always free)
+Decided by these screens: weather appears ONLY on the opened card of a game that has not been played yet (the info line plus Apple's official attribution). It never appears on lists or on played games.

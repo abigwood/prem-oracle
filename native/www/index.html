@@ -28,7 +28,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=20261201a">
+  <link rel="stylesheet" href="styles.css?v=20261202a">
 </head>
 <body>
   <header class="app-header tab-header">
@@ -60,7 +60,7 @@
 
   <!-- v1.10: switching league. One selection, shared by League, My Picks and
        Results, kept across relaunch. Rows written by renderLeaguesSheet(). -->
-  <dialog id="leaguesSheet" class="sheet" aria-labelledby="leaguesSheetTitle">
+  <dialog id="leaguesSheet" class="sheet" aria-labelledby="leaguesSheetTitle" tabindex="-1" autofocus>
     <div class="sheet-grip" aria-hidden="true"></div>
     <div class="sheet-head">
       <h2 id="leaguesSheetTitle">My Leagues</h2>
@@ -218,6 +218,6 @@
   <script src="vendor/capacitor/share.js" defer></script>
   <script src="vendor/capacitor/filesystem.js" defer></script>
   <script src="vendor/capacitor/in-app-review.js" defer></script>
-  <script src="app.js?v=20261201a" defer></script>
+  <script src="app.js?v=20261202a" defer></script>
 </body>
 </html>

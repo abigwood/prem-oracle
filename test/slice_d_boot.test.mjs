@@ -279,20 +279,20 @@ test("D · League: This week | Season | 🏆 Trophy cabinet; PTS above the point
   d.close();
 });
 
-test("D · League: 'Pick N more games' only while picks are missing; Share link; ＋ Create your own league for all; Manage leagues for admins", async () => {
+test("D · League: 'Pick N more games' only while picks are missing; Share link; ＋ New league for all (build 41: one row, admins included)", async () => {
   const s = await server();
   const d = await bootDevice(s, { storage: DEVICE });
   const sent = shares(d);
   await d.tap('.bottom-nav button[data-view="league"]');
   assert.equal(d.doc.querySelector(".league-d .cta-d .cta-d-main").textContent, "Pick 2 more games");
-  assert.ok(d.doc.querySelector("[data-create-own]"));
-  assert.equal(d.doc.querySelector(".create-row-d [data-manage-open]"), null, "not an admin");
+  assert.ok(d.doc.querySelector(".invite-row-d [data-create-own]"));
+  assert.equal(d.doc.querySelector("[data-manage-open]"), null, "one row for everybody");
   await d.tap(".invite-row-d [data-share-league]");
   assert.match(sent[0].text, /^Join my Prem Oracle league AAAAAA on the web or in the app: https:\/\/abigwood\.github\.io\/prem-oracle\/\?league=AAAAAA$/);
   d.close();
   const admin = await bootDevice(await server({ owner: "me" }), { storage: DEVICE });
   await admin.tap('.bottom-nav button[data-view="league"]');
-  assert.ok(admin.doc.querySelector(".create-row-d [data-manage-open]"));
+  assert.ok(admin.doc.querySelector(".invite-row-d [data-create-own]"), "the same row for the admin");
   admin.close();
   // All picked: no green button.
   const all = await server();
@@ -370,7 +370,8 @@ test("D · header pills never truncate: short forms in the header, the full labe
   const settled = await bootDevice(await server(), { storage: DEVICE });
   await settled.tap('.bottom-nav button[data-view="results"]');
   await settled.settle();
-  assert.equal(pill(settled).querySelector("[aria-hidden]").textContent, "SETTLED");
+  // Build 41 · 16: Results names the round it settled — "MATCHWEEK 22 SETTLED".
+  assert.equal(pill(settled).querySelector("[aria-hidden]").textContent, "MATCHWEEK 22 SETTLED");
   assert.match(pill(settled).textContent, /Matchweek 22 settled/);
   d.close();
   settled.close();
@@ -384,13 +385,16 @@ test("D · Results: the selected league's round; places link to its tables; podi
   await d.tap('.bottom-nav button[data-view="results"]');
   await d.settle();
   assert.equal(d.headerTitle(), "Results");
-  assert.match(d.doc.querySelector(".results-hero .hero-k").textContent, /^MATCHWEEK 22$/);
-  assert.equal(d.doc.querySelector(".podium-link-d").textContent, "🏆 Matchweek 22 podium ›");
-  assert.equal(d.doc.querySelector(".games-head-d").textContent, "YOUR 3 GAMES · TAP ONE FOR YOUR MATES' PICKS & RESULTS");
+  assert.match(d.doc.querySelector(".results-hero .hero-k").textContent, /^YOUR WEEK$/);
+  // Build 41 · 7: the podium moves down into the bottom row, beside Share my week.
+  assert.equal(d.doc.querySelector(".results-actions-d .podium-link-d").textContent, "🏆 Week 22 podium ›");
+  assert.equal(d.doc.querySelector(".results-actions-d .podium-link-d").getAttribute("aria-label"), "Matchweek 22 podium");
+  assert.equal(d.doc.querySelector(".games-head-d").textContent, "YOUR 3 GAMES · TAP ONE FOR YOUR MATES' PICKS");
   const cards = [...d.doc.querySelectorAll("[data-results-game]")];
   assert.equal(cards.length, 3);
-  assert.equal(cards[2].querySelector(".rg-pill").textContent, "No pick · 0");
-  assert.equal(cards[2].querySelector(".rg-you").textContent, "you –");
+  // A missed game wears the same fixed-size grey "0" as every other badge.
+  assert.equal(cards[2].querySelector(".rg-pill").textContent, "0");
+  assert.equal(cards[2].querySelector(".rg-you").textContent, "no pick");
   assert.match(cards[2].getAttribute("aria-label"), /no pick, 0 points\. See your mates' picks$/);
   // The season place opens the Season table on the League tab, same league.
   await d.tap('[data-open-table="season"]');
@@ -412,7 +416,9 @@ test("D · Results: a game's sheet lists every mate's pick and points, highest f
   assert.deepEqual(pts, [...pts].sort((a, b) => b - a), "highest first");
   assert.equal(rows.filter((r) => r.classList.contains("is-you")).length, 1);
   assert.match(rows.find((r) => r.classList.contains("is-you")).textContent, /Taff \(you\)/);
-  await d.tap(".sheet-d-close");
+  // Build 41 · 6: no Close button at the bottom; "Done" at the top right closes it.
+  assert.equal(d.doc.querySelector(".sheet-d-close"), null);
+  await d.tap(".sheet-d-done");
   assert.equal(d.doc.querySelector(".sheet-d"), null);
   d.close();
 });
@@ -422,9 +428,12 @@ test("D · Results as it stands: amber, the round in play; then Round complete f
   const d = await bootDevice(s, { storage: DEVICE });
   await d.tap('.bottom-nav button[data-view="results"]');
   await d.settle();
-  assert.equal(pill(d).querySelector("[aria-hidden]").textContent, "AS IT STANDS");
-  assert.match(d.doc.querySelector(".results-hero .hero-k").textContent, /^MATCHWEEK 23 · AS IT STANDS$/);
+  // Build 41 · 16: gold, with the time this phone read the round.
+  assert.match(pill(d).querySelector("[aria-hidden]").textContent, /^AS IT STANDS · (MON|TUE|WED|THU|FRI|SAT|SUN) \d\d:\d\d$/);
+  assert.ok(pill(d).classList.contains("is-standing"));
+  assert.match(d.doc.querySelector(".results-hero .hero-k").textContent, /^YOUR WEEK SO FAR$/);
   assert.equal(d.doc.querySelector(".podium-link-d"), null, "no podium until it settles");
+  assert.equal(d.doc.querySelector(".results-actions-d"), null, "no podium / share row until it settles");
   const postponed = d.doc.querySelector(`[data-results-game="${s.md23[3].id}"] .rg-pill`).textContent;
   assert.equal(postponed, "Postponed · doesn’t count");
   d.close();
@@ -447,7 +456,9 @@ test("D · no games published: Results says what opens next, and who picks the g
   const d = await bootDevice(s, { storage: DEVICE });
   await d.tap('.bottom-nav button[data-view="results"]');
   await d.settle();
-  assert.match(text(d), /opens when Biggers picks the games · we'll ping you/);
+  // Build 41 · 7: one line, without "· we'll ping you".
+  assert.match(text(d), /opens when Biggers picks the games/);
+  assert.doesNotMatch(text(d), /we'll ping you/);
   d.close();
 });
 

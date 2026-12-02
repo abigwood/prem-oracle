@@ -27,7 +27,7 @@ const DEVICE = { prem_oracle_uid: "me", prem_oracle_name: "Taff", prem_oracle_le
  * one 2-1; Matchweek 23 still to come (or under way: `live`). `myLast` is my
  * pick on 22's last game (null: no pick).
  */
-async function server({ myLast = [2, 1], live = false, members = 15 } = {}) {
+async function server({ myLast = [2, 1], live = false, members = 15, next = true } = {}) {
   const md22 = [done(fx("PL", 22, 1, at(-50)), [0, 0]), done(fx("PL", 22, 2, at(-48)), [2, 1])];
   const md23 = [1, 2, 3].map((n) => fx("PL", 23, n, at(20 + n)));
   if (live) {
@@ -41,8 +41,10 @@ async function server({ myLast = [2, 1], live = false, members = 15 } = {}) {
   s.kv.store.set("league:AAAAAA", JSON.stringify({ ...l, name: "Sports Media Prem", owner: "m1" }));
   s.kv.store.set("user:me", JSON.stringify({ uid: "me", nickname: "Taff", leagues: ["AAAAAA"], recovery: "a-b-c" }));
   s.kv.store.set("custom_slate:AAAAAA:22", slate("22", md22));
-  s.kv.store.set("custom_slate:AAAAAA:23", slate("23", md23));
-  for (const f of md23) await s.kv.put(`slatefx:${f.id}:AAAAAA`, JSON.stringify({ period: "23" }), { metadata: { period: "23" } });
+  if (next) {
+    s.kv.store.set("custom_slate:AAAAAA:23", slate("23", md23));
+    for (const f of md23) await s.kv.put(`slatefx:${f.id}:AAAAAA`, JSON.stringify({ period: "23" }), { metadata: { period: "23" } });
+  }
   // Matchweek 22: Biggers 7 (two exact... 5 + 2), me as chosen; the rest 0.
   const ts = (f) => Date.parse(f.startAt) - HOUR;
   s.kv.store.set(`picks:${md22[0].id}`, JSON.stringify({ m1: { p1: 1, p2: 1, ts: ts(md22[0]) }, me: { p1: 3, p2: 0, ts: ts(md22[0]) } }));
@@ -64,8 +66,10 @@ for (const [label, myLast, badge, tier, you] of [
   ["wrong (0)", [0, 1], "0", 0, "you 0-1"],
   ["no pick", null, "0", 0, "no pick"],
 ]) {
+  // Build 41: between rounds (the next not yet set) the bar is ONE line — the
+  // place, the latest result, the season place. No "N pts · behind …" line (11).
   test(`P2 · the your-week bar, settled: the latest result in our badges — ${label}`, async () => {
-    const s = await server({ myLast });
+    const s = await server({ myLast, next: false });
     const d = await bootDevice(s, { storage: DEVICE });
     await d.tap('.bottom-nav button[data-view="league"]');
     await d.settle(); await sleep(20); await d.settle();
@@ -82,11 +86,10 @@ for (const [label, myLast, badge, tier, you] of [
     const pill = res.querySelector(".pts-badge");
     assert.equal(pill.textContent, badge, "pointsBadge's own text");
     assert.ok(pill.classList.contains(`pts-${tier}`), `pts-${tier}`);
-    // Line 1: points, and the gap to the top.
-    const mine = { "exact (5)": 5, "right goal difference (2)": 2, "right result (1)": 1, "wrong (0)": 0, "no pick": 0 }[label];
-    assert.equal(b.querySelector(".wb-line").textContent, `${mine} pts · behind Biggers by ${7 - mine}`);
+    assert.equal(b.querySelector(".wb-line"), null, "no points-and-gap line");
+    assert.ok(b.classList.contains("is-one"));
     assert.match(b.querySelector(".wb-place").textContent, /^=?\d+(st|nd|rd|th)$/);
-    // Season place and movement are off the bar (they live on the Season view).
+    assert.ok(b.querySelector(".wb-season .wb-season-place"), "the season place, on the same line");
     assert.equal(d.doc.querySelector(".hero-season"), null);
     assert.equal(d.doc.querySelector(".hero-d"), null);
     d.close();
@@ -94,23 +97,23 @@ for (const [label, myLast, badge, tier, you] of [
 }
 
 test("P2 · the bar: '=2nd', 'top of the week', 'joint top with …' and the place a tie shares", async () => {
-  const s = await server({ myLast: [2, 1] });
+  const s = await server({ myLast: [2, 1], next: false });
   // Me 5 + 2 = 7, level with Biggers.
   s.kv.store.set(`picks:${s.md22[0].id}`, JSON.stringify({ m1: { p1: 1, p2: 1, ts: Date.parse(s.md22[0].startAt) - HOUR }, me: { p1: 2, p2: 2, ts: Date.parse(s.md22[0].startAt) - HOUR } }));
   const d = await bootDevice(s, { storage: DEVICE });
   await d.tap('.bottom-nav button[data-view="league"]');
   await d.settle(); await sleep(20); await d.settle();
   assert.equal(bar(d).querySelector(".wb-place").textContent, "=1st");
-  assert.equal(bar(d).querySelector(".wb-line").textContent, "7 pts · joint top with Biggers");
+  assert.equal(bar(d).querySelector(".wb-line"), null, "build 41 · 11: no 'joint top with …' line");
   d.close();
-  const s2 = await server({ myLast: [2, 1] });
+  const s2 = await server({ myLast: [2, 1], next: false });
   s2.kv.store.set(`picks:${s2.md22[1].id}`, JSON.stringify({ me: { p1: 2, p2: 1, ts: Date.parse(s2.md22[1].startAt) - HOUR } }));
   s2.kv.store.set(`picks:${s2.md22[0].id}`, JSON.stringify({}));
   const d2 = await bootDevice(s2, { storage: DEVICE });
   await d2.tap('.bottom-nav button[data-view="league"]');
   await d2.settle(); await sleep(20); await d2.settle();
   assert.equal(bar(d2).querySelector(".wb-place").textContent, "1st");
-  assert.equal(bar(d2).querySelector(".wb-line").textContent, "5 pts · top of the week");
+
   d2.close();
 });
 
@@ -198,7 +201,12 @@ test("P2 · the table card takes the rest: invite and create scroll with the row
   const body = d.doc.querySelector(".board-body");
   assert.ok(body.querySelector(".tr-list"));
   assert.ok(body.querySelector(".invite-row-d"), "invite row inside the scroller");
-  assert.ok(body.querySelector(".create-row-d"));
+  // Build 41 · 9: ONE row after the last player — Invite · CODE · Share link › · ＋ New league.
+  const row = body.querySelector(".invite-row-d");
+  assert.deepEqual([...row.children].map((el) => el.textContent.trim()), ["Invite · AAAAAA", "Share link ›", "＋ New league"]);
+  assert.ok(row.querySelector("[data-share-league]") && row.querySelector("[data-create-own]"));
+  assert.equal(body.lastElementChild, row, "after the last player");
+  assert.equal(body.querySelector(".create-row-d"), null);
   assert.equal(body.querySelectorAll(".tr-d").length, 15);
   d.close();
   assert.match(CSS, /\.board-d \{ display: flex; flex: 1 1 auto;/);

@@ -52,15 +52,19 @@ const device = (codes, uid = "me", nick = "Taff") => ({ prem_oracle_uid: uid, pr
 
 // --- 1 · the admin's League tab --------------------------------------------------------
 
-test("F1 · admin League tab: 'Pick games for Matchweek 23', its days and usual count, and the real auto-pick deadline and count", async () => {
+test("F1 · admin League tab, a new league: 'Set your first matches' on one line (days spoken), and the real auto-pick deadline and count", async () => {
   const s = await server({ leagues: [{ code: "AAAAAA", name: "Sports Media Prem", competitions: ["PL"], members: people("Taff", "Kav", "Duey") }] });
   const d = await bootDevice(s, { storage: device(["AAAAAA"]) });
   await d.tap('.bottom-nav button[data-view="league"]');
   const cta = d.doc.querySelector(".admin-pick-d");
   assert.ok(cta, "the admin's door is on the League tab");
   assert.equal(cta.dataset.openPicker, "23");
-  assert.equal(cta.querySelector(".cta-d-main").textContent, "Pick games for Matchweek 23");
-  assert.match(cta.querySelector(".cta-d-sub").textContent, / · you usually pick 3$/);
+  // Build 41 · 10: one line; "you usually pick N" is gone (it read 6 against a 4-game draft).
+  assert.equal(cta.querySelector(".cta-d-main").textContent, "Set your first matches");
+  assert.equal(cta.querySelector(".cta-d-sub"), null);
+  assert.ok(cta.classList.contains("cta-one"));
+  assert.match(cta.getAttribute("aria-label"), /^Set your first matches, \S+/);
+  assert.doesNotMatch(cta.textContent, /usually/);
   // The worker's fallback: a day before the round's first kick-off, a random N (the league's count, capped by the pool).
   const deadline = Date.parse(s.md23[0].startAt) - 24 * HOUR;
   assert.equal(d.doc.querySelector(".admin-deadline-d").textContent, `Not picked by ${ukDayTime(deadline)}? We'll pick a random 3 for you.`);
@@ -120,7 +124,7 @@ test("F2/F3 · picker as live (tap, 🎲 Surprise me, Use all N, publish confirm
   assert.ok(d.doc.querySelector(".admin-live-d2"), "back returns to the live screen");
   await d.tap("[data-admin-live-close]");
   assert.equal(d.doc.querySelector(".admin-live-cta .cta-d-main").textContent, "Matchweek 23 is live ›");
-  assert.equal(d.doc.querySelector(".admin-live-cta .cta-d-sub").textContent, "4 games · see who's picked");
+  assert.equal(d.doc.querySelector(".admin-live-cta .cta-d-sub"), null, "build 41 · 10: one line");
   // The server holds the admin's four.
   assert.equal(JSON.parse(s.kv.store.get("custom_slate:AAAAAA:23")).fixtureIds.length, 4);
   d.close();
@@ -205,8 +209,8 @@ test("F6 · the admin leaves: the longest-standing member runs it, and sees the 
   assert.equal(JSON.parse(s.kv.store.get("league:AAAAAA")).owner, "me", "slice B rule: the longest-standing member who stays");
   const after = await bootDevice(s, { storage: stored });
   await after.tap('.bottom-nav button[data-view="league"]');
-  assert.equal(after.doc.querySelector(".admin-pick-d .cta-d-main").textContent, "Pick games for Matchweek 23");
-  assert.ok(after.doc.querySelector("[data-manage-open].ghost-pill"), "Manage leagues, as an admin");
+  assert.equal(after.doc.querySelector(".admin-pick-d .cta-d-main").textContent, "Set your first matches");
+  assert.ok(after.doc.querySelector(".invite-row-d [data-create-own]"), "Manage leagues, through ＋ New league");
   // Duey, still a player.
   const duey = await bootDevice(s, { storage: device(["AAAAAA"], "m2", "Duey") });
   await duey.tap('.bottom-nav button[data-view="league"]');

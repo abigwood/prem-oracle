@@ -448,8 +448,9 @@ test("E · the mates' sheet: 🎯 +5, +2, +1 and 0 side by side; '🎯 N exact �
   assert.equal(d.doc.querySelector(".sheet-d-sum").textContent, "🎯 1 exact · 3 of 5 got the result");
   // The game card says it in words too.
   assert.match(d.doc.querySelector(`[data-results-game="${s.md22[0].id}"]`).getAttribute("aria-label"), /you 2-1, Exact score, 5 points\./);
-  assert.equal(d.doc.querySelector(`[data-results-game="${s.md22[0].id}"] .pts-badge`).textContent, "🎯 +5 exact");
-  await d.tap(".sheet-d-close");
+  // Build 41 · 7: "🎯 +5" on the game card too; the words stay "Exact score, 5 points".
+  assert.equal(d.doc.querySelector(`[data-results-game="${s.md22[0].id}"] .pts-badge`).textContent, "🎯 +5");
+  await d.tap(".sheet-d-done");
   await d.tap(`[data-results-game="${s.md22[1].id}"]`);
   // E2: no exact score, no "0 exact" — just who got the result.
   assert.equal(d.doc.querySelector(".sheet-d-sum").textContent, "0 of 5 got the result");

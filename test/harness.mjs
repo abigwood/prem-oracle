@@ -85,6 +85,8 @@ const ALWAYS = ["PICK_SKELETON_ROWS", "pickRowSkeleton", "pickSummarySkeleton", 
   "pointsBadge", "pointsSpoken", "weekTablePending",
   // v1.10 Slice F: the admin's round, a league of one, and the alert map.
   "adminRoundCta", "adminPickModel", "adminPoolFor", "adminLiveView", "cabinetEmptyD",
+  // build 41 · H2: the player's "6 of 6 picked ✓", a new league, Results' header pill.
+  "playerRoundCta", "leagueIsNew", "opensLineShort", "resultsHeaderPill", "resultsStanding", "podiumShortName",
   "PLAYER_ALERT_TYPES", "alertIsOn", "alertMap"];
 
 /** As load(), over another build's app.js (a differential against a release). */
@@ -155,6 +157,11 @@ export function load(names, stubs = {}, TEXT = APP) {
     roundCompleteOpen: null,
     weekCompleteByTap: false,
     weekBarD: () => "",
+    resultsPeriodFor: () => null,
+    weekStatusPill: () => null,
+    settlementWindows: () => [],
+    windowPointsByUid: () => new Map(),
+    slateIdsOf: () => null,
     matesPicksButtonD: () => "",
     scheduleSecondReminderAsk: () => {},
     resultsRoundDone: new Set(),

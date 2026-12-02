@@ -38,15 +38,17 @@ const ADMIN = { prem_oracle_uid: "me", prem_oracle_name: "Taff", prem_oracle_lea
   prem_oracle_active_league: "AAAAAA", "prem_oracle_recovery_ack:me": "1" };
 
 for (const [label, count, pool, n] of [["last week 4, the league plays 6", 6, 6, 6], ["the league plays 8, only 5 games on", 8, 5, 5]]) {
-  test(`P1 · admin count: the button, the line, the picker and the worker's fallback all say ${n} (${label})`, async () => {
+  test(`P1 · admin count: the line, the picker and the worker's fallback all say ${n}; the button is one line (${label})`, async () => {
     const s = await adminServer({ count, pool });
     const d = await bootDevice(s, { storage: ADMIN });
     await d.tap('.bottom-nav button[data-view="league"]');
     const cta = d.doc.querySelector(".admin-pick-d");
     assert.ok(cta, "the admin's door");
-    const usual = Number(/you usually pick (\d+)$/.exec(cta.querySelector(".cta-d-sub").textContent)?.[1]);
+    // Build 41 · 10: the button is one line, "Set matches for Matchweek 23" (this
+    // league has played before); the count lives in the line under it alone.
+    assert.equal(cta.querySelector(".cta-d-main").textContent, "Set matches for Matchweek 23");
+    assert.doesNotMatch(cta.textContent, /usually/);
     const random = Number(/We'll pick a random (\d+) for you\.$/.exec(d.doc.querySelector(".admin-deadline-d").textContent)?.[1]);
-    assert.equal(usual, n, "the button");
     assert.equal(random, n, "the line");
     // The picker opens on the same number (last week's 4 no longer leaks in).
     await d.tap(".admin-pick-d");

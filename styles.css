@@ -3265,3 +3265,97 @@ main:has(.pk-list.has-detail) .lock-bar-d, main:has(.pk-list.has-detail) .round-
 
 /* 12 · Who's in: the nudge button is one line, "Share", 40px. */
 .cta-d.whos-share { min-height: 40px; border-bottom-width: 3px; border-radius: 12px; font-size: .9375rem; font-weight: 900; }
+
+/* ==========================================================================
+   Build 41 · H2 — sheets, Results (as it stands), League table-first, the
+   admin's one-line button, Week complete (docs/build41_spec.md 4, 6, 7, 9, 10,
+   11, 13, 16). Later rules here win over the Slice D / P2 values above.
+   ========================================================================== */
+
+/* 4 · every sheet: "Done" is plain green text, top right; no box, and no ring
+   on open — the ring is keyboard / Switch Control only (:focus-visible). */
+.sheet-done { min-height: 44px; padding: 8px 4px; border: 0; border-radius: 0; background: none; box-shadow: none; color: #0B8A4B; font-size: 1rem; font-weight: 800; -webkit-tap-highlight-color: transparent; }
+.sheet-done:focus:not(:focus-visible), dialog.sheet:focus { outline: none; }
+/* Sheets end ABOVE the tab bar; nothing sits behind it. */
+dialog.sheet { inset: auto 0 var(--nav-total-height) 0; max-height: calc(100dvh - var(--nav-total-height) - env(safe-area-inset-top, 0px) - 24px); padding-bottom: 16px; }
+.sheet-head { margin-bottom: 14px; }
+.sheet-rows { gap: 6px; }
+.sheet-row { min-height: 56px; padding: 7px 12px; }
+.sheet-note { margin: 8px 0; }
+
+/* 6 · the mates' sheet: Done on the grip's row, FT after the second circle, the
+   panel above the tab bar, growing to just below the header; only the list scrolls. */
+.sheet-d-panel { margin-bottom: var(--nav-total-height); max-height: calc(100% - var(--nav-total-height) - env(safe-area-inset-top, 0px) - 84px); padding: 6px 16px 16px; border-radius: 22px; }
+.sheet-d-top { display: grid; flex: none; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.sheet-d-top .sheet-done { justify-self: end; min-height: 36px; padding: 4px 2px; }
+.sheet-d-head, .sheet-d-sum { flex: none; }
+.sheet-d-ft { flex: none; padding: 2px 7px; border-radius: 6px; background: #ECEEF2; color: #5E6676; font-size: .75rem; font-weight: 800; }
+
+/* The header pill while a round stands: gold. */
+.status-pill.is-standing { background: #F2C14E; color: #3D2A00; }
+
+/* 7 · Results: the lock bar is ONE line; a long admin name is cut with "…". */
+.lock-bar-d.is-one > span { overflow: hidden; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+/* Every points badge on the game cards is the mates' sheet's size, so the
+   column lines up and "you 1-2" never shifts. */
+.rg-pill { display: flex; flex: none; justify-content: flex-end; width: 4.25rem; }
+.rg-pill .pts-badge, .sheet-d-pts .pts-badge { display: flex; align-items: center; justify-content: center; width: 4.25rem; height: 1.5rem; box-sizing: border-box; padding: 0; font-size: .8125rem; }
+.rg-void-pill { white-space: normal; font-size: .625rem; line-height: 1.2; text-align: center; }
+/* 16 · a game still to come: "v", and its kick-off in a dashed grey pill where the badge goes. */
+.rg-kick { display: flex; align-items: center; justify-content: center; width: 4.25rem; height: 1.5rem; box-sizing: border-box; border: 1.5px dashed #C9CED6; border-radius: 8px; background: #fff; color: #5E6676; font-size: .6875rem; font-weight: 800; white-space: nowrap; }
+.rg-card.is-tocome { cursor: default; }
+.rg-card.is-tocome .rg-score b { color: #5E6676; }
+.rg-chev { width: .625rem; }
+/* The six result cards fill the screen between the label and the button row. */
+.results-games-d { container-type: size; }
+.results-games-d { overflow-y: auto; }
+.rg-card { flex: none; height: max(3.5rem, calc((100cqh - 30px) / 6)); min-height: 0; max-height: none; }
+.games-head-d { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* One row of two equal buttons: 🏆 podium (gold outline) | Share my week (green). */
+.results-actions-d { display: flex; flex: none; gap: 8px; margin-top: 9px; }
+.results-actions-d > * { flex: 1 1 0; min-width: 0; min-height: 40px; margin: 0; border-radius: 12px; font-size: .875rem; font-weight: 900; white-space: nowrap; }
+.results-actions-d .podium-link-d { overflow: hidden; text-overflow: ellipsis; }
+.cta-d.results-share-d { width: auto; padding: 0 12px; border-bottom-width: 3px; }
+.results-share-d .cta-d-main { font-size: .875rem; }
+
+/* 13 · Week complete: the podium fills the screen down to "You finished" and
+   the buttons, which sit just above the tab bar — up to 430px, blocks 215 /
+   160 / 115 (50% · 37.2% · 26.7% of it), smaller on a shorter screen. */
+main:has(.podium-d) { display: flex; flex-direction: column; }
+main:has(.podium-d) > :not(.podium-d) { flex: none; }
+.podium-d { flex: 1 1 auto; min-height: 15rem; }
+.podium-steps { flex: 1 1 auto; height: auto; min-height: 0; max-height: 26.875rem; container-type: size; }
+.pod-block.is-gold { height: 50cqh; }
+.pod-block.is-silver { height: 37.2cqh; }
+.pod-block.is-bronze { height: 26.7cqh; }
+
+/* 9 / 11 · League, table first. The your-week card is ONE slim line (~40px). */
+.week-bar-d.is-one { gap: 8px; min-height: 2.5rem; padding: 6px 14px; }
+.week-bar-d.is-one .wb-k { flex: none; color: #C9B6D0; font-size: .625rem; font-weight: 800; letter-spacing: .12em; }
+.week-bar-d.is-one .wb-line { flex: 1 1 auto; min-width: 0; font-size: 1rem; font-weight: 900; }
+.week-bar-d.is-one .wb-res { flex: 1 1 auto; margin-top: 0; }
+.wb-season { display: inline-flex; flex: none; align-items: center; gap: 5px; }
+.wb-season-k { color: #C9B6D0; font-size: .6875rem; }
+.wb-season-place { font-size: 1rem; font-weight: 900; }
+.wb-season .mv-new, .wb-season .mv-up { color: #14E77C; }
+.wb-season .mv-down { color: #FF9C94; }
+.wb-season .mv-same { color: #C9B6D0; }
+.board-pill { min-height: 26px; padding: 3px 10px; }
+.tr-d { padding-top: 6px; padding-bottom: 6px; }
+/* Invite and New league: one row at the END of the scrolling table. */
+.invite-row-d { gap: 8px; padding: 10px 12px; }
+.invite-code-d { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.invite-row-d .link-d { flex: none; min-height: 28px; font-size: .75rem; }
+.invite-row-d .ghost-pill { flex: none; min-height: 28px; padding: 0 10px; font-size: .6875rem; }
+
+/* 10 · one style for the main green button: ONE line, ~44px, 16px bold, 12px radius. */
+.cta-d.cta-one { flex-direction: row; gap: 6px; min-height: 2.75rem; padding: 0 12px; border-bottom-width: 3px; border-radius: 12px; }
+.cta-d.cta-one .cta-d-main { overflow: hidden; font-size: 1rem; text-overflow: ellipsis; white-space: nowrap; }
+.cta-d.cta-one.admin-pick-d { min-height: 2.75rem; }
+.cta-d.cta-one.is-owed .cta-d-sub { flex: 0 1 auto; min-width: 0; overflow: hidden; font-size: .6875rem; text-overflow: ellipsis; white-space: nowrap; }
+.cta-d.cta-one.is-owed .cta-d-sub::before { content: "· "; }
+/* 11 · "See mates' picks ›": 40px, one line. */
+.cta-d.cta-one.mates-cta-d { min-height: 2.5rem; }
+.cta-d.cta-one.mates-cta-d .cta-d-main { font-size: .9375rem; }
+/* The bar's "Week 15 opens when …" note: smaller, so it stays whole on one line. */
+.week-bar-d.is-one .wb-line.is-note { font-size: .8125rem; font-weight: 800; }

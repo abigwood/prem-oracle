@@ -271,7 +271,7 @@ test("C10 · the network drops mid-session: cached screens stay, ONE quiet bar, 
   await device.tap("[data-open-leagues]");
   await device.tap('[data-choose-league="BBBBBB"]');
   assert.equal(device.headerLeague(), "Secret BBBBBB Club");
-  assert.match(visibleText(device), /code BBBBBB/, "the other league, from this phone's cache");
+  assert.match(visibleText(device), /Invite · BBBBBB/, "the other league, from this phone's cache");
   assert.match(visibleText(device), /Nick-mate/, "its season, from this phone's cache");
   await device.tap('.bottom-nav button[data-view="picks"]');
   assert.equal(device.doc.querySelectorAll("[data-pick-row]").length, 3, "the cached week, not a blank");

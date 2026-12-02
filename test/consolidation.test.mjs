@@ -412,7 +412,8 @@ test("J6 · before kick-off the row is editable and says nothing about anybody e
   assert.equal(row.querySelector("[data-expand-pick]").getAttribute("aria-expanded"), "false");
   app.box.expandPick(OPEN.id);
   const body = row.querySelector(".pick-row-body");
-  assert.ok(body.innerHTML.includes("score-picker"), "the score controls did not mount");
+  // Build 41 · 3: the pick screen's controls (data-score-window), and no mates' picks.
+  assert.ok(body.innerHTML.includes("data-score-window"), "the score controls did not mount");
   assert.ok(!body.innerHTML.includes("MATES"), "an open fixture leaked the mates section");
   assert.equal(app.requests.api, 0);
 });
@@ -427,7 +428,7 @@ test("J6 · after lock the pick is retained and the mates section is what opens"
   app.box.expandPick(LOCKED.id);
   const body = row.querySelector(".pick-row-body");
   assert.ok(body.innerHTML.includes("MATES"), "the mates section did not mount after lock");
-  assert.ok(!body.innerHTML.includes("score-picker"), "a locked fixture still offered controls");
+  assert.ok(!body.innerHTML.includes("score-picker") && !body.innerHTML.includes("data-score-window"), "a locked fixture still offered controls");
   assert.equal(app.requests.api, 0, "opening the disclosure asked the network something");
 });
 
@@ -442,8 +443,11 @@ test("J6 · a settled row leads with the score, with the mates behind the disclo
   assert.ok(!html.includes("result-card"), "a closed settled row drew the whole card");
   app.box.expandPick(SETTLED.id);
   const body = row.querySelector(".pick-row-body").innerHTML;
-  assert.ok(body.indexOf("result-score") < body.indexOf("result-pick"), "the pick leads the score");
-  assert.ok(body.indexOf("result-card") < body.indexOf("MATES"), "the mates lead the result");
+  // Build 41 · 2: the score and your pick stay on the compact card above
+  // (score boxes before the footer); what opens is the mates' picks and points.
+  const face = row.querySelector(".pk-face").innerHTML;
+  assert.ok(face.indexOf("is-final") < face.indexOf("pk-foot"), "the pick leads the score");
+  assert.ok(body.includes("MATES") && !body.includes("result-card"), "the opened played card is not the mates' picks");
   assert.equal(app.requests.api, 0);
 });
 

@@ -207,7 +207,7 @@ test("P2 · the table card takes the rest: invite and create scroll with the row
 
 // --- 1 · My Picks: one card for every round ----------------------------------------------
 
-test("P2 · midweek and weekend cards are the one renderer: same parts, 46px circles, 'Locks next' on the first", async () => {
+test("P2 · midweek and weekend cards are the one renderer: same parts, 38px circles (build 41), 'Locks next' on the first", async () => {
   const day = 86400e3;
   let t = Date.now() + day;
   while (new Date(t).getUTCDay() !== 2) t += day;
@@ -227,9 +227,11 @@ test("P2 · midweek and weekend cards are the one renderer: same parts, 46px cir
   const d = await bootDevice(s, { storage: { ...DEVICE, prem_oracle_leagues: '["MIXAAA"]', prem_oracle_active_league: "MIXAAA" } });
   const shape = (card) => ({
     classes: [...card.classList].filter((c) => !["is-needed", "is-open"].includes(c)).sort().join(" "),
-    parts: ["pk-top", "pk-label", "pk-mates-cell", "pk-head", "pk-when", "pick-row-date", "pick-row-time", "pk-teams", "pk-boxes"].map((c) => !!card.querySelector(`.${c}`)),
+    // Build 41 · 1: the face, the label slot, the when column, 38px circles and
+    // the fixed score group — and no mates pill or weather on the list card.
+    parts: ["pk-face", "pk-label", "pk-head", "pk-row", "pk-when", "pick-row-date", "pick-row-time", "pk-teams", "pk-score", "pk-boxes"].map((c) => !!card.querySelector(`.${c}`)),
     crests: [...card.querySelectorAll(".pk-teams .crest-d")].map((c) => c.getAttribute("style")),
-    mates: /^\d+ of 2 mates picked ›$/.test(card.querySelector(".pk-mates")?.textContent || ""),
+    noMates: !card.querySelector(".pk-mates, [data-whos-in]"),
   });
   const cards = () => [...d.doc.querySelectorAll(".pk-card")];
   const weekendCards = cards().map(shape);
@@ -241,7 +243,8 @@ test("P2 · midweek and weekend cards are the one renderer: same parts, 46px cir
   assert.equal(midweekCards.length, 2);
   for (const c of [...weekendCards, ...midweekCards]) {
     assert.deepEqual(c, weekendCards[0], "every card, both rounds: the same shape");
-    assert.deepEqual(c.crests, ["--crest:46px", "--crest:46px"]);
+    assert.deepEqual(c.crests, ["--crest:38px", "--crest:38px"]);
+    assert.ok(c.noMates);
   }
   assert.equal(weekendFirst, "Locks next");
   assert.equal(midweekFirst, "Locks next");

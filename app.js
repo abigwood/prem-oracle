@@ -3311,24 +3311,125 @@ function pickRowOutcome(match, pick, state) {
 /**
  * What the disclosure holds.
  *
- * An editable fixture gets the WHOLE card — the same `matchCard` Next builds,
- * from the same data and the same formatting: teams and badges, the kick-off,
- * the venue and weather, the forecast strip, the form guide, the viewer's
- * current prediction, the score controls and the save action. It was a bare
- * stepper, which is a truncated version of a card that already exists; a
- * second renderer for the same fixture is a thing that drifts.
- *
- * `social: false` is the one difference, and it is the privacy boundary: an
- * editable fixture has not locked, so nobody else's prediction may be on it.
- * Past the lock the row shows the mates section, which applies the reveal
- * clock itself.
+ * An editable fixture has not locked, so nothing on it may show anybody
+ * else's prediction: it gets the pick screen (pickDetailD), which shows only
+ * WHO has picked. Past the lock the row shows the mates section, which
+ * applies the reveal clock itself.
  */
 function pickRowBody(match, editable) {
-  if (editable) return matchCard(match, { social: false });
-  // A result-first fixture opens the result card it used to lead with — score,
-  // prediction, points — and then the mates, exactly as before.
+  // Build 41 · 3: an open game opens the pick screen (one screen, top to bottom).
+  if (editable) return pickDetailD(match);
+  // Build 41 · 2: a played game opens PICKS AND POINTS under the same compact card.
+  if (matchweekRowState(match) === "settled") return picksAndPointsD(match);
   if (isSettledCard(match)) return `${resultCard(match, null, { social: false })}${fixtureRevealSection(match)}`;
   return fixtureRevealSection(match);
+}
+
+/** Six W/D/L dots, most recent last, or one neutral dash when the form is unknown. */
+function formDotsD(team) {
+  const form = validForm(teamIntel[team]?.form);
+  if (!form) return `<span class="form-dot unknown form-dot-empty" aria-label="Form unavailable">—</span>`;
+  return `<span class="pd-dots" role="img" aria-label="${escapeHTML(`Form, oldest first: ${[...form].map((r) => ({ W: "won", D: "drew", L: "lost" })[r]).join(", ")}`)}">${
+    [...form].map((r) => `<span class="form-dot ${formClass(r)}" aria-hidden="true">${r}</span>`).join("")}</span>`;
+}
+
+/** The Oracle forecast: a three-part bar and the three percentages. Never a scoreline. */
+function forecastD(match) {
+  if (!hasProbabilities(match)) {
+    return `<div class="pd-card pd-forecast" aria-label="Oracle forecast unavailable"><p class="pd-eyebrow">ORACLE FORECAST</p><p class="pd-muted">Forecast unavailable</p></div>`;
+  }
+  const [home, draw, away] = match.probabilities;
+  const homeSeg = teamSegmentColours(TEAM_MARKERS[match.player1] || PROB_FALLBACK_MARKER);
+  const awaySeg = teamSegmentColours(TEAM_MARKERS[match.player2] || PROB_FALLBACK_MARKER);
+  return `<div class="pd-card pd-forecast" role="group" aria-label="${escapeHTML(`Oracle forecast: ${match.player1} ${home}%, draw ${draw}%, ${match.player2} ${away}%`)}">
+    <p class="pd-eyebrow" aria-hidden="true">ORACLE FORECAST</p>
+    <div class="pd-rail" style="grid-template-columns:${home}fr ${draw}fr ${away}fr" aria-hidden="true"><i style="${segmentFillStyle(homeSeg)}"></i><i class="is-draw"></i><i style="${segmentFillStyle(awaySeg)}"></i></div>
+    <p class="pd-probs" aria-hidden="true"><span>${escapeHTML(teamCode(match.player1))} ${home}%</span><span class="pd-muted">Draw ${draw}%</span><span>${escapeHTML(teamCode(match.player2))} ${away}%</span></p>
+  </div>`;
+}
+
+/**
+ * Build 41 · 3: the opened, unplayed match, as one screen. The card above it is
+ * the list card, enlarged (CSS). Then: one info line (matchweek, venue, weather
+ * and the calendar button), teams and form, the forecast, the pick state with
+ * Who's in, the steppers and the save. Weather — always free — appears here and
+ * only here, with Apple's own mark and the legal link, as WeatherKit requires.
+ * Nothing on this screen shows anybody else's pick.
+ */
+function pickDetailD(match) {
+  const id = String(match.id);
+  const pick = picks[id];
+  const p1 = pick?.p1 ?? 0;
+  const p2 = pick?.p2 ?? 0;
+  const saving = busyMatch === match.id;
+  const weather = weatherIntel(match);
+  const calendar = calendarLink(match);
+  const added = calendarAdded(match.id);
+  const state = leagueStateFor(activeLeague);
+  const total = memberCountOf(state);
+  const picked = state ? new Set([...pickedUids(state, id), ...(pick ? [uid()] : [])]).size : 0;
+  const info = [
+    match.matchday != null ? `<span>Matchweek ${escapeHTML(String(match.matchday))}</span>` : "",
+    match.venue ? `<span class="pd-venue">📍 ${escapeHTML(match.venue)}</span>` : "",
+    weather ? `<span class="pd-wx" aria-label="${escapeHTML(`Forecast ${weather.temp} degrees, ${weather.desc}`)}"><span aria-hidden="true">${escapeHTML(weather.icon)} ${weather.temp}°</span></span>` : "",
+  ].filter(Boolean).join(`<span aria-hidden="true">·</span>`);
+  const step = (side, delta, team) => `<button type="button" class="pd-step" data-score-step="${side},${delta}" aria-label="${delta < 0 ? "Decrease" : "Increase"} ${escapeHTML(team)} score" ${saving ? "disabled" : ""}>${delta < 0 ? "−" : "+"}</button>`;
+  const teamRow = (team) => `<div class="pd-team">${crestD(team, 32)}<span class="pd-team-name">${escapeHTML(team)}</span>${formDotsD(team)}</div>`;
+  return `<div class="pk-detail" data-pick-detail="${escapeHTML(id)}">
+    <div class="pd-info">
+      <span class="pd-info-line">${info}</span>
+      ${calendar.href ? `<a class="pd-cal fixture-calendar${added ? " is-added" : ""}" href="${calendar.href}"${calendar.download ? ` download="${calendar.download}"` : ""} data-calendar-add="${escapeHTML(id)}" aria-label="${added ? "Added to your calendar. Add again" : `Add ${escapeHTML(match.player1)} v ${escapeHTML(match.player2)} to your calendar`}">${added ? "✓" : "＋"}</a>` : ""}
+    </div>
+    <div class="pd-card pd-teams">${teamRow(match.player1)}<span class="pd-vs" aria-hidden="true">vs</span>${teamRow(match.player2)}</div>
+    ${forecastD(match)}
+    <div class="pd-state">
+      <span class="pd-lock">${pick ? `<span class="pd-lock-icon" aria-hidden="true">🔒</span>Your pick is locked in` : `<span class="pd-muted">Tap + or − to set each score</span>`}</span>
+      ${total ? `<button type="button" class="pk-mates pd-mates" data-whos-in="${escapeHTML(id)}" data-whos-from="picks" aria-label="${escapeHTML(`${picked} of ${total} mates picked. See who's in`)}"><span aria-hidden="true">${picked} of ${total} mates picked ›</span></button>` : ""}
+    </div>
+    <div class="score-window pd-picker" data-score-window="${escapeHTML(id)}">
+      <div class="pd-steppers" role="group" aria-label="Choose score for ${escapeHTML(match.player1)} against ${escapeHTML(match.player2)}">
+        ${step("p1", -1, match.player1)}<span class="pd-value score-value" data-score-value="p1">${p1}</span>${step("p1", 1, match.player1)}
+        <span class="pd-dash" aria-hidden="true">–</span>
+        ${step("p2", -1, match.player2)}<span class="pd-value score-value" data-score-value="p2">${p2}</span>${step("p2", 1, match.player2)}
+      </div>
+      <button class="lock-pick-button pd-save" type="button" data-lock-score ${saving ? "disabled" : ""}>${saving ? "Saving..." : pick ? "Update pick" : "Lock it in"}</button>
+    </div>
+    ${weather ? `<p class="pd-attribution"><a class="weather-attribution" href="${WEATHER_LEGAL_URL}" target="_blank" rel="noopener"><img src="icons/weather/Apple_Weather_blk_en_1X_090122.png" srcset="icons/weather/Apple_Weather_blk_en_2X_090122.png 2x, icons/weather/Apple_Weather_blk_en_3X_090122.png 3x" width="77" height="14" alt="Apple Weather"></a> <a class="pd-legal" href="${WEATHER_LEGAL_URL}" target="_blank" rel="noopener">Data sources</a></p>` : ""}
+  </div>`;
+}
+
+const WEATHER_LEGAL_URL = "https://weatherkit.apple.com/legal-attribution.html";
+
+/**
+ * Build 41 · 2: who picked what on a PLAYED game, and what it scored. Drawn from
+ * the reveal the round already holds (the server's gate: nothing here can show
+ * a pick before its kick-off). Null when this device holds nothing for it.
+ */
+function picksAndPointsModel(match) {
+  const state = currentRoundReveal();
+  if (!state) return null;
+  const entry = (state.reveal || []).find((row) => String(row.id) === String(match.id));
+  // Only what the server has already revealed, and only once there is a result.
+  if (!entry?.revealed || matchweekRowState(match) !== "settled") return null;
+  const rows = scoredPickRows(entry, match).map((row) => ({ ...row, pts: row.none ? 0 : Number(row.pts) || 0 }));
+  return { code: state.code || activeLeague, period: state.period, rows, summary: pickPointsSummary(rows) };
+}
+
+function picksAndPointsD(match) {
+  const model = picksAndPointsModel(match);
+  if (!model) return fixtureRevealSection(match);
+  const row = (r) => {
+    const spoken = `${r.you ? "You" : r.nick}, ${r.none ? "no pick, 0 points" : `picked ${r.p1}-${r.p2}, ${pointsSpoken(r.pts, r.exact)}`}`;
+    return `<li class="pp-row${r.you ? " is-you" : ""}${r.none ? " is-none" : ""}" aria-label="${escapeHTML(spoken)}">
+      <span class="pp-name" aria-hidden="true">${escapeHTML(r.nick)}${r.you ? `<em>YOU</em>` : ""}</span>
+      <span class="pp-right" aria-hidden="true"><span class="pp-pick">${r.none ? "No pick" : `${r.p1}-${r.p2}`}</span>${pointsBadge(r.pts, { exact: r.exact, short: true, extra: " pp-badge" })}</span>
+    </li>`;
+  };
+  return `<section class="pp-d" aria-label="Picks and points">
+    <p class="pp-head">PICKS AND POINTS · ${escapeHTML(model.summary)}</p>
+    <ul class="pp-rows">${model.rows.map(row).join("")}</ul>
+    <button type="button" class="pp-share" data-share-result="${escapeHTML(String(match.id))}">Share this result</button>
+  </section>`;
 }
 
 /**
@@ -3359,6 +3460,8 @@ function pickRowLabel(match, pick, editable) {
 // longer: a "Prediction saved" line that never leaves is not confirmation, it
 // is furniture on every row.
 const PICK_SAVED_MS = 4000;
+// Build 41 · 5: the card's "Pick saved" fades after about two seconds.
+const PICK_SAVED_CARD_MS = 2400;
 const pickJustSaved = (pick) => !!pick?.savedAt && Date.now() - pick.savedAt < PICK_SAVED_MS;
 
 /**
@@ -8039,6 +8142,153 @@ function drawRevealCard({ league, fixture }) {
   return canvas;
 }
 
+/* --- Build 41 · 15: "Share this result" ------------------------------------------
+ * One purple 1080×1920 card for ONE played fixture: a slim two-line header
+ * ("League · MW13 · FT", then (HOME) 2 – 0 (AWAY) and the exact/result line),
+ * every player's name, pick and fixed-width points badge ("you" in green), and
+ * the one-line footer. Played games only — the share is built from the same
+ * revealed, settled rows PICKS AND POINTS shows, so it can never carry a pick
+ * before its kick-off. Two columns past 22 players, so it is always one image. */
+const RESULT_CARD = { body: "#420A42", headH: 230, footH: 150, single: 22, maxRow: 74, gap: 6 };
+const BADGE_STYLE = {
+  5: { bg: ["#FFE07A", "#F2C14E"], ink: "#3D2A00" },
+  2: { bg: "#14E77C", ink: "#0B3D22" },
+  1: { bg: "#DDF7E9", ink: "#0B6B3A" },
+  0: { bg: "#ECEFF4", ink: "#3A4152" },
+};
+
+/** A team circle on the card: the live badge's colours and three-letter code. */
+function drawCardCrest(ctx, cx, cy, r, team) {
+  const marker = TEAM_MARKERS[team] || { bg: "#ECFFF5", fg: "#38003C", border: "#B9F8D8" };
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = marker.bg;
+  ctx.fill();
+  ctx.lineWidth = Math.max(3, r * 0.12);
+  ctx.strokeStyle = marker.border;
+  ctx.stroke();
+  ctx.fillStyle = marker.fg;
+  ctx.font = cardFont(900, Math.round(r * 0.62));
+  ctx.textAlign = "center";
+  ctx.fillText(teamCode(team), cx, cy + r * 0.22);
+  ctx.textAlign = "left";
+}
+
+/** One fixed-size points badge, centred text, in the pointsBadge colours. */
+function drawCardBadge(ctx, x, y, w, h, pts, exact) {
+  const tier = exact ? 5 : pts >= 2 ? 2 : pts === 1 ? 1 : 0;
+  const style = BADGE_STYLE[tier];
+  if (Array.isArray(style.bg) && ctx.createLinearGradient) {
+    const g = ctx.createLinearGradient(x, y, x, y + h);
+    g.addColorStop(0, style.bg[0]);
+    g.addColorStop(1, style.bg[1]);
+    ctx.fillStyle = g;
+  } else ctx.fillStyle = Array.isArray(style.bg) ? style.bg[1] : style.bg;
+  roundedRect(ctx, x, y, w, h, h * 0.25);
+  ctx.fill();
+  ctx.fillStyle = style.ink;
+  ctx.font = cardFont(900, Math.round(h * 0.5));
+  ctx.textAlign = "center";
+  ctx.fillText(exact ? `🎯 +${pts}` : pts > 0 ? `+${pts}` : "0", x + w / 2, y + h * 0.68);
+  ctx.textAlign = "left";
+}
+
+/** The one-line footer: "PREM ORACLE · <tagline>", then "Join league CODE · link". */
+function drawSlimFooter(ctx, y, { code, link }, tagline) {
+  ctx.fillStyle = CARD.line;
+  ctx.fillRect(CARD_PAD, y, CARD_W - CARD_PAD * 2, 2);
+  ctx.fillStyle = CARD.green;
+  ctx.font = cardFont(900, 36);
+  ctx.fillText("PREM ORACLE", CARD_PAD, y + 62);
+  const brand = ctx.measureText("PREM ORACLE").width;
+  ctx.fillStyle = CARD.ink;
+  ctx.fillText(` · ${tagline}`, CARD_PAD + brand, y + 62);
+  // Fitted to the card's margins: a long link shrinks, it never runs off the edge.
+  drawFitted(ctx, `Join league ${code} · ${link}`, CARD_PAD, y + 110, CARD_W - CARD_PAD * 2,
+    { weight: 800, max: 26, min: CARD_TYPE_FLOOR, colour: CARD.muted });
+}
+
+/** Rows into one or two columns: one up to 22 players, then two, always one card. */
+function resultCardLayout(count, top, bottom) {
+  const columns = count > RESULT_CARD.single ? 2 : 1;
+  const perColumn = Math.max(1, Math.ceil(count / columns));
+  const rowH = Math.min(RESULT_CARD.maxRow, Math.floor((bottom - top) / perColumn));
+  const colGap = 24;
+  const colW = (CARD_W - CARD_PAD * 2 - colGap * (columns - 1)) / columns;
+  return { columns, perColumn, rowH, colW, colGap };
+}
+
+function drawResultCard({ league, fixture, model }) {
+  const H = CARD_H_PX;
+  const { canvas, ctx } = cardCanvas(H, { background: RESULT_CARD.body });
+  const actual = finalScore(fixture);
+  // Header, two slim lines.
+  ctx.fillStyle = CARD.brand;
+  ctx.fillRect(0, 0, CARD_W, RESULT_CARD.headH - 8);
+  ctx.fillStyle = CARD.green;
+  ctx.fillRect(0, RESULT_CARD.headH - 8, CARD_W, 8);
+  const tag = `MW${fixture.matchday ?? ""} · FT`;
+  ctx.font = cardFont(900, 32);
+  const tagW = ctx.measureText(tag).width;
+  drawFitted(ctx, league.name || league.code, CARD_PAD, 92, CARD_W - CARD_PAD * 2 - tagW - 24, { max: 52, min: 30 });
+  ctx.textAlign = "right";
+  ctx.fillStyle = CARD.green;
+  ctx.font = cardFont(900, 32);
+  ctx.fillText(tag, CARD_W - CARD_PAD, 92);
+  ctx.textAlign = "left";
+  const lineY = 168;
+  drawCardCrest(ctx, CARD_PAD + 30, lineY - 2, 30, fixture.player1);
+  ctx.fillStyle = CARD.ink;
+  ctx.font = cardFont(900, 52);
+  const score = `${actual[0]} – ${actual[1]}`;
+  ctx.fillText(score, CARD_PAD + 76, lineY + 18);
+  const scoreW = ctx.measureText(score).width;
+  drawCardCrest(ctx, CARD_PAD + 76 + scoreW + 46, lineY - 2, 30, fixture.player2);
+  ctx.fillStyle = CARD.muted;
+  ctx.font = cardFont(800, 28);
+  ctx.fillText(model.summary, CARD_PAD + 76 + scoreW + 96, lineY + 10);
+  // Rows.
+  const top = RESULT_CARD.headH + CARD_GAP;
+  const footY = H - RESULT_CARD.footH;
+  const rows = model.rows;
+  const lay = resultCardLayout(rows.length, top, footY - CARD_GAP);
+  const badgeW = lay.columns === 1 ? 140 : 112;
+  const badgeH = Math.round(Math.min(52, lay.rowH * 0.66));
+  rows.forEach((row, index) => {
+    const col = Math.floor(index / lay.perColumn);
+    const x = CARD_PAD + col * (lay.colW + lay.colGap);
+    const y = top + (index % lay.perColumn) * lay.rowH;
+    ctx.fillStyle = index % 2 ? CARD.rowAlt : CARD.row;
+    ctx.fillRect(x, y, lay.colW, lay.rowH - 4);
+    const base = y + (lay.rowH - 4) / 2;
+    const type = Math.round(Math.min(36, lay.rowH * 0.48));
+    const pickW = lay.columns === 1 ? 120 : 96;
+    drawFitted(ctx, row.you ? `${row.nick} (you)` : row.nick, x + 20, base + type * 0.36, lay.colW - badgeW - pickW - 56,
+      { max: type, min: CARD_TYPE_FLOOR, colour: row.you ? CARD.green : CARD.ink });
+    ctx.textAlign = "center";
+    ctx.fillStyle = row.none ? CARD.muted : CARD.ink;
+    ctx.font = cardFont(900, row.none ? Math.round(type * 0.7) : type);
+    ctx.fillText(row.none ? "No pick" : `${row.p1}-${row.p2}`, x + lay.colW - badgeW - 20 - pickW / 2, base + type * 0.36);
+    ctx.textAlign = "left";
+    drawCardBadge(ctx, x + lay.colW - badgeW - 16, base - badgeH / 2, badgeW, badgeH, row.pts, row.exact);
+  });
+  drawSlimFooter(ctx, footY, { code: league.code, link: inviteLinkFor(league.code) }, "Think you can call it?");
+  return canvas;
+}
+
+/** The tap: the played fixture's card, through the share sheet. */
+function shareResultNow(id) {
+  const fixture = fixtureById(id);
+  if (!fixture || matchweekRowState(fixture) !== "settled") return;
+  const model = picksAndPointsModel(fixture);
+  if (!model) return;
+  const league = { code: model.code, name: leagueDisplayName(model.code) };
+  const canvas = drawResultCard({ league, fixture, model });
+  const title = `${league.name} · ${fixture.player1} v ${fixture.player2}`;
+  const text = `${title} — join league ${league.code}: ${inviteLinkFor(league.code)}`;
+  shareCardFile([cardPng(canvas, `prem-oracle-result-${fixture.id}.png`)], { title, text });
+}
+
 const CARD_PICKS_WASH = ["#180020", "#420A42"];
 const PODIUM_CARD_STYLE = {
   body: "#420A42",
@@ -8980,13 +9230,42 @@ function pickCardLabel(match, first) {
   return first && String(first.id) === String(match.id) && Date.parse(match.startAt) > Date.now() ? "Locks next" : "";
 }
 
-/** The compact weather mark on a card (always free), or nothing. */
-function weatherMarkD(match) {
-  const weather = weatherIntel(match);
-  return weather ? `<span class="pk-wx" aria-label="${escapeHTML(`Forecast ${weather.temp} degrees, ${weather.desc || ""}`)}"><span aria-hidden="true">${escapeHTML(weather.icon)} ${weather.temp}°</span></span>` : "";
+/**
+ * Build 41 · 1: the score group, one fixed width in every state, so the circles
+ * and boxes line up down the list. A played game shows the FINAL score in white
+ * boxes with a small "FT" tag pinned 6px to their left — out of the row's flow,
+ * so nothing shifts. A pick is never drawn where the result goes.
+ */
+function pkScoreD(match, pick, rowState) {
+  const box = (value, extra = "") => `<span class="pk-box${value == null ? " is-empty" : ""}${extra}">${value == null ? "–" : value}</span>`;
+  if (rowState === "settled") {
+    const actual = finalScore(match);
+    return `<span class="pick-row-mark pk-score is-final" data-row-mark="result" aria-hidden="true"><span class="pk-ft">FT</span>${box(actual[0], " is-final")}<span class="pk-dash">–</span>${box(actual[1], " is-final")}</span>`;
+  }
+  if (rowState === "open" || rowState === "locked") {
+    return `<span class="pick-row-mark pk-score pk-boxes" data-row-mark="${pick ? "prediction" : "none"}" aria-hidden="true">${box(pick?.p1)}<span class="pk-dash">–</span>${box(pick?.p2)}</span>`;
+  }
+  const [kind, word] = rowState === "in-progress" ? ["pending", "Pending"] : ["void", rowState === "postponed" ? "Postponed" : "Void"];
+  return `<span class="pick-row-mark pk-score is-word" data-row-mark="${kind}" aria-hidden="true"><span class="pick-row-word">${word}</span></span>`;
 }
 
-/** One My Picks card. The head is the existing disclosure (it opens the match card). */
+/** Build 41 · 1: a played card's slim footer, right-aligned: "You 2-1 [+1]". */
+function pkFootD(match, pick) {
+  if (!pick) {
+    return `<span class="pk-foot pick-row-outcome" data-pick-outcome="none" aria-hidden="true"><span class="pk-you pick-row-you">No pick</span>${pointsBadge(0, { exact: false, extra: " is-inline" })}</span>`;
+  }
+  const actual = finalScore(match);
+  const { pts, exact, hit } = scorePickLocal(pick, { p1: actual[0], p2: actual[1] });
+  const kind = exact ? "exact" : hit ? "result" : "miss";
+  return `<span class="pk-foot pick-row-outcome" data-pick-outcome="${kind}" aria-hidden="true"><span class="pk-you pick-row-you">You ${pick.p1}-${pick.p2}</span>${pointsBadge(pts, { exact, short: true, extra: " is-inline" })}</span>`;
+}
+
+/**
+ * One My Picks card (build 41 · 1). One fixed height (~70px) for every card,
+ * played or not, weekend or midweek; the circles and score boxes sit in the
+ * same place on each. No weather and no mates pill on the list. The face is
+ * also the top of the opened view (· 2, · 3), so it is one renderer.
+ */
 function pickCardD(slot, { state, first, code }) {
   if (!slot.fixture) return pickRow(slot, { expanded: false });
   const match = slot.fixture;
@@ -8996,32 +9275,32 @@ function pickCardD(slot, { state, first, code }) {
   const editable = pickEditable(match);
   const expanded = expandedPickId === id;
   const voidLike = rowState === "postponed" || rowState === "void";
+  const played = rowState === "settled";
   const when = pickRowKickoff(match.startAt);
-  const label = voidLike ? "" : pickCardLabel(match, first);
-  const total = memberCountOf(state);
-  const picked = pickedUids(state, id).length;
-  const matesPill = voidLike || !total ? ""
-    : `<button type="button" class="pk-mates" data-whos-in="${escapeHTML(id)}" data-whos-from="picks"
-        aria-label="${escapeHTML(`${picked} of ${total} mates picked. See who's in`)}"><span aria-hidden="true">${picked} of ${total} mates picked ›</span></button>`;
-  const box = (value) => `<span class="pk-box${value == null ? " is-empty" : ""}">${value == null ? "–" : value}</span>`;
-  const mark = rowState === "open" || rowState === "locked"
-    ? `<span class="pick-row-mark pk-boxes" data-row-mark="${pick ? "prediction" : "none"}" aria-hidden="true">${box(pick?.p1)}<span class="pk-dash">–</span>${box(pick?.p2)}</span>`
-    : pickRowMark(match, pick, rowState);
+  const label = voidLike ? "Doesn’t count" : pickCardLabel(match, first);
   const result = isSettledCard(match, pick);
-  const classes = ["pick-row", result ? "pick-row-result" : "", "pk-card", rowState === "settled" ? "is-finished" : "", voidLike ? "is-void" : "",
+  const classes = ["pick-row", result ? "pick-row-result" : "", "pk-card", played ? "is-finished" : "", voidLike ? "is-void" : "",
     expanded ? "is-open" : "", !result && !pick && !voidLike ? "is-needed" : ""].filter(Boolean).join(" ");
   const bodyId = `pk-${escapeHTML(id)}`;
+  // Build 41 · 5: the confirmation is the card's own, top right, for ~2 seconds.
+  // A re-render part-way through carries on the same fade (a negative delay), so
+  // the words never blink back to full strength; nothing shows while saving.
+  const savedAgo = pick?.savedAt ? Date.now() - pick.savedAt : Infinity;
+  const saved = savedAgo < PICK_SAVED_CARD_MS && !played && String(busyMatch) !== id
+    ? `<span class="pk-saved" role="status" data-pick-saved style="animation-delay:-${Math.max(0, Math.round(savedAgo))}ms">Pick saved</span>` : "";
   return `<div class="${classes}" data-pick-row="${escapeHTML(id)}" data-row-state="${rowState}">
-    <div class="pk-top"><span class="pk-label">${voidLike ? `<span class="pk-void-note">Postponed · doesn’t count</span>` : escapeHTML(label)}</span>${voidLike ? "" : weatherMarkD(match)}<span class="pk-mates-cell">${matesPill}</span></div>
+    <div class="pk-face">${saved}
     <button type="button" class="pick-row-head pk-head" data-expand-pick="${escapeHTML(id)}" ${voidLike ? "disabled" : ""}
       aria-expanded="${expanded ? "true" : "false"}" aria-controls="${bodyId}"
       aria-label="${escapeHTML(voidLike ? [`${match.player1} against ${match.player2}`, match.startAt ? shortKickoff(match.startAt) : "", `${rowState === "void" ? "abandoned" : "postponed"}, doesn't count, no pick needed`].filter(Boolean).join(", ") : pickRowLabel(match, pick, editable))}">
-      <span class="pick-row-when pk-when" aria-hidden="true"><span class="pick-row-date">${escapeHTML(when.date)}</span><span class="pick-row-time">${escapeHTML(when.time)}</span></span>
-      <span class="pick-row-match pk-teams" aria-hidden="true">${crestD(match.player1)}<span class="pick-row-v pk-v">v</span>${crestD(match.player2)}</span>
-      ${mark}
-      ${pickRowOutcome(match, pick, rowState)}
-      ${pickJustSaved(pick) ? `<span class="pick-row-saved" data-pick-saved aria-hidden="true">Saved</span>` : ""}
+      <span class="pk-row" aria-hidden="true">
+        <span class="pick-row-when pk-when"><span class="pk-label${voidLike ? " pk-void-note" : ""}">${escapeHTML(label)}</span><span class="pick-row-date">${escapeHTML(when.date)}</span><span class="pick-row-time">${escapeHTML(when.time)}</span></span>
+        <span class="pick-row-match pk-teams">${crestD(match.player1, 38)}<span class="pick-row-v pk-v">v</span>${crestD(match.player2, 38)}</span>
+        ${pkScoreD(match, pick, rowState)}
+      </span>
+      ${played ? pkFootD(match, pick) : ""}
     </button>
+    </div>
     <div class="pick-row-body" id="${bodyId}">${expanded ? pickRowBody(match, editable) : ""}</div>
   </div>`;
 }
@@ -9041,7 +9320,6 @@ function picksSliceD(state) {
     .map((id) => ({ id, fixture: fixtureById(id) }));
   const fixturesHere = slots.map((slot) => slot.fixture).filter(Boolean);
   const first = nextLockOf(fixturesHere);
-  const anyWeather = fixturesHere.some((f) => weatherIntel(f));
   const many = slots.length > 6;
   return `${installNotice()}
     ${lockBarD(first)}
@@ -9049,8 +9327,7 @@ function picksSliceD(state) {
     <div class="pk-detail-back"><button type="button" class="link-d" data-pk-back>‹ All picks</button></div>
     <div class="pick-list pk-list${many ? " is-scrolling" : ""}${expandedPickId && ids.includes(expandedPickId) ? " has-detail" : ""}" data-pick-list style="--pk-rows:${Math.min(6, Math.max(1, slots.length))}">${
       slots.map((slot) => pickCardD(slot, { state, first, code: activeLeague })).join("")
-    }</div>
-    ${anyWeather ? `<p class="wx-credit-d">Forecasts: <a href="https://weatherkit.apple.com/legal-attribution.html" target="_blank" rel="noopener">Apple Weather</a></p>` : ""}`;
+    }</div>`;
 }
 
 // --- Who's in ------------------------------------------------------------------
@@ -9064,7 +9341,9 @@ function whosInModel(code, id) {
   const state = leagueStateFor(code);
   const match = fixtureById(id);
   if (!state || !match) return null;
-  const pickedSet = new Set(pickedUids(state, id));
+  // Build 41 · 12: ONE count for the headline and the nudge. The viewer's own
+  // pick counts the moment it is saved, before the server's list catches up.
+  const pickedSet = new Set([...pickedUids(state, id), ...(picks[String(id)] ? [uid()] : [])]);
   const rows = (state.table || []).map((row) => ({ uid: row.uid, nick: row.uid === uid() ? `${row.nick} (you)` : row.nick, picked: pickedSet.has(row.uid) }));
   const inn = rows.filter((r) => r.picked);
   const out = rows.filter((r) => !r.picked);
@@ -9104,10 +9383,9 @@ function whosInView() {
       <div class="whos-row"><span class="whos-tag is-in">PICKED</span><span class="whos-names">${inn.length ? names(inn) : "Nobody yet"}</span></div>
       ${out.length ? `<div class="whos-row"><span class="whos-tag is-out">NOT YET</span><span class="whos-names">${names(out)}</span></div>` : ""}
     </div>
-    <p class="whos-note">You see who has picked. Nobody sees <b>what</b> anyone picked until this match kicks off.</p>
     ${model.others.length ? `<p class="whos-nudge-head">NUDGE WHO'S STILL TO PICK</p>
       <div class="whos-bubble">${escapeHTML(message)}<br><span class="whos-link">${escapeHTML(model.link)}</span></div>
-      <button type="button" class="cta-d" data-nudge-share><span class="cta-d-main">Send to the group chat</span><span class="cta-d-sub">Opens your share sheet</span></button>
+      <button type="button" class="cta-d whos-share" data-nudge-share aria-label="Share, opens your share sheet">Share</button>
       <p class="whos-foot">Prem Oracle never messages your mates itself.</p>` : ""}
   </section>`;
 }
@@ -9870,22 +10148,37 @@ function resultGameD(id, round) {
   </button>`;
 }
 
+/**
+ * Every pick on one game with its points, highest first (then by name) — the
+ * one ordering and scoring for the Results sheet and My Picks' PICKS AND
+ * POINTS. Points are the server's where it sent them, else scorePickLocal's
+ * against the final score; before a result there are none.
+ */
+function scoredPickRows(entry, match) {
+  const actual = matchweekRowState(match) === "settled" ? finalScore(match) : null;
+  return (entry?.picks || entry?.rows || []).map((p) => {
+    const none = p.p1 == null || p.p2 == null;
+    const scored = !none && actual ? scorePickLocal({ p1: p.p1, p2: p.p2 }, { p1: actual[0], p2: actual[1] }) : { pts: 0, exact: false };
+    const pts = p.pts != null ? p.pts : actual ? scored.pts : null;
+    return { nick: p.nick, uid: p.uid, you: p.uid === uid(), none, p1: p.p1, p2: p.p2, pick: none ? "No pick" : `${p.p1}-${p.p2}`, pts, exact: !none && !!(p.exact ?? scored.exact) };
+  }).sort((a, b) => (b.pts ?? -1) - (a.pts ?? -1) || a.nick.localeCompare(b.nick));
+}
+
+/** "🎯 1 exact · 4 of 5 got the result" — E2: never "0 exact". */
+function pickPointsSummary(rows) {
+  const exactN = rows.filter((r) => r.exact).length;
+  const got = `${rows.filter((r) => r.pts > 0).length} of ${rows.length} got the result`;
+  return exactN ? `🎯 ${exactN} exact · ${got}` : got;
+}
+
 /** Every mate's pick and points for one game, highest first, you highlighted. */
 function resultsSheetD(id, round) {
   const match = fixtureById(id);
   const entry = (round.reveal || []).find((row) => String(row.id) === String(id));
   if (!match) return "";
   const actual = matchweekRowState(match) === "settled" ? finalScore(match) : null;
-  const rows = (entry?.picks || entry?.rows || []).map((p) => {
-    const none = p.p1 == null || p.p2 == null;
-    const scored = !none && actual ? scorePickLocal({ p1: p.p1, p2: p.p2 }, { p1: actual[0], p2: actual[1] }) : { pts: 0, exact: false };
-    const pts = p.pts != null ? p.pts : actual ? scored.pts : null;
-    return { nick: p.nick, you: p.uid === uid(), pick: none ? "No pick" : `${p.p1}-${p.p2}`, pts, exact: p.exact ?? scored.exact };
-  }).sort((a, b) => (b.pts ?? -1) - (a.pts ?? -1) || a.nick.localeCompare(b.nick));
-  const exactN = rows.filter((r) => r.exact).length;
-  // E2: a round with no exact score never says "0 exact".
-  const got = `${rows.filter((r) => r.pts > 0).length} of ${rows.length} got the result`;
-  const summary = actual ? (exactN ? `🎯 ${exactN} exact · ${got}` : got) : "Picks reveal at kick-off";
+  const rows = scoredPickRows(entry, match);
+  const summary = actual ? pickPointsSummary(rows) : "Picks reveal at kick-off";
   return `<div class="sheet-d" role="dialog" aria-modal="true" aria-label="${escapeHTML(`${match.player1} v ${match.player2}: picks and points`)}">
     <div class="sheet-d-scrim" data-results-sheet-close></div>
     <div class="sheet-d-panel">
@@ -10468,6 +10761,8 @@ document.addEventListener("click", async (event) => {
   }
   // v1.10 D — synchronous to the tap, like every share.
   if (event.target.closest("[data-nudge-share]")) { shareNudge(); return; }
+  const shareResult = event.target.closest("[data-share-result]");
+  if (shareResult) { shareResultNow(shareResult.dataset.shareResult); return; }
   if (handleSliceDClick(event)) return;
   const promptShare = event.target.closest("[data-share-prompt-share]");
   if (promptShare) {
@@ -10797,7 +11092,10 @@ async function savePick(matchId, p1, p2) {
   try {
     if (API) await api("/pick", { uid: uid(), nickname: playerName, matchId, p1, p2 });
     localStorage.setItem(STORAGE.picks, JSON.stringify(picks));
-    setFlash("Pick saved.");
+    // Build 41 · 5: no banner. Back to the list, where the game's own card says
+    // "Pick saved" in its top-right corner for ~2 seconds (role="status").
+    picks[matchId] = { ...picks[matchId], savedAt: Date.now() };
+    if (expandedPickId === String(matchId)) expandedPickId = null;
     noteSaveCompletion(before, who);
     // v1.8 §4: a saved prediction is demonstrated intent — offer reminders once,
     // after the save settles. No-op on web / when already shown / non-prompt.

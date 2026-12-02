@@ -166,20 +166,20 @@ test("D2 · no provisional points anywhere, on either surface", () => {
 
 test("D2 · a settled row leads with the final score", () => {
   const s = box({ ids: [SETTLED.id], picks: { [SETTLED.id]: { p1: 2, p2: 1 } } });
-  // v1.8.1: the compact row leads with the FINAL score, marked as a result;
-  // the result card (score, prediction, points) and then the mates are what
-  // its disclosure opens.
+  // v1.8.1: the compact row leads with the FINAL score, marked as a result.
+  // Build 41 · 1–2: in white boxes after "FT", with "You 2-1 [badge]" beneath;
+  // opened, the same card stays on top and the mates' picks open under it.
   const closed = s.picksView();
   assert.match(closed, /class="pick-row pick-row-result/);
-  assert.match(closed, /data-row-mark="result"[^>]*><span class="pick-row-score pick-row-final">2-1</);
+  assert.match(closed, /data-row-mark="result"[^>]*><span class="pk-ft">FT<\/span><span class="pk-box is-final">2<\/span><span class="pk-dash">–<\/span><span class="pk-box is-final">1</);
   assert.ok(!closed.includes("result-card"), "the closed row drew the whole result card");
   s.evalIn(`expandedPickId = ${JSON.stringify(SETTLED.id)};`);
   const mine = s.picksView();
-  assert.ok(mine.indexOf("result-card") < mine.indexOf("MATES"), "the mates lead the result");
-  const scoreAt = mine.indexOf("result-score");
-  const pickAt = mine.indexOf("result-pick");
+  const scoreAt = mine.indexOf("pk-box is-final");
+  const pickAt = mine.indexOf("You 2-1");
   assert.ok(scoreAt > -1 && pickAt > scoreAt, "the prediction is not beneath the score");
-  assert.match(mine, /result-card/);
+  assert.ok(pickAt < mine.indexOf("MATES"), "the mates lead the result");
+  assert.ok(!mine.includes("result-card"), "the big FINAL box is back");
 });
 
 test("D2 · My Picks shows controls only on the open row, and never after lock", () => {
@@ -189,12 +189,13 @@ test("D2 · My Picks shows controls only on the open row, and never after lock",
 
   s.evalIn(`expandedPickId = ${JSON.stringify(OPEN.id)};`);
   const openRow = s.picksView();
-  assert.equal((openRow.match(/data-picker=/g) || []).length, 1, "more than one row has controls");
-  assert.match(openRow, new RegExp(`data-picker="${OPEN.id}"`));
+  // Build 41 · 3: the pick screen's controls.
+  assert.equal((openRow.match(/data-score-window=/g) || []).length, 1, "more than one row has controls");
+  assert.match(openRow, new RegExp(`data-score-window="${OPEN.id}"`));
 
   // A locked row cannot produce controls even when it is the expanded id.
   s.evalIn(`expandedPickId = ${JSON.stringify(LOCKED.id)};`);
-  assert.ok(!s.picksView().includes("score-picker"), "a locked row offered controls");
+  assert.ok(!s.picksView().includes("data-score-window"), "a locked row offered controls");
 });
 
 test("D2 · after lock the row still states the saved prediction", () => {
@@ -219,7 +220,7 @@ test("D3 · only one row can be expanded, and there is only one surface", () => 
   const s = box();
   s.evalIn(`expandedPickId = ${JSON.stringify(OPEN.id)};`);
   // One expanded body, whatever the rows are made of.
-  assert.equal((s.picksView().match(/data-picker=/g) || []).length, 1);
+  assert.equal((s.picksView().match(/data-score-window=/g) || []).length, 1);
   assert.equal((s.picksView().match(/aria-expanded="true"/g) || []).length, 1);
   // The state is a single id, not a set — the shape makes two impossible.
   assert.match(sourceOf("expandPick"), /const wanted = expandedPickId === String\(id\) \? null : String\(id\);/);
@@ -250,7 +251,7 @@ test("D4 · the mates section is behind the disclosure, never on the closed row"
   const still = box({ ids: [OPEN.id] });
   still.evalIn(`expandedPickId = ${JSON.stringify(OPEN.id)};`);
   const editing = still.picksView();
-  assert.match(editing, /data-picker=/, "the open row lost its score controls");
+  assert.match(editing, /data-score-window=/, "the open row lost its score controls");
   assert.ok(!editing.includes("MATES"), "an open fixture leaked the mates section");
 });
 

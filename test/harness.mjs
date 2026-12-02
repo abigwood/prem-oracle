@@ -70,7 +70,12 @@ const ALWAYS = ["PICK_SKELETON_ROWS", "pickRowSkeleton", "pickSummarySkeleton", 
   "APP_VERSION",
   // v1.10 Slice D: My Picks as the prototype draws it — the card, the lock bar,
   // the round switcher. Pure renderers over the same rows the suites seed.
-  "flash", "picksSliceD", "picksRounds", "roundSwitcherD", "pickCardD", "pickCardLabel", "weatherMarkD",
+  "flash", "picksSliceD", "picksRounds", "roundSwitcherD", "pickCardD", "pickCardLabel",
+  // build 41 · H1: the card's score group and footer, and its "Pick saved".
+  "pkScoreD", "pkFootD", "PICK_SAVED_CARD_MS",
+  // …and what a card opens: the pick screen (· 3) and PICKS AND POINTS (· 2).
+  "pickDetailD", "WEATHER_LEGAL_URL", "picksAndPointsD", "picksAndPointsModel",
+  "scoredPickRows", "pickPointsSummary",
   "lockBarD", "nextLockOf", "isVoidLike", "lockClockText", "ensureLockTicker", "dayTime", "ukPart", "crestD",
   "memberCountOf", "pickedUids", "lineupIdsFor", "roundNameParts", "roundNameD", "roundAutoPicked",
   // …and the League tab's.
@@ -103,6 +108,15 @@ export function load(names, stubs = {}, TEXT = APP) {
     // absent, which is also what it is on any screen no save has completed.
     sharePromptHtml: () => "",
     fixtureRevealSection: () => "",
+    // build 41: no save in flight unless a test says so; no calendar, no league
+    // state and no revealed round unless a test lifts or seeds them.
+    busyMatch: "",
+    calendarLink: () => ({}),
+    calendarAdded: () => false,
+    leagueStateFor: () => null,
+    currentRoundReveal: () => null,
+    forecastD: () => `<div class="pd-card pd-forecast"></div>`,
+    formDotsD: () => "",
     pickRevealSection: () => "",
     // v1.9: the first load has resolved and a finished row carries no pick
     // line, unless a test lifts the real ones (week_load_and_outcome.test.mjs).

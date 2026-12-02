@@ -251,8 +251,9 @@ test("FT rows: exact, right result, miss and no pick — each its own pill", () 
   const exact = outcome(app, EXACT.id);
   assert.equal(exact.dataset.pickOutcome, "exact");
   assert.equal(exact.querySelector(".pick-row-you").textContent, "You 2-2");
-  // v1.10 E: 🎯 marks an exact score, and only an exact score.
-  assert.equal(exact.querySelector(".pick-pill").textContent, "🎯 +5 exact");
+  // v1.10 E: 🎯 marks an exact score, and only an exact score. Build 41 · 1:
+  // the card's slim footer wears the short badge ("🎯 +5").
+  assert.equal(exact.querySelector(".pick-pill").textContent, "🎯 +5");
   assert.ok(exact.querySelector(".pick-pill").classList.contains("pick-pill-exact"));
 
   const result = outcome(app, RESULT.id);
@@ -267,8 +268,9 @@ test("FT rows: exact, right result, miss and no pick — each its own pill", () 
 
   const none = outcome(app, NO_PICK.id);
   assert.equal(none.dataset.pickOutcome, "none");
-  assert.equal(none.querySelector(".pick-row-you"), null, "'You' with no pick");
-  assert.equal(none.querySelector(".pick-pill").textContent, "No pick");
+  // Build 41 · 1: "No pick" and an honest grey 0, never "You …".
+  assert.equal(none.querySelector(".pick-row-you").textContent, "No pick");
+  assert.equal(none.querySelector(".pick-pill").textContent, "0");
 
   // It sits under the score and "FT", inside the one disclosure, hidden from the
   // accessibility tree — the row's name says it in words.
@@ -276,7 +278,8 @@ test("FT rows: exact, right result, miss and no pick — each its own pill", () 
     const head = app.row(id).querySelector("[data-expand-pick]");
     assert.ok(head.contains(outcome(app, id)));
     assert.equal(outcome(app, id).getAttribute("aria-hidden"), "true");
-    assert.equal(app.row(id).querySelector("[data-row-mark]").textContent, `${app.box.finalScore(fixtureOf(id)).join("-")}FT`);
+    // Build 41 · 1: "FT" then the final score in its two boxes.
+    assert.equal(app.row(id).querySelector("[data-row-mark]").textContent, `FT${app.box.finalScore(fixtureOf(id)).join("–")}`);
   }
 });
 const fixtureOf = (id) => ALL.find((f) => f.id === id);
@@ -314,13 +317,17 @@ test("VoiceOver: the row's name says the pick and the points in words", () => {
   assert.match(label(PENDING.id), /your prediction 1-1, result pending$/);
 });
 
-test("the expanded card is unchanged: the result card's own line, not the pill", () => {
+test("build 41 · 2: an opened played card is the same compact card over PICKS AND POINTS — no result box", () => {
   const app = mounted();
   app.box.expandedPickId = EXACT.id;
   app.paint();
-  const body = app.row(EXACT.id).querySelector(".pick-row-body");
-  assert.match(body.textContent, /Your pick 2-2 · 5 points · exact/);
-  assert.equal(body.querySelectorAll(".pick-pill").length, 0);
+  const row = app.row(EXACT.id);
+  const body = row.querySelector(".pick-row-body");
+  // With no revealed round on this device it says what the mates section says.
+  assert.equal(body.textContent, "MATES");
+  assert.doesNotMatch(body.textContent, /Your pick 2-2 · 5 points/, "the big FINAL box is gone");
+  // The card above it is the list's own card, unchanged.
+  assert.equal(row.querySelector(".pk-foot .pick-row-you").textContent, "You 2-2");
 });
 
 test("display only: scoring, settlement, the table and the exports never see it", () => {
@@ -328,9 +335,11 @@ test("display only: scoring, settlement, the table and the exports never see it"
     assert.doesNotMatch(sourceOf(fn), /pickRowOutcome|pick-pill/, fn);
   }
   const uses = APP.split("pickRowOutcome(").length - 1;
-  // Its definition, pickRow, and the v1.10 D card — display, every one.
-  assert.equal(uses, 3, "the pill is built somewhere other than the row");
-  assert.match(sourceOf("pickCardD"), /pickRowOutcome\(match, pick, rowState\)/);
+  // Its definition and pickRow — display, both. Build 41 · 1: the card's
+  // footer is pkFootD, display too, scored by the same port.
+  assert.equal(uses, 2, "the pill is built somewhere other than the row");
+  assert.match(sourceOf("pickCardD"), /pkFootD\(match, pick\)/);
+  assert.match(sourceOf("pkFootD"), /scorePickLocal\(pick, \{ p1: actual\[0\], p2: actual\[1\] \}\)/);
   // Every "pick-pill" in the app is inside the row's builder or (v1.9 Slice 2)
   // the matchday screens' — none in a share card, an export or the table.
   const count = (src) => src.split("pick-pill").length - 1;

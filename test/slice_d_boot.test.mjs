@@ -64,36 +64,42 @@ test("D · My Picks: 'My Picks' + 'N OF M', the league under it; no chase line, 
   d.close();
 });
 
-test("D · each card: date and time on two lines, 46px circles named in full, 'N of M mates picked ›', the match card behind it", async () => {
+test("D · each card: date and time on two lines, 38px circles named in full; the pick screen (with 'N of M mates picked ›') behind it", async () => {
   const s = await server();
   const d = await bootDevice(s, { storage: DEVICE });
   const [f1, f2] = s.md23;
   const card = d.doc.querySelector(`[data-pick-row="${f2.id}"]`);
-  assert.equal(card.querySelectorAll(".pk-when > span").length, 2, "date over time");
+  // Build 41 · 1: the small label slot (empty here), then date over time.
+  const when = [...card.querySelectorAll(".pk-when > span")].map((e) => e.className);
+  assert.deepEqual(when, ["pk-label", "pick-row-date", "pick-row-time"], "date over time");
   const circles = [...card.querySelectorAll(".pk-teams .crest-d")];
   assert.deepEqual(circles.map((c) => c.getAttribute("aria-label")), [f2.player1, f2.player2]);
-  assert.ok(circles.every((c) => c.getAttribute("style").includes("--crest:46px")));
+  assert.ok(circles.every((c) => c.getAttribute("style").includes("--crest:38px")));
+  // No mates pill and no weather on the list card.
+  assert.equal(card.querySelector("[data-whos-in]"), null);
+  assert.equal(d.doc.querySelector(`[data-pick-row="${f1.id}"] .pk-label`).textContent, "Locks next", "v1.10 P2: the prototype's words");
+  // The rest of the card opens the pick screen; "‹ All picks" closes it.
+  await d.tap(`[data-pick-row="${f2.id}"] [data-expand-pick]`);
+  assert.ok(card.querySelector("[data-pick-detail]"), "the pick screen is open");
   const mates = card.querySelector("[data-whos-in]");
   assert.equal(mates.textContent.trim(), "2 of 5 mates picked ›");
   assert.equal(mates.getAttribute("aria-label"), "2 of 5 mates picked. See who's in");
-  assert.equal(d.doc.querySelector(`[data-pick-row="${f1.id}"] .pk-label`).textContent, "Locks next", "v1.10 P2: the prototype's words");
-  // The rest of the card opens the 1.9 match card; "‹ All picks" closes it.
-  await d.tap(`[data-pick-row="${f2.id}"] [data-expand-pick]`);
-  assert.ok(card.querySelector(".match-card"), "the match card is open");
-  const zone = card.querySelector(".pick-zone");
-  assert.ok(zone.compareDocumentPosition(card.querySelector(".oracle-prob")) & 4, "the Oracle forecast sits below your pick");
+  // Build 41 · 3: the Oracle forecast sits ABOVE the pick.
+  assert.ok(card.querySelector(".pd-forecast").compareDocumentPosition(card.querySelector("[data-score-window]")) & 4, "the forecast sits above your pick");
   assert.ok(d.doc.querySelector(".pk-list").classList.contains("has-detail"));
   await d.tap("[data-pk-back]");
-  assert.equal(card.querySelector(".match-card"), null);
+  assert.equal(card.querySelector("[data-pick-detail]"), null);
   d.close();
 });
 
-test("D · a postponed game: greyed, 'Postponed · doesn't count', no pick needed and not counted", async () => {
+test("D · a postponed game: greyed, 'Postponed', 'Doesn't count', no pick needed and not counted", async () => {
   const s = await server();
   const d = await bootDevice(s, { storage: DEVICE });
   const card = d.doc.querySelector(`[data-pick-row="${s.md23[3].id}"]`);
   assert.ok(card.classList.contains("is-void"));
-  assert.equal(card.querySelector(".pk-void-note").textContent, "Postponed · doesn’t count");
+  // Build 41 · 1: "Postponed" where the score goes, "Doesn't count" in the label slot.
+  assert.equal(card.querySelector(".pk-void-note").textContent, "Doesn’t count");
+  assert.equal(card.querySelector("[data-row-mark]").textContent, "Postponed");
   assert.equal(card.querySelector("[data-whos-in]"), null);
   assert.equal(card.querySelector("[data-expand-pick]").disabled, true);
   assert.match(card.querySelector("[data-expand-pick]").getAttribute("aria-label"), /postponed, doesn't count, no pick needed$/);
@@ -195,6 +201,8 @@ test("D · Who's in: per match, per league; who has picked (never what); the nud
   const d = await bootDevice(s, { storage: DEVICE });
   const sent = shares(d);
   const f2 = s.md23[1];
+  // Build 41 · 1/3: the pill lives on the opened card now.
+  await d.tap(`[data-pick-row="${f2.id}"] [data-expand-pick]`);
   await d.tap(`[data-pick-row="${f2.id}"] [data-whos-in]`);
   assert.equal(d.headerTitle(), "Who's in");
   assert.equal(d.doc.querySelector("#tabHead [data-whos-back]").getAttribute("aria-label"), "Back to Picks");
@@ -209,7 +217,10 @@ test("D · Who's in: per match, per league; who has picked (never what); the nud
   const message = d.doc.querySelector(".whos-bubble").textContent;
   assert.match(message, new RegExp(`^Duey, Hoops: ${f2.player1} v ${f2.player2} locks \\w{3} \\d\\d:\\d\\d and you're not in yet\\. Two of us are\\.`));
   assert.doesNotMatch(message, /Taff/, "never names the person sending it");
-  // Send to the group chat: the share sheet, filled in. Prem Oracle sends nothing.
+  // Build 41 · 12: the explainer line is gone; the button just says "Share".
+  assert.equal(d.doc.querySelector(".whos-note"), null);
+  assert.equal(d.doc.querySelector("[data-nudge-share]").textContent.trim(), "Share");
+  // Share: the share sheet, filled in. Prem Oracle sends nothing.
   const before = s.queued.length + s.apns.length;
   await d.tap("[data-nudge-share]");
   assert.equal(sent.length, 1);

@@ -2759,10 +2759,7 @@ main:has(.pk-list) > :not(.pk-list), main:has(.results-games-d) > :not(.results-
 /* v1.10 P2: ONE card, whatever the round. A short round (a midweek of 4) keeps
    the weekend card's height — a sixth of the list — instead of stretching. */
 .pk-list:not(.has-detail) .pk-card:not(.is-open) { flex: none; height: max(5.6rem, calc((100cqh - 25px) / 6)); }
-.pk-top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px; font-size: .625rem; font-weight: 700; color: #5E6676; }
 .pk-label { overflow: hidden; color: #7A3500; text-overflow: ellipsis; white-space: nowrap; }
-.pk-wx { display: inline-flex; align-items: center; gap: 3px; justify-content: center; }
-.pk-mates-cell { text-align: right; }
 .pk-mates { min-height: 24px; padding: 3px 8px; border: 0; border-radius: 999px; background: #E3F8EC; color: #0B6B3A; font-size: .625rem; font-weight: 800; white-space: nowrap; }
 .pk-card .pk-head {
   position: relative; display: flex; align-items: center; gap: 6px; width: 100%; min-height: 0; padding: 0;
@@ -2790,8 +2787,6 @@ main:has(.pk-list) > :not(.pk-list), main:has(.results-games-d) > :not(.results-
 main:has(.pk-list.has-detail) .pk-detail-back { display: block; }
 .pk-list.has-detail { overflow: visible; container-type: normal; }
 .pk-list.has-detail > .pk-card:not(.is-open) { display: none; }
-.wx-credit-d { margin: 6px 0 0; color: #5E6676; font-size: .6875rem; text-align: center; }
-.wx-credit-d a { color: inherit; font-weight: 700; }
 .link-d { min-height: 36px; padding: 0; border: 0; background: none; color: #0B8A4B; font-size: .8125rem; font-weight: 800; }
 
 /* The green call to action. */
@@ -3163,3 +3158,110 @@ button.notif-denied b { color: #0B6B3A; font-weight: 900; white-space: nowrap; }
 .mv-d.mv-up, .mv-d.mv-down, .mv-d.mv-same { font-size: .6875rem; font-weight: 800; opacity: .55; }
 /* A saved pick on My Picks: a filled box, white digits (the prototype). */
 .pk-box:not(.is-empty) { border-color: #420A42; background: #420A42; color: #fff; }
+
+/* ==========================================================================
+   Build 41 · H1 — My Picks list (1), opened played match (2), opened pick
+   screen (3), Pick saved (5), Who's in (12). rem, so Larger Text scales it.
+   ========================================================================== */
+/* 1 · every card one fixed ~70px face; cards never stretch; 6px apart. */
+.pk-list { gap: 6px; }
+.pick-row.pk-card, .pk-list:not(.has-detail) .pk-card:not(.is-open), .pk-list.is-scrolling .pk-card {
+  position: relative; display: flex; flex: none; flex-direction: column; justify-content: flex-start; gap: 0;
+  height: auto; min-height: 0; padding: 0; overflow: visible; border: 0; border-radius: 0; background: none;
+}
+.pk-face {
+  position: relative; display: flex; flex: none; flex-direction: column; justify-content: center; box-sizing: border-box;
+  height: 4.375rem; padding: 6px 10px; border: 1px solid #DDE1E8; border-radius: 14px; background: #fff; color: #141A26;
+}
+.pk-card.is-finished .pk-face { padding: 5px 10px 3px; border-color: #AEB5C1; background: #C8CDD6; }
+.pk-card.is-void .pk-face { background: #ECEFF4; color: #8A93A3; }
+.pk-card .pk-head { display: flex; flex: 1 1 auto; flex-direction: column; justify-content: center; gap: 2px; min-height: 0; }
+.pk-row { display: flex; flex: 1 1 auto; align-items: center; gap: 6px; width: 100%; min-height: 0; }
+.pk-card .pk-when { width: 5.25rem; line-height: 1.2; }
+.pk-card .pk-when .pick-row-date, .pk-card .pk-when .pick-row-time { font-size: .875rem; }
+.pk-label { color: #7A3500; font-size: .625rem; font-weight: 800; }
+.pk-label:empty { display: none; }
+.pk-label.pk-void-note { color: #5E6676; }
+/* The score group is one fixed width in every state, so circles and boxes line up. */
+.pk-card .pick-row-mark.pk-score { position: relative; display: flex; flex: none; flex-direction: row; align-items: center; justify-content: center; gap: 6px; width: 5.25rem; line-height: 1; }
+.pk-card .pk-box { width: 2rem; height: 2rem; border-radius: 8px; font-size: 1rem; }
+.pk-score .pk-dash { width: .5rem; text-align: center; }
+.pk-card .pk-box.is-final { border: 1.5px solid #B7BDC8; background: #fff; color: #141A26; }
+/* "FT" marks the result, pinned 6px left of the first box, out of the row's flow. */
+.pk-ft {
+  position: absolute; top: 50%; right: calc(100% + 6px); transform: translateY(-50%); padding: 1px 4px;
+  border: 1px solid #AEB5C1; border-radius: 5px; background: #fff; color: #3A4152; font-size: .625rem; font-weight: 900; letter-spacing: .04em; line-height: 1.2;
+}
+.pk-score.is-word .pick-row-word { color: #5E6676; font-size: .6875rem; font-weight: 800; }
+.pk-foot { display: flex; align-items: center; justify-content: flex-end; gap: 4px; width: 100%; padding-top: 3px; border-top: 1px solid #AEB5C1; font-size: .6875rem; line-height: 1.2; }
+.pk-you { color: #141A26; font-weight: 700; }
+.pk-foot .pts-badge.is-inline { padding: 0 5px; border-radius: 5px; font-size: .6875rem; font-weight: 800; box-shadow: none; }
+/* 5 · "Pick saved": top right, above the boxes, fades after ~2s; no size change. */
+.pk-saved { position: absolute; top: 5px; right: 12px; z-index: 1; color: #0B7A4B; font-size: .6875rem; font-weight: 800; pointer-events: none; animation: pk-saved-fade 2.4s linear forwards; }
+@keyframes pk-saved-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+
+/* 3 · the opened pick screen: the card above it grows into the hero. */
+.pk-card .pick-row-body { padding: 0; }
+.pk-card.is-open:not(.is-finished):not(.is-void) .pk-face { height: auto; padding: 14px 12px; }
+.pk-card.is-open:not(.is-finished) .pk-when { width: 5.125rem; }
+.pk-card.is-open:not(.is-finished) .pk-when .pick-row-date, .pk-card.is-open:not(.is-finished) .pk-when .pick-row-time { font-size: .9375rem; }
+.pk-card.is-open:not(.is-finished) .pk-label { font-size: .6875rem; }
+.pk-card.is-open:not(.is-finished) .pk-face .crest-d .team-crest { width: 3.25rem; height: 3.25rem; font-size: .78rem; }
+.pk-card.is-open:not(.is-finished) .pk-box { width: 2.375rem; height: 2.375rem; font-size: 1.1875rem; }
+.pk-card.is-open:not(.is-finished) .pk-score { width: auto; }
+/* No lock bar (or round switcher) on an opened card: "‹ All picks" is the way back. */
+main:has(.pk-list.has-detail) .lock-bar-d, main:has(.pk-list.has-detail) .round-switch-d { display: none; }
+/* The opened card takes its own height, so the page (with its tab-bar padding) scrolls to the very end. */
+.pk-list.has-detail { flex: none; }
+.pk-detail { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.pd-info { display: flex; align-items: center; gap: 6px; padding: 0 2px; color: #5E6676; font-size: .75rem; font-weight: 700; }
+.pd-info-line { display: flex; flex: 1 1 auto; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; }
+.pd-venue { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pd-wx { flex: none; }
+.pk-detail .pd-cal { position: static; flex: none; width: 2rem; height: 2rem; border: 1px solid #DDE1E8; border-radius: 999px; background: #fff; color: #0B8A4B; font-size: .9375rem; }
+.pd-card { padding: 8px 12px; border: 1px solid #DDE1E8; border-radius: 12px; background: #fff; }
+.pd-team { display: flex; align-items: center; gap: 10px; }
+.pd-team-name { flex: 1 1 auto; min-width: 0; overflow: hidden; color: #141A26; font-size: .9375rem; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.pd-vs { display: block; padding: 2px 0 2px 42px; color: #8A93A3; font-size: .6875rem; font-weight: 800; }
+.pd-dots { display: flex; flex: none; gap: 3px; }
+.pd-dots .form-dot, .pd-team .form-dot-empty { width: 1.125rem; height: 1.125rem; font-size: .5rem; }
+.pd-eyebrow { margin: 0 0 6px; color: #5E6676; font-size: .625rem; font-weight: 900; letter-spacing: .1em; }
+.pd-rail { display: grid; gap: 2px; height: 10px; overflow: hidden; border-radius: 5px; }
+.pd-rail i { display: block; }
+.pd-rail i.is-draw { background: #CFD4DC; }
+.pd-probs { display: flex; justify-content: space-between; margin: 5px 0 0; color: #141A26; font-size: .75rem; font-weight: 700; }
+.pd-muted { color: #5E6676; }
+.pd-forecast .pd-muted { margin: 0; font-size: .8125rem; font-weight: 700; }
+.pd-state { display: flex; align-items: center; gap: 6px; margin-top: 2px; color: #0B6B3A; font-size: .75rem; font-weight: 800; }
+.pd-lock { display: inline-flex; align-items: center; }
+.pd-lock-icon { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-right: 6px; border-radius: 50%; background: #0B7A4B; font-size: 11px; }
+.pk-mates.pd-mates { min-height: 28px; margin-left: auto; padding: 4px 10px; font-size: .75rem; }
+.pk-mates { border: 0; border-radius: 999px; background: #E3F8EC; color: #0B6B3A; font-weight: 800; white-space: nowrap; }
+.pk-detail .score-window { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; border: 0; }
+.pd-steppers { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.pd-step { display: flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; padding: 0; border: 1.5px solid #CFD4DC; border-radius: 10px; background: #fff; color: #141A26; font-size: 1.375rem; font-weight: 800; }
+.pd-value { width: 1.625rem; color: #141A26; font-size: 1.875rem; font-weight: 900; text-align: center; }
+.pd-dash { color: #8A93A3; font-weight: 900; }
+.pk-detail .pd-save { width: 100%; min-height: 46px; border: 0; border-radius: 12px; background: #0B7A4B; color: #fff; font-size: .9375rem; font-weight: 900; }
+.pd-attribution { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 2px 0 0; color: #5E6676; font-size: .75rem; }
+.pd-attribution .weather-attribution { display: inline-flex; }
+.pd-legal { color: #5E6676; text-decoration: underline; }
+
+/* 2 · PICKS AND POINTS: picks in one centred column, badges one fixed size. */
+.pp-d { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.pp-head { margin: 0 2px; color: #5E6676; font-size: .6875rem; font-weight: 800; letter-spacing: .08em; }
+.pp-rows { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.pp-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; border: 1px solid #E6E8EE; border-radius: 10px; background: #fff; color: #141A26; font-size: .875rem; }
+.pp-row.is-you { border-color: #E3D2EC; background: #F1E6F5; }
+.pp-name { min-width: 0; overflow: hidden; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.pp-row.is-you .pp-name { color: #420A42; }
+.pp-name em { margin-left: 6px; color: #5E6676; font-size: .6875rem; font-style: normal; font-weight: 700; }
+.pp-right { display: flex; flex: none; align-items: center; gap: 10px; }
+.pp-pick { width: 2.125rem; font-weight: 800; font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; }
+.pp-row.is-none .pp-pick { width: auto; min-width: 2.125rem; color: #5E6676; font-size: .75rem; }
+.pts-badge.pp-badge { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 3.5rem; height: 1.5rem; padding: 0; border-radius: 6px; font-size: .75rem; }
+/* 15 · one line, 40px, under the list. */
+.pp-share { min-height: 40px; margin-top: 6px; border: 0; border-bottom: 3px solid #0B8A4B; border-radius: 12px; background: #14E77C; color: #0B3D22; font-size: .875rem; font-weight: 900; }
+
+/* 12 · Who's in: the nudge button is one line, "Share", 40px. */
+.cta-d.whos-share { min-height: 40px; border-bottom-width: 3px; border-radius: 12px; font-size: .9375rem; font-weight: 900; }

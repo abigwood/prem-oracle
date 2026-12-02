@@ -954,10 +954,18 @@ class CustomMixTests(unittest.TestCase):
         # Adam's v1.7 correction: the editable disclosure was a bare stepper,
         # which is a truncated version of a card that already exists. There is
         # one card renderer and My Picks calls it.
+        # Build 41 \u00b7 3 (2 Dec 2026) replaces that card on My Picks with one
+        # pick screen; the Next card itself is unchanged and still one renderer.
         self.assertEqual(self.app.count("function matchCard("), 1)
         body = self.app[self.app.index("function pickRowBody(match, editable)"):]
         body = body[:body.index("\n}")]
-        self.assertIn("if (editable) return matchCard(match, { social: false });", body)
+        self.assertIn("if (editable) return pickDetailD(match);", body)
+        self.assertEqual(self.app.count("function pickDetailD("), 1)
+        detail = self.app[self.app.index("function pickDetailD(match)"):]
+        detail = detail[:detail.index("\n}")]
+        # The privacy boundary holds: the pick screen never reaches the mates' picks.
+        for banned in ("fixtureRevealSection", "pickRevealSection", "matesCardBody"):
+            self.assertNotIn(banned, detail, banned)
         # v1.8.1: past the lock, a result-first fixture opens the read-only
         # result card above the mates; anything else opens the mates alone.
         self.assertIn("if (isSettledCard(match)) return `${resultCard(match, null, { social: false })}${fixtureRevealSection(match)}`;", body)
@@ -3259,9 +3267,11 @@ class ContextualNotificationAskTests(unittest.TestCase):
 
     def test_a_saved_prediction_triggers_the_offer_after_it_settles(self):
         save = self._fn("savePick")
-        self.assertIn('setFlash("Pick saved.");', save)
+        # Build 41 \u00b7 5: the success banner is gone; the card says "Pick saved".
+        self.assertNotIn('setFlash("Pick saved.")', save)
         self.assertIn("scheduleReminderOffer();", save)
-        self.assertLess(save.index('setFlash("Pick saved.")'), save.index("scheduleReminderOffer()"))
+        # Still only after the save has landed: after the API call, not before.
+        self.assertLess(save.index('await api("/pick"'), save.index("scheduleReminderOffer()"))
         self.assertIn("setTimeout(", self._fn("scheduleReminderOffer"))  # lets the save settle
 
     def test_dialog_offers_exactly_remind_me_and_not_now_and_is_labelled(self):

@@ -182,3 +182,27 @@ Build 41 needed a scroll bar; the "N of M picked / Who's in" card was cut off be
 - Targets: any screen opened before shows content in under 300ms; a first-ever open under 1s on good 4G; no screen ever stuck on skeletons.
 - If the worker itself is slow (e.g. one request per match), write down the worker change needed with timings, but DO NOT change or deploy the worker in this build; Adam decides.
 - Proof: a table of before/after timings per screen, plus a screen recording or screenshots of Mates' picks opening instantly after the first visit. Add tests for cache-first rendering, the timeout + retry, and the failure line.
+
+## Build 45 additions (3 Dec)
+
+## 27. Who's in, enhanced (approved 18:27; prototype board 08 "Who's in")
+- Countdown: gold pill "🔒 Locks in 1h 37m" (#FFF4D6 fill, 1.5px #F2C14E border, #5A3D00 text, 13px 900) on the right of the team-circle row; ticks while the screen is open. More than 24h away: "🔒 Locks Sat 12:30". The old "Thu 20:00" text goes.
+- Heading "N of M picked" (was "N of M mates have picked"; also fixes the has/have grammar). Progress bar unchanged, under it.
+- Names as chips in ONE white card: "PICKED · N" label (green) then chips "✓ Name" (#F1FBF5 fill, #BFE9D0 border, #0B6B3A text; the "you" chip #DDF7E9 / #9FE3BD / #420A42); divider; "NOT YET · N" label (#8A3D00) then grey chips (#EDEFF3 fill, #DDE1E8 border, #3A4152 text). Chips 26px tall, padding 0 9px, 12px weight 800, no wrap inside a chip, rows wrap, 5–6px gaps. Counts must be right (PICKED count = the N in the heading).
+- Screen fills to the tab bar: the content column spreads its sections evenly (space-between); Share button 44px and "Prem Oracle never messages your mates itself." sit just above the tab bar. Must still fit (or scroll cleanly) in a 21-player league on an iPhone SE.
+- Nudge preview text: "{not-yet names, comma separated}: (TOT) v (FUL) locks in 1h 37m and you're not in. 1 of 7 picked so far 👀" with small 22px team circles inline in the preview. Link on one line under it without https:// (ellipsis if too long). Use names exactly as set in the league.
+- SHARED nudge must mirror the new format (Adam): Share sends a PICTURE CARD plus the text, through the existing share sheet.
+  - Team circles on the card are the real club circles (club colours, ring and code, 34px), same as the app; never blank or white.
+  - Card (same purple family as the other share cards, #420A42 with the #14E77C top bar): league name (left) + "WHO'S IN" (right); team circles; the countdown pill; "N of M picked" + bar; "NOT YET · N" chips; footer "PREM ORACLE · Get your pick in".
+  - Text sent with it: "{names}: TOT v FUL locks in 1h 37m and you're not in. 1 of 7 picked so far 👀 {link}" (team codes in the text, since chat apps can't show circles).
+  - The card shows only WHO has/hasn't picked, never any pick. No lock-screen or league-name rules change.
+  - If the target app drops the picture, the text alone still works.
+- Proof: screenshots on iPhone 17 and SE (7-player and 21-player leagues), the share sheet preview, and the generated card image.
+
+## 28. Results mates' sheet: "Share this result" (approved 18:37; prototype board 12, tap a game)
+- Add a green "⇧ Share this result" button (42px, 12px radius, 15px weight 900, #14E77C with a 3px #0B8A4B bottom edge) at the bottom of the Results mates' picks sheet, under the list, above the tab bar. The list scrolls in big leagues; the button stays fixed. The sheet must still end above the tab bar (item 6 rule).
+- It opens the share sheet with the SAME purple result card as build 41 item 15 ("Share this result" on an opened played match). Reuse that renderer; do not build a second one. Card: league · MWN + FULL-TIME; team circles + final score; summary; every mate's name, pick ("No pick" muted) and fixed-width badge; you in green; footer "PREM ORACLE · Think you can call it?" + join code and link.
+- Text sent with the card: "BRE 1-1 ARS · 0 of 7 got it. Next one's TOT v FUL at 20:00 👀 {link}". Drop the "Next one's…" part when there is no next game.
+- Settled games only. Works in "as it stands" weeks and settled weeks.
+- Bug fix in this sheet: Adam's build 44 shows "0 of 7 got the result" correctly, but check every summary everywhere uses: "🎯 N exact · " only when N > 0. Never "0 exact".
+- Proof: screenshots of the sheet with the button (7-player and 15-player leagues, iPhone 17 and SE) and the generated card.

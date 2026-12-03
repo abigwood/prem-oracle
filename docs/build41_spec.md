@@ -149,3 +149,36 @@ Build 41 needed a scroll bar; the "N of M picked / Who's in" card was cut off be
 
 ## 24. Admin "N of M picked" card wording (approved 10:34)
 - "Picks stay hidden until each kick-off" is truncated even on an iPhone 17. Change it to "Hidden until each kick-off" so it fits on one line (keep the one-line + "…" rule as a fallback).
+
+## Build 44 additions (3 Dec)
+
+
+## 18 REOPENED: opened pick screen still has dead space on Adam's iPhone
+- Adam's iPhone, build 42, opened MUN v COV (unplayed, picked, WITH weather 9°, venue, form dots, forecast bar 36/26/38): everything is packed at the top with small gaps; "Update pick" + Apple Weather sit mid-screen, and there's a ~450pt empty band above the tab bar. Item 18 did not apply.
+- Your screenshot 04 (CHE v BOU: no weather, no form, "Forecast unavailable") DID spread out. So the rule works in that state but not with full data.
+- Find the real cause before changing anything. Suspects: (a) weather / forecast / form arrive after first paint and re-render the detail into a wrapper that isn't covered by the `display: contents` chain, so main sees one block instead of the separate pieces; (b) opening by TAPPING a card in the list (not reload / deep link) leaves a different DOM or main scroll state; (c) main has no definite height in that path.
+- Required: the item 18 result in EVERY state: tapped from the list and reopened; weather on and off; forecast present and unavailable; form dots present and missing; after the async data lands. Prefer a structure that doesn't depend on fragile `display: contents` chains (e.g. render the detail as its own full-height flex column).
+- Proof: simulator screenshots on iPhone 17 and iPhone SE of MUN v COV-style data (weather + form + forecast), opened by tapping from the list, taken after data has loaded. "Update pick" + Apple Weather must sit just above the tab bar with the gaps spread evenly.
+- Add a test that renders the full-data state and checks the bottom group is pinned.
+
+## 25. My Picks cards: scores stay inside, bigger centred circles (approved 10:50)
+- Bug in build 42: the row is wider than the card, so the pick boxes spill past the right edge (seen on Adam's iPhone).
+- Each card: min-width:0 and overflow:hidden; nothing may sit outside the card's right edge.
+- Date column 84px → flex:0 1 64px (min-width:0, no wrap), text 13.5px; "Locks next" still fits. It shrinks first if space is tight.
+- Team circles 38px → 44px (code 11.5px, border 3px), in a middle group (flex:1, justify-content:center) so space either side is even and they line up down the list.
+- Pick boxes stay 32px, flush right, ~10px card padding to the edge.
+- Same widths on played cards (Full-time footer unchanged).
+- Proof: screenshots on iPhone 17 and iPhone SE: no box clipped, circles centred.
+
+## 26. Every screen opens instantly (Adam, 10:56; found on "Mates' picks")
+- Adam's iPhone, build 42: tapping into "Mates' picks" (Dob3 Conf.) shows grey loading placeholders for a few seconds. Adam's rule: no screen may hang or take seconds to load, anywhere in the app. Not acceptable to ship as is.
+- Step 1, measure: time every screen on a real network (simulator + throttled 4G), tap to content. List each screen, which requests it waits on, and how long each one takes (worker time vs network). Find why Mates' picks is slow (sequential calls? per-match calls? no cache? waiting on something unrelated?).
+- Step 2, fix (client side):
+  - Show the last-known data straight away from local cache, then refresh in the background and update in place (stale-while-revalidate). Skeletons only on the very first open, when nothing is cached.
+  - Prefetch on app open and on tab switch: league table, my picks, mates' picks for open/played matches, results, so tapping in finds data already there.
+  - Fire independent requests in parallel, never one after another. Don't block a screen on data it doesn't show.
+  - Every request has a timeout (~4s) and one retry; on failure keep the cached view and show a small "Couldn't refresh · Retry" line, never a blank or stuck screen.
+  - Hidden-until-kick-off rules stay exactly as they are: never cache or show mates' picks before kick-off.
+- Targets: any screen opened before shows content in under 300ms; a first-ever open under 1s on good 4G; no screen ever stuck on skeletons.
+- If the worker itself is slow (e.g. one request per match), write down the worker change needed with timings, but DO NOT change or deploy the worker in this build; Adam decides.
+- Proof: a table of before/after timings per screen, plus a screen recording or screenshots of Mates' picks opening instantly after the first visit. Add tests for cache-first rendering, the timeout + retry, and the failure line.

@@ -31,60 +31,60 @@ test("the League card's name heading may break an unbreakable word; nothing else
   assert.match(CSS, /\.league-card > h2:first-child \{ margin-top: 0; \}/);
 });
 
-/** The real League card for a league called `name`, as leagueView draws it. */
-function cardHtml(name) {
-  const state = { code: "AAA", name, owner: "u2", error: null, currentPeriod: "13",
+/**
+ * v1.10 D: the league's name is drawn by the header (the League body is the
+ * round, the table and the invite), so the real header and the real League
+ * body for a league called `name`, as the app draws them.
+ */
+function screenHtml(name) {
+  const state = { code: "AAA", name, owner: "u2", error: null, currentPeriod: "13", table: [{ uid: "u1", nick: "W".repeat(24), pts: 3 }],
     currentSlate: { period: "13", lockAt: "2027-05-22T14:00:00Z", locked: false } };
-  const box = load(["leagueView", "hostSlateControl", "lockLine", "slateLocked", "cardLockLine", "weekStatusWord", "lockWeekPrefix", "lockTimeLabel",
-    "periodLabel", "periodLabelLong", "isWindowKey"], {
+  const box = load(["leagueView", "tabHeaderHtml", "statusPill", "periodLabel", "periodLabelLong", "isWindowKey"], {
     leagueCodes: ["AAA"], leagueState: state, leagueStates: { AAA: state }, activeLeague: "AAA", leagueManageOpen: false,
-    inviteCode: "", playerName: "Adam", uid: () => "u1", flash: () => "", leagueNames: {}, weekNumberFor: () => 13,
+    inviteCode: "", playerName: "Adam", uid: () => "u1", leagueNames: {}, weekNumberFor: () => 13,
     windowLabel: () => "", weekDateRange: () => "", leagueSwitcher: () => "", createLeagueCard: () => "",
     leagueSettings: () => "", roundToggle: () => "", leagueSupportsRounds: () => false, leagueSummaryLine: () => "",
   });
-  return box.leagueView();
+  const head = box.tabHeaderHtml({ title: "My League", pill: null, league: name, others: 3, auto: "" });
+  return `<header class="app-header tab-header"><span class="brand-mark">PO</span><div class="tab-head">${head}</div><button class="profile-button">A</button></header>
+    <main id="app">${box.leagueView()}</main>`;
 }
 
-test("an unbroken 40-character name wraps inside the card at 320px and 375px", { skip: !existsSync(CHROME) && "headless Chrome not installed here" }, () => {
+test("an unbroken 40-character name stays inside the header at 320px and 375px: whole in words, cut with …", { skip: !existsSync(CHROME) && "headless Chrome not installed here" }, () => {
   const dir = mkdtempSync(join(tmpdir(), "po-name-"));
   try {
     const page = (name, id) => {
       writeFileSync(join(dir, `${id}.html`), `<!doctype html><html><head><meta charset="utf-8">
 <link rel="stylesheet" href="file://${join(ROOT, "styles.css")}">
-<style>html,body{height:auto!important;overflow:visible!important;display:block!important}</style></head>
-<body><main style="overflow:visible">${cardHtml(name)}</main><script>addEventListener("load",()=>{
-const card=document.querySelector(".league-card"),h=card.querySelector("h2"),R=(e)=>e.getBoundingClientRect();
-parent.postMessage(JSON.stringify({id:${JSON.stringify(id)},w:innerWidth,text:h.textContent,
-sideways:document.documentElement.scrollWidth>innerWidth,headingOverflows:h.scrollWidth>h.clientWidth+1,
-headingRight:R(h).right,cardInnerRight:R(card).right-parseFloat(getComputedStyle(card).paddingRight),
-headingH:R(h).height,font:getComputedStyle(h).font}),"*")})</script></body></html>`);
+<style>html,body{height:auto!important;overflow:visible!important}</style></head>
+<body>${screenHtml(name)}<script>addEventListener("load",()=>{
+const n=document.querySelector(".tab-league-name"),hd=document.querySelector(".tab-header"),R=(e)=>e.getBoundingClientRect();
+const nick=document.querySelector(".tr-d .tr-name");
+parent.postMessage(JSON.stringify({id:${JSON.stringify(id)},w:innerWidth,text:n.textContent,
+sideways:document.documentElement.scrollWidth>innerWidth,cut:getComputedStyle(n).textOverflow,
+nameRight:R(n).right,headerRight:R(hd).right,wide:[...document.querySelectorAll("body *")].filter((e)=>R(e).right>innerWidth+0.5).slice(0,6).map((e)=>e.className+":"+Math.round(R(e).right)),nickRight:nick?R(nick).right:0,nickCut:nick?getComputedStyle(nick).textOverflow:""}),"*")})</script></body></html>`);
     };
     page(UNBROKEN, "unbroken");
     page("Burtons Premier", "ordinary");
     const frames = [320, 375].flatMap((w) => ["unbroken", "ordinary"].map((id) =>
-      `<iframe src="file://${join(dir, `${id}.html`)}" width="${w}" height="400"></iframe>`)).join("");
+      `<iframe src="file://${join(dir, `${id}.html`)}" width="${w}" height="700"></iframe>`)).join("");
     writeFileSync(join(dir, "host.html"), `<!doctype html><body>${frames}<pre id="probe"></pre><script>
 const got=[];addEventListener("message",(e)=>{got.push(JSON.parse(e.data));document.getElementById("probe").textContent=JSON.stringify(got)})</script></body>`);
     const dom = execFileSync(CHROME, ["--headless=new", "--disable-gpu", "--allow-file-access-from-files",
-      "--window-size=1800,600", "--virtual-time-budget=3000", "--dump-dom", `file://${join(dir, "host.html")}`],
+      "--window-size=1800,800", "--virtual-time-budget=3000", "--dump-dom", `file://${join(dir, "host.html")}`],
       { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 60000 });
     const raw = /<pre id="probe">([\s\S]*?)<\/pre>/.exec(dom)?.[1] || "[]";
     const results = JSON.parse(raw.replace(/&quot;/g, '"').replace(/&amp;/g, "&"));
     assert.equal(results.length, 4, "not every viewport reported");
     for (const r of results) {
-      assert.equal(r.sideways, false, `${r.id} @${r.w}: the page scrolls sideways`);
-      assert.equal(r.headingOverflows, false, `${r.id} @${r.w}: the name overflows its heading`);
-      assert.ok(r.headingRight <= r.cardInnerRight + 0.5, `${r.id} @${r.w}: the name runs past the card`);
+      assert.equal(r.sideways, false, `${r.id} @${r.w}: the page scrolls sideways ${JSON.stringify(r.wide)}`);
+      assert.ok(r.nameRight <= r.headerRight + 0.5, `${r.id} @${r.w}: the name runs past the header`);
+      assert.equal(r.cut, "ellipsis", `${r.id} @${r.w}: a long name is not cut with …`);
+      assert.equal(r.nickCut, "ellipsis", `${r.id} @${r.w}: a long nickname is not cut with …`);
+      assert.ok(r.nickRight <= r.w, `${r.id} @${r.w}: a long nickname runs off the screen`);
     }
-    const at = (id, w) => results.find((r) => r.id === id && r.w === w);
-    for (const w of [320, 375]) {
-      // The whole name is still there, just broken across lines.
-      assert.equal(at("unbroken", w).text, UNBROKEN);
-      assert.ok(at("unbroken", w).headingH > at("ordinary", w).headingH, `@${w}: the unbroken name did not wrap`);
-      // An ordinary name is untouched: one line, same type.
-      assert.equal(at("ordinary", w).font, at("unbroken", w).font);
-      assert.ok(at("ordinary", w).headingH < 40, `@${w}: an ordinary name changed height`);
-    }
+    // The whole name is still in the page (and in the switcher's spoken name).
+    for (const w of [320, 375]) assert.equal(results.find((r) => r.id === "unbroken" && r.w === w).text, UNBROKEN);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

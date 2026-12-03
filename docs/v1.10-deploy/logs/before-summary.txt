@@ -1,0 +1,3 @@
+events 126 {'fetch': 122, 'cron': 4}
+outcomes {('fetch', 'ok'): 122, ('cron', 'ok'): 4}
+http {200: 121, 400: 1}

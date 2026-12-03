@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- v1.10 F: the source of og/invite.png (1200×630), the fixed banner every
+     invite preview shows. No league, club or broadcaster name: the league's
+     name is in the preview's title, never in the picture.
+     Rebuild: node scripts/og/build.mjs -->
+<html><head><meta charset="utf-8"><style>
+html,body{margin:0}
+body{width:1200px;height:630px;overflow:hidden;font-family:Inter,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  background:linear-gradient(160deg,#38003C 0%,#420A42 55%,#2A0F2E 100%);color:#fff;position:relative}
+.bar{position:absolute;left:0;right:0;bottom:0;height:16px;background:#00FF87}
+.logo{position:absolute;left:96px;top:96px;width:148px;height:148px;border-radius:50%;background:#14E77C;border:8px solid #fff;
+  box-sizing:border-box;display:flex;align-items:center;justify-content:center;color:#0B6B3A;font-weight:900;font-size:56px;letter-spacing:-1px}
+.brand{position:absolute;left:280px;top:118px;font-size:30px;font-weight:900;letter-spacing:.18em;color:#00FF87}
+.app{position:absolute;left:280px;top:162px;font-size:28px;font-weight:700;color:#EADFF0}
+.tag{position:absolute;left:96px;top:300px;font-size:84px;font-weight:900;line-height:1.02;letter-spacing:-2px;max-width:900px}
+.sub{position:absolute;left:96px;top:500px;font-size:30px;font-weight:700;color:#EADFF0}
+.ball{position:absolute;right:96px;top:110px;display:flex;flex-direction:column;gap:18px}
+.pill{display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.22);border-radius:22px;padding:14px 22px;font-size:30px;font-weight:900}
+.b{display:inline-flex;align-items:center;justify-content:center;min-width:56px;height:46px;padding:0 10px;border-radius:12px;font-size:26px}
+.g{background:linear-gradient(135deg,#FFE07A,#F2C14E);color:#3D2A00}.n{background:#14E77C;color:#0B3D22}.p{background:#DDF7E9;color:#0B6B3A}
+</style></head><body>
+<div class="logo">PO</div>
+<div class="brand">PREM ORACLE</div>
+<div class="app">Score predictor for you and your mates</div>
+<div class="ball" aria-hidden="true">
+  <div class="pill"><span class="b g">🎯 +5</span>exact</div>
+  <div class="pill"><span class="b n">+2</span>goal diff</div>
+  <div class="pill"><span class="b p">+1</span>result</div>
+</div>
+<div class="tag">Call the score.<br>Beat your mates.</div>
+<div class="sub">You've been invited to a private league · free, no sign-up</div>
+<div class="bar"></div>
+</body></html>

@@ -416,9 +416,17 @@ test("pages · a table takes a second page only when it needs one", () => {
 });
 
 test("pages · there is no column machinery left to fall back to", () => {
+  // The ruling is about the TABLE exports (week, season): they page, never
+  // columns. Build 41 · 8 and · 15 give the one-fixture cards (picks, result)
+  // two columns past 22 players by design, so that block is set aside here
+  // and pinned by its own test (test/build41_h1.test.mjs).
+  const start = APP.indexOf("/* --- Build 41 · 15:");
+  const end = APP.indexOf("const CARD_PICKS_WASH");
+  assert.ok(start > 0 && end > start, "the build 41 result-card block is where this test expects it");
+  const tables = APP.slice(0, start) + APP.slice(end);
   for (const gone of ["cardColumnBox", "cardColumnCols", "cardSlot", "drawCardTableColumns",
     "CARD_MAX_COLUMNS", "CARD_COL_GAP", "m.columns", "perColumn"]) {
-    assert.ok(!APP.includes(gone), `${gone} survives the single-list ruling`);
+    assert.ok(!tables.includes(gone), `${gone} survives the single-list ruling`);
   }
 });
 

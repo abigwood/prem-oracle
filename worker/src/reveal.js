@@ -115,6 +115,9 @@ export function revealPayload({ slotMs, fixtures }) {
   };
 }
 
+// v1.10: a 1.10 device never gets the "— and Week N is complete" variant
+// (Round complete says that, after this one); the consumer passes weekLabel
+// only for a 1.9 device, which keeps exactly the v1.9 copy.
 export function resultsPayload({ date, pts, matches, weekLabel = null }) {
   const body = weekLabel
     ? `You scored +${pts} today — and ${weekLabel} is complete. See everyone's picks, points and the tables.`

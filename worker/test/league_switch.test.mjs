@@ -573,8 +573,11 @@ function renderer() {
     const requestAnimationFrame = () => {};
     let currentView = "today";
     const todayView = () => view;
-    const picksView = todayView, leagueView = todayView, rulesView = todayView;
+    const picksView = todayView, leagueView = todayView, rulesView = todayView, resultsView = todayView;
+    const resultsSliceD = todayView;   // v1.10 D: the Results tab's renderer
+    let whosIn = null;                  // v1.10 D: Who's in is not open here
     const renderPickerLayer = () => {};
+    const renderTabHeader = () => {};   // v1.10: the header has its own tests (test/slice_c_nav)
     const playerInitial = () => "A";
     const centreWeekStrip = () => { centred++; };
     let centred = 0;

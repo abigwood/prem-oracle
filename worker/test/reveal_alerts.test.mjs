@@ -582,7 +582,8 @@ test("E · 'the week is set' and 'Line-up updated' never put the league name on 
   }
   assert.deepEqual(weekSetMessage("Week 4", 6), { title: "Your league", body: "Week 4 is set — 6 fixtures are open. Get your picks in!" });
   // Every publish path says it the same way: host, set-and-forget, fallback.
-  assert.equal(SOURCE.match(/weekSetMessage\(periodTitleFor\(league, period, weekNo\)/g).length, 3);
+  // v1.10: each path also hands over its pool, so a round slot can name itself.
+  assert.equal(SOURCE.match(/weekSetMessage\(periodTitleFor\(league, period, weekNo(?:, \w+)?\)/g).length, 3);
   for (const fn of ["async function autoPublish(", "async function applyFallback(", "async function publishSlate("]) {
     const body = SOURCE.slice(SOURCE.indexOf(fn), SOURCE.indexOf("\n}\n", SOURCE.indexOf(fn)));
     assert.ok(!/pushToUids[^;]*league\.name|pushOnce[^;]*league\.name/.test(body), `${fn} still names the league`);
@@ -599,8 +600,9 @@ test("lock screen · the postponement, podium and host notices say 'Your league'
   assert.doesNotMatch(SOURCE.slice(SOURCE.indexOf("export const podiumMessage"), SOURCE.indexOf("});", SOURCE.indexOf("export const podiumMessage"))), /nick|pts|PLACE_EMOJI/);
   assert.match(announce, /podiumMessage\(target\.matchweek\)/);
   // Each one carries the league code privately, so the tap opens that league.
-  assert.match(SOURCE, /postponedMessage\(gone, periodTitleFor\(league, period, weekNo\), change\.fixtureIds\.length\), leagueRoute\(league\.code\)\)/);
-  assert.match(SOURCE, /podiumMessage\(target\.matchweek\), leagueRoute\(league\.code\)\)/);
+  assert.match(SOURCE, /postponedMessage\(gone, periodTitleFor\(league, period, weekNo(?:, \w+)?\), change\.fixtureIds\.length\), leagueRoute\(league\.code\)\)/);
+  // v1.10 adds a version filter after the route (1.10 devices get Round complete).
+  assert.match(SOURCE, /podiumMessage\(target\.matchweek\), leagueRoute\(league\.code\)[,)]/);
   // And no push anywhere in the worker is built from a league's name.
   for (const call of SOURCE.matchAll(/(?:pushToUids|pushOnce)\([\s\S]*?\);/g)) {
     assert.doesNotMatch(call[0], /league\.name/, call[0].slice(0, 80));

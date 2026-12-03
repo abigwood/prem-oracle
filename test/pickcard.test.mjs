@@ -1,9 +1,11 @@
-// Adam's v1.7 My Picks full-editing-card correction.
+// My Picks: what tapping a card opens.
 //
-// Tapping an editable fixture used to open a bare score stepper — a truncated
-// version of a card that already existed. It now mounts the SAME card Next
-// builds, from the same data and the same formatting, with one difference: an
-// editable fixture has not locked, so nobody else's prediction may be on it.
+// v1.7 mounted the Next card here. Build 41 · 3 (Adam, 2 Dec) replaces it with
+// one pick screen that fits an iPhone: the card enlarged, one info line
+// (matchweek, venue, weather, calendar), teams and form, the forecast, the pick
+// state with Who's in, the steppers and the save. What has not changed is the
+// boundary: an editable fixture has not locked, so nobody else's prediction may
+// be on it — only WHO has picked, never what.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -95,49 +97,51 @@ function cardBox({ picks = {}, fixtures = [OPEN, LOCKED, SETTLED], ids = null, o
 
 // --- 1 and 2 · the same card as Next --------------------------------------
 
-test("C1 · an editable fixture expands to the whole Next card, not a stepper", () => {
+test("C1 · build 41 · 3: an editable fixture opens the pick screen, top to bottom", () => {
   const app = cardBox();
   app.box.expandPick(OPEN.id);
-  const body = app.body(OPEN.id).innerHTML;
-  // Everything the brief lists.
-  assert.match(body, /data-match-card="f-open"/, "it is not the shared card");
-  assert.match(body, /data-badge="Arsenal"/, "no home team presentation");
-  assert.match(body, /data-badge="Coventry City"/, "no away team presentation");
-  assert.match(body, /Sat 12 Sept · 15:00/, "no date and kick-off");
-  assert.match(body, /venue-pill/, "no venue");
-  assert.match(body, /Emirates Stadium/);
-  assert.match(body, /data-form="f-open"/, "no form guide");
-  assert.match(body, /data-prob="f-open"/, "no fixture context");
-  assert.match(body, /data-picker="f-open"/, "no score selectors");
-  assert.match(body, /data-lock-score="f-open"/, "no save action");
-  assert.match(body, /Predictions open/, "no lock state");
+  const body = app.body(OPEN.id);
+  const html = body.innerHTML;
+  assert.ok(body.querySelector('[data-pick-detail="f-open"]'), "it is not the pick screen");
+  // One info line: matchweek, venue, weather — and the calendar button.
+  assert.equal(body.querySelector(".pd-info-line").textContent.replace(/\s+/g, " ").trim(), "Matchweek 7·📍 Emirates Stadium·☀ 18°");
+  assert.ok(body.querySelector(".pd-cal[data-calendar-add]"), "no calendar button");
+  // Teams with their FULL names, and their form.
+  assert.deepEqual([...body.querySelectorAll(".pd-team-name")].map((n) => n.textContent), ["Arsenal", "Coventry City"]);
+  assert.ok(body.querySelector(".pd-forecast"), "no forecast");
+  // The pick state, the steppers, the save.
+  assert.equal(body.querySelector(".pd-lock").textContent.trim(), "Tap + or − to set each score");
+  assert.equal(body.querySelectorAll("[data-score-step]").length, 4);
+  assert.equal(body.querySelector("[data-lock-score]").textContent, "Lock it in");
+  // Apple's own Weather mark and the legal link, because weather shows here.
+  assert.ok(body.querySelector('.pd-attribution img[alt="Apple Weather"][src^="icons/weather/Apple_Weather"]'));
+  assert.equal(body.querySelector(".pd-legal").getAttribute("href"), "https://weatherkit.apple.com/legal-attribution.html");
+  // What item 3 removed.
+  for (const gone of ["venue-pill", "weather-pill", "Hidden from your mates", ">Home<", ">Away<", "SAVED", "pick-lock-card"]) {
+    assert.ok(!html.includes(gone), `${gone} is back`);
+  }
 });
 
-test("C2 · it is literally the same renderer Next uses, not a copy", () => {
-  // One function builds it, and My Picks calls that function.
-  assert.equal((APP.match(/^function matchCard\(/gm) || []).length, 1, "a second card renderer exists");
-  assert.match(sourceOf("pickRowBody"), /matchCard\(match, \{ social: false \}\)/);
-  // The body is byte-identical to what Next would build, but for the social
-  // section — which is the privacy boundary, not a presentation difference.
-  const app = cardBox();
-  const mine = app.box.pickRowBody(OPEN, true);
-  const next = app.box.matchCard(OPEN, { social: false });
-  assert.equal(mine, next, "My Picks and Next disagree about the same fixture");
-  // And Next's own card is the same thing plus the social section.
-  const social = app.box.matchCard(OPEN);
-  assert.equal(social.replace(/<section class="fixture-reveal"[\s\S]*?<\/section>/, ""), next);
+test("C2 · one pick screen, and it can never show anybody else's pick", () => {
+  assert.equal((APP.match(/^function pickDetailD\(/gm) || []).length, 1, "a second pick screen renderer exists");
+  assert.match(sourceOf("pickRowBody"), /if \(editable\) return pickDetailD\(match\);/);
+  // The privacy boundary: no mates section, no reveal, no other league's rows.
+  for (const banned of ["fixtureRevealSection", "pickRevealSection", "matesCardBody", "reveal", "picksAndPoints"]) {
+    assert.ok(!sourceOf("pickDetailD").includes(banned), `the pick screen reaches ${banned}`);
+  }
 });
 
 // --- 3 · the existing prediction ------------------------------------------
 
-test("C3 · an existing prediction is shown on the expanded card", () => {
+test("C3 · an existing prediction is shown on the pick screen", () => {
   const app = cardBox({ picks: { [OPEN.id]: { p1: 2, p2: 1 } } });
   app.box.expandPick(OPEN.id);
-  const body = app.body(OPEN.id).innerHTML;
-  assert.match(body, /Your pick 2-1/, "the saved prediction is not on the card");
-  assert.match(body, /data-picker="f-open"/, "the selectors are missing");
-  // The row's own summary still carries it too.
-  assert.match(app.row(OPEN.id).innerHTML, /class="pick-row-score">2-1</);
+  const body = app.body(OPEN.id);
+  assert.deepEqual([...body.querySelectorAll("[data-score-value]")].map((v) => v.textContent), ["2", "1"], "the saved prediction is not on the steppers");
+  assert.match(body.querySelector(".pd-lock").textContent, /Your pick is locked in/);
+  assert.equal(body.querySelector("[data-lock-score]").textContent, "Update pick");
+  // The card above it carries it too: the filled boxes.
+  assert.match(app.row(OPEN.id).innerHTML, /<span class="pk-box">2<\/span><span class="pk-dash">–<\/span><span class="pk-box">1<\/span>/);
 });
 
 // --- 4 · editing in place --------------------------------------------------
@@ -145,14 +149,20 @@ test("C3 · an existing prediction is shown on the expanded card", () => {
 test("C4 · the score controls are live and open, with no navigation", () => {
   const app = cardBox();
   app.box.expandPick(OPEN.id);
-  assert.match(app.body(OPEN.id).innerHTML, /data-open="true"/, "the picker is not editable");
+  const body = app.body(OPEN.id);
+  assert.ok(body.querySelector('[data-score-window="f-open"]'), "the steppers are not wired to the save handler");
+  for (const b of body.querySelectorAll("[data-score-step], [data-lock-score]")) assert.equal(b.disabled, false, "a control is disabled");
   // Nothing about expanding navigates or renders globally.
   assert.equal(app.calls.render, 0, "expanding rendered globally");
   assert.equal(app.calls.api, 0);
   const expand = sourceOf("expandPick");
-  for (const banned of ["navigateToView", "currentView =", "render(", "scrollTo", "scrollIntoView"]) {
+  for (const banned of ["navigateToView", "currentView =", "render(", "scrollIntoView"]) {
     assert.ok(!expand.includes(banned), `expandPick reaches ${banned}`);
   }
+  // Build 44 · 18: an opened card is its own screen ("‹ All picks"), so opening
+  // one — and only opening — starts it at the top. Nothing else moves the page.
+  assert.equal(expand.match(/scrollTo\(/g)?.length || 0, 1);
+  assert.match(expand, /if \(wanted\) \{[^}]*scrollTo\(\{ top: 0 \}\)/);
 });
 
 test("C4 · a score step edits retained DOM, never the whole page", () => {
@@ -170,12 +180,12 @@ test("C4 · a score step edits retained DOM, never the whole page", () => {
 test("C5 · opening a second card closes the first", () => {
   const app = cardBox({ fixtures: [OPEN, fx("f-open2", { h: "Everton", a: "Fulham" }), LOCKED, SETTLED] });
   app.box.expandPick(OPEN.id);
-  assert.ok(app.body(OPEN.id).innerHTML.includes("data-match-card"), "the first did not open");
+  assert.ok(app.body(OPEN.id).innerHTML.includes("data-pick-detail"), "the first did not open");
   app.box.expandPick("f-open2");
   assert.equal(app.body(OPEN.id).innerHTML, "", "the first card stayed mounted");
-  assert.ok(app.body("f-open2").innerHTML.includes("data-match-card"), "the second did not open");
+  assert.ok(app.body("f-open2").innerHTML.includes("data-pick-detail"), "the second did not open");
   assert.equal(
-    app.document.querySelectorAll("[data-pick-row] .pick-row-body [data-match-card]").length, 1,
+    app.document.querySelectorAll("[data-pick-row] .pick-row-body [data-pick-detail]").length, 1,
     "two cards are mounted at once");
   // And the accessible state follows.
   assert.equal(app.row(OPEN.id).querySelector("[data-expand-pick]").getAttribute("aria-expanded"), "false");
@@ -191,7 +201,7 @@ test("C6 · expanding makes no request of any kind", () => {
   assert.equal(app.calls.fetch, 0, "expanding fetched something");
   assert.equal(app.calls.render, 0, "expanding rendered globally");
   // The card is built from what the app already holds.
-  for (const fn of ["matchCard", "matchIntelStrip", "pickRowBody"]) {
+  for (const fn of ["pickDetailD", "forecastD", "formDotsD", "picksAndPointsD", "picksAndPointsModel", "pickRowBody"]) {
     const src = sourceOf(fn);
     for (const banned of ["await ", "api(", "fetch("]) {
       assert.ok(!src.includes(banned), `${fn} reaches ${banned}`);
@@ -221,13 +231,16 @@ test("C7 · a settled fixture opens the mates section, not an editor", () => {
   assert.match(app.row(SETTLED.id).className, /pick-row-result/);
 });
 
-test("C7 · the editable branch is the only one that mounts a card", () => {
+test("C7 · the editable branch is the only one that mounts controls", () => {
   const body = sourceOf("pickRowBody");
-  assert.match(body, /if \(editable\) return matchCard\(match, \{ social: false \}\);/);
-  // Past the lock nothing mounts a card with controls: result-first fixtures
-  // get the read-only result card, everything else the mates section.
+  assert.match(body, /if \(editable\) return pickDetailD\(match\);/);
+  // Past the lock nothing mounts controls: a played game gets PICKS AND POINTS
+  // (build 41 · 2), the other result-first states the read-only result card,
+  // everything else the mates section.
+  assert.match(body, /if \(matchweekRowState\(match\) === "settled"\) return picksAndPointsD\(match\);/);
   assert.match(body, /if \(isSettledCard\(match\)\) return `\$\{resultCard\(match, null, \{ social: false \}\)\}\$\{fixtureRevealSection\(match\)\}`;/);
   assert.match(body, /return fixtureRevealSection\(match\);/);
+  assert.doesNotMatch(sourceOf("picksAndPointsD") + sourceOf("picksAndPointsModel"), /data-score|data-lock-score/);
   // pickEditable is the one gate, shared with the row's own state.
   assert.match(sourceOf("pickRow"), /const editable = pickEditable\(match\);/);
   assert.match(sourceOf("expandPick"), /pickRowBody\(fixture, pickEditable\(fixture\)\)/);
@@ -235,19 +248,21 @@ test("C7 · the editable branch is the only one that mounts a card", () => {
 
 // --- 8 · honest fallbacks --------------------------------------------------
 
-test("C8 · missing venue or form leaves the card usable and honest", () => {
+test("C8 · missing venue, weather or form leaves the pick screen usable and honest", () => {
   const bare = fx("f-bare", { venue: null, broadcaster: null });
   const app = cardBox({ fixtures: [bare, LOCKED, SETTLED] });
   app.box.expandPick("f-bare");
-  const body = app.body("f-bare").innerHTML;
-  assert.ok(!body.includes("venue-pill"), "a venue pill was drawn with no venue");
-  assert.match(body, /Form guide unavailable\./, "no honest fallback for the form guide");
-  // The point of the card still works.
-  assert.match(body, /data-picker="f-bare"/, "the prediction became unusable");
-  assert.match(body, /data-lock-score="f-bare"/);
-  assert.match(body, /Predictions open/);
-  // The intel strip is empty rather than absent or apologetic.
-  assert.match(sourceOf("matchIntelStrip"), /\$\{match\.venue \? /);
+  const body = app.body("f-bare");
+  assert.ok(!body.innerHTML.includes("📍"), "a venue was drawn with no venue");
+  // No forecast, so no weather and no Apple attribution.
+  assert.equal(body.querySelector(".pd-wx"), null);
+  assert.equal(body.querySelector(".pd-attribution"), null);
+  // The point of the screen still works.
+  assert.ok(body.querySelector('[data-score-window="f-bare"]'), "the prediction became unusable");
+  assert.ok(body.querySelector("[data-lock-score]"));
+  // An unknown form is one neutral dash, never invented dots (the real helper).
+  const b = load(["formDotsD", "validForm", "formClass"], { teamIntel: {} });
+  assert.match(b.formDotsD("Nowhere FC"), /form-dot-empty" aria-label="Form unavailable">—</);
 });
 
 // --- 9 · league switching --------------------------------------------------
@@ -258,10 +273,10 @@ test("C9 · a league switch cannot leave another league's card open", () => {
   // And a rebuilt list carries no mounted card until one is asked for.
   const app = cardBox();
   app.box.expandPick(OPEN.id);
-  assert.ok(app.body(OPEN.id).innerHTML.includes("data-match-card"));
+  assert.ok(app.body(OPEN.id).innerHTML.includes("data-pick-detail"));
   app.box.evalIn(`expandedPickId = null;`);
   app.document.getElementById("app").innerHTML = app.box.picksView();
-  assert.equal(app.document.querySelectorAll(".pick-row-body [data-match-card]").length, 0,
+  assert.equal(app.document.querySelectorAll(".pick-row-body [data-pick-detail]").length, 0,
     "a card survived into a fresh paint");
 });
 
@@ -279,7 +294,8 @@ test("C10 · the disclosure, the controls and the save action are all named", ()
   assert.equal(head.getAttribute("aria-expanded"), "true", "the expanded state is not announced");
   const body = app.body(OPEN.id).innerHTML;
   assert.match(body, /aria-label="Increase Arsenal score"/, "the stepper is unnamed");
-  assert.match(body, /Save prediction/, "the save action is unnamed");
+  assert.match(body, /aria-label="Decrease Coventry City score"/, "the stepper is unnamed");
+  assert.match(body, />Update pick</, "the save action is unnamed");
   // The row control is a real target.
   const headCss = CSS.slice(CSS.indexOf(".pick-row-head {"), CSS.indexOf("}", CSS.indexOf(".pick-row-head {")));
   // v1.8.1: the compact row is taller than the 44px minimum, never shorter.
@@ -290,9 +306,7 @@ test("C10 · the disclosure, the controls and the save action are all named", ()
 test("C10 · the card is announced as one region per fixture", () => {
   const app = cardBox();
   app.box.expandPick(OPEN.id);
-  // Scoped to the disclosures: a settled row's result card is also a
-  // match-card, and it is not what this is about.
-  const cards = app.document.querySelectorAll(".pick-row-body [data-match-card]");
-  assert.equal(cards.length, 1, "more than one disclosure holds a card");
-  assert.equal(cards[0].dataset.matchCard, OPEN.id, "the card is not the one that was tapped");
+  const cards = app.document.querySelectorAll(".pick-row-body [data-pick-detail]");
+  assert.equal(cards.length, 1, "more than one disclosure holds a pick screen");
+  assert.equal(cards[0].dataset.pickDetail, OPEN.id, "the screen is not the one that was tapped");
 });

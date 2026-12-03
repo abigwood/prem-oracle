@@ -16,22 +16,22 @@ const CSS = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
 
 // --- 1 · the four-item navigation ------------------------------------------
 
-test("N1 · the bar is My Picks, League, Rules — in that order", () => {
+test("N1 · the bar is League, My Picks, Results, Rules — in that order (v1.10 C1)", () => {
   const dom = new JSDOM(HTML);
   const buttons = [...dom.window.document.querySelectorAll(".bottom-nav button")];
-  assert.deepEqual(buttons.map((b) => b.dataset.view), ["picks", "league", "rules"]);
+  assert.deepEqual(buttons.map((b) => b.dataset.view), ["league", "picks", "results", "rules"]);
   assert.deepEqual(buttons.map((b) => b.textContent.replace(/[^A-Za-z ]/g, "").trim()),
-    ["My Picks", "League", "Rules"]);
-  // My Picks is where the app opens, so it is the one marked active in the
-  // document the shell ships with.
-  assert.equal(buttons[0].className, "active");
+    ["League", "My Picks", "Results", "Rules"]);
+  // The shell ships with My Picks marked; the opening-screen rule moves it.
+  assert.equal(buttons[1].className, "active");
   assert.ok(!HTML.includes('data-view="today"'), "the Next tab survives in the bar");
 });
 
-test("N1 · the three items divide the bar evenly", () => {
-  const nav = CSS.slice(CSS.indexOf(".bottom-nav {"), CSS.indexOf("}", CSS.indexOf(".bottom-nav {")));
-  assert.match(nav, /grid-template-columns: repeat\(3, 1fr\);/,
-    "the bar does not divide evenly in three");
+test("N1 · the four items divide the bar evenly", () => {
+  // The last word on the bar's columns (v1.10 C1 overrides the base rule).
+  const rules = [...CSS.matchAll(/\.bottom-nav \{([^}]*)\}/g)].map((m) => m[1]).filter((r) => r.includes("grid-template-columns"));
+  assert.match(rules[rules.length - 1], /grid-template-columns: repeat\(4, 1fr\);/,
+    "the bar does not divide evenly in four");
   // Every item is a real target, and the active one is marked.
   assert.match(CSS, /\.bottom-nav button \{[^}]*height: 52px/);
   assert.match(CSS, /\.bottom-nav button\.active \{/);
@@ -66,7 +66,8 @@ test("N3 · every door translates the legacy view id", () => {
     'const LEGACY_VIEWS = { schedule: "picks", today: "picks", mates: "picks" };');
   // The three places a stored or sent legacy id can arrive.
   assert.match(sourceOf("navigateToView"), /const view = normaliseView\(requested\);/);
-  assert.match(APP, /const html = \(views\[normaliseView\(currentView\)\] \|\| picksView\)\(\);/);
+  // v1.10 D: Who's in stands over the tab it was opened from; otherwise the view.
+  assert.match(APP, /const html = whosIn \? whosInView\(\) : \(views\[normaliseView\(currentView\)\] \|\| picksView\)\(\);/);
   assert.match(sourceOf("markActiveTab"), /const active = normaliseView\(currentView\);/);
 });
 
@@ -89,10 +90,10 @@ test("N3 · a notification for a fixture opens it on My Picks", () => {
 
 // --- 7 · a fresh launch --------------------------------------------------
 
-test("N7 · a launch that is waiting on the week opens My Picks", () => {
-  // v1.7.1: there is nowhere else to open. The branch still decides what My
-  // Picks shows, but never where the viewer lands.
-  assert.match(sourceOf("applyLaunchBranch"), /currentView = "picks";/);
+test("N7 · v1.10: the launch opens where the opening-screen rule says (My Picks when picks are owed)", () => {
+  // v1.10 C6 replaced "always My Picks" with the opening-screen rule; the
+  // branch still decides what My Picks shows once there.
+  assert.match(sourceOf("applyLaunchBranch"), /currentView = openingView\(\);/);
   // And the shell it shows is literal — it computes nothing.
   const shells = APP.slice(APP.indexOf("const VIEW_SHELLS = {"), APP.indexOf("const loadingLine ="));
   const picks = shells.slice(shells.indexOf("picks:"), shells.indexOf("league:"));
@@ -411,7 +412,8 @@ test("J6 · before kick-off the row is editable and says nothing about anybody e
   assert.equal(row.querySelector("[data-expand-pick]").getAttribute("aria-expanded"), "false");
   app.box.expandPick(OPEN.id);
   const body = row.querySelector(".pick-row-body");
-  assert.ok(body.innerHTML.includes("score-picker"), "the score controls did not mount");
+  // Build 41 · 3: the pick screen's controls (data-score-window), and no mates' picks.
+  assert.ok(body.innerHTML.includes("data-score-window"), "the score controls did not mount");
   assert.ok(!body.innerHTML.includes("MATES"), "an open fixture leaked the mates section");
   assert.equal(app.requests.api, 0);
 });
@@ -420,13 +422,13 @@ test("J6 · after lock the pick is retained and the mates section is what opens"
   const app = journeyBox({ [LOCKED.id]: { p1: 3, p2: 0 } });
   const row = app.row(LOCKED.id);
   assert.equal(row.dataset.rowState, "locked");
-  assert.match(row.innerHTML, /class="pick-row-score">3-0</, "the saved pick was lost");
+  assert.match(row.innerHTML, /<span class="pk-box">3<\/span><span class="pk-dash">–<\/span><span class="pk-box">0<\/span>/, "the saved pick was lost");
   assert.match(row.querySelector("[data-expand-pick]").getAttribute("aria-label"),
     /your prediction 3-0, locked/);
   app.box.expandPick(LOCKED.id);
   const body = row.querySelector(".pick-row-body");
   assert.ok(body.innerHTML.includes("MATES"), "the mates section did not mount after lock");
-  assert.ok(!body.innerHTML.includes("score-picker"), "a locked fixture still offered controls");
+  assert.ok(!body.innerHTML.includes("score-picker") && !body.innerHTML.includes("data-score-window"), "a locked fixture still offered controls");
   assert.equal(app.requests.api, 0, "opening the disclosure asked the network something");
 });
 
@@ -441,8 +443,11 @@ test("J6 · a settled row leads with the score, with the mates behind the disclo
   assert.ok(!html.includes("result-card"), "a closed settled row drew the whole card");
   app.box.expandPick(SETTLED.id);
   const body = row.querySelector(".pick-row-body").innerHTML;
-  assert.ok(body.indexOf("result-score") < body.indexOf("result-pick"), "the pick leads the score");
-  assert.ok(body.indexOf("result-card") < body.indexOf("MATES"), "the mates lead the result");
+  // Build 41 · 2: the score and your pick stay on the compact card above
+  // (score boxes before the footer); what opens is the mates' picks and points.
+  const face = row.querySelector(".pk-face").innerHTML;
+  assert.ok(face.indexOf("is-final") < face.indexOf("pk-foot"), "the pick leads the score");
+  assert.ok(body.includes("MATES") && !body.includes("result-card"), "the opened played card is not the mates' picks");
   assert.equal(app.requests.api, 0);
 });
 

@@ -36,7 +36,9 @@
 // The account UID is the identity throughout and is the table key. The display
 // name is a per-league label the registrar arbitrates; it is never a key.
 
-const PENDING_TTL_MS = 10 * 60 * 1000; // far longer than a join, short enough not to strand a name
+const PENDING_TTL_MS = 10 * 60 * 1000;
+/** A departure that crashed holding the lease releases it after this long. */
+export const DEPARTURE_LEASE_MS = 2 * 60 * 1000; // far longer than a join, short enough not to strand a name
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS claims (
@@ -54,6 +56,16 @@ CREATE TABLE IF NOT EXISTS claims (
   pts       INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS claims_norm ON claims (norm);
+CREATE TABLE IF NOT EXISTS succession (
+  id          INTEGER PRIMARY KEY CHECK (id = 1),
+  owner       TEXT NOT NULL DEFAULT '',
+  lease_token TEXT NOT NULL DEFAULT '',
+  lease_uid   TEXT NOT NULL DEFAULT '',
+  lease_kind  TEXT NOT NULL DEFAULT '',
+  lease_until INTEGER NOT NULL DEFAULT 0,
+  lease_heir  TEXT NOT NULL DEFAULT '',
+  lease_was   INTEGER NOT NULL DEFAULT 0
+);
 CREATE TABLE IF NOT EXISTS teardowns (
   scope TEXT NOT NULL,
   kind  TEXT NOT NULL,
@@ -362,6 +374,96 @@ export class LeagueRegistrar {
     return { ok: true, closing: false, uids, committed };
   }
 
+  // --- v1.10: departures and the owner of record ------------------------------
+  //
+  // A member leaving and an admin leaving (or deleting their account) are ONE
+  // serialized league operation. The departure LEASE is the exclusion: only one
+  // departure per league holds it at a time, and the OWNER OF RECORD lives here
+  // with it, so the decision "who owns this league now" is made atomically in
+  // the single-threaded DO and never read back from eventually-consistent KV.
+  // KV `league.owner` is a mirror the worker writes after each decision.
+
+  #succession() {
+    return this.#rows("SELECT owner, lease_token, lease_uid, lease_kind, lease_until, lease_heir, lease_was FROM succession WHERE id = 1")[0] || null;
+  }
+
+  #writeSuccession(fields) {
+    const row = this.#succession() || { owner: "", lease_token: "", lease_uid: "", lease_kind: "", lease_until: 0, lease_heir: "", lease_was: 0 };
+    const next = { ...row, ...fields };
+    this.sql.exec(`INSERT INTO succession (id, owner, lease_token, lease_uid, lease_kind, lease_until, lease_heir, lease_was)
+      VALUES (1, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET owner = excluded.owner,
+      lease_token = excluded.lease_token, lease_uid = excluded.lease_uid, lease_kind = excluded.lease_kind,
+      lease_until = excluded.lease_until, lease_heir = excluded.lease_heir, lease_was = excluded.lease_was`,
+    next.owner, next.lease_token, next.lease_uid, next.lease_kind, next.lease_until, next.lease_heir, next.lease_was);
+  }
+
+  /** Committed members who are not themselves on the way out. */
+  #stayingMembers(except) {
+    return this.#committedMembers().filter((m) => m.uid !== except && !this.#foreignMemberTeardown(m.uid));
+  }
+
+  /**
+   * Begin a departure. Atomically: refuse while another departure holds the
+   * lease; resolve the owner of record (stored, else the caller's KV owner);
+   * if the departing uid owns the league, choose the heir — the
+   * LONGEST-STANDING staying member (earliest `since`, then nickname, then uid)
+   * — and record them as owner; raise the departing member's own teardown
+   * fence (kind, token); take the lease. The same token resumes and returns
+   * the decision already made, so a retry after a crash converges on it.
+   */
+  departBegin({ uid, token, kind = "leave", kvOwner = "", roster, now = 0 }) {
+    uid = String(uid || "");
+    token = String(token || "");
+    const row = this.#succession();
+    if (row && row.lease_token && row.lease_token === token) {
+      return { ok: true, resumed: true, owner: row.owner, heir: row.lease_heir || null, wasOwner: row.lease_was === 1, sole: false };
+    }
+    if (row && row.lease_token && row.lease_until > now) {
+      return { ok: true, busy: true, retryAfterMs: row.lease_until - now };
+    }
+    if (this.#leagueFenced()) return { ok: true, deferred: true };
+    this.#reconcile(roster);
+    const owner = (row && row.owner) || String(kvOwner || "");
+    let heir = null;
+    if (uid === owner) {
+      heir = this.#stayingMembers(uid).sort((a, b) => (Number(a.since) || 0) - (Number(b.since) || 0)
+        || String(a.nick).localeCompare(String(b.nick)) || String(a.uid).localeCompare(String(b.uid)))[0] || null;
+      if (!heir) return { ok: true, sole: true, owner, heir: null, wasOwner: true };
+    }
+    const nextOwner = heir ? heir.uid : owner;
+    this.sql.exec("INSERT OR REPLACE INTO teardowns (scope, kind, token, ts) VALUES (?, ?, ?, ?)",
+      memberScope(uid), String(kind), token, now);
+    this.#writeSuccession({
+      owner: nextOwner, lease_token: token, lease_uid: uid, lease_kind: String(kind),
+      lease_until: now + DEPARTURE_LEASE_MS, lease_heir: heir ? heir.uid : "", lease_was: heir ? 1 : 0,
+    });
+    return { ok: true, owner: nextOwner, heir: heir ? heir.uid : null, wasOwner: !!heir, sole: false };
+  }
+
+  /** End THIS departure's lease (matching token only). Idempotent. */
+  departEnd({ token }) {
+    const row = this.#succession();
+    if (row && row.lease_token === String(token || "")) {
+      this.#writeSuccession({ lease_token: "", lease_uid: "", lease_kind: "", lease_until: 0, lease_heir: "", lease_was: 0 });
+      return { ok: true, ended: true };
+    }
+    return { ok: true, ended: false };
+  }
+
+  /** The owner of record (stored, else the caller's KV owner), and who is on the way out. */
+  owner({ kvOwner = "" } = {}) {
+    const row = this.#succession();
+    const departing = this.#rows("SELECT DISTINCT scope FROM teardowns WHERE scope LIKE 'member:%' AND kind != 'abort'")
+      .map((r) => r.scope.slice("member:".length));
+    return { ok: true, owner: (row && row.owner) || String(kvOwner || ""), recorded: !!(row && row.owner), departing };
+  }
+
+  /** Record an owner chosen outside a departure lease (a legacy path). */
+  setOwner({ uid }) {
+    this.#writeSuccession({ owner: String(uid || "") });
+    return { ok: true, owner: String(uid || "") };
+  }
+
   /** Free a member's name — kick or deletion — and lift ONLY this operation's own
    *  teardown fence (matching kind + token), never another operation's. Tombstoned
    *  so a stale roster cannot resurrect it; a released name is immediately
@@ -443,6 +545,7 @@ export class LeagueRegistrar {
   purge() {
     this.sql.exec("DELETE FROM claims");
     this.sql.exec("DELETE FROM teardowns");
+    this.sql.exec("DELETE FROM succession");
     return { ok: true, purged: true };
   }
 
@@ -498,6 +601,10 @@ export class LeagueRegistrar {
       fenceLeague: () => this.fenceLeague(args),
       unfenceLeague: () => this.unfenceLeague(args),
       ownerDeparture: () => this.ownerDeparture(args),
+      departBegin: () => this.departBegin(args),
+      departEnd: () => this.departEnd(args),
+      owner: () => this.owner(args),
+      setOwner: () => this.setOwner(args),
       abort: () => this.abort(args),
       finishAbort: () => this.finishAbort(args),
       cancelRename: () => this.cancelRename(args),

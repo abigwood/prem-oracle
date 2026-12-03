@@ -210,7 +210,7 @@ test("absent secrets: no fetch, no KV read, no weather on /fixtures", async () =
     assert.equal("weather" in old.fixtures[0], false);
     assert.equal(old.revision, body.revision);
     // And the 1.9 client always asks with it.
-    assert.match(readFileSync(new URL("../../app.js", import.meta.url), "utf8"), /const query = \[`competition=\$\{code\}`, "wx=1"\];/);
+    assert.match(readFileSync(new URL("../../app.js", import.meta.url), "utf8"), /const query = \[`competition=\$\{code\}`, "wx=1"(, `appVersion=\$\{APP_VERSION\}`)?\];/);
   } finally {
     globalThis.fetch = originalFetch;
   }

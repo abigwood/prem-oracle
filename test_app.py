@@ -95,10 +95,12 @@ class PremOracleTests(unittest.TestCase):
     def test_scoring_rules_are_football_tiers(self):
         app = (ROOT / "app.js").read_text()
         logic = (ROOT / "worker/src/logic.js").read_text()
-        self.assertIn("Exact score = 5 points", app)
-        self.assertIn("Correct draw, wrong score = 2 points", app)
-        self.assertIn("Correct winner and goal difference = 2 points", app)
-        self.assertIn("Correct winner only = 1 point", app)
+        # v1.10 E: the Rules scoring table — each tier wears its points badge.
+        self.assertIn('rule(5, true, "Exact score"', app)
+        self.assertIn('rule(2, false, "Correct draw, wrong score"', app)
+        self.assertIn('rule(2, false, "Correct winner and goal difference"', app)
+        self.assertIn('rule(1, false, "Correct winner only"', app)
+        self.assertIn('rule(0, false, "Wrong result or no pick"', app)
         self.assertIn("Match data:", app)
         self.assertIn("football-data.org", app)
         self.assertIn("Football data provided by the Football-Data.org API", app)
@@ -761,7 +763,8 @@ class CompetitionAppTests(unittest.TestCase):
     def test_the_app_loads_every_selected_competition(self):
         # The URL is versioned by the feed's revision now, not the clock, so
         # every layer of cache can actually hold it.
-        self.assertIn("const query = [`competition=${code}`, \"wx=1\"];", self.app)
+        # v1.10 Option B: the feed request also names the app's version.
+        self.assertIn("const query = [`competition=${code}`, \"wx=1\", `appVersion=${APP_VERSION}`];", self.app)
         self.assertIn('query.push(`rev=${encodeURIComponent(revision)}`)', self.app)
         self.assertIn("competitionMeta(code).data", self.app)
         self.assertIn('data: "data/fixtures-elc.json"', self.app)
@@ -807,7 +810,9 @@ class CompetitionAppTests(unittest.TestCase):
         self.assertIn('class="podium-block"', self.app)
 
     def test_per_competition_notification_preferences(self):
-        self.assertIn('id="notificationPrefs"', self.html)
+        # v1.10 P1: the same mute, as one row inside Profile → Alerts.
+        self.assertIn('id="alertCompetitions"', self.html)
+        self.assertNotIn('id="notificationPrefs"', self.html)
         self.assertIn("function renderNotificationPrefs()", self.app)
         self.assertIn("data-notif-competition", self.app)
         self.assertIn('await api("/notification-prefs", { uid: uid(), mute: mutedCompetitions });', self.app)
@@ -816,7 +821,7 @@ class CompetitionAppTests(unittest.TestCase):
         self.assertIn("codes.length < 2", self.app)
         # Server side honours it and re-registering a device does not un-mute.
         self.assertIn("const mutes = (record, competition) =>", self.worker)
-        self.assertIn("...preferenceFields(existing),", self.worker)
+        self.assertIn("const kept = preferenceFields(existing);", self.worker)
         self.assertIn("const out = { mute: Array.isArray(record?.mute) ? record.mute : [] };", self.worker)
 
     def test_worker_exposes_competition_endpoints(self):
@@ -949,10 +954,18 @@ class CustomMixTests(unittest.TestCase):
         # Adam's v1.7 correction: the editable disclosure was a bare stepper,
         # which is a truncated version of a card that already exists. There is
         # one card renderer and My Picks calls it.
+        # Build 41 \u00b7 3 (2 Dec 2026) replaces that card on My Picks with one
+        # pick screen; the Next card itself is unchanged and still one renderer.
         self.assertEqual(self.app.count("function matchCard("), 1)
         body = self.app[self.app.index("function pickRowBody(match, editable)"):]
         body = body[:body.index("\n}")]
-        self.assertIn("if (editable) return matchCard(match, { social: false });", body)
+        self.assertIn("if (editable) return pickDetailD(match);", body)
+        self.assertEqual(self.app.count("function pickDetailD("), 1)
+        detail = self.app[self.app.index("function pickDetailD(match)"):]
+        detail = detail[:detail.index("\n}")]
+        # The privacy boundary holds: the pick screen never reaches the mates' picks.
+        for banned in ("fixtureRevealSection", "pickRevealSection", "matesCardBody"):
+            self.assertNotIn(banned, detail, banned)
         # v1.8.1: past the lock, a result-first fixture opens the read-only
         # result card above the mates; anything else opens the mates alone.
         self.assertIn("if (isSettledCard(match)) return `${resultCard(match, null, { social: false })}${fixtureRevealSection(match)}`;", body)
@@ -975,8 +988,13 @@ class CustomMixTests(unittest.TestCase):
         expand = self.app[self.app.index("function expandPick(id)"):]
         expand = expand[:expand.index("\n}")]
         self.assertIn("pickRowBody(fixture, pickEditable(fixture))", expand)
-        for banned in ("render(", "navigateToView", "api(", "fetch(", "scrollTo", "scrollIntoView"):
+        for banned in ("render(", "navigateToView", "api(", "fetch(", "scrollIntoView"):
             self.assertNotIn(banned, expand, banned)
+        # Build 44 · 18: an opened card is its own screen, so opening one (and
+        # only opening) starts it at the top; nothing else moves the page.
+        self.assertEqual(expand.count("scrollTo("), 1)
+        self.assertIn("if (wanted) { if (list) list.scrollTop = 0;", expand)
+        self.assertIn("scrollTo({ top: 0 })", expand)
 
     def test_a_selection_tap_updates_in_place_and_never_renders(self):
         # v1.7 UX rider B: the tap used to call render(), which rebuilds
@@ -1062,7 +1080,7 @@ class CustomMixTests(unittest.TestCase):
     def test_setting_a_slate_needs_one_confirmation(self):
         # v1.5k: publishing is no longer final — it is final at the first
         # kickoff, and the confirm says so.
-        self.assertIn("You can amend the line-up until the first kickoff.", self.app)
+        self.assertIn("You can change the games until the first kick-off.", self.app)
         self.assertNotIn("Your league cannot change them after this.", self.app)
         self.assertIn("Publish these ${count} fixtures?", self.app)
         self.assertIn("Update the line-up to ${count}", self.app)
@@ -1412,7 +1430,7 @@ class WeeklyLoopTests(unittest.TestCase):
         self.assertIn("Matchweek ${escapeHTML(period)} is open — set your fixtures", self.app)
 
     def test_every_weekly_push_is_deduped_on_league_period_and_type(self):
-        self.assertIn("async function pushOnce(env, pushType, leagueId, periodKey, uids, body, route = null)", self.worker)
+        self.assertIn("async function pushOnce(env, pushType, leagueId, periodKey, uids, body, route = null, type = null)", self.worker)
         self.assertIn("const key = `notified:${pushType}:${leagueId}:${periodKey}`;", self.worker)
         for push_type in ("slate-open", "slate-published", "auto-published"):
             self.assertIn(f'"{push_type}"', self.worker, push_type)
@@ -1883,7 +1901,7 @@ class AmendBeforeKickoffTests(unittest.TestCase):
         self.assertIn("if (pickerAmending) return;", saver)
 
     def test_the_confirm_says_amendable_until_kickoff(self):
-        self.assertIn("You can amend the line-up until the first kickoff.", self.app)
+        self.assertIn("You can change the games until the first kick-off.", self.app)
         self.assertNotIn("Your league cannot change them after this.", self.app)
 
     # --- the version chain ------------------------------------------------
@@ -2036,7 +2054,10 @@ class MyPredictionsTests(unittest.TestCase):
         fn = self.app[self.app.index("function pickWeekGroups(list, mixed)"):]
         fn = fn[:fn.index("function pickEntry(fixture, note, reveal = null)")]
         self.assertIn("mixed", fn)
-        self.assertIn("windowKeyFor(fixture.startAt)", fn)
+        # v1.10: a mixed league keys on its round slot from the cutoff, and on
+        # its legacy Tuesday–Monday window before it — one shared definition.
+        self.assertIn("mixedPeriodOf(fixture)", fn)
+        self.assertIn("(fixture?.slotEra ? (fixture.slot || null) : windowKeyFor(fixture?.startAt))", self.app)
         self.assertIn("`Matchweek ${period}`", fn)
         # Labelled by date range, not week number: the number belongs to the
         # active league's ordering, which is not this league's.
@@ -2139,7 +2160,7 @@ class LeagueSwitchAndShareTests(unittest.TestCase):
         self.assertIn("ticket !== leagueStateRequest || requested !== activeLeague", fn)
         # The request names the league it asked for, not whichever is active by
         # the time the line runs.
-        self.assertIn("fetchState(seasonStatePath(requested))", fn)
+        self.assertIn("fetchState(seasonStatePath(requested)", fn)
         self.assertIn("const seasonStatePath = (code) =>", self.app)
         self.assertNotIn("/state?code=${encodeURIComponent(activeLeague)}", fn)
 
@@ -2980,9 +3001,14 @@ class MatesPicksTests(unittest.TestCase):
         self.assertIn("revealLockHorizon = Infinity;", fn, "one crossing, one revalidation")
         # It watches the screen the reveal now lives on, not the League tab.
         self.assertIn('normaliseView(currentView) !== "picks"', fn)
-        # The app's one timer predates this feature and refreshes fixtures, not
-        # picks. Mates' Picks adds no timer of its own.
-        self.assertEqual(self.app.count("setInterval"), 1)
+        # The app's fixtures timer predates this feature and refreshes fixtures,
+        # not picks. Mates' Picks adds no timer of its own. (v1.10 D adds one
+        # more: the lock bar's countdown, which only edits the clock's text.)
+        self.assertEqual(self.app.count("setInterval"), 2)
+        ticker = self.app[self.app.index("function ensureLockTicker()"):]
+        ticker = ticker[:ticker.index("\n}")]
+        for banned in ("api(", "fetch(", "render(", "loadFixtures("):
+            self.assertNotIn(banned, ticker)
         timer = self.app[self.app.index("setInterval(async () => {"):]
         self.assertIn("loadFixtures()", timer[:timer.index("}, 180000)")])
         section = self.app[self.app.index("// --- Mates' picks, on the fixture card"):self.app.index("function leagueRevealsHtml")]
@@ -3043,14 +3069,22 @@ class RecoveryOnboardingTests(unittest.TestCase):
         end = self.app.index("\n}", start) + 2
         return self.app[start:end]
 
-    def test_join_shows_recovery_before_my_picks(self):
+    def test_join_shows_recovery_after_quick_pick(self):
+        # v1.10 C7: the join opens Quick pick carrying the code; the recovery
+        # moment is shown as Quick pick is left, before the screen it goes to.
         submit = self._fn("submitJoinSheet")
-        self.assertIn("openRecoveryOnboarding(data.recovery, () => navigateToView(\"picks\"))", submit)
-        # The no-code path still lands on My Picks.
-        self.assertIn("else await navigateToView(\"picks\")", submit)
+        self.assertIn("await startQuickPick(data.code, data.name, data.recovery || null);", submit)
+        finish = self._fn("finishQuickPick")
+        # v1.10: offered while OWED (a stored code, not yet acknowledged).
+        self.assertIn("offerRecovery(() => {", finish)
+        self.assertIn("navigateToView(destination);", finish)
+        # v1.10 F: the alerts ask follows the recovery moment, inside its continuation.
+        self.assertLess(finish.index("offerRecovery(() => {"), finish.index('scheduleReminderOffer("youre-in")'))
+        offer = self._fn("offerRecovery")
+        self.assertIn("openRecoveryOnboarding(localStorage.getItem(STORAGE.recovery), go);", offer)
 
     def test_create_shows_recovery(self):
-        self.assertIn("openRecoveryOnboarding(response.recovery, null)", self._fn("advanceWizard"))
+        self.assertIn('openRecoveryOnboarding(response.recovery, null, "create")', self._fn("advanceWizard"))
 
     def test_open_only_displays_and_never_auto_copies(self):
         fn = self._fn("openRecoveryOnboarding")
@@ -3063,7 +3097,7 @@ class RecoveryOnboardingTests(unittest.TestCase):
     def test_copy_is_explicit_confirms_and_is_honest(self):
         fn = self._fn("copyRecovery")
         self.assertIn("navigator.clipboard.writeText(code)", fn)
-        self.assertIn("Copied — store it somewhere safe.", fn)
+        self.assertIn("Copied.", fn)
         self.assertIn("catch", fn)
         self.assertIn("Couldn't copy", fn)
         # Never clears the clipboard, and never writes an empty string.
@@ -3179,7 +3213,7 @@ class ManageLeaguesAndCreationTests(unittest.TestCase):
         adv = self._fn("advanceWizard")
         self.assertIn('if (wizard.step !== "confirm") {', adv)
         # recovery onboarding is surfaced after create, before the invite step.
-        self.assertIn("openRecoveryOnboarding(response.recovery, null)", adv)
+        self.assertIn('openRecoveryOnboarding(response.recovery, null, "create")', adv)
 
     def test_invite_journey_is_not_routed_through_manage_or_creation(self):
         # The join sheet never toggles the management surface.
@@ -3238,9 +3272,11 @@ class ContextualNotificationAskTests(unittest.TestCase):
 
     def test_a_saved_prediction_triggers_the_offer_after_it_settles(self):
         save = self._fn("savePick")
-        self.assertIn('setFlash("Pick saved.");', save)
+        # Build 41 \u00b7 5: the success banner is gone; the card says "Pick saved".
+        self.assertNotIn('setFlash("Pick saved.")', save)
         self.assertIn("scheduleReminderOffer();", save)
-        self.assertLess(save.index('setFlash("Pick saved.")'), save.index("scheduleReminderOffer()"))
+        # Still only after the save has landed: after the API call, not before.
+        self.assertLess(save.index('await api("/pick"'), save.index("scheduleReminderOffer()"))
         self.assertIn("setTimeout(", self._fn("scheduleReminderOffer"))  # lets the save settle
 
     def test_dialog_offers_exactly_remind_me_and_not_now_and_is_labelled(self):
@@ -3259,9 +3295,9 @@ class ContextualNotificationAskTests(unittest.TestCase):
         self.assertIn('[data-notify-later], [data-notify-dismiss]', self.app)
 
     def test_profile_preferences_and_server_are_unchanged(self):
-        # Existing per-competition prefs under Profile remain.
+        # Existing per-competition prefs under Profile remain (v1.10 P1: as a row in Alerts).
         self.assertIn("function renderNotificationPrefs()", self.app)
-        self.assertIn('id="notificationPrefs"', self.html)
+        self.assertIn('id="alertCompetitions"', self.html)
         # No new notification endpoint or broadened type on the worker; the
         # client still posts only the existing push token.
         self.assertIn("/push-token", self.app)
@@ -3384,7 +3420,7 @@ class Section7VisualRefinementTests(unittest.TestCase):
 
     def test_consistent_line_icon_language_for_navigation(self):
         nav = self.html[self.html.index('<nav class="bottom-nav"'):self.html.index("</nav>")]
-        self.assertEqual(nav.count('svg class="nav-icon"'), 3)   # one per tab
+        self.assertEqual(nav.count('svg class="nav-icon"'), 4)   # one per tab (v1.10: four)
         self.assertIn('stroke="currentColor"', nav)               # colour = state, not baked in
         self.assertNotIn("🔮", nav)
         self.assertNotIn("📋", nav)
@@ -3424,10 +3460,10 @@ class Section7VisualRefinementTests(unittest.TestCase):
         for lib in ("tailwind", "bootstrap", "font-awesome", "fontawesome", "@fortawesome"):
             self.assertNotIn(lib, self.pkg.lower(), lib)
 
-    def test_three_tabs_and_routes_preserved(self):
+    def test_four_tabs_and_routes_preserved(self):
         nav = self.html[self.html.index('<nav class="bottom-nav"'):self.html.index("</nav>")]
-        self.assertEqual(nav.count("<button"), 3)
-        for view in ('data-view="picks"', 'data-view="league"', 'data-view="rules"'):
+        self.assertEqual(nav.count("<button"), 4)
+        for view in ('data-view="league"', 'data-view="picks"', 'data-view="results"', 'data-view="rules"'):
             self.assertIn(view, nav)
 
 

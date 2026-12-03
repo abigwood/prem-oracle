@@ -82,7 +82,7 @@ test("an explicit Copy tap writes the code and confirms", async () => {
   assert.deepEqual(writes, [CODE], "the tap did not copy exactly the code");
   const copied = document.getElementById("recoveryCopied");
   assert.equal(copied.hidden, false);
-  assert.equal(copied.textContent, "Copied — store it somewhere safe.");
+  assert.equal(copied.textContent, "Copied.");
 });
 
 test("a clipboard failure is honest and keeps the code on screen", async () => {
@@ -114,7 +114,7 @@ test("repeated taps stay safe — one copy per tap, code intact", async () => {
   tapCopy(document); await flush();
   assert.deepEqual(writes, [CODE, CODE, CODE], "a tap did not map to exactly one copy");
   assert.equal(document.getElementById("recoveryCode").textContent, CODE);
-  assert.equal(document.getElementById("recoveryCopied").textContent, "Copied — store it somewhere safe.");
+  assert.equal(document.getElementById("recoveryCopied").textContent, "Copied.");
 });
 
 test("Continue runs the continuation exactly once and then never again", async () => {
@@ -219,7 +219,7 @@ test("while open, Copy and its wording are unchanged by the clearing", async () 
   tapCopy(document);
   release();
   await flush();
-  assert.equal(document.getElementById("recoveryCopied").textContent, "Copied — store it somewhere safe.");
+  assert.equal(document.getElementById("recoveryCopied").textContent, "Copied.");
   assert.equal(document.getElementById("recoveryCopied").hidden, false);
   assert.equal(document.getElementById("recoveryCode").textContent, CODE, "the code left while still displayed");
 });

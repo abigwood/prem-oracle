@@ -19,6 +19,8 @@ function render({ codes, ls, manage }) {
     leagueSwitcher: () => "<SWITCHER>",
     createLeagueCard: () => "<CREATE-WIZARD>",
     hostSlateControl: () => "<HOST-SLATE>",
+    // v1.10 F: the admin's round control on the League tab is its round door.
+    adminRoundCta: () => "<HOST-SLATE>",
     leagueSettings: () => "<ADMIN-SETTINGS>",
     roundToggle: () => "<ROUND-TOGGLE>",
     leagueSummaryLine: () => "summary",
@@ -31,9 +33,10 @@ const LS = { name: "My League", owner: "u1", error: null };
 test("§1 · with leagues, the table view leads with the table and hides the rest", () => {
   const html = render({ codes: ["ABC123"], ls: LS, manage: false });
   assert.ok(html.includes("<HOST-SLATE>"), "host-selected fixtures render on the table");
-  assert.ok(html.includes("data-manage-open"), "a Manage leagues entry is offered");
+  // Build 41 · 9: the table's last row, "＋ New league", is the door to Manage leagues.
+  assert.ok(html.includes("data-create-own"), "a Manage leagues entry is offered");
   // The table comes before the manage entry.
-  assert.ok(html.indexOf("<HOST-SLATE>") < html.indexOf("data-manage-open"));
+  assert.ok(html.indexOf("<HOST-SLATE>") < html.indexOf("data-create-own"));
   // Create, manual join, restore and admin are NOT on the table view.
   for (const hidden of ["<CREATE-WIZARD>", "data-join-league", "data-restore", "<ADMIN-SETTINGS>"]) {
     assert.ok(!html.includes(hidden), `${hidden} leaked onto the table view`);

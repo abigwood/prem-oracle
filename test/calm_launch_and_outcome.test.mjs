@@ -226,7 +226,8 @@ test("the load bookkeeping: confirmed by any server answer, failed only by a rea
   // "Try again" retries what is on screen: the week, or (v1.9 Slice 2) an open matchday screen.
   assert.match(APP, /if \(event\.target\.closest\("\[data-retry-picks\]"\)\) \{\s*\n\s*if \(matchdayScreen\) \{[^\n]*loadMatchdayScreen\(matchdayScreen\); return; \}\s*\n\s*retryPicksLoad\(\);\s*\n\s*return;/);
   assert.match(sourceOf("retryPicksLoad"), /leagueLoadFailed\.clear\(\);[\s\S]*picksLoadTimedOut = false;[\s\S]*hydrateIdentity\(\)/);
-  assert.match(constOf("PICKS_LOAD_TIMEOUT_MS"), /= 15000;/);
+  // Build 46 · 32: the backstop waits for a 15s first load AND its one retry.
+  assert.match(constOf("PICKS_LOAD_TIMEOUT_MS"), /= 32000;/);
 });
 
 test("the load phase, as a table", () => {
@@ -251,7 +252,9 @@ test("FT rows: exact, right result, miss and no pick — each its own pill", () 
   const exact = outcome(app, EXACT.id);
   assert.equal(exact.dataset.pickOutcome, "exact");
   assert.equal(exact.querySelector(".pick-row-you").textContent, "You 2-2");
-  assert.equal(exact.querySelector(".pick-pill").textContent, "+5 exact");
+  // v1.10 E: 🎯 marks an exact score, and only an exact score. Build 41 · 1:
+  // the card's slim footer wears the short badge ("🎯 +5").
+  assert.equal(exact.querySelector(".pick-pill").textContent, "🎯 +5");
   assert.ok(exact.querySelector(".pick-pill").classList.contains("pick-pill-exact"));
 
   const result = outcome(app, RESULT.id);
@@ -266,16 +269,19 @@ test("FT rows: exact, right result, miss and no pick — each its own pill", () 
 
   const none = outcome(app, NO_PICK.id);
   assert.equal(none.dataset.pickOutcome, "none");
-  assert.equal(none.querySelector(".pick-row-you"), null, "'You' with no pick");
-  assert.equal(none.querySelector(".pick-pill").textContent, "No pick");
+  // Build 41 · 1: "No pick" and an honest grey 0, never "You …".
+  assert.equal(none.querySelector(".pick-row-you").textContent, "No pick");
+  assert.equal(none.querySelector(".pick-pill").textContent, "0");
 
-  // It sits under the score and "FT", inside the one disclosure, hidden from the
+  // It sits under the score ("Full-time" on its left), inside the one disclosure, hidden from the
   // accessibility tree — the row's name says it in words.
   for (const id of [EXACT.id, RESULT.id, MISS.id, NO_PICK.id]) {
     const head = app.row(id).querySelector("[data-expand-pick]");
     assert.ok(head.contains(outcome(app, id)));
     assert.equal(outcome(app, id).getAttribute("aria-hidden"), "true");
-    assert.equal(app.row(id).querySelector("[data-row-mark]").textContent, `${app.box.finalScore(fixtureOf(id)).join("-")}FT`);
+    // Build 42 · 21: the final score in its two boxes, no "FT" pill; the footer leads with "Full-time".
+    assert.ok(outcome(app, id).textContent.startsWith("Full-time"));
+    assert.equal(app.row(id).querySelector("[data-row-mark]").textContent, `${app.box.finalScore(fixtureOf(id)).join("–")}`);
   }
 });
 const fixtureOf = (id) => ALL.find((f) => f.id === id);
@@ -287,7 +293,7 @@ test("the pill's points are the scoring port's, for every pick against every res
     const html = b.pickRowOutcome(match, { p1: x, p2: y }, "settled");
     const { pts, exact, hit } = b.scorePickLocal({ p1: x, p2: y }, { p1: a, p2: h });
     const pill = new JSDOM(html).window.document.querySelector(".pick-pill").textContent;
-    assert.equal(pill, exact ? `+${pts} exact` : hit ? `+${pts}` : "0", `${x}-${y} on ${a}-${h}`);
+    assert.equal(pill, exact ? `🎯 +${pts} exact` : hit ? `+${pts}` : "0", `${x}-${y} on ${a}-${h}`);
   }
   // No scoring of its own: it calls the port and nothing else does arithmetic.
   assert.match(sourceOf("pickRowOutcome"), /scorePickLocal\(pick, \{ p1: actual\[0\], p2: actual\[1\] \}\)/);
@@ -313,13 +319,17 @@ test("VoiceOver: the row's name says the pick and the points in words", () => {
   assert.match(label(PENDING.id), /your prediction 1-1, result pending$/);
 });
 
-test("the expanded card is unchanged: the result card's own line, not the pill", () => {
+test("build 41 · 2: an opened played card is the same compact card over PICKS AND POINTS — no result box", () => {
   const app = mounted();
   app.box.expandedPickId = EXACT.id;
   app.paint();
-  const body = app.row(EXACT.id).querySelector(".pick-row-body");
-  assert.match(body.textContent, /Your pick 2-2 · 5 points · exact/);
-  assert.equal(body.querySelectorAll(".pick-pill").length, 0);
+  const row = app.row(EXACT.id);
+  const body = row.querySelector(".pick-row-body");
+  // With no revealed round on this device it says what the mates section says.
+  assert.equal(body.textContent, "MATES");
+  assert.doesNotMatch(body.textContent, /Your pick 2-2 · 5 points/, "the big FINAL box is gone");
+  // The card above it is the list's own card, unchanged.
+  assert.equal(row.querySelector(".pk-foot .pick-row-you").textContent, "You 2-2");
 });
 
 test("display only: scoring, settlement, the table and the exports never see it", () => {
@@ -327,11 +337,17 @@ test("display only: scoring, settlement, the table and the exports never see it"
     assert.doesNotMatch(sourceOf(fn), /pickRowOutcome|pick-pill/, fn);
   }
   const uses = APP.split("pickRowOutcome(").length - 1;
-  assert.equal(uses, 2, "the pill is built somewhere other than the row");   // its definition + pickRow
+  // Its definition and pickRow — display, both. Build 41 · 1: the card's
+  // footer is pkFootD, display too, scored by the same port.
+  assert.equal(uses, 2, "the pill is built somewhere other than the row");
+  assert.match(sourceOf("pickCardD"), /pkFootD\(match, pick\)/);
+  assert.match(sourceOf("pkFootD"), /scorePickLocal\(pick, \{ p1: actual\[0\], p2: actual\[1\] \}\)/);
   // Every "pick-pill" in the app is inside the row's builder or (v1.9 Slice 2)
   // the matchday screens' — none in a share card, an export or the table.
   const count = (src) => src.split("pick-pill").length - 1;
-  assert.equal(count(APP), ["pickRowOutcome", "pointsPill", "dayTableRow", "matchdayRow"].reduce((n, fn) => n + count(sourceOf(fn)), 0));
+  // v1.10 D: the Results game cards (resultGameD) are display too.
+  // v1.10 E: …and the one points badge they all wear (pointsBadge).
+  assert.equal(count(APP), ["pickRowOutcome", "pointsPill", "dayTableRow", "matchdayRow", "resultGameD", "pointsBadge"].reduce((n, fn) => n + count(sourceOf(fn)), 0));
   for (const fn of ["drawWeeklyPage", "weeklyCardModel", "drawRevealCard", "shareScorecardNow", "roundTableHtml", "seasonTableHtml"]) {
     assert.doesNotMatch(sourceOf(fn), /pick-pill/, fn);
   }

@@ -1,0 +1,43 @@
+{
+ "path": "/notification-prefs?uid=prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+ "status": 200,
+ "at": "2026-12-01T22:17:32.028Z",
+ "body": {
+  "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+  "registered": true,
+  "mute": [],
+  "reveal": true,
+  "results": true,
+  "offers": {
+   "reveal": false,
+   "results": false
+  },
+  "updatedAt": 1795714296231,
+  "competitions": [
+   {
+    "code": "PL",
+    "name": "Premier League"
+   },
+   {
+    "code": "ELC",
+    "name": "EFL Championship"
+   }
+  ]
+ },
+ "shape": [
+  "$.competitions:array",
+  "$.competitions[].code:string",
+  "$.competitions[].name:string",
+  "$.competitions[]:object",
+  "$.mute:array",
+  "$.offers.results:boolean",
+  "$.offers.reveal:boolean",
+  "$.offers:object",
+  "$.registered:boolean",
+  "$.results:boolean",
+  "$.reveal:boolean",
+  "$.uid:string",
+  "$.updatedAt:number",
+  "$:object"
+ ]
+}

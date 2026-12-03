@@ -64,17 +64,19 @@ function view({ states, active, manage }) {
 
 // --- the League card ------------------------------------------------------------
 
-test("the League card carries no configuration line, for every configuration", () => {
+test("the League screen carries no configuration line, for every configuration", () => {
   for (const [label, config, line] of CONFIGS) {
     const v = view({ states: { AAA: state("AAA", "Burtons Premier", config) }, active: "AAA", manage: false });
-    const card = v.document.querySelector(".league-card");
-    assert.ok(card, label);
+    // v1.10 D: the prototype's League — the header names the league; the body
+    // is the round, the table and the invite.
+    const board = v.document.querySelector(".league-d");
+    assert.ok(board, label);
     assert.ok(!v.text.includes(line), `${label}: "${line}" is still on the League screen`);
     assert.doesNotMatch(v.text, /fixtures\/week|every fixture|host picks each week/i, label);
-    assert.equal(card.querySelector(".eyebrow"), null, `${label}: an eyebrow survives on the card`);
-    // The name is now the card's first thing, and says the same as before.
-    assert.ok(card.firstElementChild.matches("h2"), `${label}: the name did not move up`);
-    assert.equal(card.firstElementChild.textContent, "Burtons Premier");
+    assert.equal(board.querySelector(".eyebrow"), null, `${label}: an eyebrow survives on the board`);
+    // The name is said once, for VoiceOver (the header draws it).
+    assert.equal(v.text.split("Burtons Premier").length - 1, 1, `${label}: the name said more than once`);
+    assert.equal(v.document.querySelector(".section-head.tab-dup .eyebrow").textContent, "Burtons Premier");
   }
 });
 
@@ -133,8 +135,9 @@ test("selecting another league pill shows THAT league's configuration, and no li
       const otherLine = CONFIGS.find(([, cfg]) => cfg === states[other].weeklyRule || cfg === states[other])?.[2];
       if (otherLine && otherLine !== line) assert.ok(!v.text.includes(otherLine), `${code} shows ${other}'s configuration`);
     }
-    // The pills are the only list of leagues; nothing new enumerates them.
-    assert.equal(v.document.querySelectorAll("[data-league]").length, 3);
+    // v1.10: Manage leagues has no league list of its own — the header's My
+    // Leagues sheet is the one list, and it is not part of this view.
+    assert.equal(v.document.querySelectorAll("[data-league]").length, 0);
     assert.equal(v.document.querySelectorAll(".league-settings").length, 1);
   }
 });
@@ -178,11 +181,22 @@ test("quiet, sentence case, and wraps rather than overflowing", () => {
 
 const WINDOW = "w2026-11-24";                 // a mixed league's week key
 const HOUR = 3600000;
-const future = (h) => new Date(Date.now() + h * HOUR).toISOString();
+
+// A deterministic clock. These cases are about week 13 (24–30 Nov 2026), so the
+// sandbox's "now" is pinned inside it — Wed 25 Nov 2026, 12:00 UK — before every
+// lock time the tests name. Only the lifted app.js functions see it; the real
+// Date (and the wall clock) is never touched, so the result cannot drift.
+const NOW = Date.parse("2026-11-25T12:00:00Z");
+class FakeDate extends Date {
+  constructor(...args) { if (args.length) super(...args); else super(NOW); }
+  static now() { return NOW; }
+}
+const future = (h) => new Date(NOW + h * HOUR).toISOString();
 
 function card({ state: s, weekOf = (p) => (p === WINDOW ? 13 : null), owner = "u1" } = {}) {
   return load(["hostSlateControl", "lockLine", "slateLocked", "cardLockLine", "weekStatusWord", "lockWeekPrefix", "lockTimeLabel",
     "periodLabel", "periodLabelLong", "isWindowKey"], {
+    Date: FakeDate,
     uid: () => owner,
     weekNumberFor: weekOf,
     windowLabel: () => "24–30 Nov",
@@ -280,7 +294,7 @@ function leagueScreen({ states, active, tab }) {
     "lockTimeLabel", "periodLabel", "periodLabelLong", "isWindowKey"], {
     leagueCodes: Object.keys(states), leagueState: states[active], leagueStates: states, activeLeague: active,
     leagueManageOpen: false, leagueSettingsOpen: false, countBusy: false, inviteCode: "", playerName: "Adam",
-    uid: () => "u1", DEFAULT_FIXTURE_COUNT: 6, flash: () => "", leagueNames: {}, leagueTab: tab,
+    Date: FakeDate, uid: () => "u1", DEFAULT_FIXTURE_COUNT: 6, flash: () => "", leagueNames: {}, leagueTab: tab,
     weekNumberFor: (p) => ({ [WINDOW]: 13, "w2026-12-01": 14 })[p] ?? null, windowLabel: () => "", weekDateRange: () => "",
     leagueSwitcher: () => "<nav>pills</nav>", createLeagueCard: () => "",
     roundToggle: () => `<div class="round-toggle" data-tab="${tab}"></div>`, leagueSupportsRounds: () => true,
@@ -298,11 +312,8 @@ test("league switching and Weekly/Season switching: each league's own week, said
     CCC: { ...state("CCC", "Barasti Prem", CONFIGS[4][1], "u2"), currentPeriod: "w2026-12-01",
       currentSlate: slateFor("w2026-12-01", { locked: true, lockAt: future(-5) }) },
   };
-  const expect = {
-    AAA: "Week 13 · locks Sat 28 Nov at 15:00",
-    BBB: "Matchweek 14 · locks Sat 5 Dec at 12:30",
-    CCC: "Week 14 · line-up locked — the first fixture has kicked off.",
-  };
+  // v1.10 D: each league's own round, named once by the round navigator.
+  const expect = { AAA: "Week 13 ·", BBB: "Matchweek 14 ·", CCC: "Week 14 ·" };
   for (const tab of ["matchday", "season"]) {
     for (const code of Object.keys(states)) {
       const v = leagueScreen({ states, active: code, tab });
@@ -320,7 +331,8 @@ test("the merged line is plain text: no label repeats or hides it from VoiceOver
     currentSlate: slateFor(WINDOW, { lockAt: "2026-11-28T15:00:00Z" }) } };
   const v = leagueScreen({ states, active: "AAA", tab: "season" });
   const doc = new JSDOM(`<body>${v.html}</body>`).window.document;
-  const line = doc.querySelector(".lock-line");
+  // v1.10 D: the round's name in the navigator is the line now — plain text.
+  const line = doc.querySelector(".round-nav-label");
   assert.equal(line.getAttribute("aria-label"), null);
   assert.equal(line.getAttribute("aria-hidden"), null);
   const labels = [...doc.querySelectorAll("[aria-label]")].map((e) => e.getAttribute("aria-label")).join(" ");

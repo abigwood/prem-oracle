@@ -11,6 +11,12 @@ FIXTURES_URL = "https://abigwood.github.io/prem-oracle/data/fixtures.json"
 # visibility is gated separately by the app's own feature flag.
 FIXTURES_URL_ELC = "https://abigwood.github.io/prem-oracle/data/fixtures-elc.json"
 ALLOWED_ORIGIN = "https://abigwood.github.io"
+# v1.10 round slots. Deliberately UNSET until release: without it every mixed
+# league keeps its Tuesday–Monday windows. Set it to an instant BETWEEN rounds
+# and between windows (a Tuesday 00:00 UK); the cron validates it against the
+# whole feed and refuses (slots stay off) if it would split either. Check a
+# candidate first: POST /admin/round-slots { action: "report", cutoff }.
+# ROUND_SLOTS_FROM = "2026-12-22T00:00:00Z"
 
 [[kv_namespaces]]
 binding = "KV"
@@ -52,6 +58,15 @@ new_sqlite_classes = ["RevealSlot"]
 tag = "v4"
 new_sqlite_classes = ["PrefsStore"]
 
+# v1.10. The PickStore Durable Object — one instance per fixture, the single
+# ordered writer of picks:<fixtureId> (two saves at the same instant can no
+# longer erase each other). It mirrors the whole map to KV after every write,
+# so every reader is unchanged. Rolling back is deleting the binding below and
+# redeploying: /pick then uses the old KV read-modify-write.
+[[migrations]]
+tag = "v5"
+new_sqlite_classes = ["PickStore"]
+
 # ---------------------------------------------------------------------------
 # B2 ACTIVATION. These three blocks are the whole switch: with them the cron
 # plans into the queue and the consumer delivers; without them the same code
@@ -78,6 +93,11 @@ class_name = "RevealSlot"
 [[durable_objects.bindings]]
 name = "PREFS_STORE"
 class_name = "PrefsStore"
+
+# v1.10. Absent -> /pick uses the KV read-modify-write of 1.9.
+[[durable_objects.bindings]]
+name = "PICK_STORE"
+class_name = "PickStore"
 
 [[queues.producers]]
 binding = "NOTIFY_QUEUE"

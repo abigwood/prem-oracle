@@ -24,10 +24,11 @@ function harness({ native = true, plugin = null, stored = null, uid = "u1" } = {
   const store = {};
   let currentUid = uid;
   if (stored) store[scopedKey(uid)] = stored;   // the flag is per-identity
-  const dialog = { open: false, shows: 0, closes: 0,
+  const dialog = { open: false, shows: 0, closes: 0, dataset: {},
     showModal() { this.open = true; this.shows++; },
     close() { this.open = false; this.closes++; } };
   const apiCalls = [];
+  const busy = { value: false };
   const window = {
     Capacitor: native
       ? { isNativePlatform: () => true, getPlatform: () => "ios", Plugins: plugin ? { PushNotifications: plugin } : {} }
@@ -35,7 +36,7 @@ function harness({ native = true, plugin = null, stored = null, uid = "u1" } = {
     capacitorPushNotifications: plugin ? { PushNotifications: plugin } : undefined,
   };
   const box = load(
-    ["notifyAskKey", "maybeOfferReminders", "requestReminders", "setupNativePushNotifications", "registerPushToken", "scheduleReminderOffer"],
+    ["notifyAskKey", "maybeOfferReminders", "requestReminders", "setupNativePushNotifications", "registerPushToken", "scheduleReminderOffer", "setNotifyCopy"],
     {
       window,
       document: { getElementById: (id) => (id === "notifyDialog" ? dialog : null) },
@@ -46,10 +47,13 @@ function harness({ native = true, plugin = null, stored = null, uid = "u1" } = {
       uid: () => currentUid,
       playerName: "Adam",
       reminderOfferScheduled: false,
+      reminderOfferMoment: "save",
+      // v1.10 F: nothing else is on screen unless a test says so.
+      screenIsBusy: () => busy.value,
       setTimeout: (fn) => { fn(); return 0; },  // run the deferred offer synchronously
       console,
     });
-  return { box, dialog, store, apiCalls, setUid: (u) => { currentUid = u; }, scoped: (u = currentUid) => scopedKey(u) };
+  return { box, dialog, store, apiCalls, busy, setUid: (u) => { currentUid = u; }, scoped: (u = currentUid) => scopedKey(u) };
 }
 
 // --- launch: never asks -----------------------------------------------------

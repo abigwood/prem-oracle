@@ -1,0 +1,20 @@
+admin-bg             banner tapped   running      -          Matchweek 24 • Burtons Premier     Pick your fixtures | Matchweek 24 • Burtons Premier | Select 1-2 • 0 selected | Surprise me
+games-in-bg          banner tapped   running      My Picks   Burtons Premier                    My Picks | 0 OF 3 | PO | Burtons Premier
+invite-member-bg     link opened     running      My Picks   Burtons Premier                    My Picks | 0 OF 3 | PO | Burtons Premier
+invite-new-bg        link opened     running      -                                             YOU'RE INVITED | Join Barasti Prem | Pick the name your mates will see, then you're in. | HOW IT WORKS
+lock1-bg             banner tapped   running      My Picks   Burtons Premier •                  My Picks | 0 OF 3 | PO | Burtons Premier •
+lock2-bg             banner tapped   running      My Picks   Burtons Premier •                  My Picks | 0 OF 3 | PO | Burtons Premier •
+results-bg           banner tapped   running      My Picks   Sunday Six                         My Picks | PO | Sunday Six v | ‹ My Picks
+reveal-bg            banner tapped   running      My Picks   Sunday Six                         My Picks | PO | Sunday Six v | ‹ My Picks
+round-bg             banner tapped   running      -          Burtons Premier                    COMPLETE | Matchweek 22 | PO | Burtons Premier v
+succession-bg        banner tapped   running      My League  Burtons Premier                    SETTLED | My League | PO | Burtons Premier v
+admin-cold           banner tapped   running      -          Matchweek 24 • Burtons Premier     Pick your fixtures | Matchweek 24 • Burtons Premier | Select 1-2 • 0 selected | Surprise me
+games-in-cold        banner tapped   running      My Picks   Burtons Premier •                  My Picks | 0 OF 3 | PO | Burtons Premier •
+invite-member-cold   link opened     running      My Picks   Burtons Premier                    My Picks | 0 OF 3 | PO | Burtons Premier
+invite-new-cold      link opened     running      -                                             YOU'RE INVITED | Join Barasti Prem | Pick the name your mates will see, then you're in. | HOW IT WORKS
+lock1-cold           banner tapped   running      My Picks   Burtons Premier •                  My Picks | 0 OF 3 | PO | Burtons Premier •
+lock2-cold           banner tapped   running      My Picks   Burtons Premier •                  My Picks | 0 OF 3 | PO | Burtons Premier •
+results-cold         banner tapped   running      My Picks   Sunday Six                         My Picks | PO | Sunday Six v | ‹ My Picks
+reveal-cold          banner tapped   running      My Picks   Sunday Six                         My Picks | PO | Sunday Six v | ‹ My Picks
+round-cold           banner tapped   running      -          Burtons Premier                    COMPLETE | Matchweek 22 | PO | Burtons Premier v
+succession-cold      banner tapped   running      My League  Burtons Premier                    SETTLED | My League | PO | Burtons Premier v

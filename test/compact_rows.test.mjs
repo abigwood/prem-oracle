@@ -118,8 +118,10 @@ test("every state is ONE disclosure: the whole compact row is the button", () =>
     const buttons = row.querySelectorAll("button");
     assert.equal(buttons.length, 1, `${f.id} has ${buttons.length} controls`);
     assert.ok(buttons[0].matches(".pick-row-head[data-expand-pick]"), `${f.id}: the row is not the disclosure`);
-    // The three columns, in order, inside that one button.
-    const parts = [...buttons[0].children].map((el) => el.className.split(" ")[0]);
+    // The three columns, in order, inside that one button (build 41 · 1: on its
+    // one row lane, with a played card's slim footer under it).
+    const lane = buttons[0].querySelector(".pk-row") || buttons[0];
+    const parts = [...lane.children].map((el) => el.className.split(" ")[0]);
     assert.deepEqual(parts.slice(0, 3), ["pick-row-when", "pick-row-match", "pick-row-mark"], f.id);
   }
 });
@@ -143,13 +145,16 @@ test("badges come from the live teamBadge, centred with a neutral v", () => {
   const match = app.row(OPEN.id).querySelector(".pick-row-match");
   const kids = [...match.children];
   assert.equal(kids.length, 3);
-  assert.ok(kids[0].matches(".team-crest") && kids[2].matches(".team-crest"));
+  // v1.10 D: each badge sits in a circle that names the club for VoiceOver (build 41 · 1: 38px).
+  assert.ok(kids[0].matches(".crest-d") && kids[2].matches(".crest-d"));
+  assert.equal(kids[0].getAttribute("aria-label"), "Leeds United");
   assert.ok(kids[1].matches(".pick-row-v") && kids[1].textContent === "v");
   assert.equal(kids[0].textContent, "LEE");
   assert.equal(kids[2].textContent, "COV");
-  // Byte-for-byte the production badge, not a lookalike.
-  assert.equal(kids[0].outerHTML, new JSDOM(app.box.teamBadge("Leeds United")).window.document.body.firstChild.outerHTML);
-  assert.match(sourceOf("pickRow"), /\$\{teamBadge\(match\.player1\)\}<span class="pick-row-v">v<\/span>\$\{teamBadge\(match\.player2\)\}/);
+  // Byte-for-byte the production badge inside it, not a lookalike.
+  assert.equal(kids[0].firstElementChild.outerHTML, new JSDOM(app.box.teamBadge("Leeds United")).window.document.body.firstChild.outerHTML);
+  assert.match(sourceOf("pickCardD"), /\$\{crestD\(match\.player1, 44\)\}<span class="pick-row-v pk-v">v<\/span>\$\{crestD\(match\.player2, 44\)\}/);
+  assert.match(sourceOf("crestD"), /\$\{teamBadge\(name\)\}/);
 });
 
 test("the compact modifier changes size only — never colour, fill, ring, border or shadow", () => {
@@ -185,7 +190,8 @@ test("the score column is fixed width, brand purple, strong and tabular", () => 
 
 test("open and locked show the saved PREDICTION, or a muted dash", () => {
   const withPick = mounted({ picks: { [OPEN.id]: { p1: 3, p2: 2 }, [LOCKED.id]: { p1: 2, p2: 2 } } });
-  for (const [id, score] of [[OPEN.id, "3-2"], [LOCKED.id, "2-2"]]) {
+  // v1.10 D: the prediction sits in two score boxes.
+  for (const [id, score] of [[OPEN.id, "3–2"], [LOCKED.id, "2–2"]]) {
     const mark = withPick.mark(id);
     assert.equal(mark.dataset.rowMark, "prediction", id);
     assert.equal(mark.textContent, score, id);
@@ -195,8 +201,9 @@ test("open and locked show the saved PREDICTION, or a muted dash", () => {
   for (const id of [OPEN.id, LOCKED.id]) {
     const mark = none.mark(id);
     assert.equal(mark.dataset.rowMark, "none");
-    assert.equal(mark.textContent, "—");
-    assert.ok(mark.querySelector(".pick-row-needed"), "the dash is not muted");
+    // v1.10 D: two empty, dashed score boxes — muted, never a number.
+    assert.equal(mark.textContent, "–––");
+    assert.equal(mark.querySelectorAll(".pk-box.is-empty").length, 2, "the empty boxes are not muted");
   }
 });
 
@@ -212,9 +219,10 @@ test("settled shows the FINAL result, captioned FT, distinct from the prediction
   const app = mounted({ picks: { [SETTLED.id]: { p1: 0, p2: 0 } } });
   const mark = app.mark(SETTLED.id);
   assert.equal(mark.dataset.rowMark, "result");
-  assert.equal(mark.querySelector(".pick-row-score").textContent, "2-1", "the row did not show the result");
-  assert.ok(mark.querySelector(".pick-row-final"));
-  assert.equal(mark.querySelector(".pick-row-caption").textContent, "FT");
+  // Build 41 · 1: the final score in the two white boxes; build 42 · 21: no "FT" pill (the footer says "Full-time").
+  assert.deepEqual([...mark.querySelectorAll(".pk-box.is-final")].map((b) => b.textContent), ["2", "1"], "the row did not show the result");
+  assert.equal(mark.querySelector(".pk-ft"), null);
+  assert.equal(app.row(SETTLED.id).querySelector(".pk-fulltime").textContent, "Full-time");
   assert.ok(!mark.textContent.includes("0-0"), "the prediction was shown where the result goes");
 });
 
@@ -236,7 +244,7 @@ test("a prediction is NEVER presented as a result, in any state", () => {
   const results = marks.filter((m) => m.dataset.rowMark === "result");
   assert.equal(results.length, 1);
   assert.equal(results[0].closest("[data-pick-row]").dataset.pickRow, SETTLED.id);
-  assert.equal(results[0].querySelector(".pick-row-score").textContent, "2-1");
+  assert.deepEqual([...results[0].querySelectorAll(".pk-box.is-final")].map((b) => b.textContent), ["2", "1"]);
   // A prediction mark never sits on a fixture that has kicked off.
   for (const m of marks.filter((m) => m.dataset.rowMark === "prediction")) {
     const state = m.closest("[data-pick-row]").dataset.rowState;
@@ -254,12 +262,13 @@ test("each row's name carries both FULL team names, the kick-off and the state",
   assert.equal(label(LOCKED.id), `Manchester United against Brentford, ${kick(LOCKED)}, your prediction 3-2, locked`);
   assert.equal(label(IN_PLAY.id), `Everton against Liverpool, ${kick(IN_PLAY)}, your prediction 3-2, result pending`);
   assert.equal(label(SETTLED.id), `Fulham against AFC Bournemouth, ${kick(SETTLED)}, final score 2-1, your pick 3-2, 2 points`);
-  assert.equal(label(VOID.id), `Sunderland against Tottenham Hotspur, ${kick(VOID)}, void, no points, your prediction 3-2`);
-  assert.equal(label(POSTPONED.id), `Arsenal against Manchester City, ${kick(POSTPONED)}, postponed, no points, your prediction 3-2`);
+  // v1.10 D: a void or postponed game needs no pick and doesn't count.
+  assert.equal(label(VOID.id), `Sunderland against Tottenham Hotspur, ${kick(VOID)}, abandoned, doesn't count, no pick needed`);
+  assert.equal(label(POSTPONED.id), `Arsenal against Manchester City, ${kick(POSTPONED)}, postponed, doesn't count, no pick needed`);
   // The visual pieces are hidden from the accessibility tree; the name is the whole story.
   for (const f of ALL) {
     for (const sel of [".pick-row-when", ".pick-row-match", ".pick-row-mark"]) {
-      assert.equal(app.row(f.id).querySelector(sel).getAttribute("aria-hidden"), "true", `${f.id} ${sel}`);
+      assert.ok(app.row(f.id).querySelector(sel).closest('[aria-hidden="true"]'), `${f.id} ${sel}`);
     }
     const head = app.head(f.id);
     assert.equal(head.getAttribute("aria-controls"), `pk-${f.id}`);
@@ -275,7 +284,9 @@ test("expanding opens exactly what it opened before, with no request", () => {
   const app = mounted({ picks: everyPick() });
   app.box.expandPick(OPEN.id);
   let body = app.body(OPEN.id).innerHTML;
-  assert.match(body, /data-match-card="f-open" data-social="false"/, "the open row lost its full card");
+  // Build 41 · 3: the pick screen, with the full club names and the controls.
+  assert.match(body, /data-pick-detail="f-open"/, "the open row lost its pick screen");
+  assert.match(body, /data-score-window="f-open"/);
   assert.match(body, /Leeds United[\s\S]*Coventry City/, "complete names are gone from the expanded card");
   assert.ok(!body.includes("MATES"), "an open fixture leaked the mates section");
 
@@ -284,16 +295,13 @@ test("expanding opens exactly what it opened before, with no request", () => {
   assert.match(body, /data-reveal="f-locked"/);
   assert.ok(!body.includes("score-picker"));
 
-  // Result-first: the real result card (score, pick, points) above the mates.
+  // Build 41 · 2: a played game keeps its compact card on top (score, "You 3-2",
+  // the badge) and opens the mates' picks and points under it — no result box.
   app.box.expandPick(SETTLED.id);
   const settled = app.body(SETTLED.id);
-  const card = settled.querySelector(".result-card");
-  assert.ok(card, "the result card is gone");
-  assert.equal(card.dataset.resultState, "completed");
-  assert.match(card.querySelector(".result-pick").textContent, /Your pick 3-2 · 2 points/);
-  assert.equal(card.querySelectorAll(".player-name").length, 2);
-  assert.deepEqual([...card.querySelectorAll(".player-name")].map((n) => n.textContent), ["Fulham", "AFC Bournemouth"]);
-  assert.ok(settled.innerHTML.indexOf("result-card") < settled.innerHTML.indexOf("MATES"));
+  assert.equal(settled.querySelector(".result-card"), null, "the big FINAL box is back");
+  assert.match(settled.innerHTML, /data-reveal="f-settled"/);
+  assert.equal(app.row(SETTLED.id).querySelector(".pk-foot .pick-row-you").textContent, "You 3-2");
 
   app.box.expandPick(IN_PLAY.id);
   assert.match(app.body(IN_PLAY.id).textContent, /Awaiting final score/);
@@ -311,6 +319,8 @@ test("expanding opens exactly what it opened before, with no request", () => {
 
 test("the result card, points and mates are the same renderers as before", () => {
   assert.match(sourceOf("pickRowBody"), /resultCard\(match, null, \{ social: false \}\)\}\$\{fixtureRevealSection\(match\)\}/);
+  // Build 41 · 2: a settled game's PICKS AND POINTS falls back to the same mates section.
+  assert.match(sourceOf("picksAndPointsD"), /if \(!model\) return fixtureRevealSection\(match\);/);
   // The expander mounts the very body the first paint would have.
   assert.match(sourceOf("expandPick"), /pickRowBody\(fixture, pickEditable\(fixture\)\)/);
 });
@@ -327,7 +337,7 @@ test("share/export output does not route through the compact row", () => {
 
 // --- 5 · Saved: row-specific, transient, never moves a column -----------------
 
-test("'Saved' shows on the saved row only, for a moment, out of flow", () => {
+test("build 41 · 5: 'Pick saved' shows on the saved card only, for a moment, out of flow", () => {
   const picks = everyPick();
   picks[LOCKED.id] = { p1: 1, p2: 0, savedAt: Date.now() };
   picks[OPEN.id] = { p1: 3, p2: 2, savedAt: Date.now() - 60_000 };
@@ -335,17 +345,20 @@ test("'Saved' shows on the saved row only, for a moment, out of flow", () => {
   const saved = [...app.document.querySelectorAll("[data-pick-saved]")];
   assert.equal(saved.length, 1, "Saved appeared on more than one row");
   assert.equal(saved[0].closest("[data-pick-row]").dataset.pickRow, LOCKED.id);
-  assert.equal(saved[0].textContent, "Saved");
-  // It sits after the three columns, inside the same disclosure…
-  assert.ok(saved[0].parentElement.matches(".pick-row-head"));
-  assert.ok(saved[0].previousElementSibling.matches(".pick-row-mark"));
+  assert.equal(saved[0].textContent, "Pick saved");
+  // VoiceOver hears it once, as a status, not as part of the card's name.
+  assert.equal(saved[0].getAttribute("role"), "status");
+  assert.ok(saved[0].parentElement.matches(".pk-face"));
   // …and the prediction it confirms is still exactly where it was.
-  assert.equal(app.mark(LOCKED.id).textContent, "1-0");
-  // Out of flow: absolutely positioned in a positioned head, so the grid's
-  // three columns are the same with or without it.
-  const savedCss = CSS.match(/\.pick-row-saved \{([^}]*)\}/)[1];
+  assert.equal(app.mark(LOCKED.id).textContent, "1–0");
+  // Out of flow: absolutely positioned in the positioned card face, top right,
+  // so nothing in the card moves or grows while it shows; it fades by itself.
+  const savedCss = CSS.match(/\.pk-saved \{([^}]*)\}/)[1];
   assert.match(savedCss, /position: absolute/);
-  assert.match(CSS.match(/\.pick-row-head \{([^}]*)\}/)[1], /position: relative/);
+  assert.match(savedCss, /top: 5px; right: 12px/);
+  assert.match(savedCss, /color: #0B7A4B; font-size: \.6875rem/);
+  assert.match(savedCss, /animation: pk-saved-fade 2\.4s/);
+  assert.match(CSS.match(/\.pk-face \{([^}]*)\}/)[1], /position: relative/);
   // And it expires.
   assert.equal(app.box.pickJustSaved({ savedAt: Date.now() - app.box.PICK_SAVED_MS - 1 }), false);
 });

@@ -1,0 +1,2049 @@
+{
+ "path": "/picks?uid=prem_36314029-e05d-4b48-b195-c9d8a5b3775d&appVersion=1.10.0",
+ "status": 200,
+ "at": "2026-12-01T22:17:55.731Z",
+ "body": {
+  "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+  "picks": {
+   "pl-2026-27-001-arsenal-coventry-city": {
+    "p1": 4,
+    "p2": 1,
+    "savedAt": 1787090481894
+   },
+   "pl-2026-27-002-hull-city-manchester-united": {
+    "p1": 1,
+    "p2": 3,
+    "savedAt": 1787090491057
+   },
+   "pl-2026-27-003-everton-crystal-palace": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1787090592002
+   },
+   "pl-2026-27-004-ipswich-town-sunderland": {
+    "p1": 2,
+    "p2": 0,
+    "savedAt": 1787090607396
+   },
+   "pl-2026-27-005-nottingham-forest-leeds-united": {
+    "p1": 1,
+    "p2": 2,
+    "savedAt": 1787090539020
+   },
+   "pl-2026-27-006-brentford-tottenham-hotspur": {
+    "p1": 2,
+    "p2": 2,
+    "savedAt": 1787090509067
+   },
+   "pl-2026-27-007-brighton-hove-albion-aston-villa": {
+    "p1": 1,
+    "p2": 2,
+    "savedAt": 1787090545878
+   },
+   "pl-2026-27-008-manchester-city-afc-bournemouth": {
+    "p1": 3,
+    "p2": 1,
+    "savedAt": 1787090517889
+   },
+   "pl-2026-27-009-newcastle-united-liverpool": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1787090523531
+   },
+   "pl-2026-27-010-fulham-chelsea": {
+    "p1": 1,
+    "p2": 3,
+    "savedAt": 1787090553985
+   },
+   "pl-2026-27-011-crystal-palace-manchester-city": {
+    "p1": 1,
+    "p2": 3,
+    "savedAt": 1787639205500
+   },
+   "pl-2026-27-012-liverpool-nottingham-forest": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1787639044958
+   },
+   "pl-2026-27-013-afc-bournemouth-everton": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1787642244859
+   },
+   "pl-2026-27-014-coventry-city-hull-city": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1787639164441
+   },
+   "pl-2026-27-015-tottenham-hotspur-newcastle-united": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1787639063333
+   },
+   "pl-2026-27-016-chelsea-brighton-hove-albion": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1787639147647
+   },
+   "pl-2026-27-017-leeds-united-brentford": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1787639072221
+   },
+   "pl-2026-27-019-manchester-united-ipswich-town": {
+    "p1": 3,
+    "p2": 1,
+    "savedAt": 1787639076884
+   },
+   "pl-2026-27-022-newcastle-united-afc-bournemouth": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1788276954989
+   },
+   "pl-2026-27-023-brentford-sunderland": {
+    "p1": 3,
+    "p2": 0,
+    "savedAt": 1788276993086
+   },
+   "pl-2026-27-024-brighton-hove-albion-leeds-united": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1788277001058
+   },
+   "pl-2026-27-025-fulham-crystal-palace": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1788276986549
+   },
+   "pl-2026-27-026-manchester-city-coventry-city": {
+    "p1": 4,
+    "p2": 0,
+    "savedAt": 1788276960940
+   },
+   "pl-2026-27-027-nottingham-forest-tottenham-hotspur": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1788276967531
+   },
+   "pl-2026-27-028-hull-city-aston-villa": {
+    "p1": 1,
+    "p2": 2,
+    "savedAt": 1788276972443
+   },
+   "pl-2026-27-029-everton-manchester-united": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1788276976459
+   },
+   "pl-2026-27-030-arsenal-chelsea": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1788276980141
+   },
+   "pl-2026-27-031-afc-bournemouth-brentford": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1788775077961
+   },
+   "pl-2026-27-032-aston-villa-nottingham-forest": {
+    "p1": 3,
+    "p2": 1,
+    "savedAt": 1789143220373
+   },
+   "pl-2026-27-033-chelsea-hull-city": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1788775142793
+   },
+   "pl-2026-27-034-crystal-palace-ipswich-town": {
+    "p1": 1,
+    "p2": 0,
+    "savedAt": 1788775120713
+   },
+   "pl-2026-27-035-liverpool-fulham": {
+    "p1": 3,
+    "p2": 0,
+    "savedAt": 1788775082333
+   },
+   "pl-2026-27-036-tottenham-hotspur-everton": {
+    "p1": 3,
+    "p2": 1,
+    "savedAt": 1788775088764
+   },
+   "pl-2026-27-037-sunderland-arsenal": {
+    "p1": 1,
+    "p2": 3,
+    "savedAt": 1788775094547
+   },
+   "pl-2026-27-038-coventry-city-brighton-hove-albion": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1788775098619
+   },
+   "pl-2026-27-039-manchester-united-manchester-city": {
+    "p1": 1,
+    "p2": 3,
+    "savedAt": 1788775103076
+   },
+   "pl-2026-27-040-leeds-united-newcastle-united": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1788775136041
+   },
+   "pl-2026-27-042-tottenham-hotspur-aston-villa": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1789391533938
+   },
+   "pl-2026-27-043-brighton-hove-albion-arsenal": {
+    "p1": 1,
+    "p2": 3,
+    "savedAt": 1789391557452
+   },
+   "pl-2026-27-044-everton-ipswich-town": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1789391811178
+   },
+   "pl-2026-27-045-leeds-united-crystal-palace": {
+    "p1": 2,
+    "p2": 0,
+    "savedAt": 1789391565463
+   },
+   "pl-2026-27-046-manchester-city-sunderland": {
+    "p1": 3,
+    "p2": 0,
+    "savedAt": 1789391787776
+   },
+   "pl-2026-27-047-newcastle-united-hull-city": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1789391794043
+   },
+   "pl-2026-27-048-nottingham-forest-coventry-city": {
+    "p1": 2,
+    "p2": 0,
+    "savedAt": 1789391817289
+   },
+   "pl-2026-27-049-afc-bournemouth-liverpool": {
+    "p1": 2,
+    "p2": 2,
+    "savedAt": 1789391592004
+   },
+   "pl-2026-27-050-fulham-manchester-united": {
+    "p1": 1,
+    "p2": 2,
+    "savedAt": 1789391801615
+   },
+   "pl-2026-27-051-arsenal-leeds-united": {
+    "p1": 3,
+    "p2": 1,
+    "savedAt": 1790323829668
+   },
+   "pl-2026-27-052-aston-villa-brentford": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1790323876710
+   },
+   "pl-2026-27-053-chelsea-afc-bournemouth": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1791317386437
+   },
+   "pl-2026-27-054-coventry-city-newcastle-united": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1790323882615
+   },
+   "pl-2026-27-055-crystal-palace-nottingham-forest": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1790323839735
+   },
+   "pl-2026-27-056-hull-city-everton": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1791359406464
+   },
+   "pl-2026-27-058-liverpool-manchester-city": {
+    "p1": 4,
+    "p2": 1,
+    "savedAt": 1791359417821
+   },
+   "pl-2026-27-059-manchester-united-tottenham-hotspur": {
+    "p1": 2,
+    "p2": 0,
+    "savedAt": 1791359399911
+   },
+   "pl-2026-27-061-afc-bournemouth-sunderland": {
+    "p1": 1,
+    "p2": 0,
+    "savedAt": 1791905521122
+   },
+   "pl-2026-27-062-brentford-liverpool": {
+    "p1": 2,
+    "p2": 2,
+    "savedAt": 1791905545336
+   },
+   "pl-2026-27-064-everton-chelsea": {
+    "p1": 2,
+    "p2": 2,
+    "savedAt": 1791905400631
+   },
+   "pl-2026-27-065-fulham-hull-city": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1791905411371
+   },
+   "pl-2026-27-066-leeds-united-manchester-united": {
+    "p1": 3,
+    "p2": 1,
+    "savedAt": 1791905424877
+   },
+   "pl-2026-27-067-manchester-city-ipswich-town": {
+    "p1": 5,
+    "p2": 1,
+    "savedAt": 1791905502221
+   },
+   "pl-2026-27-068-newcastle-united-aston-villa": {
+    "p1": 1,
+    "p2": 3,
+    "savedAt": 1791905419683
+   },
+   "pl-2026-27-069-nottingham-forest-arsenal": {
+    "p1": 1,
+    "p2": 3,
+    "savedAt": 1791905430550
+   },
+   "pl-2026-27-071-arsenal-everton": {
+    "p1": 3,
+    "p2": 0,
+    "savedAt": 1792412643232
+   },
+   "pl-2026-27-072-aston-villa-manchester-city": {
+    "p1": 2,
+    "p2": 2,
+    "savedAt": 1792412637533
+   },
+   "pl-2026-27-073-chelsea-tottenham-hotspur": {
+    "p1": 2,
+    "p2": 0,
+    "savedAt": 1792412682224
+   },
+   "pl-2026-27-074-coventry-city-fulham": {
+    "p1": 3,
+    "p2": 1,
+    "savedAt": 1792412726797
+   },
+   "pl-2026-27-075-crystal-palace-newcastle-united": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1792412650530
+   },
+   "pl-2026-27-076-hull-city-brentford": {
+    "p1": 1,
+    "p2": 2,
+    "savedAt": 1792412689335
+   },
+   "pl-2026-27-077-ipswich-town-nottingham-forest": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1792412742185
+   },
+   "pl-2026-27-078-liverpool-brighton-hove-albion": {
+    "p1": 3,
+    "p2": 1,
+    "savedAt": 1792412656581
+   },
+   "pl-2026-27-079-manchester-united-afc-bournemouth": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1792412663991
+   },
+   "pl-2026-27-080-sunderland-leeds-united": {
+    "p1": 1,
+    "p2": 2,
+    "savedAt": 1792412672441
+   },
+   "pl-2026-27-081-afc-bournemouth-leeds-united": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1793013103769
+   },
+   "pl-2026-27-082-aston-villa-fulham": {
+    "p1": 4,
+    "p2": 0,
+    "savedAt": 1793013089896
+   },
+   "pl-2026-27-083-brentford-nottingham-forest": {
+    "p1": 3,
+    "p2": 1,
+    "savedAt": 1793013123985
+   },
+   "pl-2026-27-084-chelsea-manchester-united": {
+    "p1": 3,
+    "p2": 0,
+    "savedAt": 1793013061269
+   },
+   "pl-2026-27-085-coventry-city-sunderland": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1793013068716
+   },
+   "pl-2026-27-086-hull-city-ipswich-town": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1793013074628
+   },
+   "pl-2026-27-087-liverpool-arsenal": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1793013095821
+   },
+   "pl-2026-27-088-manchester-city-brighton-hove-albion": {
+    "p1": 3,
+    "p2": 1,
+    "savedAt": 1793013129756
+   },
+   "pl-2026-27-090-tottenham-hotspur-crystal-palace": {
+    "p1": 4,
+    "p2": 0,
+    "savedAt": 1793013080615
+   },
+   "pl-2026-27-091-arsenal-hull-city": {
+    "p1": 3,
+    "p2": 0,
+    "savedAt": 1793649099839
+   },
+   "pl-2026-27-092-brighton-hove-albion-brentford": {
+    "p1": 3,
+    "p2": 1,
+    "savedAt": 1793649106981
+   },
+   "pl-2026-27-093-crystal-palace-liverpool": {
+    "p1": 1,
+    "p2": 3,
+    "savedAt": 1793649145425
+   },
+   "pl-2026-27-095-fulham-newcastle-united": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1793649177615
+   },
+   "pl-2026-27-096-ipswich-town-afc-bournemouth": {
+    "p1": 1,
+    "p2": 2,
+    "savedAt": 1793649184266
+   },
+   "pl-2026-27-097-leeds-united-tottenham-hotspur": {
+    "p1": 2,
+    "p2": 2,
+    "savedAt": 1793649077443
+   },
+   "pl-2026-27-098-manchester-united-aston-villa": {
+    "p1": 1,
+    "p2": 3,
+    "savedAt": 1793649190565
+   },
+   "pl-2026-27-099-nottingham-forest-manchester-city": {
+    "p1": 1,
+    "p2": 2,
+    "savedAt": 1793649139177
+   },
+   "pl-2026-27-100-sunderland-chelsea": {
+    "p1": 1,
+    "p2": 3,
+    "savedAt": 1793649113142
+   },
+   "pl-2026-27-101-afc-bournemouth-nottingham-forest": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1795014264850
+   },
+   "pl-2026-27-103-brentford-everton": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1795014298153
+   },
+   "pl-2026-27-104-chelsea-leeds-united": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1795014211132
+   },
+   "pl-2026-27-105-coventry-city-crystal-palace": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1795014220193
+   },
+   "pl-2026-27-106-hull-city-brighton-hove-albion": {
+    "p1": 1,
+    "p2": 2,
+    "savedAt": 1795014242842
+   },
+   "pl-2026-27-107-liverpool-manchester-united": {
+    "p1": 4,
+    "p2": 1,
+    "savedAt": 1795014249073
+   },
+   "pl-2026-27-109-newcastle-united-arsenal": {
+    "p1": 1,
+    "p2": 4,
+    "savedAt": 1795014237302
+   },
+   "pl-2026-27-110-tottenham-hotspur-ipswich-town": {
+    "p1": 3,
+    "p2": 0,
+    "savedAt": 1795014227274
+   },
+   "pl-2026-27-111-arsenal-manchester-city": {
+    "p1": 3,
+    "p2": 1,
+    "savedAt": 1795446316916
+   },
+   "pl-2026-27-112-brighton-hove-albion-newcastle-united": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1795447671471
+   },
+   "pl-2026-27-114-everton-liverpool": {
+    "p1": 1,
+    "p2": 3,
+    "savedAt": 1795951844118
+   },
+   "pl-2026-27-115-fulham-afc-bournemouth": {
+    "p1": 1,
+    "p2": 2,
+    "savedAt": 1795446304547
+   },
+   "pl-2026-27-117-leeds-united-coventry-city": {
+    "p1": 3,
+    "p2": 2,
+    "savedAt": 1795623223115
+   },
+   "pl-2026-27-118-manchester-united-brentford": {
+    "p1": 3,
+    "p2": 2,
+    "savedAt": 1795623278151
+   },
+   "pl-2026-27-120-sunderland-tottenham-hotspur": {
+    "p1": 1,
+    "p2": 3,
+    "savedAt": 1795446310840
+   },
+   "pl-2026-27-121-afc-bournemouth-brighton-hove-albion": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1796069052416
+   },
+   "pl-2026-27-122-aston-villa-everton": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1796068877086
+   },
+   "pl-2026-27-123-brentford-arsenal": {
+    "p1": 1,
+    "p2": 2,
+    "savedAt": 1796068922972
+   },
+   "pl-2026-27-124-chelsea-crystal-palace": {
+    "p1": 3,
+    "p2": 1,
+    "savedAt": 1796068967401
+   },
+   "pl-2026-27-125-coventry-city-ipswich-town": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1796068962183
+   },
+   "pl-2026-27-127-liverpool-sunderland": {
+    "p1": 3,
+    "p2": 0,
+    "savedAt": 1796068870988
+   },
+   "pl-2026-27-129-newcastle-united-manchester-united": {
+    "p1": 3,
+    "p2": 1,
+    "savedAt": 1796068929371
+   },
+   "pl-2026-27-130-tottenham-hotspur-fulham": {
+    "p1": 3,
+    "p2": 0,
+    "savedAt": 1796143305440
+   },
+   "pl-2026-27-133-brentford-manchester-city": {
+    "p1": 2,
+    "p2": 2,
+    "savedAt": 1796068914238
+   },
+   "pl-2026-27-134-chelsea-liverpool": {
+    "p1": 1,
+    "p2": 2,
+    "savedAt": 1796068900138
+   },
+   "pl-2026-27-135-everton-fulham": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1796069009015
+   },
+   "pl-2026-27-137-manchester-united-coventry-city": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1796068941141
+   },
+   "pl-2026-27-138-newcastle-united-sunderland": {
+    "p1": 3,
+    "p2": 0,
+    "savedAt": 1796068945641
+   },
+   "pl-2026-27-140-tottenham-hotspur-arsenal": {
+    "p1": 2,
+    "p2": 2,
+    "savedAt": 1796068952469
+   },
+   "elc-2026-27-001-wolverhampton-wanderers-blackburn-rovers": {
+    "p1": 3,
+    "p2": 0,
+    "savedAt": 1786053586572
+   },
+   "elc-2026-27-002-bolton-wanderers-preston-north-end": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1786176111122
+   },
+   "elc-2026-27-003-bristol-city-millwall": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1786731492609
+   },
+   "elc-2026-27-004-charlton-athletic-derby-county": {
+    "p1": 3,
+    "p2": 1,
+    "savedAt": 1786436952025
+   },
+   "elc-2026-27-005-middlesbrough-lincoln-city": {
+    "p1": 4,
+    "p2": 0,
+    "savedAt": 1786053594421
+   },
+   "elc-2026-27-007-portsmouth-queens-park-rangers": {
+    "p1": 2,
+    "p2": 2,
+    "savedAt": 1786053647704
+   },
+   "elc-2026-27-008-sheffield-united-birmingham-city": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1786176221184
+   },
+   "elc-2026-27-010-burnley-west-ham-united": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1786053657109
+   },
+   "elc-2026-27-011-watford-southampton": {
+    "p1": 1,
+    "p2": 2,
+    "savedAt": 1786176126625
+   },
+   "elc-2026-27-012-cardiff-city-wrexham": {
+    "p1": 1,
+    "p2": 3,
+    "savedAt": 1786053668311
+   },
+   "elc-2026-27-013-birmingham-city-bristol-city": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1787090497338
+   },
+   "elc-2026-27-016-lincoln-city-portsmouth": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1787090564038
+   },
+   "elc-2026-27-017-millwall-norwich-city": {
+    "p1": 2,
+    "p2": 0,
+    "savedAt": 1787090569292
+   },
+   "elc-2026-27-018-preston-north-end-wolverhampton-wanderers": {
+    "p1": 1,
+    "p2": 2,
+    "savedAt": 1787090626849
+   },
+   "elc-2026-27-019-queens-park-rangers-bolton-wanderers": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1787090532671
+   },
+   "elc-2026-27-020-southampton-stoke-city": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1787090574034
+   },
+   "elc-2026-27-023-west-ham-united-charlton-athletic": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1787090577811
+   },
+   "elc-2026-27-024-wrexham-watford": {
+    "p1": 3,
+    "p2": 1,
+    "savedAt": 1787090582075
+   },
+   "elc-2026-27-025-blackburn-rovers-queens-park-rangers": {
+    "p1": 1,
+    "p2": 2,
+    "savedAt": 1787815922896
+   },
+   "elc-2026-27-027-bristol-city-portsmouth": {
+    "p1": 3,
+    "p2": 0,
+    "savedAt": 1787642544262
+   },
+   "elc-2026-27-028-cardiff-city-sheffield-united": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1787946499632
+   },
+   "elc-2026-27-029-charlton-athletic-preston-north-end": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1787946480793
+   },
+   "elc-2026-27-030-derby-county-swansea-city": {
+    "p1": 1,
+    "p2": 2,
+    "savedAt": 1787946462304
+   },
+   "elc-2026-27-031-middlesbrough-west-bromwich-albion": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1787642558101
+   },
+   "elc-2026-27-032-norwich-city-burnley": {
+    "p1": 1,
+    "p2": 2,
+    "savedAt": 1787946467394
+   },
+   "elc-2026-27-033-southampton-millwall": {
+    "p1": 1,
+    "p2": 2,
+    "savedAt": 1787946471242
+   },
+   "elc-2026-27-034-watford-west-ham-united": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1787694579697
+   },
+   "elc-2026-27-035-wolverhampton-wanderers-stoke-city": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1787946484771
+   },
+   "elc-2026-27-058-swansea-city-wrexham": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1788277015509
+   },
+   "elc-2026-27-065-middlesbrough-millwall": {
+    "p1": 2,
+    "p2": 0,
+    "savedAt": 1788775159856
+   },
+   "elc-2026-27-067-watford-preston-north-end": {
+    "p1": 3,
+    "p2": 1,
+    "savedAt": 1788775129030
+   },
+   "elc-2026-27-068-wolverhampton-wanderers-portsmouth": {
+    "p1": 3,
+    "p2": 0,
+    "savedAt": 1792412736620
+   },
+   "elc-2026-27-069-charlton-athletic-queens-park-rangers": {
+    "p1": 0,
+    "p2": 1,
+    "savedAt": 1788865056569
+   },
+   "elc-2026-27-070-derby-county-west-bromwich-albion": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1788865058430
+   },
+   "elc-2026-27-071-norwich-city-birmingham-city": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1788865062292
+   },
+   "elc-2026-27-072-wrexham-burnley": {
+    "p1": 2,
+    "p2": 0,
+    "savedAt": 1788865066107
+   },
+   "elc-2026-27-074-bolton-wanderers-cardiff-city": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1788775110416
+   },
+   "elc-2026-27-075-charlton-athletic-portsmouth": {
+    "p1": 3,
+    "p2": 0,
+    "savedAt": 1788775167100
+   },
+   "elc-2026-27-078-preston-north-end-lincoln-city": {
+    "p1": 0,
+    "p2": 1,
+    "savedAt": 1788775132357
+   },
+   "elc-2026-27-080-southampton-bristol-city": {
+    "p1": 1,
+    "p2": 2,
+    "savedAt": 1788775113891
+   },
+   "elc-2026-27-086-bristol-city-watford": {
+    "p1": 3,
+    "p2": 1,
+    "savedAt": 1789391541963
+   },
+   "elc-2026-27-090-millwall-west-ham-united": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1789391763390
+   },
+   "elc-2026-27-091-norwich-city-bolton-wanderers": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1789671726589
+   },
+   "elc-2026-27-092-portsmouth-blackburn-rovers": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1789671736580
+   },
+   "elc-2026-27-093-queens-park-rangers-preston-north-end": {
+    "p1": 3,
+    "p2": 0,
+    "savedAt": 1789391769137
+   },
+   "elc-2026-27-094-stoke-city-sheffield-united": {
+    "p1": 1,
+    "p2": 2,
+    "savedAt": 1789391550787
+   },
+   "elc-2026-27-097-blackburn-rovers-cardiff-city": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1790323856728
+   },
+   "elc-2026-27-098-bolton-wanderers-stoke-city": {
+    "p1": 1,
+    "p2": 2,
+    "savedAt": 1790323865036
+   },
+   "elc-2026-27-099-charlton-athletic-bristol-city": {
+    "p1": 1,
+    "p2": 2,
+    "savedAt": 1790323751086
+   },
+   "elc-2026-27-100-derby-county-wrexham": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1790323762024
+   },
+   "elc-2026-27-101-middlesbrough-wolverhampton-wanderers": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1791359365683
+   },
+   "elc-2026-27-102-preston-north-end-millwall": {
+    "p1": 2,
+    "p2": 0,
+    "savedAt": 1790323810596
+   },
+   "elc-2026-27-103-sheffield-united-lincoln-city": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1791359379957
+   },
+   "elc-2026-27-104-southampton-portsmouth": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1791317362953
+   },
+   "elc-2026-27-105-swansea-city-norwich-city": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1790323870566
+   },
+   "elc-2026-27-106-watford-burnley": {
+    "p1": 1,
+    "p2": 0,
+    "savedAt": 1790323780938
+   },
+   "elc-2026-27-107-west-bromwich-albion-birmingham-city": {
+    "p1": 3,
+    "p2": 1,
+    "savedAt": 1791317375951
+   },
+   "elc-2026-27-109-birmingham-city-preston-north-end": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1791905563012
+   },
+   "elc-2026-27-112-cardiff-city-watford": {
+    "p1": 3,
+    "p2": 0,
+    "savedAt": 1791905439198
+   },
+   "elc-2026-27-113-millwall-swansea-city": {
+    "p1": 1,
+    "p2": 2,
+    "savedAt": 1791905466190
+   },
+   "elc-2026-27-115-wolverhampton-wanderers-bolton-wanderers": {
+    "p1": 3,
+    "p2": 0,
+    "savedAt": 1791905554904
+   },
+   "elc-2026-27-118-norwich-city-southampton": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1791905567045
+   },
+   "elc-2026-27-120-queens-park-rangers-derby-county": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1791905488611
+   },
+   "elc-2026-27-121-birmingham-city-queens-park-rangers": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1791905515812
+   },
+   "elc-2026-27-122-bristol-city-sheffield-united": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1791905572431
+   },
+   "elc-2026-27-124-derby-county-stoke-city": {
+    "p1": 1,
+    "p2": 2,
+    "savedAt": 1791905532738
+   },
+   "elc-2026-27-126-millwall-lincoln-city": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1791905510957
+   },
+   "elc-2026-27-127-norwich-city-portsmouth": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1791905493373
+   },
+   "elc-2026-27-128-southampton-bolton-wanderers": {
+    "p1": 3,
+    "p2": 0,
+    "savedAt": 1791905539873
+   },
+   "elc-2026-27-129-swansea-city-west-ham-united": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1791905406757
+   },
+   "elc-2026-27-130-watford-charlton-athletic": {
+    "p1": 1,
+    "p2": 2,
+    "savedAt": 1791905471993
+   },
+   "elc-2026-27-132-wrexham-preston-north-end": {
+    "p1": 2,
+    "p2": 0,
+    "savedAt": 1791905477936
+   },
+   "elc-2026-27-136-charlton-athletic-norwich-city": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1792412746989
+   },
+   "elc-2026-27-139-preston-north-end-west-bromwich-albion": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1792412751007
+   },
+   "elc-2026-27-140-queens-park-rangers-swansea-city": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1792412714109
+   },
+   "elc-2026-27-141-sheffield-united-derby-county": {
+    "p1": 3,
+    "p2": 0,
+    "savedAt": 1792412698535
+   },
+   "elc-2026-27-143-west-ham-united-southampton": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1792412703536
+   },
+   "elc-2026-27-147-lincoln-city-birmingham-city": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1793013145917
+   },
+   "elc-2026-27-150-norwich-city-watford": {
+    "p1": 2,
+    "p2": 0,
+    "savedAt": 1793013117380
+   },
+   "elc-2026-27-151-sheffield-united-wrexham": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1793013111799
+   },
+   "elc-2026-27-155-west-ham-united-west-bromwich-albion": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1793013152493
+   },
+   "elc-2026-27-156-wolverhampton-wanderers-cardiff-city": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1793013158197
+   },
+   "elc-2026-27-163-watford-lincoln-city": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1793649153527
+   },
+   "elc-2026-27-166-cardiff-city-west-ham-united": {
+    "p1": 1,
+    "p2": 2,
+    "savedAt": 1793649160522
+   },
+   "elc-2026-27-169-birmingham-city-swansea-city": {
+    "p1": 1,
+    "p2": 2,
+    "savedAt": 1793649092978
+   },
+   "elc-2026-27-174-derby-county-bolton-wanderers": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1793649069878
+   },
+   "elc-2026-27-177-queens-park-rangers-lincoln-city": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1793649126442
+   },
+   "elc-2026-27-179-west-bromwich-albion-millwall": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1793649166716
+   },
+   "elc-2026-27-180-wrexham-wolverhampton-wanderers": {
+    "p1": 1,
+    "p2": 3,
+    "savedAt": 1793649200933
+   },
+   "elc-2026-27-183-lincoln-city-wrexham": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1795014318665
+   },
+   "elc-2026-27-185-millwall-queens-park-rangers": {
+    "p1": 1,
+    "p2": 2,
+    "savedAt": 1795014313469
+   },
+   "elc-2026-27-187-sheffield-united-watford": {
+    "p1": 3,
+    "p2": 0,
+    "savedAt": 1795014285038
+   },
+   "elc-2026-27-190-swansea-city-west-bromwich-albion": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1795014290641
+   },
+   "elc-2026-27-191-west-ham-united-preston-north-end": {
+    "p1": 3,
+    "p2": 1,
+    "savedAt": 1795014328719
+   },
+   "elc-2026-27-195-charlton-athletic-lincoln-city": {
+    "p1": 0,
+    "p2": 0,
+    "savedAt": 1795446334649
+   },
+   "elc-2026-27-199-sheffield-united-southampton": {
+    "p1": 2,
+    "p2": 2,
+    "savedAt": 1795446340013
+   },
+   "elc-2026-27-200-wolverhampton-wanderers-derby-county": {
+    "p1": 0,
+    "p2": 0,
+    "savedAt": 1795546601589
+   },
+   "elc-2026-27-203-stoke-city-millwall": {
+    "p1": 2,
+    "p2": 1,
+    "savedAt": 1795546607622
+   },
+   "elc-2026-27-207-derby-county-watford": {
+    "p1": 3,
+    "p2": 1,
+    "savedAt": 1795446348897
+   },
+   "elc-2026-27-211-queens-park-rangers-sheffield-united": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1795546612375
+   },
+   "elc-2026-27-216-wrexham-portsmouth": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1795546623568
+   },
+   "elc-2026-27-219-burnley-preston-north-end": {
+    "p1": 1,
+    "p2": 2,
+    "savedAt": 1796069062261
+   },
+   "elc-2026-27-220-cardiff-city-lincoln-city": {
+    "p1": 3,
+    "p2": 1,
+    "savedAt": 1796068907139
+   },
+   "elc-2026-27-221-charlton-athletic-birmingham-city": {
+    "p1": 1,
+    "p2": 2,
+    "savedAt": 1796068976303
+   },
+   "elc-2026-27-222-middlesbrough-derby-county": {
+    "p1": 4,
+    "p2": 0,
+    "savedAt": 1796068892029
+   },
+   "elc-2026-27-223-norwich-city-wrexham": {
+    "p1": 2,
+    "p2": 0,
+    "savedAt": 1796068980013
+   },
+   "elc-2026-27-226-stoke-city-queens-park-rangers": {
+    "p1": 1,
+    "p2": 1,
+    "savedAt": 1796069057797
+   }
+  }
+ },
+ "shape": [
+  "$.picks.elc-2026-27-001-wolverhampton-wanderers-blackburn-rovers.p1:number",
+  "$.picks.elc-2026-27-001-wolverhampton-wanderers-blackburn-rovers.p2:number",
+  "$.picks.elc-2026-27-001-wolverhampton-wanderers-blackburn-rovers.savedAt:number",
+  "$.picks.elc-2026-27-001-wolverhampton-wanderers-blackburn-rovers:object",
+  "$.picks.elc-2026-27-002-bolton-wanderers-preston-north-end.p1:number",
+  "$.picks.elc-2026-27-002-bolton-wanderers-preston-north-end.p2:number",
+  "$.picks.elc-2026-27-002-bolton-wanderers-preston-north-end.savedAt:number",
+  "$.picks.elc-2026-27-002-bolton-wanderers-preston-north-end:object",
+  "$.picks.elc-2026-27-003-bristol-city-millwall.p1:number",
+  "$.picks.elc-2026-27-003-bristol-city-millwall.p2:number",
+  "$.picks.elc-2026-27-003-bristol-city-millwall.savedAt:number",
+  "$.picks.elc-2026-27-003-bristol-city-millwall:object",
+  "$.picks.elc-2026-27-004-charlton-athletic-derby-county.p1:number",
+  "$.picks.elc-2026-27-004-charlton-athletic-derby-county.p2:number",
+  "$.picks.elc-2026-27-004-charlton-athletic-derby-county.savedAt:number",
+  "$.picks.elc-2026-27-004-charlton-athletic-derby-county:object",
+  "$.picks.elc-2026-27-005-middlesbrough-lincoln-city.p1:number",
+  "$.picks.elc-2026-27-005-middlesbrough-lincoln-city.p2:number",
+  "$.picks.elc-2026-27-005-middlesbrough-lincoln-city.savedAt:number",
+  "$.picks.elc-2026-27-005-middlesbrough-lincoln-city:object",
+  "$.picks.elc-2026-27-007-portsmouth-queens-park-rangers.p1:number",
+  "$.picks.elc-2026-27-007-portsmouth-queens-park-rangers.p2:number",
+  "$.picks.elc-2026-27-007-portsmouth-queens-park-rangers.savedAt:number",
+  "$.picks.elc-2026-27-007-portsmouth-queens-park-rangers:object",
+  "$.picks.elc-2026-27-008-sheffield-united-birmingham-city.p1:number",
+  "$.picks.elc-2026-27-008-sheffield-united-birmingham-city.p2:number",
+  "$.picks.elc-2026-27-008-sheffield-united-birmingham-city.savedAt:number",
+  "$.picks.elc-2026-27-008-sheffield-united-birmingham-city:object",
+  "$.picks.elc-2026-27-010-burnley-west-ham-united.p1:number",
+  "$.picks.elc-2026-27-010-burnley-west-ham-united.p2:number",
+  "$.picks.elc-2026-27-010-burnley-west-ham-united.savedAt:number",
+  "$.picks.elc-2026-27-010-burnley-west-ham-united:object",
+  "$.picks.elc-2026-27-011-watford-southampton.p1:number",
+  "$.picks.elc-2026-27-011-watford-southampton.p2:number",
+  "$.picks.elc-2026-27-011-watford-southampton.savedAt:number",
+  "$.picks.elc-2026-27-011-watford-southampton:object",
+  "$.picks.elc-2026-27-012-cardiff-city-wrexham.p1:number",
+  "$.picks.elc-2026-27-012-cardiff-city-wrexham.p2:number",
+  "$.picks.elc-2026-27-012-cardiff-city-wrexham.savedAt:number",
+  "$.picks.elc-2026-27-012-cardiff-city-wrexham:object",
+  "$.picks.elc-2026-27-013-birmingham-city-bristol-city.p1:number",
+  "$.picks.elc-2026-27-013-birmingham-city-bristol-city.p2:number",
+  "$.picks.elc-2026-27-013-birmingham-city-bristol-city.savedAt:number",
+  "$.picks.elc-2026-27-013-birmingham-city-bristol-city:object",
+  "$.picks.elc-2026-27-016-lincoln-city-portsmouth.p1:number",
+  "$.picks.elc-2026-27-016-lincoln-city-portsmouth.p2:number",
+  "$.picks.elc-2026-27-016-lincoln-city-portsmouth.savedAt:number",
+  "$.picks.elc-2026-27-016-lincoln-city-portsmouth:object",
+  "$.picks.elc-2026-27-017-millwall-norwich-city.p1:number",
+  "$.picks.elc-2026-27-017-millwall-norwich-city.p2:number",
+  "$.picks.elc-2026-27-017-millwall-norwich-city.savedAt:number",
+  "$.picks.elc-2026-27-017-millwall-norwich-city:object",
+  "$.picks.elc-2026-27-018-preston-north-end-wolverhampton-wanderers.p1:number",
+  "$.picks.elc-2026-27-018-preston-north-end-wolverhampton-wanderers.p2:number",
+  "$.picks.elc-2026-27-018-preston-north-end-wolverhampton-wanderers.savedAt:number",
+  "$.picks.elc-2026-27-018-preston-north-end-wolverhampton-wanderers:object",
+  "$.picks.elc-2026-27-019-queens-park-rangers-bolton-wanderers.p1:number",
+  "$.picks.elc-2026-27-019-queens-park-rangers-bolton-wanderers.p2:number",
+  "$.picks.elc-2026-27-019-queens-park-rangers-bolton-wanderers.savedAt:number",
+  "$.picks.elc-2026-27-019-queens-park-rangers-bolton-wanderers:object",
+  "$.picks.elc-2026-27-020-southampton-stoke-city.p1:number",
+  "$.picks.elc-2026-27-020-southampton-stoke-city.p2:number",
+  "$.picks.elc-2026-27-020-southampton-stoke-city.savedAt:number",
+  "$.picks.elc-2026-27-020-southampton-stoke-city:object",
+  "$.picks.elc-2026-27-023-west-ham-united-charlton-athletic.p1:number",
+  "$.picks.elc-2026-27-023-west-ham-united-charlton-athletic.p2:number",
+  "$.picks.elc-2026-27-023-west-ham-united-charlton-athletic.savedAt:number",
+  "$.picks.elc-2026-27-023-west-ham-united-charlton-athletic:object",
+  "$.picks.elc-2026-27-024-wrexham-watford.p1:number",
+  "$.picks.elc-2026-27-024-wrexham-watford.p2:number",
+  "$.picks.elc-2026-27-024-wrexham-watford.savedAt:number",
+  "$.picks.elc-2026-27-024-wrexham-watford:object",
+  "$.picks.elc-2026-27-025-blackburn-rovers-queens-park-rangers.p1:number",
+  "$.picks.elc-2026-27-025-blackburn-rovers-queens-park-rangers.p2:number",
+  "$.picks.elc-2026-27-025-blackburn-rovers-queens-park-rangers.savedAt:number",
+  "$.picks.elc-2026-27-025-blackburn-rovers-queens-park-rangers:object",
+  "$.picks.elc-2026-27-027-bristol-city-portsmouth.p1:number",
+  "$.picks.elc-2026-27-027-bristol-city-portsmouth.p2:number",
+  "$.picks.elc-2026-27-027-bristol-city-portsmouth.savedAt:number",
+  "$.picks.elc-2026-27-027-bristol-city-portsmouth:object",
+  "$.picks.elc-2026-27-028-cardiff-city-sheffield-united.p1:number",
+  "$.picks.elc-2026-27-028-cardiff-city-sheffield-united.p2:number",
+  "$.picks.elc-2026-27-028-cardiff-city-sheffield-united.savedAt:number",
+  "$.picks.elc-2026-27-028-cardiff-city-sheffield-united:object",
+  "$.picks.elc-2026-27-029-charlton-athletic-preston-north-end.p1:number",
+  "$.picks.elc-2026-27-029-charlton-athletic-preston-north-end.p2:number",
+  "$.picks.elc-2026-27-029-charlton-athletic-preston-north-end.savedAt:number",
+  "$.picks.elc-2026-27-029-charlton-athletic-preston-north-end:object",
+  "$.picks.elc-2026-27-030-derby-county-swansea-city.p1:number",
+  "$.picks.elc-2026-27-030-derby-county-swansea-city.p2:number",
+  "$.picks.elc-2026-27-030-derby-county-swansea-city.savedAt:number",
+  "$.picks.elc-2026-27-030-derby-county-swansea-city:object",
+  "$.picks.elc-2026-27-031-middlesbrough-west-bromwich-albion.p1:number",
+  "$.picks.elc-2026-27-031-middlesbrough-west-bromwich-albion.p2:number",
+  "$.picks.elc-2026-27-031-middlesbrough-west-bromwich-albion.savedAt:number",
+  "$.picks.elc-2026-27-031-middlesbrough-west-bromwich-albion:object",
+  "$.picks.elc-2026-27-032-norwich-city-burnley.p1:number",
+  "$.picks.elc-2026-27-032-norwich-city-burnley.p2:number",
+  "$.picks.elc-2026-27-032-norwich-city-burnley.savedAt:number",
+  "$.picks.elc-2026-27-032-norwich-city-burnley:object",
+  "$.picks.elc-2026-27-033-southampton-millwall.p1:number",
+  "$.picks.elc-2026-27-033-southampton-millwall.p2:number",
+  "$.picks.elc-2026-27-033-southampton-millwall.savedAt:number",
+  "$.picks.elc-2026-27-033-southampton-millwall:object",
+  "$.picks.elc-2026-27-034-watford-west-ham-united.p1:number",
+  "$.picks.elc-2026-27-034-watford-west-ham-united.p2:number",
+  "$.picks.elc-2026-27-034-watford-west-ham-united.savedAt:number",
+  "$.picks.elc-2026-27-034-watford-west-ham-united:object",
+  "$.picks.elc-2026-27-035-wolverhampton-wanderers-stoke-city.p1:number",
+  "$.picks.elc-2026-27-035-wolverhampton-wanderers-stoke-city.p2:number",
+  "$.picks.elc-2026-27-035-wolverhampton-wanderers-stoke-city.savedAt:number",
+  "$.picks.elc-2026-27-035-wolverhampton-wanderers-stoke-city:object",
+  "$.picks.elc-2026-27-058-swansea-city-wrexham.p1:number",
+  "$.picks.elc-2026-27-058-swansea-city-wrexham.p2:number",
+  "$.picks.elc-2026-27-058-swansea-city-wrexham.savedAt:number",
+  "$.picks.elc-2026-27-058-swansea-city-wrexham:object",
+  "$.picks.elc-2026-27-065-middlesbrough-millwall.p1:number",
+  "$.picks.elc-2026-27-065-middlesbrough-millwall.p2:number",
+  "$.picks.elc-2026-27-065-middlesbrough-millwall.savedAt:number",
+  "$.picks.elc-2026-27-065-middlesbrough-millwall:object",
+  "$.picks.elc-2026-27-067-watford-preston-north-end.p1:number",
+  "$.picks.elc-2026-27-067-watford-preston-north-end.p2:number",
+  "$.picks.elc-2026-27-067-watford-preston-north-end.savedAt:number",
+  "$.picks.elc-2026-27-067-watford-preston-north-end:object",
+  "$.picks.elc-2026-27-068-wolverhampton-wanderers-portsmouth.p1:number",
+  "$.picks.elc-2026-27-068-wolverhampton-wanderers-portsmouth.p2:number",
+  "$.picks.elc-2026-27-068-wolverhampton-wanderers-portsmouth.savedAt:number",
+  "$.picks.elc-2026-27-068-wolverhampton-wanderers-portsmouth:object",
+  "$.picks.elc-2026-27-069-charlton-athletic-queens-park-rangers.p1:number",
+  "$.picks.elc-2026-27-069-charlton-athletic-queens-park-rangers.p2:number",
+  "$.picks.elc-2026-27-069-charlton-athletic-queens-park-rangers.savedAt:number",
+  "$.picks.elc-2026-27-069-charlton-athletic-queens-park-rangers:object",
+  "$.picks.elc-2026-27-070-derby-county-west-bromwich-albion.p1:number",
+  "$.picks.elc-2026-27-070-derby-county-west-bromwich-albion.p2:number",
+  "$.picks.elc-2026-27-070-derby-county-west-bromwich-albion.savedAt:number",
+  "$.picks.elc-2026-27-070-derby-county-west-bromwich-albion:object",
+  "$.picks.elc-2026-27-071-norwich-city-birmingham-city.p1:number",
+  "$.picks.elc-2026-27-071-norwich-city-birmingham-city.p2:number",
+  "$.picks.elc-2026-27-071-norwich-city-birmingham-city.savedAt:number",
+  "$.picks.elc-2026-27-071-norwich-city-birmingham-city:object",
+  "$.picks.elc-2026-27-072-wrexham-burnley.p1:number",
+  "$.picks.elc-2026-27-072-wrexham-burnley.p2:number",
+  "$.picks.elc-2026-27-072-wrexham-burnley.savedAt:number",
+  "$.picks.elc-2026-27-072-wrexham-burnley:object",
+  "$.picks.elc-2026-27-074-bolton-wanderers-cardiff-city.p1:number",
+  "$.picks.elc-2026-27-074-bolton-wanderers-cardiff-city.p2:number",
+  "$.picks.elc-2026-27-074-bolton-wanderers-cardiff-city.savedAt:number",
+  "$.picks.elc-2026-27-074-bolton-wanderers-cardiff-city:object",
+  "$.picks.elc-2026-27-075-charlton-athletic-portsmouth.p1:number",
+  "$.picks.elc-2026-27-075-charlton-athletic-portsmouth.p2:number",
+  "$.picks.elc-2026-27-075-charlton-athletic-portsmouth.savedAt:number",
+  "$.picks.elc-2026-27-075-charlton-athletic-portsmouth:object",
+  "$.picks.elc-2026-27-078-preston-north-end-lincoln-city.p1:number",
+  "$.picks.elc-2026-27-078-preston-north-end-lincoln-city.p2:number",
+  "$.picks.elc-2026-27-078-preston-north-end-lincoln-city.savedAt:number",
+  "$.picks.elc-2026-27-078-preston-north-end-lincoln-city:object",
+  "$.picks.elc-2026-27-080-southampton-bristol-city.p1:number",
+  "$.picks.elc-2026-27-080-southampton-bristol-city.p2:number",
+  "$.picks.elc-2026-27-080-southampton-bristol-city.savedAt:number",
+  "$.picks.elc-2026-27-080-southampton-bristol-city:object",
+  "$.picks.elc-2026-27-086-bristol-city-watford.p1:number",
+  "$.picks.elc-2026-27-086-bristol-city-watford.p2:number",
+  "$.picks.elc-2026-27-086-bristol-city-watford.savedAt:number",
+  "$.picks.elc-2026-27-086-bristol-city-watford:object",
+  "$.picks.elc-2026-27-090-millwall-west-ham-united.p1:number",
+  "$.picks.elc-2026-27-090-millwall-west-ham-united.p2:number",
+  "$.picks.elc-2026-27-090-millwall-west-ham-united.savedAt:number",
+  "$.picks.elc-2026-27-090-millwall-west-ham-united:object",
+  "$.picks.elc-2026-27-091-norwich-city-bolton-wanderers.p1:number",
+  "$.picks.elc-2026-27-091-norwich-city-bolton-wanderers.p2:number",
+  "$.picks.elc-2026-27-091-norwich-city-bolton-wanderers.savedAt:number",
+  "$.picks.elc-2026-27-091-norwich-city-bolton-wanderers:object",
+  "$.picks.elc-2026-27-092-portsmouth-blackburn-rovers.p1:number",
+  "$.picks.elc-2026-27-092-portsmouth-blackburn-rovers.p2:number",
+  "$.picks.elc-2026-27-092-portsmouth-blackburn-rovers.savedAt:number",
+  "$.picks.elc-2026-27-092-portsmouth-blackburn-rovers:object",
+  "$.picks.elc-2026-27-093-queens-park-rangers-preston-north-end.p1:number",
+  "$.picks.elc-2026-27-093-queens-park-rangers-preston-north-end.p2:number",
+  "$.picks.elc-2026-27-093-queens-park-rangers-preston-north-end.savedAt:number",
+  "$.picks.elc-2026-27-093-queens-park-rangers-preston-north-end:object",
+  "$.picks.elc-2026-27-094-stoke-city-sheffield-united.p1:number",
+  "$.picks.elc-2026-27-094-stoke-city-sheffield-united.p2:number",
+  "$.picks.elc-2026-27-094-stoke-city-sheffield-united.savedAt:number",
+  "$.picks.elc-2026-27-094-stoke-city-sheffield-united:object",
+  "$.picks.elc-2026-27-097-blackburn-rovers-cardiff-city.p1:number",
+  "$.picks.elc-2026-27-097-blackburn-rovers-cardiff-city.p2:number",
+  "$.picks.elc-2026-27-097-blackburn-rovers-cardiff-city.savedAt:number",
+  "$.picks.elc-2026-27-097-blackburn-rovers-cardiff-city:object",
+  "$.picks.elc-2026-27-098-bolton-wanderers-stoke-city.p1:number",
+  "$.picks.elc-2026-27-098-bolton-wanderers-stoke-city.p2:number",
+  "$.picks.elc-2026-27-098-bolton-wanderers-stoke-city.savedAt:number",
+  "$.picks.elc-2026-27-098-bolton-wanderers-stoke-city:object",
+  "$.picks.elc-2026-27-099-charlton-athletic-bristol-city.p1:number",
+  "$.picks.elc-2026-27-099-charlton-athletic-bristol-city.p2:number",
+  "$.picks.elc-2026-27-099-charlton-athletic-bristol-city.savedAt:number",
+  "$.picks.elc-2026-27-099-charlton-athletic-bristol-city:object",
+  "$.picks.elc-2026-27-100-derby-county-wrexham.p1:number",
+  "$.picks.elc-2026-27-100-derby-county-wrexham.p2:number",
+  "$.picks.elc-2026-27-100-derby-county-wrexham.savedAt:number",
+  "$.picks.elc-2026-27-100-derby-county-wrexham:object",
+  "$.picks.elc-2026-27-101-middlesbrough-wolverhampton-wanderers.p1:number",
+  "$.picks.elc-2026-27-101-middlesbrough-wolverhampton-wanderers.p2:number",
+  "$.picks.elc-2026-27-101-middlesbrough-wolverhampton-wanderers.savedAt:number",
+  "$.picks.elc-2026-27-101-middlesbrough-wolverhampton-wanderers:object",
+  "$.picks.elc-2026-27-102-preston-north-end-millwall.p1:number",
+  "$.picks.elc-2026-27-102-preston-north-end-millwall.p2:number",
+  "$.picks.elc-2026-27-102-preston-north-end-millwall.savedAt:number",
+  "$.picks.elc-2026-27-102-preston-north-end-millwall:object",
+  "$.picks.elc-2026-27-103-sheffield-united-lincoln-city.p1:number",
+  "$.picks.elc-2026-27-103-sheffield-united-lincoln-city.p2:number",
+  "$.picks.elc-2026-27-103-sheffield-united-lincoln-city.savedAt:number",
+  "$.picks.elc-2026-27-103-sheffield-united-lincoln-city:object",
+  "$.picks.elc-2026-27-104-southampton-portsmouth.p1:number",
+  "$.picks.elc-2026-27-104-southampton-portsmouth.p2:number",
+  "$.picks.elc-2026-27-104-southampton-portsmouth.savedAt:number",
+  "$.picks.elc-2026-27-104-southampton-portsmouth:object",
+  "$.picks.elc-2026-27-105-swansea-city-norwich-city.p1:number",
+  "$.picks.elc-2026-27-105-swansea-city-norwich-city.p2:number",
+  "$.picks.elc-2026-27-105-swansea-city-norwich-city.savedAt:number",
+  "$.picks.elc-2026-27-105-swansea-city-norwich-city:object",
+  "$.picks.elc-2026-27-106-watford-burnley.p1:number",
+  "$.picks.elc-2026-27-106-watford-burnley.p2:number",
+  "$.picks.elc-2026-27-106-watford-burnley.savedAt:number",
+  "$.picks.elc-2026-27-106-watford-burnley:object",
+  "$.picks.elc-2026-27-107-west-bromwich-albion-birmingham-city.p1:number",
+  "$.picks.elc-2026-27-107-west-bromwich-albion-birmingham-city.p2:number",
+  "$.picks.elc-2026-27-107-west-bromwich-albion-birmingham-city.savedAt:number",
+  "$.picks.elc-2026-27-107-west-bromwich-albion-birmingham-city:object",
+  "$.picks.elc-2026-27-109-birmingham-city-preston-north-end.p1:number",
+  "$.picks.elc-2026-27-109-birmingham-city-preston-north-end.p2:number",
+  "$.picks.elc-2026-27-109-birmingham-city-preston-north-end.savedAt:number",
+  "$.picks.elc-2026-27-109-birmingham-city-preston-north-end:object",
+  "$.picks.elc-2026-27-112-cardiff-city-watford.p1:number",
+  "$.picks.elc-2026-27-112-cardiff-city-watford.p2:number",
+  "$.picks.elc-2026-27-112-cardiff-city-watford.savedAt:number",
+  "$.picks.elc-2026-27-112-cardiff-city-watford:object",
+  "$.picks.elc-2026-27-113-millwall-swansea-city.p1:number",
+  "$.picks.elc-2026-27-113-millwall-swansea-city.p2:number",
+  "$.picks.elc-2026-27-113-millwall-swansea-city.savedAt:number",
+  "$.picks.elc-2026-27-113-millwall-swansea-city:object",
+  "$.picks.elc-2026-27-115-wolverhampton-wanderers-bolton-wanderers.p1:number",
+  "$.picks.elc-2026-27-115-wolverhampton-wanderers-bolton-wanderers.p2:number",
+  "$.picks.elc-2026-27-115-wolverhampton-wanderers-bolton-wanderers.savedAt:number",
+  "$.picks.elc-2026-27-115-wolverhampton-wanderers-bolton-wanderers:object",
+  "$.picks.elc-2026-27-118-norwich-city-southampton.p1:number",
+  "$.picks.elc-2026-27-118-norwich-city-southampton.p2:number",
+  "$.picks.elc-2026-27-118-norwich-city-southampton.savedAt:number",
+  "$.picks.elc-2026-27-118-norwich-city-southampton:object",
+  "$.picks.elc-2026-27-120-queens-park-rangers-derby-county.p1:number",
+  "$.picks.elc-2026-27-120-queens-park-rangers-derby-county.p2:number",
+  "$.picks.elc-2026-27-120-queens-park-rangers-derby-county.savedAt:number",
+  "$.picks.elc-2026-27-120-queens-park-rangers-derby-county:object",
+  "$.picks.elc-2026-27-121-birmingham-city-queens-park-rangers.p1:number",
+  "$.picks.elc-2026-27-121-birmingham-city-queens-park-rangers.p2:number",
+  "$.picks.elc-2026-27-121-birmingham-city-queens-park-rangers.savedAt:number",
+  "$.picks.elc-2026-27-121-birmingham-city-queens-park-rangers:object",
+  "$.picks.elc-2026-27-122-bristol-city-sheffield-united.p1:number",
+  "$.picks.elc-2026-27-122-bristol-city-sheffield-united.p2:number",
+  "$.picks.elc-2026-27-122-bristol-city-sheffield-united.savedAt:number",
+  "$.picks.elc-2026-27-122-bristol-city-sheffield-united:object",
+  "$.picks.elc-2026-27-124-derby-county-stoke-city.p1:number",
+  "$.picks.elc-2026-27-124-derby-county-stoke-city.p2:number",
+  "$.picks.elc-2026-27-124-derby-county-stoke-city.savedAt:number",
+  "$.picks.elc-2026-27-124-derby-county-stoke-city:object",
+  "$.picks.elc-2026-27-126-millwall-lincoln-city.p1:number",
+  "$.picks.elc-2026-27-126-millwall-lincoln-city.p2:number",
+  "$.picks.elc-2026-27-126-millwall-lincoln-city.savedAt:number",
+  "$.picks.elc-2026-27-126-millwall-lincoln-city:object",
+  "$.picks.elc-2026-27-127-norwich-city-portsmouth.p1:number",
+  "$.picks.elc-2026-27-127-norwich-city-portsmouth.p2:number",
+  "$.picks.elc-2026-27-127-norwich-city-portsmouth.savedAt:number",
+  "$.picks.elc-2026-27-127-norwich-city-portsmouth:object",
+  "$.picks.elc-2026-27-128-southampton-bolton-wanderers.p1:number",
+  "$.picks.elc-2026-27-128-southampton-bolton-wanderers.p2:number",
+  "$.picks.elc-2026-27-128-southampton-bolton-wanderers.savedAt:number",
+  "$.picks.elc-2026-27-128-southampton-bolton-wanderers:object",
+  "$.picks.elc-2026-27-129-swansea-city-west-ham-united.p1:number",
+  "$.picks.elc-2026-27-129-swansea-city-west-ham-united.p2:number",
+  "$.picks.elc-2026-27-129-swansea-city-west-ham-united.savedAt:number",
+  "$.picks.elc-2026-27-129-swansea-city-west-ham-united:object",
+  "$.picks.elc-2026-27-130-watford-charlton-athletic.p1:number",
+  "$.picks.elc-2026-27-130-watford-charlton-athletic.p2:number",
+  "$.picks.elc-2026-27-130-watford-charlton-athletic.savedAt:number",
+  "$.picks.elc-2026-27-130-watford-charlton-athletic:object",
+  "$.picks.elc-2026-27-132-wrexham-preston-north-end.p1:number",
+  "$.picks.elc-2026-27-132-wrexham-preston-north-end.p2:number",
+  "$.picks.elc-2026-27-132-wrexham-preston-north-end.savedAt:number",
+  "$.picks.elc-2026-27-132-wrexham-preston-north-end:object",
+  "$.picks.elc-2026-27-136-charlton-athletic-norwich-city.p1:number",
+  "$.picks.elc-2026-27-136-charlton-athletic-norwich-city.p2:number",
+  "$.picks.elc-2026-27-136-charlton-athletic-norwich-city.savedAt:number",
+  "$.picks.elc-2026-27-136-charlton-athletic-norwich-city:object",
+  "$.picks.elc-2026-27-139-preston-north-end-west-bromwich-albion.p1:number",
+  "$.picks.elc-2026-27-139-preston-north-end-west-bromwich-albion.p2:number",
+  "$.picks.elc-2026-27-139-preston-north-end-west-bromwich-albion.savedAt:number",
+  "$.picks.elc-2026-27-139-preston-north-end-west-bromwich-albion:object",
+  "$.picks.elc-2026-27-140-queens-park-rangers-swansea-city.p1:number",
+  "$.picks.elc-2026-27-140-queens-park-rangers-swansea-city.p2:number",
+  "$.picks.elc-2026-27-140-queens-park-rangers-swansea-city.savedAt:number",
+  "$.picks.elc-2026-27-140-queens-park-rangers-swansea-city:object",
+  "$.picks.elc-2026-27-141-sheffield-united-derby-county.p1:number",
+  "$.picks.elc-2026-27-141-sheffield-united-derby-county.p2:number",
+  "$.picks.elc-2026-27-141-sheffield-united-derby-county.savedAt:number",
+  "$.picks.elc-2026-27-141-sheffield-united-derby-county:object",
+  "$.picks.elc-2026-27-143-west-ham-united-southampton.p1:number",
+  "$.picks.elc-2026-27-143-west-ham-united-southampton.p2:number",
+  "$.picks.elc-2026-27-143-west-ham-united-southampton.savedAt:number",
+  "$.picks.elc-2026-27-143-west-ham-united-southampton:object",
+  "$.picks.elc-2026-27-147-lincoln-city-birmingham-city.p1:number",
+  "$.picks.elc-2026-27-147-lincoln-city-birmingham-city.p2:number",
+  "$.picks.elc-2026-27-147-lincoln-city-birmingham-city.savedAt:number",
+  "$.picks.elc-2026-27-147-lincoln-city-birmingham-city:object",
+  "$.picks.elc-2026-27-150-norwich-city-watford.p1:number",
+  "$.picks.elc-2026-27-150-norwich-city-watford.p2:number",
+  "$.picks.elc-2026-27-150-norwich-city-watford.savedAt:number",
+  "$.picks.elc-2026-27-150-norwich-city-watford:object",
+  "$.picks.elc-2026-27-151-sheffield-united-wrexham.p1:number",
+  "$.picks.elc-2026-27-151-sheffield-united-wrexham.p2:number",
+  "$.picks.elc-2026-27-151-sheffield-united-wrexham.savedAt:number",
+  "$.picks.elc-2026-27-151-sheffield-united-wrexham:object",
+  "$.picks.elc-2026-27-155-west-ham-united-west-bromwich-albion.p1:number",
+  "$.picks.elc-2026-27-155-west-ham-united-west-bromwich-albion.p2:number",
+  "$.picks.elc-2026-27-155-west-ham-united-west-bromwich-albion.savedAt:number",
+  "$.picks.elc-2026-27-155-west-ham-united-west-bromwich-albion:object",
+  "$.picks.elc-2026-27-156-wolverhampton-wanderers-cardiff-city.p1:number",
+  "$.picks.elc-2026-27-156-wolverhampton-wanderers-cardiff-city.p2:number",
+  "$.picks.elc-2026-27-156-wolverhampton-wanderers-cardiff-city.savedAt:number",
+  "$.picks.elc-2026-27-156-wolverhampton-wanderers-cardiff-city:object",
+  "$.picks.elc-2026-27-163-watford-lincoln-city.p1:number",
+  "$.picks.elc-2026-27-163-watford-lincoln-city.p2:number",
+  "$.picks.elc-2026-27-163-watford-lincoln-city.savedAt:number",
+  "$.picks.elc-2026-27-163-watford-lincoln-city:object",
+  "$.picks.elc-2026-27-166-cardiff-city-west-ham-united.p1:number",
+  "$.picks.elc-2026-27-166-cardiff-city-west-ham-united.p2:number",
+  "$.picks.elc-2026-27-166-cardiff-city-west-ham-united.savedAt:number",
+  "$.picks.elc-2026-27-166-cardiff-city-west-ham-united:object",
+  "$.picks.elc-2026-27-169-birmingham-city-swansea-city.p1:number",
+  "$.picks.elc-2026-27-169-birmingham-city-swansea-city.p2:number",
+  "$.picks.elc-2026-27-169-birmingham-city-swansea-city.savedAt:number",
+  "$.picks.elc-2026-27-169-birmingham-city-swansea-city:object",
+  "$.picks.elc-2026-27-174-derby-county-bolton-wanderers.p1:number",
+  "$.picks.elc-2026-27-174-derby-county-bolton-wanderers.p2:number",
+  "$.picks.elc-2026-27-174-derby-county-bolton-wanderers.savedAt:number",
+  "$.picks.elc-2026-27-174-derby-county-bolton-wanderers:object",
+  "$.picks.elc-2026-27-177-queens-park-rangers-lincoln-city.p1:number",
+  "$.picks.elc-2026-27-177-queens-park-rangers-lincoln-city.p2:number",
+  "$.picks.elc-2026-27-177-queens-park-rangers-lincoln-city.savedAt:number",
+  "$.picks.elc-2026-27-177-queens-park-rangers-lincoln-city:object",
+  "$.picks.elc-2026-27-179-west-bromwich-albion-millwall.p1:number",
+  "$.picks.elc-2026-27-179-west-bromwich-albion-millwall.p2:number",
+  "$.picks.elc-2026-27-179-west-bromwich-albion-millwall.savedAt:number",
+  "$.picks.elc-2026-27-179-west-bromwich-albion-millwall:object",
+  "$.picks.elc-2026-27-180-wrexham-wolverhampton-wanderers.p1:number",
+  "$.picks.elc-2026-27-180-wrexham-wolverhampton-wanderers.p2:number",
+  "$.picks.elc-2026-27-180-wrexham-wolverhampton-wanderers.savedAt:number",
+  "$.picks.elc-2026-27-180-wrexham-wolverhampton-wanderers:object",
+  "$.picks.elc-2026-27-183-lincoln-city-wrexham.p1:number",
+  "$.picks.elc-2026-27-183-lincoln-city-wrexham.p2:number",
+  "$.picks.elc-2026-27-183-lincoln-city-wrexham.savedAt:number",
+  "$.picks.elc-2026-27-183-lincoln-city-wrexham:object",
+  "$.picks.elc-2026-27-185-millwall-queens-park-rangers.p1:number",
+  "$.picks.elc-2026-27-185-millwall-queens-park-rangers.p2:number",
+  "$.picks.elc-2026-27-185-millwall-queens-park-rangers.savedAt:number",
+  "$.picks.elc-2026-27-185-millwall-queens-park-rangers:object",
+  "$.picks.elc-2026-27-187-sheffield-united-watford.p1:number",
+  "$.picks.elc-2026-27-187-sheffield-united-watford.p2:number",
+  "$.picks.elc-2026-27-187-sheffield-united-watford.savedAt:number",
+  "$.picks.elc-2026-27-187-sheffield-united-watford:object",
+  "$.picks.elc-2026-27-190-swansea-city-west-bromwich-albion.p1:number",
+  "$.picks.elc-2026-27-190-swansea-city-west-bromwich-albion.p2:number",
+  "$.picks.elc-2026-27-190-swansea-city-west-bromwich-albion.savedAt:number",
+  "$.picks.elc-2026-27-190-swansea-city-west-bromwich-albion:object",
+  "$.picks.elc-2026-27-191-west-ham-united-preston-north-end.p1:number",
+  "$.picks.elc-2026-27-191-west-ham-united-preston-north-end.p2:number",
+  "$.picks.elc-2026-27-191-west-ham-united-preston-north-end.savedAt:number",
+  "$.picks.elc-2026-27-191-west-ham-united-preston-north-end:object",
+  "$.picks.elc-2026-27-195-charlton-athletic-lincoln-city.p1:number",
+  "$.picks.elc-2026-27-195-charlton-athletic-lincoln-city.p2:number",
+  "$.picks.elc-2026-27-195-charlton-athletic-lincoln-city.savedAt:number",
+  "$.picks.elc-2026-27-195-charlton-athletic-lincoln-city:object",
+  "$.picks.elc-2026-27-199-sheffield-united-southampton.p1:number",
+  "$.picks.elc-2026-27-199-sheffield-united-southampton.p2:number",
+  "$.picks.elc-2026-27-199-sheffield-united-southampton.savedAt:number",
+  "$.picks.elc-2026-27-199-sheffield-united-southampton:object",
+  "$.picks.elc-2026-27-200-wolverhampton-wanderers-derby-county.p1:number",
+  "$.picks.elc-2026-27-200-wolverhampton-wanderers-derby-county.p2:number",
+  "$.picks.elc-2026-27-200-wolverhampton-wanderers-derby-county.savedAt:number",
+  "$.picks.elc-2026-27-200-wolverhampton-wanderers-derby-county:object",
+  "$.picks.elc-2026-27-203-stoke-city-millwall.p1:number",
+  "$.picks.elc-2026-27-203-stoke-city-millwall.p2:number",
+  "$.picks.elc-2026-27-203-stoke-city-millwall.savedAt:number",
+  "$.picks.elc-2026-27-203-stoke-city-millwall:object",
+  "$.picks.elc-2026-27-207-derby-county-watford.p1:number",
+  "$.picks.elc-2026-27-207-derby-county-watford.p2:number",
+  "$.picks.elc-2026-27-207-derby-county-watford.savedAt:number",
+  "$.picks.elc-2026-27-207-derby-county-watford:object",
+  "$.picks.elc-2026-27-211-queens-park-rangers-sheffield-united.p1:number",
+  "$.picks.elc-2026-27-211-queens-park-rangers-sheffield-united.p2:number",
+  "$.picks.elc-2026-27-211-queens-park-rangers-sheffield-united.savedAt:number",
+  "$.picks.elc-2026-27-211-queens-park-rangers-sheffield-united:object",
+  "$.picks.elc-2026-27-216-wrexham-portsmouth.p1:number",
+  "$.picks.elc-2026-27-216-wrexham-portsmouth.p2:number",
+  "$.picks.elc-2026-27-216-wrexham-portsmouth.savedAt:number",
+  "$.picks.elc-2026-27-216-wrexham-portsmouth:object",
+  "$.picks.elc-2026-27-219-burnley-preston-north-end.p1:number",
+  "$.picks.elc-2026-27-219-burnley-preston-north-end.p2:number",
+  "$.picks.elc-2026-27-219-burnley-preston-north-end.savedAt:number",
+  "$.picks.elc-2026-27-219-burnley-preston-north-end:object",
+  "$.picks.elc-2026-27-220-cardiff-city-lincoln-city.p1:number",
+  "$.picks.elc-2026-27-220-cardiff-city-lincoln-city.p2:number",
+  "$.picks.elc-2026-27-220-cardiff-city-lincoln-city.savedAt:number",
+  "$.picks.elc-2026-27-220-cardiff-city-lincoln-city:object",
+  "$.picks.elc-2026-27-221-charlton-athletic-birmingham-city.p1:number",
+  "$.picks.elc-2026-27-221-charlton-athletic-birmingham-city.p2:number",
+  "$.picks.elc-2026-27-221-charlton-athletic-birmingham-city.savedAt:number",
+  "$.picks.elc-2026-27-221-charlton-athletic-birmingham-city:object",
+  "$.picks.elc-2026-27-222-middlesbrough-derby-county.p1:number",
+  "$.picks.elc-2026-27-222-middlesbrough-derby-county.p2:number",
+  "$.picks.elc-2026-27-222-middlesbrough-derby-county.savedAt:number",
+  "$.picks.elc-2026-27-222-middlesbrough-derby-county:object",
+  "$.picks.elc-2026-27-223-norwich-city-wrexham.p1:number",
+  "$.picks.elc-2026-27-223-norwich-city-wrexham.p2:number",
+  "$.picks.elc-2026-27-223-norwich-city-wrexham.savedAt:number",
+  "$.picks.elc-2026-27-223-norwich-city-wrexham:object",
+  "$.picks.elc-2026-27-226-stoke-city-queens-park-rangers.p1:number",
+  "$.picks.elc-2026-27-226-stoke-city-queens-park-rangers.p2:number",
+  "$.picks.elc-2026-27-226-stoke-city-queens-park-rangers.savedAt:number",
+  "$.picks.elc-2026-27-226-stoke-city-queens-park-rangers:object",
+  "$.picks.pl-2026-27-001-arsenal-coventry-city.p1:number",
+  "$.picks.pl-2026-27-001-arsenal-coventry-city.p2:number",
+  "$.picks.pl-2026-27-001-arsenal-coventry-city.savedAt:number",
+  "$.picks.pl-2026-27-001-arsenal-coventry-city:object",
+  "$.picks.pl-2026-27-002-hull-city-manchester-united.p1:number",
+  "$.picks.pl-2026-27-002-hull-city-manchester-united.p2:number",
+  "$.picks.pl-2026-27-002-hull-city-manchester-united.savedAt:number",
+  "$.picks.pl-2026-27-002-hull-city-manchester-united:object",
+  "$.picks.pl-2026-27-003-everton-crystal-palace.p1:number",
+  "$.picks.pl-2026-27-003-everton-crystal-palace.p2:number",
+  "$.picks.pl-2026-27-003-everton-crystal-palace.savedAt:number",
+  "$.picks.pl-2026-27-003-everton-crystal-palace:object",
+  "$.picks.pl-2026-27-004-ipswich-town-sunderland.p1:number",
+  "$.picks.pl-2026-27-004-ipswich-town-sunderland.p2:number",
+  "$.picks.pl-2026-27-004-ipswich-town-sunderland.savedAt:number",
+  "$.picks.pl-2026-27-004-ipswich-town-sunderland:object",
+  "$.picks.pl-2026-27-005-nottingham-forest-leeds-united.p1:number",
+  "$.picks.pl-2026-27-005-nottingham-forest-leeds-united.p2:number",
+  "$.picks.pl-2026-27-005-nottingham-forest-leeds-united.savedAt:number",
+  "$.picks.pl-2026-27-005-nottingham-forest-leeds-united:object",
+  "$.picks.pl-2026-27-006-brentford-tottenham-hotspur.p1:number",
+  "$.picks.pl-2026-27-006-brentford-tottenham-hotspur.p2:number",
+  "$.picks.pl-2026-27-006-brentford-tottenham-hotspur.savedAt:number",
+  "$.picks.pl-2026-27-006-brentford-tottenham-hotspur:object",
+  "$.picks.pl-2026-27-007-brighton-hove-albion-aston-villa.p1:number",
+  "$.picks.pl-2026-27-007-brighton-hove-albion-aston-villa.p2:number",
+  "$.picks.pl-2026-27-007-brighton-hove-albion-aston-villa.savedAt:number",
+  "$.picks.pl-2026-27-007-brighton-hove-albion-aston-villa:object",
+  "$.picks.pl-2026-27-008-manchester-city-afc-bournemouth.p1:number",
+  "$.picks.pl-2026-27-008-manchester-city-afc-bournemouth.p2:number",
+  "$.picks.pl-2026-27-008-manchester-city-afc-bournemouth.savedAt:number",
+  "$.picks.pl-2026-27-008-manchester-city-afc-bournemouth:object",
+  "$.picks.pl-2026-27-009-newcastle-united-liverpool.p1:number",
+  "$.picks.pl-2026-27-009-newcastle-united-liverpool.p2:number",
+  "$.picks.pl-2026-27-009-newcastle-united-liverpool.savedAt:number",
+  "$.picks.pl-2026-27-009-newcastle-united-liverpool:object",
+  "$.picks.pl-2026-27-010-fulham-chelsea.p1:number",
+  "$.picks.pl-2026-27-010-fulham-chelsea.p2:number",
+  "$.picks.pl-2026-27-010-fulham-chelsea.savedAt:number",
+  "$.picks.pl-2026-27-010-fulham-chelsea:object",
+  "$.picks.pl-2026-27-011-crystal-palace-manchester-city.p1:number",
+  "$.picks.pl-2026-27-011-crystal-palace-manchester-city.p2:number",
+  "$.picks.pl-2026-27-011-crystal-palace-manchester-city.savedAt:number",
+  "$.picks.pl-2026-27-011-crystal-palace-manchester-city:object",
+  "$.picks.pl-2026-27-012-liverpool-nottingham-forest.p1:number",
+  "$.picks.pl-2026-27-012-liverpool-nottingham-forest.p2:number",
+  "$.picks.pl-2026-27-012-liverpool-nottingham-forest.savedAt:number",
+  "$.picks.pl-2026-27-012-liverpool-nottingham-forest:object",
+  "$.picks.pl-2026-27-013-afc-bournemouth-everton.p1:number",
+  "$.picks.pl-2026-27-013-afc-bournemouth-everton.p2:number",
+  "$.picks.pl-2026-27-013-afc-bournemouth-everton.savedAt:number",
+  "$.picks.pl-2026-27-013-afc-bournemouth-everton:object",
+  "$.picks.pl-2026-27-014-coventry-city-hull-city.p1:number",
+  "$.picks.pl-2026-27-014-coventry-city-hull-city.p2:number",
+  "$.picks.pl-2026-27-014-coventry-city-hull-city.savedAt:number",
+  "$.picks.pl-2026-27-014-coventry-city-hull-city:object",
+  "$.picks.pl-2026-27-015-tottenham-hotspur-newcastle-united.p1:number",
+  "$.picks.pl-2026-27-015-tottenham-hotspur-newcastle-united.p2:number",
+  "$.picks.pl-2026-27-015-tottenham-hotspur-newcastle-united.savedAt:number",
+  "$.picks.pl-2026-27-015-tottenham-hotspur-newcastle-united:object",
+  "$.picks.pl-2026-27-016-chelsea-brighton-hove-albion.p1:number",
+  "$.picks.pl-2026-27-016-chelsea-brighton-hove-albion.p2:number",
+  "$.picks.pl-2026-27-016-chelsea-brighton-hove-albion.savedAt:number",
+  "$.picks.pl-2026-27-016-chelsea-brighton-hove-albion:object",
+  "$.picks.pl-2026-27-017-leeds-united-brentford.p1:number",
+  "$.picks.pl-2026-27-017-leeds-united-brentford.p2:number",
+  "$.picks.pl-2026-27-017-leeds-united-brentford.savedAt:number",
+  "$.picks.pl-2026-27-017-leeds-united-brentford:object",
+  "$.picks.pl-2026-27-019-manchester-united-ipswich-town.p1:number",
+  "$.picks.pl-2026-27-019-manchester-united-ipswich-town.p2:number",
+  "$.picks.pl-2026-27-019-manchester-united-ipswich-town.savedAt:number",
+  "$.picks.pl-2026-27-019-manchester-united-ipswich-town:object",
+  "$.picks.pl-2026-27-022-newcastle-united-afc-bournemouth.p1:number",
+  "$.picks.pl-2026-27-022-newcastle-united-afc-bournemouth.p2:number",
+  "$.picks.pl-2026-27-022-newcastle-united-afc-bournemouth.savedAt:number",
+  "$.picks.pl-2026-27-022-newcastle-united-afc-bournemouth:object",
+  "$.picks.pl-2026-27-023-brentford-sunderland.p1:number",
+  "$.picks.pl-2026-27-023-brentford-sunderland.p2:number",
+  "$.picks.pl-2026-27-023-brentford-sunderland.savedAt:number",
+  "$.picks.pl-2026-27-023-brentford-sunderland:object",
+  "$.picks.pl-2026-27-024-brighton-hove-albion-leeds-united.p1:number",
+  "$.picks.pl-2026-27-024-brighton-hove-albion-leeds-united.p2:number",
+  "$.picks.pl-2026-27-024-brighton-hove-albion-leeds-united.savedAt:number",
+  "$.picks.pl-2026-27-024-brighton-hove-albion-leeds-united:object",
+  "$.picks.pl-2026-27-025-fulham-crystal-palace.p1:number",
+  "$.picks.pl-2026-27-025-fulham-crystal-palace.p2:number",
+  "$.picks.pl-2026-27-025-fulham-crystal-palace.savedAt:number",
+  "$.picks.pl-2026-27-025-fulham-crystal-palace:object",
+  "$.picks.pl-2026-27-026-manchester-city-coventry-city.p1:number",
+  "$.picks.pl-2026-27-026-manchester-city-coventry-city.p2:number",
+  "$.picks.pl-2026-27-026-manchester-city-coventry-city.savedAt:number",
+  "$.picks.pl-2026-27-026-manchester-city-coventry-city:object",
+  "$.picks.pl-2026-27-027-nottingham-forest-tottenham-hotspur.p1:number",
+  "$.picks.pl-2026-27-027-nottingham-forest-tottenham-hotspur.p2:number",
+  "$.picks.pl-2026-27-027-nottingham-forest-tottenham-hotspur.savedAt:number",
+  "$.picks.pl-2026-27-027-nottingham-forest-tottenham-hotspur:object",
+  "$.picks.pl-2026-27-028-hull-city-aston-villa.p1:number",
+  "$.picks.pl-2026-27-028-hull-city-aston-villa.p2:number",
+  "$.picks.pl-2026-27-028-hull-city-aston-villa.savedAt:number",
+  "$.picks.pl-2026-27-028-hull-city-aston-villa:object",
+  "$.picks.pl-2026-27-029-everton-manchester-united.p1:number",
+  "$.picks.pl-2026-27-029-everton-manchester-united.p2:number",
+  "$.picks.pl-2026-27-029-everton-manchester-united.savedAt:number",
+  "$.picks.pl-2026-27-029-everton-manchester-united:object",
+  "$.picks.pl-2026-27-030-arsenal-chelsea.p1:number",
+  "$.picks.pl-2026-27-030-arsenal-chelsea.p2:number",
+  "$.picks.pl-2026-27-030-arsenal-chelsea.savedAt:number",
+  "$.picks.pl-2026-27-030-arsenal-chelsea:object",
+  "$.picks.pl-2026-27-031-afc-bournemouth-brentford.p1:number",
+  "$.picks.pl-2026-27-031-afc-bournemouth-brentford.p2:number",
+  "$.picks.pl-2026-27-031-afc-bournemouth-brentford.savedAt:number",
+  "$.picks.pl-2026-27-031-afc-bournemouth-brentford:object",
+  "$.picks.pl-2026-27-032-aston-villa-nottingham-forest.p1:number",
+  "$.picks.pl-2026-27-032-aston-villa-nottingham-forest.p2:number",
+  "$.picks.pl-2026-27-032-aston-villa-nottingham-forest.savedAt:number",
+  "$.picks.pl-2026-27-032-aston-villa-nottingham-forest:object",
+  "$.picks.pl-2026-27-033-chelsea-hull-city.p1:number",
+  "$.picks.pl-2026-27-033-chelsea-hull-city.p2:number",
+  "$.picks.pl-2026-27-033-chelsea-hull-city.savedAt:number",
+  "$.picks.pl-2026-27-033-chelsea-hull-city:object",
+  "$.picks.pl-2026-27-034-crystal-palace-ipswich-town.p1:number",
+  "$.picks.pl-2026-27-034-crystal-palace-ipswich-town.p2:number",
+  "$.picks.pl-2026-27-034-crystal-palace-ipswich-town.savedAt:number",
+  "$.picks.pl-2026-27-034-crystal-palace-ipswich-town:object",
+  "$.picks.pl-2026-27-035-liverpool-fulham.p1:number",
+  "$.picks.pl-2026-27-035-liverpool-fulham.p2:number",
+  "$.picks.pl-2026-27-035-liverpool-fulham.savedAt:number",
+  "$.picks.pl-2026-27-035-liverpool-fulham:object",
+  "$.picks.pl-2026-27-036-tottenham-hotspur-everton.p1:number",
+  "$.picks.pl-2026-27-036-tottenham-hotspur-everton.p2:number",
+  "$.picks.pl-2026-27-036-tottenham-hotspur-everton.savedAt:number",
+  "$.picks.pl-2026-27-036-tottenham-hotspur-everton:object",
+  "$.picks.pl-2026-27-037-sunderland-arsenal.p1:number",
+  "$.picks.pl-2026-27-037-sunderland-arsenal.p2:number",
+  "$.picks.pl-2026-27-037-sunderland-arsenal.savedAt:number",
+  "$.picks.pl-2026-27-037-sunderland-arsenal:object",
+  "$.picks.pl-2026-27-038-coventry-city-brighton-hove-albion.p1:number",
+  "$.picks.pl-2026-27-038-coventry-city-brighton-hove-albion.p2:number",
+  "$.picks.pl-2026-27-038-coventry-city-brighton-hove-albion.savedAt:number",
+  "$.picks.pl-2026-27-038-coventry-city-brighton-hove-albion:object",
+  "$.picks.pl-2026-27-039-manchester-united-manchester-city.p1:number",
+  "$.picks.pl-2026-27-039-manchester-united-manchester-city.p2:number",
+  "$.picks.pl-2026-27-039-manchester-united-manchester-city.savedAt:number",
+  "$.picks.pl-2026-27-039-manchester-united-manchester-city:object",
+  "$.picks.pl-2026-27-040-leeds-united-newcastle-united.p1:number",
+  "$.picks.pl-2026-27-040-leeds-united-newcastle-united.p2:number",
+  "$.picks.pl-2026-27-040-leeds-united-newcastle-united.savedAt:number",
+  "$.picks.pl-2026-27-040-leeds-united-newcastle-united:object",
+  "$.picks.pl-2026-27-042-tottenham-hotspur-aston-villa.p1:number",
+  "$.picks.pl-2026-27-042-tottenham-hotspur-aston-villa.p2:number",
+  "$.picks.pl-2026-27-042-tottenham-hotspur-aston-villa.savedAt:number",
+  "$.picks.pl-2026-27-042-tottenham-hotspur-aston-villa:object",
+  "$.picks.pl-2026-27-043-brighton-hove-albion-arsenal.p1:number",
+  "$.picks.pl-2026-27-043-brighton-hove-albion-arsenal.p2:number",
+  "$.picks.pl-2026-27-043-brighton-hove-albion-arsenal.savedAt:number",
+  "$.picks.pl-2026-27-043-brighton-hove-albion-arsenal:object",
+  "$.picks.pl-2026-27-044-everton-ipswich-town.p1:number",
+  "$.picks.pl-2026-27-044-everton-ipswich-town.p2:number",
+  "$.picks.pl-2026-27-044-everton-ipswich-town.savedAt:number",
+  "$.picks.pl-2026-27-044-everton-ipswich-town:object",
+  "$.picks.pl-2026-27-045-leeds-united-crystal-palace.p1:number",
+  "$.picks.pl-2026-27-045-leeds-united-crystal-palace.p2:number",
+  "$.picks.pl-2026-27-045-leeds-united-crystal-palace.savedAt:number",
+  "$.picks.pl-2026-27-045-leeds-united-crystal-palace:object",
+  "$.picks.pl-2026-27-046-manchester-city-sunderland.p1:number",
+  "$.picks.pl-2026-27-046-manchester-city-sunderland.p2:number",
+  "$.picks.pl-2026-27-046-manchester-city-sunderland.savedAt:number",
+  "$.picks.pl-2026-27-046-manchester-city-sunderland:object",
+  "$.picks.pl-2026-27-047-newcastle-united-hull-city.p1:number",
+  "$.picks.pl-2026-27-047-newcastle-united-hull-city.p2:number",
+  "$.picks.pl-2026-27-047-newcastle-united-hull-city.savedAt:number",
+  "$.picks.pl-2026-27-047-newcastle-united-hull-city:object",
+  "$.picks.pl-2026-27-048-nottingham-forest-coventry-city.p1:number",
+  "$.picks.pl-2026-27-048-nottingham-forest-coventry-city.p2:number",
+  "$.picks.pl-2026-27-048-nottingham-forest-coventry-city.savedAt:number",
+  "$.picks.pl-2026-27-048-nottingham-forest-coventry-city:object",
+  "$.picks.pl-2026-27-049-afc-bournemouth-liverpool.p1:number",
+  "$.picks.pl-2026-27-049-afc-bournemouth-liverpool.p2:number",
+  "$.picks.pl-2026-27-049-afc-bournemouth-liverpool.savedAt:number",
+  "$.picks.pl-2026-27-049-afc-bournemouth-liverpool:object",
+  "$.picks.pl-2026-27-050-fulham-manchester-united.p1:number",
+  "$.picks.pl-2026-27-050-fulham-manchester-united.p2:number",
+  "$.picks.pl-2026-27-050-fulham-manchester-united.savedAt:number",
+  "$.picks.pl-2026-27-050-fulham-manchester-united:object",
+  "$.picks.pl-2026-27-051-arsenal-leeds-united.p1:number",
+  "$.picks.pl-2026-27-051-arsenal-leeds-united.p2:number",
+  "$.picks.pl-2026-27-051-arsenal-leeds-united.savedAt:number",
+  "$.picks.pl-2026-27-051-arsenal-leeds-united:object",
+  "$.picks.pl-2026-27-052-aston-villa-brentford.p1:number",
+  "$.picks.pl-2026-27-052-aston-villa-brentford.p2:number",
+  "$.picks.pl-2026-27-052-aston-villa-brentford.savedAt:number",
+  "$.picks.pl-2026-27-052-aston-villa-brentford:object",
+  "$.picks.pl-2026-27-053-chelsea-afc-bournemouth.p1:number",
+  "$.picks.pl-2026-27-053-chelsea-afc-bournemouth.p2:number",
+  "$.picks.pl-2026-27-053-chelsea-afc-bournemouth.savedAt:number",
+  "$.picks.pl-2026-27-053-chelsea-afc-bournemouth:object",
+  "$.picks.pl-2026-27-054-coventry-city-newcastle-united.p1:number",
+  "$.picks.pl-2026-27-054-coventry-city-newcastle-united.p2:number",
+  "$.picks.pl-2026-27-054-coventry-city-newcastle-united.savedAt:number",
+  "$.picks.pl-2026-27-054-coventry-city-newcastle-united:object",
+  "$.picks.pl-2026-27-055-crystal-palace-nottingham-forest.p1:number",
+  "$.picks.pl-2026-27-055-crystal-palace-nottingham-forest.p2:number",
+  "$.picks.pl-2026-27-055-crystal-palace-nottingham-forest.savedAt:number",
+  "$.picks.pl-2026-27-055-crystal-palace-nottingham-forest:object",
+  "$.picks.pl-2026-27-056-hull-city-everton.p1:number",
+  "$.picks.pl-2026-27-056-hull-city-everton.p2:number",
+  "$.picks.pl-2026-27-056-hull-city-everton.savedAt:number",
+  "$.picks.pl-2026-27-056-hull-city-everton:object",
+  "$.picks.pl-2026-27-058-liverpool-manchester-city.p1:number",
+  "$.picks.pl-2026-27-058-liverpool-manchester-city.p2:number",
+  "$.picks.pl-2026-27-058-liverpool-manchester-city.savedAt:number",
+  "$.picks.pl-2026-27-058-liverpool-manchester-city:object",
+  "$.picks.pl-2026-27-059-manchester-united-tottenham-hotspur.p1:number",
+  "$.picks.pl-2026-27-059-manchester-united-tottenham-hotspur.p2:number",
+  "$.picks.pl-2026-27-059-manchester-united-tottenham-hotspur.savedAt:number",
+  "$.picks.pl-2026-27-059-manchester-united-tottenham-hotspur:object",
+  "$.picks.pl-2026-27-061-afc-bournemouth-sunderland.p1:number",
+  "$.picks.pl-2026-27-061-afc-bournemouth-sunderland.p2:number",
+  "$.picks.pl-2026-27-061-afc-bournemouth-sunderland.savedAt:number",
+  "$.picks.pl-2026-27-061-afc-bournemouth-sunderland:object",
+  "$.picks.pl-2026-27-062-brentford-liverpool.p1:number",
+  "$.picks.pl-2026-27-062-brentford-liverpool.p2:number",
+  "$.picks.pl-2026-27-062-brentford-liverpool.savedAt:number",
+  "$.picks.pl-2026-27-062-brentford-liverpool:object",
+  "$.picks.pl-2026-27-064-everton-chelsea.p1:number",
+  "$.picks.pl-2026-27-064-everton-chelsea.p2:number",
+  "$.picks.pl-2026-27-064-everton-chelsea.savedAt:number",
+  "$.picks.pl-2026-27-064-everton-chelsea:object",
+  "$.picks.pl-2026-27-065-fulham-hull-city.p1:number",
+  "$.picks.pl-2026-27-065-fulham-hull-city.p2:number",
+  "$.picks.pl-2026-27-065-fulham-hull-city.savedAt:number",
+  "$.picks.pl-2026-27-065-fulham-hull-city:object",
+  "$.picks.pl-2026-27-066-leeds-united-manchester-united.p1:number",
+  "$.picks.pl-2026-27-066-leeds-united-manchester-united.p2:number",
+  "$.picks.pl-2026-27-066-leeds-united-manchester-united.savedAt:number",
+  "$.picks.pl-2026-27-066-leeds-united-manchester-united:object",
+  "$.picks.pl-2026-27-067-manchester-city-ipswich-town.p1:number",
+  "$.picks.pl-2026-27-067-manchester-city-ipswich-town.p2:number",
+  "$.picks.pl-2026-27-067-manchester-city-ipswich-town.savedAt:number",
+  "$.picks.pl-2026-27-067-manchester-city-ipswich-town:object",
+  "$.picks.pl-2026-27-068-newcastle-united-aston-villa.p1:number",
+  "$.picks.pl-2026-27-068-newcastle-united-aston-villa.p2:number",
+  "$.picks.pl-2026-27-068-newcastle-united-aston-villa.savedAt:number",
+  "$.picks.pl-2026-27-068-newcastle-united-aston-villa:object",
+  "$.picks.pl-2026-27-069-nottingham-forest-arsenal.p1:number",
+  "$.picks.pl-2026-27-069-nottingham-forest-arsenal.p2:number",
+  "$.picks.pl-2026-27-069-nottingham-forest-arsenal.savedAt:number",
+  "$.picks.pl-2026-27-069-nottingham-forest-arsenal:object",
+  "$.picks.pl-2026-27-071-arsenal-everton.p1:number",
+  "$.picks.pl-2026-27-071-arsenal-everton.p2:number",
+  "$.picks.pl-2026-27-071-arsenal-everton.savedAt:number",
+  "$.picks.pl-2026-27-071-arsenal-everton:object",
+  "$.picks.pl-2026-27-072-aston-villa-manchester-city.p1:number",
+  "$.picks.pl-2026-27-072-aston-villa-manchester-city.p2:number",
+  "$.picks.pl-2026-27-072-aston-villa-manchester-city.savedAt:number",
+  "$.picks.pl-2026-27-072-aston-villa-manchester-city:object",
+  "$.picks.pl-2026-27-073-chelsea-tottenham-hotspur.p1:number",
+  "$.picks.pl-2026-27-073-chelsea-tottenham-hotspur.p2:number",
+  "$.picks.pl-2026-27-073-chelsea-tottenham-hotspur.savedAt:number",
+  "$.picks.pl-2026-27-073-chelsea-tottenham-hotspur:object",
+  "$.picks.pl-2026-27-074-coventry-city-fulham.p1:number",
+  "$.picks.pl-2026-27-074-coventry-city-fulham.p2:number",
+  "$.picks.pl-2026-27-074-coventry-city-fulham.savedAt:number",
+  "$.picks.pl-2026-27-074-coventry-city-fulham:object",
+  "$.picks.pl-2026-27-075-crystal-palace-newcastle-united.p1:number",
+  "$.picks.pl-2026-27-075-crystal-palace-newcastle-united.p2:number",
+  "$.picks.pl-2026-27-075-crystal-palace-newcastle-united.savedAt:number",
+  "$.picks.pl-2026-27-075-crystal-palace-newcastle-united:object",
+  "$.picks.pl-2026-27-076-hull-city-brentford.p1:number",
+  "$.picks.pl-2026-27-076-hull-city-brentford.p2:number",
+  "$.picks.pl-2026-27-076-hull-city-brentford.savedAt:number",
+  "$.picks.pl-2026-27-076-hull-city-brentford:object",
+  "$.picks.pl-2026-27-077-ipswich-town-nottingham-forest.p1:number",
+  "$.picks.pl-2026-27-077-ipswich-town-nottingham-forest.p2:number",
+  "$.picks.pl-2026-27-077-ipswich-town-nottingham-forest.savedAt:number",
+  "$.picks.pl-2026-27-077-ipswich-town-nottingham-forest:object",
+  "$.picks.pl-2026-27-078-liverpool-brighton-hove-albion.p1:number",
+  "$.picks.pl-2026-27-078-liverpool-brighton-hove-albion.p2:number",
+  "$.picks.pl-2026-27-078-liverpool-brighton-hove-albion.savedAt:number",
+  "$.picks.pl-2026-27-078-liverpool-brighton-hove-albion:object",
+  "$.picks.pl-2026-27-079-manchester-united-afc-bournemouth.p1:number",
+  "$.picks.pl-2026-27-079-manchester-united-afc-bournemouth.p2:number",
+  "$.picks.pl-2026-27-079-manchester-united-afc-bournemouth.savedAt:number",
+  "$.picks.pl-2026-27-079-manchester-united-afc-bournemouth:object",
+  "$.picks.pl-2026-27-080-sunderland-leeds-united.p1:number",
+  "$.picks.pl-2026-27-080-sunderland-leeds-united.p2:number",
+  "$.picks.pl-2026-27-080-sunderland-leeds-united.savedAt:number",
+  "$.picks.pl-2026-27-080-sunderland-leeds-united:object",
+  "$.picks.pl-2026-27-081-afc-bournemouth-leeds-united.p1:number",
+  "$.picks.pl-2026-27-081-afc-bournemouth-leeds-united.p2:number",
+  "$.picks.pl-2026-27-081-afc-bournemouth-leeds-united.savedAt:number",
+  "$.picks.pl-2026-27-081-afc-bournemouth-leeds-united:object",
+  "$.picks.pl-2026-27-082-aston-villa-fulham.p1:number",
+  "$.picks.pl-2026-27-082-aston-villa-fulham.p2:number",
+  "$.picks.pl-2026-27-082-aston-villa-fulham.savedAt:number",
+  "$.picks.pl-2026-27-082-aston-villa-fulham:object",
+  "$.picks.pl-2026-27-083-brentford-nottingham-forest.p1:number",
+  "$.picks.pl-2026-27-083-brentford-nottingham-forest.p2:number",
+  "$.picks.pl-2026-27-083-brentford-nottingham-forest.savedAt:number",
+  "$.picks.pl-2026-27-083-brentford-nottingham-forest:object",
+  "$.picks.pl-2026-27-084-chelsea-manchester-united.p1:number",
+  "$.picks.pl-2026-27-084-chelsea-manchester-united.p2:number",
+  "$.picks.pl-2026-27-084-chelsea-manchester-united.savedAt:number",
+  "$.picks.pl-2026-27-084-chelsea-manchester-united:object",
+  "$.picks.pl-2026-27-085-coventry-city-sunderland.p1:number",
+  "$.picks.pl-2026-27-085-coventry-city-sunderland.p2:number",
+  "$.picks.pl-2026-27-085-coventry-city-sunderland.savedAt:number",
+  "$.picks.pl-2026-27-085-coventry-city-sunderland:object",
+  "$.picks.pl-2026-27-086-hull-city-ipswich-town.p1:number",
+  "$.picks.pl-2026-27-086-hull-city-ipswich-town.p2:number",
+  "$.picks.pl-2026-27-086-hull-city-ipswich-town.savedAt:number",
+  "$.picks.pl-2026-27-086-hull-city-ipswich-town:object",
+  "$.picks.pl-2026-27-087-liverpool-arsenal.p1:number",
+  "$.picks.pl-2026-27-087-liverpool-arsenal.p2:number",
+  "$.picks.pl-2026-27-087-liverpool-arsenal.savedAt:number",
+  "$.picks.pl-2026-27-087-liverpool-arsenal:object",
+  "$.picks.pl-2026-27-088-manchester-city-brighton-hove-albion.p1:number",
+  "$.picks.pl-2026-27-088-manchester-city-brighton-hove-albion.p2:number",
+  "$.picks.pl-2026-27-088-manchester-city-brighton-hove-albion.savedAt:number",
+  "$.picks.pl-2026-27-088-manchester-city-brighton-hove-albion:object",
+  "$.picks.pl-2026-27-090-tottenham-hotspur-crystal-palace.p1:number",
+  "$.picks.pl-2026-27-090-tottenham-hotspur-crystal-palace.p2:number",
+  "$.picks.pl-2026-27-090-tottenham-hotspur-crystal-palace.savedAt:number",
+  "$.picks.pl-2026-27-090-tottenham-hotspur-crystal-palace:object",
+  "$.picks.pl-2026-27-091-arsenal-hull-city.p1:number",
+  "$.picks.pl-2026-27-091-arsenal-hull-city.p2:number",
+  "$.picks.pl-2026-27-091-arsenal-hull-city.savedAt:number",
+  "$.picks.pl-2026-27-091-arsenal-hull-city:object",
+  "$.picks.pl-2026-27-092-brighton-hove-albion-brentford.p1:number",
+  "$.picks.pl-2026-27-092-brighton-hove-albion-brentford.p2:number",
+  "$.picks.pl-2026-27-092-brighton-hove-albion-brentford.savedAt:number",
+  "$.picks.pl-2026-27-092-brighton-hove-albion-brentford:object",
+  "$.picks.pl-2026-27-093-crystal-palace-liverpool.p1:number",
+  "$.picks.pl-2026-27-093-crystal-palace-liverpool.p2:number",
+  "$.picks.pl-2026-27-093-crystal-palace-liverpool.savedAt:number",
+  "$.picks.pl-2026-27-093-crystal-palace-liverpool:object",
+  "$.picks.pl-2026-27-095-fulham-newcastle-united.p1:number",
+  "$.picks.pl-2026-27-095-fulham-newcastle-united.p2:number",
+  "$.picks.pl-2026-27-095-fulham-newcastle-united.savedAt:number",
+  "$.picks.pl-2026-27-095-fulham-newcastle-united:object",
+  "$.picks.pl-2026-27-096-ipswich-town-afc-bournemouth.p1:number",
+  "$.picks.pl-2026-27-096-ipswich-town-afc-bournemouth.p2:number",
+  "$.picks.pl-2026-27-096-ipswich-town-afc-bournemouth.savedAt:number",
+  "$.picks.pl-2026-27-096-ipswich-town-afc-bournemouth:object",
+  "$.picks.pl-2026-27-097-leeds-united-tottenham-hotspur.p1:number",
+  "$.picks.pl-2026-27-097-leeds-united-tottenham-hotspur.p2:number",
+  "$.picks.pl-2026-27-097-leeds-united-tottenham-hotspur.savedAt:number",
+  "$.picks.pl-2026-27-097-leeds-united-tottenham-hotspur:object",
+  "$.picks.pl-2026-27-098-manchester-united-aston-villa.p1:number",
+  "$.picks.pl-2026-27-098-manchester-united-aston-villa.p2:number",
+  "$.picks.pl-2026-27-098-manchester-united-aston-villa.savedAt:number",
+  "$.picks.pl-2026-27-098-manchester-united-aston-villa:object",
+  "$.picks.pl-2026-27-099-nottingham-forest-manchester-city.p1:number",
+  "$.picks.pl-2026-27-099-nottingham-forest-manchester-city.p2:number",
+  "$.picks.pl-2026-27-099-nottingham-forest-manchester-city.savedAt:number",
+  "$.picks.pl-2026-27-099-nottingham-forest-manchester-city:object",
+  "$.picks.pl-2026-27-100-sunderland-chelsea.p1:number",
+  "$.picks.pl-2026-27-100-sunderland-chelsea.p2:number",
+  "$.picks.pl-2026-27-100-sunderland-chelsea.savedAt:number",
+  "$.picks.pl-2026-27-100-sunderland-chelsea:object",
+  "$.picks.pl-2026-27-101-afc-bournemouth-nottingham-forest.p1:number",
+  "$.picks.pl-2026-27-101-afc-bournemouth-nottingham-forest.p2:number",
+  "$.picks.pl-2026-27-101-afc-bournemouth-nottingham-forest.savedAt:number",
+  "$.picks.pl-2026-27-101-afc-bournemouth-nottingham-forest:object",
+  "$.picks.pl-2026-27-103-brentford-everton.p1:number",
+  "$.picks.pl-2026-27-103-brentford-everton.p2:number",
+  "$.picks.pl-2026-27-103-brentford-everton.savedAt:number",
+  "$.picks.pl-2026-27-103-brentford-everton:object",
+  "$.picks.pl-2026-27-104-chelsea-leeds-united.p1:number",
+  "$.picks.pl-2026-27-104-chelsea-leeds-united.p2:number",
+  "$.picks.pl-2026-27-104-chelsea-leeds-united.savedAt:number",
+  "$.picks.pl-2026-27-104-chelsea-leeds-united:object",
+  "$.picks.pl-2026-27-105-coventry-city-crystal-palace.p1:number",
+  "$.picks.pl-2026-27-105-coventry-city-crystal-palace.p2:number",
+  "$.picks.pl-2026-27-105-coventry-city-crystal-palace.savedAt:number",
+  "$.picks.pl-2026-27-105-coventry-city-crystal-palace:object",
+  "$.picks.pl-2026-27-106-hull-city-brighton-hove-albion.p1:number",
+  "$.picks.pl-2026-27-106-hull-city-brighton-hove-albion.p2:number",
+  "$.picks.pl-2026-27-106-hull-city-brighton-hove-albion.savedAt:number",
+  "$.picks.pl-2026-27-106-hull-city-brighton-hove-albion:object",
+  "$.picks.pl-2026-27-107-liverpool-manchester-united.p1:number",
+  "$.picks.pl-2026-27-107-liverpool-manchester-united.p2:number",
+  "$.picks.pl-2026-27-107-liverpool-manchester-united.savedAt:number",
+  "$.picks.pl-2026-27-107-liverpool-manchester-united:object",
+  "$.picks.pl-2026-27-109-newcastle-united-arsenal.p1:number",
+  "$.picks.pl-2026-27-109-newcastle-united-arsenal.p2:number",
+  "$.picks.pl-2026-27-109-newcastle-united-arsenal.savedAt:number",
+  "$.picks.pl-2026-27-109-newcastle-united-arsenal:object",
+  "$.picks.pl-2026-27-110-tottenham-hotspur-ipswich-town.p1:number",
+  "$.picks.pl-2026-27-110-tottenham-hotspur-ipswich-town.p2:number",
+  "$.picks.pl-2026-27-110-tottenham-hotspur-ipswich-town.savedAt:number",
+  "$.picks.pl-2026-27-110-tottenham-hotspur-ipswich-town:object",
+  "$.picks.pl-2026-27-111-arsenal-manchester-city.p1:number",
+  "$.picks.pl-2026-27-111-arsenal-manchester-city.p2:number",
+  "$.picks.pl-2026-27-111-arsenal-manchester-city.savedAt:number",
+  "$.picks.pl-2026-27-111-arsenal-manchester-city:object",
+  "$.picks.pl-2026-27-112-brighton-hove-albion-newcastle-united.p1:number",
+  "$.picks.pl-2026-27-112-brighton-hove-albion-newcastle-united.p2:number",
+  "$.picks.pl-2026-27-112-brighton-hove-albion-newcastle-united.savedAt:number",
+  "$.picks.pl-2026-27-112-brighton-hove-albion-newcastle-united:object",
+  "$.picks.pl-2026-27-114-everton-liverpool.p1:number",
+  "$.picks.pl-2026-27-114-everton-liverpool.p2:number",
+  "$.picks.pl-2026-27-114-everton-liverpool.savedAt:number",
+  "$.picks.pl-2026-27-114-everton-liverpool:object",
+  "$.picks.pl-2026-27-115-fulham-afc-bournemouth.p1:number",
+  "$.picks.pl-2026-27-115-fulham-afc-bournemouth.p2:number",
+  "$.picks.pl-2026-27-115-fulham-afc-bournemouth.savedAt:number",
+  "$.picks.pl-2026-27-115-fulham-afc-bournemouth:object",
+  "$.picks.pl-2026-27-117-leeds-united-coventry-city.p1:number",
+  "$.picks.pl-2026-27-117-leeds-united-coventry-city.p2:number",
+  "$.picks.pl-2026-27-117-leeds-united-coventry-city.savedAt:number",
+  "$.picks.pl-2026-27-117-leeds-united-coventry-city:object",
+  "$.picks.pl-2026-27-118-manchester-united-brentford.p1:number",
+  "$.picks.pl-2026-27-118-manchester-united-brentford.p2:number",
+  "$.picks.pl-2026-27-118-manchester-united-brentford.savedAt:number",
+  "$.picks.pl-2026-27-118-manchester-united-brentford:object",
+  "$.picks.pl-2026-27-120-sunderland-tottenham-hotspur.p1:number",
+  "$.picks.pl-2026-27-120-sunderland-tottenham-hotspur.p2:number",
+  "$.picks.pl-2026-27-120-sunderland-tottenham-hotspur.savedAt:number",
+  "$.picks.pl-2026-27-120-sunderland-tottenham-hotspur:object",
+  "$.picks.pl-2026-27-121-afc-bournemouth-brighton-hove-albion.p1:number",
+  "$.picks.pl-2026-27-121-afc-bournemouth-brighton-hove-albion.p2:number",
+  "$.picks.pl-2026-27-121-afc-bournemouth-brighton-hove-albion.savedAt:number",
+  "$.picks.pl-2026-27-121-afc-bournemouth-brighton-hove-albion:object",
+  "$.picks.pl-2026-27-122-aston-villa-everton.p1:number",
+  "$.picks.pl-2026-27-122-aston-villa-everton.p2:number",
+  "$.picks.pl-2026-27-122-aston-villa-everton.savedAt:number",
+  "$.picks.pl-2026-27-122-aston-villa-everton:object",
+  "$.picks.pl-2026-27-123-brentford-arsenal.p1:number",
+  "$.picks.pl-2026-27-123-brentford-arsenal.p2:number",
+  "$.picks.pl-2026-27-123-brentford-arsenal.savedAt:number",
+  "$.picks.pl-2026-27-123-brentford-arsenal:object",
+  "$.picks.pl-2026-27-124-chelsea-crystal-palace.p1:number",
+  "$.picks.pl-2026-27-124-chelsea-crystal-palace.p2:number",
+  "$.picks.pl-2026-27-124-chelsea-crystal-palace.savedAt:number",
+  "$.picks.pl-2026-27-124-chelsea-crystal-palace:object",
+  "$.picks.pl-2026-27-125-coventry-city-ipswich-town.p1:number",
+  "$.picks.pl-2026-27-125-coventry-city-ipswich-town.p2:number",
+  "$.picks.pl-2026-27-125-coventry-city-ipswich-town.savedAt:number",
+  "$.picks.pl-2026-27-125-coventry-city-ipswich-town:object",
+  "$.picks.pl-2026-27-127-liverpool-sunderland.p1:number",
+  "$.picks.pl-2026-27-127-liverpool-sunderland.p2:number",
+  "$.picks.pl-2026-27-127-liverpool-sunderland.savedAt:number",
+  "$.picks.pl-2026-27-127-liverpool-sunderland:object",
+  "$.picks.pl-2026-27-129-newcastle-united-manchester-united.p1:number",
+  "$.picks.pl-2026-27-129-newcastle-united-manchester-united.p2:number",
+  "$.picks.pl-2026-27-129-newcastle-united-manchester-united.savedAt:number",
+  "$.picks.pl-2026-27-129-newcastle-united-manchester-united:object",
+  "$.picks.pl-2026-27-130-tottenham-hotspur-fulham.p1:number",
+  "$.picks.pl-2026-27-130-tottenham-hotspur-fulham.p2:number",
+  "$.picks.pl-2026-27-130-tottenham-hotspur-fulham.savedAt:number",
+  "$.picks.pl-2026-27-130-tottenham-hotspur-fulham:object",
+  "$.picks.pl-2026-27-133-brentford-manchester-city.p1:number",
+  "$.picks.pl-2026-27-133-brentford-manchester-city.p2:number",
+  "$.picks.pl-2026-27-133-brentford-manchester-city.savedAt:number",
+  "$.picks.pl-2026-27-133-brentford-manchester-city:object",
+  "$.picks.pl-2026-27-134-chelsea-liverpool.p1:number",
+  "$.picks.pl-2026-27-134-chelsea-liverpool.p2:number",
+  "$.picks.pl-2026-27-134-chelsea-liverpool.savedAt:number",
+  "$.picks.pl-2026-27-134-chelsea-liverpool:object",
+  "$.picks.pl-2026-27-135-everton-fulham.p1:number",
+  "$.picks.pl-2026-27-135-everton-fulham.p2:number",
+  "$.picks.pl-2026-27-135-everton-fulham.savedAt:number",
+  "$.picks.pl-2026-27-135-everton-fulham:object",
+  "$.picks.pl-2026-27-137-manchester-united-coventry-city.p1:number",
+  "$.picks.pl-2026-27-137-manchester-united-coventry-city.p2:number",
+  "$.picks.pl-2026-27-137-manchester-united-coventry-city.savedAt:number",
+  "$.picks.pl-2026-27-137-manchester-united-coventry-city:object",
+  "$.picks.pl-2026-27-138-newcastle-united-sunderland.p1:number",
+  "$.picks.pl-2026-27-138-newcastle-united-sunderland.p2:number",
+  "$.picks.pl-2026-27-138-newcastle-united-sunderland.savedAt:number",
+  "$.picks.pl-2026-27-138-newcastle-united-sunderland:object",
+  "$.picks.pl-2026-27-140-tottenham-hotspur-arsenal.p1:number",
+  "$.picks.pl-2026-27-140-tottenham-hotspur-arsenal.p2:number",
+  "$.picks.pl-2026-27-140-tottenham-hotspur-arsenal.savedAt:number",
+  "$.picks.pl-2026-27-140-tottenham-hotspur-arsenal:object",
+  "$.picks:object",
+  "$.uid:string",
+  "$:object"
+ ]
+}

@@ -114,7 +114,7 @@ test("revealing never copies; only the explicit Copy tap does", async () => {
   assert.deepEqual(p.writes, [CODE_A]);
   const msg = p.document.getElementById("profileRecoveryCopied");
   assert.ok(!msg.hidden);
-  assert.equal(msg.textContent, "Copied — store it somewhere safe.", "not the existing success message");
+  assert.equal(msg.textContent, "Copied.", "not the existing success message");
   for (const fn of ["resetProfileRecovery", "revealProfileRecovery", "hideProfileRecovery"]) {
     assert.doesNotMatch(sourceOf(fn), /clipboard|writeText/, `${fn} touches the clipboard`);
   }
@@ -254,7 +254,7 @@ test("post-join / post-create onboarding is unchanged and independent", async ()
   // …copies with its own default elements…
   await p.box.copyRecovery();
   assert.deepEqual(p.writes, [CODE_A]);
-  assert.equal(p.document.getElementById("recoveryCopied").textContent, "Copied — store it somewhere safe.");
+  assert.equal(p.document.getElementById("recoveryCopied").textContent, "Copied.");
   // …and leaves Profile's view untouched.
   assert.equal(p.code(), "");
   assert.ok(p.document.getElementById("profileRecoveryCopied").hidden);

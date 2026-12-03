@@ -1,0 +1,25 @@
+
+ ⛅️ wrangler 4.170.0
+────────────────────
+Total Upload: 368.33 KiB / gzip: 93.29 KiB
+Worker Startup Time: 2 ms
+Your Worker has access to the following bindings:
+Binding                                                                Resource                  
+env.NOTIFY_LEDGER (NotifyLedger)                                       Durable Object            
+env.LEAGUE_REGISTRAR (LeagueRegistrar)                                 Durable Object            
+env.REVEAL_SLOT (RevealSlot)                                           Durable Object            
+env.PREFS_STORE (PrefsStore)                                           Durable Object            
+env.PICK_STORE (PickStore)                                             Durable Object            
+env.KV (4d6fa971722242a69e1644725ef2b11b)                              KV Namespace              
+env.NOTIFY_QUEUE (inherited)                                           Queue                     
+env.FIXTURES_URL ("https://abigwood.github.io/prem-oracl...")          Environment Variable      
+env.FIXTURES_URL_ELC ("https://abigwood.github.io/prem-oracl...")      Environment Variable      
+env.ALLOWED_ORIGIN ("https://abigwood.github.io")                      Environment Variable      
+
+Uploaded prem-oracle-window (6.88 sec)
+Deployed prem-oracle-window triggers (5.54 sec)
+  https://prem-oracle-window.abigwood.workers.dev
+  schedule: */15 * * * *
+  Producer for prem-oracle-notify
+  Consumer for prem-oracle-notify
+Current Version ID: 2a72c63b-f039-4b70-9332-67ae680bb992

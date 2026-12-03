@@ -140,3 +140,12 @@ Build 41 needed a scroll bar; the "N of M picked / Who's in" card was cut off be
 - "You can change these until the first kick-off": padding about 7px 14px.
 - "N of M picked" card compact: title 17px, "Picks stay hidden until each kick-off" on ONE line (truncate with … if needed), "Who's in ›" button 40px tall. The card sits fully above the tab bar.
 - No wording changes.
+
+## Build 43 additions (3 Dec)
+
+## 23. Small-iPhone League Share pill (approved 10:34, found on the iPhone SE in build 42)
+- On narrow screens (iPhone SE / 13 mini width), the 4th pill "⇧ Share" is clipped to "Shar" because the four pills can't wrap.
+- Fix: when the pill row can't fit "⇧ Share", the share pill shows the ⇧ icon ONLY (same green pill, 26px tall, square-ish), keeping all four pills on one line. aria-label stays "Share this table". Wider iPhones keep "⇧ Share". No sideways-scrolling row.
+
+## 24. Admin "N of M picked" card wording (approved 10:34)
+- "Picks stay hidden until each kick-off" is truncated even on an iPhone 17. Change it to "Hidden until each kick-off" so it fits on one line (keep the one-line + "…" rule as a fallback).

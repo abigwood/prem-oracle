@@ -1,6 +1,6 @@
 const SEASON_START = new Date("2026-08-21T20:00:00+01:00");
 const SEASON_START_DATE = "2026-08-21";
-const APP_BUILD = "20261203c";
+const APP_BUILD = "20261203d";
 // v1.10: the marketing version this build reports to the worker. The worker is
 // shared with 1.9 apps, which report none; every v1.10 alert (the 1-hour lock,
 // Round complete, the admin reminder) and the per-type alert preferences go
@@ -3456,8 +3456,19 @@ function picksAndPointsModel(match) {
   const entry = (state.reveal || []).find((row) => String(row.id) === String(match.id));
   // Only what the server has already revealed, and only once there is a result.
   if (!entry?.revealed || matchweekRowState(match) !== "settled") return null;
+  return picksAndPointsFrom(state, match, state.code || activeLeague);
+}
+
+/**
+ * Build 45 · 28: the same model from a given round (the Results sheet's, which
+ * may be a past or as-it-stands week). Settled, revealed games only — the
+ * server's own revealed picks, so nothing can be shared before kick-off.
+ */
+function picksAndPointsFrom(round, match, code) {
+  const entry = (round?.reveal || []).find((row) => String(row.id) === String(match.id));
+  if (!entry?.revealed || matchweekRowState(match) !== "settled") return null;
   const rows = scoredPickRows(entry, match).map((row) => ({ ...row, pts: row.none ? 0 : Number(row.pts) || 0 }));
-  return { code: state.code || activeLeague, period: state.period, rows, summary: pickPointsSummary(rows) };
+  return { code, period: round?.period, rows, summary: pickPointsSummary(rows) };
 }
 
 function picksAndPointsD(match) {
@@ -8075,7 +8086,8 @@ function yourResultsBlock(cards, { heading = false } = {}) {
   const s = resultsSummary(cards);
   const label = cards.find((card) => card.code === activeLeague)?.label || cards[0].label;
   const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-  const line = `+${s.pts} pts across ${plural(s.leagues, "league")} · 🎯 ${plural(s.exact, "exact score")} · ${plural(s.won, "week")} won`;
+  // Build 45 · 28: "🎯 N exact" only when N > 0, everywhere — never "🎯 0 exact scores".
+  const line = `+${s.pts} pts across ${plural(s.leagues, "league")}${s.exact ? ` · 🎯 ${plural(s.exact, "exact score")}` : ""} · ${plural(s.won, "week")} won`;
   return `<section class="results-block" data-your-results aria-label="Your results">
     <div class="results-summary">
       <span class="eyebrow">${escapeHTML(label)} · settled</span>
@@ -8399,6 +8411,46 @@ function shareResultNow(id) {
   const title = `${league.name} · ${fixture.player1} v ${fixture.player2}`;
   const text = `${title} — join league ${league.code}: ${inviteLinkFor(league.code)}`;
   shareCardFile([cardPng(canvas, `prem-oracle-result-${fixture.id}.png`)], { title, text });
+}
+
+/** "at 20:00" today (UK), else "on Sat at 12:30". */
+function nextKickWhen(ms, now = Date.now()) {
+  const time = ukPart(ms, { hour: "2-digit", minute: "2-digit" });
+  const day = (t) => ukPart(t, { year: "numeric", month: "numeric", day: "numeric" });
+  return day(ms) === day(now) ? `at ${time}` : `on ${ukPart(ms, { weekday: "short" })} at ${time}`;
+}
+
+/**
+ * Build 45 · 28: the words sent with the result card from the Results sheet.
+ * "BRE 1-1 ARS · 0 of 7 got it. Next one's TOT v FUL at 20:00 👀 {link}" —
+ * the "Next one's…" part only when this league has a game still to kick off.
+ */
+function resultShareText(match, rows, code, now = Date.now()) {
+  const actual = finalScore(match);
+  const got = rows.filter((r) => r.pts > 0).length;
+  const state = leagueStateFor(code);
+  const next = nextLockOf((state?.lineupFixtureIds || []).map((id) => fixtureById(id)));
+  const nextPart = next ? ` Next one's ${teamCode(next.player1)} v ${teamCode(next.player2)} ${nextKickWhen(Date.parse(next.startAt), now)} 👀` : "";
+  return `${teamCode(match.player1)} ${actual[0]}-${actual[1]} ${teamCode(match.player2)} · ${got} of ${rows.length} got it.${nextPart} ${inviteLinkFor(code)}`;
+}
+
+/** The Results sheet's "⇧ Share this result": item 15's card, through the share sheet. */
+function shareSheetResult(code, period, id) {
+  const match = fixtureById(id);
+  const model = match ? picksAndPointsFrom(cachedRoundState(code, period), match, code) : null;
+  if (!model) return;
+  const league = { code, name: leagueDisplayName(code) };
+  const title = `${league.name} · ${match.player1} v ${match.player2}`;
+  const text = resultShareText(match, model.rows, code);
+  let png = null;
+  try {
+    png = cardPng(drawResultCard({ league, fixture: match, model }), `prem-oracle-result-${match.id}.png`);
+  } catch {
+    png = null;
+  }
+  traceTap("sheet-result-share", { card: !!png, rows: model.rows.length });
+  if (png) shareCardFile([png], { title, text });
+  else shareNow({ title, text });
 }
 
 /* --- Build 41 · H3: the share images (items 8, 14 and 17) --------------------------
@@ -9617,6 +9669,23 @@ function lockClockText(msLeft) {
   return `${pad(Math.floor(left / 3600))}:${pad(Math.floor((left % 3600) / 60))}:${pad(left % 60)}`;
 }
 
+/**
+ * Build 45 · 27: Who's in's countdown, in words. Under a day: "in 1h 37m"
+ * (minutes rounded down, "in 1m" in the last minute); a day or more away: the
+ * kick-off itself, "Sat 12:30". Past kick-off: "now".
+ */
+function lockInText(at, now = Date.now()) {
+  const left = at - now;
+  if (left <= 0) return "now";
+  if (left >= 86400000) return dayTime(at);
+  const minutes = Math.max(1, Math.floor(left / 60000));
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return `in ${h ? `${h}h${m ? ` ${m}m` : ""}` : `${m}m`}`;
+}
+/** "🔒 Locks in 1h 37m", "🔒 Locks Sat 12:30", or "🔒 Locked". */
+const lockPillText = (at, now = Date.now()) => (at <= now ? "🔒 Locked" : `🔒 Locks ${lockInText(at, now)}`);
+
 let lockTicker = null;
 /** One ticker for every countdown on screen; it edits only the clock text. */
 function ensureLockTicker() {
@@ -9624,8 +9693,13 @@ function ensureLockTicker() {
   if (lockTicker || typeof every !== "function") return;
   lockTicker = every.call(window, () => {
     const clocks = document.querySelectorAll("[data-lock-clock]");
-    if (!clocks.length) { window.clearInterval(lockTicker); lockTicker = null; return; }
-    for (const clock of clocks) clock.textContent = lockClockText(Number(clock.dataset.lockClock) - Date.now());
+    const pills = document.querySelectorAll("[data-lock-pill]");
+    const words = document.querySelectorAll("[data-lock-in]");
+    if (!clocks.length && !pills.length && !words.length) { window.clearInterval(lockTicker); lockTicker = null; return; }
+    const now = Date.now();
+    for (const clock of clocks) clock.textContent = lockClockText(Number(clock.dataset.lockClock) - now);
+    for (const pill of pills) pill.textContent = lockPillText(Number(pill.dataset.lockPill), now);
+    for (const word of words) word.textContent = lockInText(Number(word.dataset.lockIn), now);
   }, 1000);
 }
 
@@ -9826,25 +9900,27 @@ const NUMBER_WORDS = ["Nobody", "One", "Two", "Three", "Four", "Five", "Six", "S
 const numberWord = (n) => NUMBER_WORDS[n] || String(n);
 
 /** Who's in for one match in one league: names, counts and the nudge text. */
-function whosInModel(code, id) {
+function whosInModel(code, id, now = Date.now()) {
   const state = leagueStateFor(code);
   const match = fixtureById(id);
   if (!state || !match) return null;
   // Build 41 · 12: ONE count for the headline and the nudge. The viewer's own
   // pick counts the moment it is saved, before the server's list catches up.
   const pickedSet = new Set([...pickedUids(state, id), ...(picks[String(id)] ? [uid()] : [])]);
-  const rows = (state.table || []).map((row) => ({ uid: row.uid, nick: row.uid === uid() ? `${row.nick} (you)` : row.nick, picked: pickedSet.has(row.uid) }));
+  const rows = (state.table || []).map((row) => ({ uid: row.uid, nick: row.uid === uid() ? `${row.nick} (you)` : row.nick, name: row.nick, picked: pickedSet.has(row.uid) }));
   const inn = rows.filter((r) => r.picked);
   const out = rows.filter((r) => !r.picked);
   const total = Math.max(rows.length, memberCountOf(state));
-  const lock = dayTime(Date.parse(match.startAt));
-  const plain = (r) => r.nick.replace(/ \(you\)$/, "");
-  // The nudge names the mates still to pick — never the person sending it.
+  const lockAt = Date.parse(match.startAt);
+  const lock = lockInText(lockAt, now);
+  // The nudge names the mates still to pick — never the person sending it —
+  // by their names exactly as set in the league.
   const others = out.filter((r) => r.uid !== uid());
-  const message = others.length
-    ? `${others.map(plain).join(", ")}: ${match.player1} v ${match.player2} locks ${lock} and you're not in yet. ${numberWord(inn.length)} of us ${inn.length === 1 ? "is" : "are"}.`
-    : "";
-  return { state, match, inn, out, others, total, lock, message, link: inviteLinkFor(code) };
+  const names = others.map((r) => r.name).join(", ");
+  const tail = `and you're not in. ${inn.length} of ${total} picked so far 👀`;
+  // Build 45 · 27: team CODES in the text (a chat app can't show circles).
+  const message = others.length ? `${names}: ${teamCode(match.player1)} v ${teamCode(match.player2)} locks ${lock} ${tail}` : "";
+  return { state, match, inn, out, others, total, lockAt, lock, names, tail, message, link: inviteLinkFor(code) };
 }
 
 const WHOS_IN_BACK = { league: "League", picks: "Picks", round: null };
@@ -9857,33 +9933,241 @@ function whosInBackLabel() {
   return (state && roundNameD(state, whosIn.period || state.currentPeriod).split(" · ")[0]) || "Back";
 }
 
+/** A link as it reads in the preview: no scheme. */
+const bareLink = (link) => String(link).replace(/^https?:\/\//, "");
+
+/**
+ * Build 45 · 27: Who's in, enhanced. The team circles with the gold countdown
+ * pill; "N of M picked" over the bar; ONE white card of name chips (PICKED · N,
+ * then NOT YET · N); the nudge preview with small team circles; Share and the
+ * footnote just above the tab bar. Who has picked, never what.
+ */
 function whosInView() {
   const model = whosInModel(whosIn.code, whosIn.id);
   if (!model) return `<section class="whos-in-d"><p class="empty-d">This match isn't in this league any more.</p></section>`;
-  const { match, inn, out, total, message } = model;
+  const { match, inn, out, total, lockAt } = model;
+  ensureLockTicker();
   const pct = total ? Math.round((inn.length / total) * 100) : 0;
-  const names = (list) => list.map((r) => `<span class="whos-name${r.uid === uid() ? " is-you" : ""}">${escapeHTML(r.nick)}</span>`).join(`<span aria-hidden="true"> · </span>`);
+  const chips = (list, tick) => list.map((r) => `<span class="whos-chip${tick ? " is-in" : " is-out"}${r.uid === uid() ? " is-you" : ""}">${tick ? '<span aria-hidden="true">✓&nbsp;</span>' : ""}${escapeHTML(r.nick)}</span>`).join("");
   return `<section class="whos-in-d" aria-labelledby="whosInTitle">
     <h2 id="whosInTitle" class="sr-only">Who's in, ${escapeHTML(leagueDisplayName(whosIn.code))}</h2>
-    <div class="whos-match">${crestD(match.player1, 40)}<span class="pk-v">v</span>${crestD(match.player2, 40)}<span class="whos-when">${escapeHTML(dayTime(Date.parse(match.startAt)))}</span></div>
-    <p class="whos-headline">${inn.length} of ${total} mates have picked</p>
-    <div class="whos-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${inn.length}" aria-label="${escapeHTML(`${inn.length} of ${total} picked`)}"><span style="width:${pct}%"></span></div>
-    <div class="whos-lists">
-      <div class="whos-row"><span class="whos-tag is-in">PICKED</span><span class="whos-names">${inn.length ? names(inn) : "Nobody yet"}</span></div>
-      ${out.length ? `<div class="whos-row"><span class="whos-tag is-out">NOT YET</span><span class="whos-names">${names(out)}</span></div>` : ""}
+    <div class="whos-match">${crestD(match.player1, 40)}<span class="pk-v">v</span>${crestD(match.player2, 40)}<span class="whos-lock" data-lock-pill="${lockAt}">${escapeHTML(lockPillText(lockAt))}</span></div>
+    <div class="whos-count">
+      <p class="whos-headline">${inn.length} of ${total} picked</p>
+      <div class="whos-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${inn.length}" aria-label="${escapeHTML(`${inn.length} of ${total} picked`)}"><span style="width:${pct}%"></span></div>
     </div>
-    ${model.others.length ? `<p class="whos-nudge-head">NUDGE WHO'S STILL TO PICK</p>
-      <div class="whos-bubble">${escapeHTML(message)}<br><span class="whos-link">${escapeHTML(model.link)}</span></div>
+    <div class="whos-lists">
+      <p class="whos-tag is-in">PICKED · ${inn.length}</p>
+      <div class="whos-chips">${inn.length ? chips(inn, true) : '<span class="whos-none">Nobody yet</span>'}</div>
+      ${out.length ? `<hr class="whos-divider">
+      <p class="whos-tag is-out">NOT YET · ${out.length}</p>
+      <div class="whos-chips">${chips(out, false)}</div>` : ""}
+    </div>
+    ${model.others.length ? `<div class="whos-nudge">
+      <p class="whos-nudge-head">NUDGE WHO'S STILL TO PICK</p>
+      <div class="whos-bubble"><p class="whos-msg">${escapeHTML(model.names)}: ${crestD(match.player1, 22)} v ${crestD(match.player2, 22)} locks <span data-lock-in="${lockAt}">${escapeHTML(model.lock)}</span> ${escapeHTML(model.tail)}</p><span class="whos-link">${escapeHTML(bareLink(model.link))}</span></div>
+    </div>
+    <div class="whos-bottom">
       <button type="button" class="cta-d whos-share" data-nudge-share aria-label="Share, opens your share sheet">Share</button>
-      <p class="whos-foot">Prem Oracle never messages your mates itself.</p>` : ""}
+      <p class="whos-foot">Prem Oracle never messages your mates itself.</p>
+    </div>` : ""}
   </section>`;
 }
 
-/** The nudge, on the tap: the share sheet with the text filled in. Never sent by Prem Oracle. */
+/**
+ * Build 45 · 27: the shared nudge card. 1080×1920, the share cards' purple
+ * (#420A42, the #14E77C bar along the top), drawn at 3× the phone's sizes:
+ * league name + WHO'S IN; the real team circles; the countdown pill; "N of M
+ * picked" and the bar; NOT YET · N chips on a white card; the footer. It
+ * carries WHO has and hasn't picked, never a pick.
+ */
+const WHOS_CARD = {
+  body: "#420A42", bar: "#14E77C", ink: "#FFFFFF", muted: "#D9C8E0", rule: "rgba(255, 255, 255, .16)",
+  pill: { fill: "#FFF4D6", edge: "#F2C14E", ink: "#5A3D00" },
+  chip: { fill: "#EDEFF3", edge: "#DDE1E8", ink: "#3A4152" },
+  notYet: "#8A3D00", track: "rgba(255, 255, 255, .18)",
+  top: 196, footH: 176, r: 51,
+};
+
+/** Chips laid out in wrapped rows; `k` scales them. Pure, so a test can read it. */
+function whosCardChips(ctx, names, width, k) {
+  const h = Math.round(78 * k);
+  const pad = Math.round(27 * k);
+  const gap = Math.round(16 * k);
+  const font = cardFont(800, Math.round(36 * k));
+  ctx.font = font;
+  const placed = [];
+  let x = 0;
+  let row = 0;
+  for (const name of names) {
+    const text = ellipsise(ctx, name, width - pad * 2);
+    const w = Math.min(width, ctx.measureText(text).width + pad * 2);
+    if (x && x + w > width) { row += 1; x = 0; }
+    placed.push({ text, x, row, w });
+    x += w + gap;
+  }
+  const rows = names.length ? row + 1 : 0;
+  return { placed, h, pad, gap, font, height: rows ? rows * h + (rows - 1) * gap : 0 };
+}
+
+function drawWhosInCard({ league, home, away, lockAt, picked, total, notYet, now = Date.now() }) {
+  const C = WHOS_CARD;
+  const { canvas, ctx } = cardCanvas(CARD_H_PX, { background: C.body });
+  if (!ctx) throw new Error("no canvas");
+  const inner = CARD_W - CARD_PAD * 2;
+  // The bar along the top, then league name (left) and WHO'S IN (right).
+  ctx.fillStyle = C.bar;
+  ctx.fillRect(0, 0, CARD_W, 14);
+  ctx.font = cardFont(900, 40);
+  const tag = "WHO'S IN";
+  const tagW = ctx.measureText(tag).width;
+  drawFitted(ctx, league, CARD_PAD, 124, inner - tagW - 40, { max: 58, min: 34, colour: C.ink });
+  ctx.textAlign = "right";
+  ctx.fillStyle = C.bar;
+  ctx.font = cardFont(900, 40);
+  ctx.fillText(tag, CARD_W - CARD_PAD, 124);
+  ctx.textAlign = "left";
+  ctx.fillStyle = C.rule;
+  ctx.fillRect(CARD_PAD, C.top - 2, inner, 2);
+  const footTop = CARD_H_PX - C.footH;
+
+  // The NOT YET chips sit on a white card; they shrink before they ever spill.
+  const panelPad = 42;
+  const labelH = 40;
+  const crestsH = C.r * 2;
+  const pillH = 96;
+  const countH = 72 + 30 + 30;
+  const room = footTop - C.top;
+  const fixed = crestsH + pillH + countH;
+  let k = 1;
+  let chips = whosCardChips(ctx, notYet, inner - panelPad * 2, k);
+  const panelOf = (c) => panelPad * 2 + labelH + 24 + c.height;
+  while (k > 0.6 && fixed + panelOf(chips) + 5 * 40 > room) { k -= 0.1; chips = whosCardChips(ctx, notYet, inner - panelPad * 2, k); }
+  // Past that, the last chip says how many more rather than running off the card.
+  let shown = notYet.slice();
+  while (shown.length > 1 && fixed + panelOf(chips) + 5 * 40 > room) {
+    shown = shown.slice(0, -1);
+    chips = whosCardChips(ctx, [...shown, `+${notYet.length - shown.length} more`], inner - panelPad * 2, k);
+  }
+  const panelH = panelOf(chips);
+  // Spare height becomes five even gaps: above, between the four parts, below.
+  const gap = Math.max(40, (room - fixed - panelH) / 5);
+  let y = C.top + gap;
+
+  // The team circles: the live badge's colours, ring and code.
+  const cx = CARD_W / 2;
+  drawCardCrest(ctx, cx - C.r - 66, y + C.r, C.r, home);
+  drawCardCrest(ctx, cx + C.r + 66, y + C.r, C.r, away);
+  ctx.textAlign = "center";
+  ctx.fillStyle = C.muted;
+  ctx.font = cardFont(800, 42);
+  ctx.fillText("v", cx, y + C.r + 14);
+  ctx.textAlign = "left";
+  y += crestsH + gap;
+
+  // The countdown pill.
+  const pillText = lockPillText(lockAt, now);
+  ctx.font = cardFont(900, 40);
+  const pillW = ctx.measureText(pillText).width + 72;
+  roundedRect(ctx, cx - pillW / 2, y, pillW, pillH, pillH / 2);
+  ctx.fillStyle = C.pill.fill;
+  ctx.fill();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = C.pill.edge;
+  ctx.stroke();
+  ctx.fillStyle = C.pill.ink;
+  ctx.textAlign = "center";
+  ctx.fillText(pillText, cx, y + pillH / 2 + 14);
+  ctx.textAlign = "left";
+  y += pillH + gap;
+
+  // "N of M picked" and the bar.
+  ctx.textAlign = "center";
+  ctx.fillStyle = C.ink;
+  ctx.font = cardFont(900, 72);
+  ctx.fillText(`${picked} of ${total} picked`, cx, y + 60);
+  ctx.textAlign = "left";
+  const barY = y + 72 + 30;
+  roundedRect(ctx, CARD_PAD, barY, inner, 30, 15);
+  ctx.fillStyle = C.track;
+  ctx.fill();
+  if (total && picked) {
+    roundedRect(ctx, CARD_PAD, barY, Math.max(30, inner * Math.min(1, picked / total)), 30, 15);
+    ctx.fillStyle = C.bar;
+    ctx.fill();
+  }
+  y += countH + gap;
+
+  // NOT YET · N, on the white card.
+  roundedRect(ctx, CARD_PAD, y, inner, panelH, 36);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fill();
+  ctx.fillStyle = C.notYet;
+  ctx.font = cardFont(900, 34);
+  ctx.fillText(`NOT YET · ${notYet.length}`, CARD_PAD + panelPad, y + panelPad + 32);
+  const chipsTop = y + panelPad + labelH + 24;
+  for (const chip of chips.placed) {
+    const x = CARD_PAD + panelPad + chip.x;
+    const top = chipsTop + chip.row * (chips.h + chips.gap);
+    roundedRect(ctx, x, top, chip.w, chips.h, chips.h / 2);
+    ctx.fillStyle = C.chip.fill;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = C.chip.edge;
+    ctx.stroke();
+    ctx.fillStyle = C.chip.ink;
+    ctx.font = chips.font;
+    ctx.fillText(chip.text, x + chips.pad, top + chips.h / 2 + Math.round(chips.h * 0.16));
+  }
+
+  // The footer.
+  ctx.fillStyle = C.rule;
+  ctx.fillRect(CARD_PAD, footTop, inner, 2);
+  ctx.fillStyle = C.bar;
+  ctx.font = cardFont(900, 40);
+  ctx.fillText("PREM ORACLE", CARD_PAD, footTop + 104);
+  const brandW = ctx.measureText("PREM ORACLE").width;
+  ctx.fillStyle = C.ink;
+  ctx.font = cardFont(800, 36);
+  ctx.fillText(" · Get your pick in", CARD_PAD + brandW, footTop + 104);
+  return canvas;
+}
+
+/** What the card is drawn from: counts and names only, never a pick. */
+function whosInCardModel(model, leagueName) {
+  return {
+    league: leagueName, home: model.match.player1, away: model.match.player2, lockAt: model.lockAt,
+    picked: model.inn.length, total: model.total, notYet: model.out.map((r) => r.name),
+  };
+}
+
+/**
+ * The nudge, on the tap: the share sheet with the PICTURE CARD and the text.
+ * Never sent by Prem Oracle. Drawn and encoded synchronously inside the tap;
+ * where there is no picture to be had, the text goes alone and still works.
+ */
 function shareNudge() {
   const model = whosIn && whosInModel(whosIn.code, whosIn.id);
   if (!model || !model.others.length) return;
-  shareNow({ title: "Prem Oracle", text: `${model.message} ${model.link}`, url: model.link });
+  const title = "Prem Oracle";
+  const text = `${model.message} ${model.link}`;
+  let png = null;
+  try {
+    const canvas = drawWhosInCard(whosInCardModel(model, leagueDisplayName(whosIn.code)));
+    png = cardPng(canvas, `prem-oracle-whos-in-${whosIn.code}.png`);
+  } catch {
+    png = null;
+  }
+  traceTap("nudge-share", { card: !!png, names: model.others.length });
+  if (png && isNativeApp()) { shareCardNatively([png], { title, text }); return; }
+  if (png && navigator.canShare?.({ files: [png.file] })) {
+    navigator.share({ files: [png.file], title, text }).catch((error) => {
+      if (error?.name === "AbortError" || /cancel/i.test(error?.message || "")) return;
+      location.href = whatsappUrlFor(text);
+    });
+    return;
+  }
+  shareNow({ title, text, url: model.link });
 }
 
 function openWhosIn(code, id, from, period = null) {
@@ -10715,7 +10999,7 @@ function resultsSliceDBody() {
     <p class="games-head-d">YOUR ${ids.length} ${ids.length === 1 ? "GAME" : "GAMES"} · TAP ONE FOR YOUR MATES' PICKS</p>
     <div class="results-games-d">${games}</div>
     ${actions}
-    ${resultsSheetId ? resultsSheetD(resultsSheetId, round) : ""}`;
+    ${resultsSheetId ? resultsSheetD(resultsSheetId, round, { code: state.code, period }) : ""}`;
 }
 
 function resultGameD(id, round, standing = resultsStanding(round)) {
@@ -10789,7 +11073,7 @@ function pickPointsSummary(rows) {
  * bottom), an FT tag after the second circle, and the sheet ends above the tab
  * bar — only the picks list scrolls.
  */
-function resultsSheetD(id, round) {
+function resultsSheetD(id, round, { code = activeLeague, period = round?.period } = {}) {
   const match = fixtureById(id);
   const entry = (round.reveal || []).find((row) => String(row.id) === String(id));
   if (!match) return "";
@@ -10804,6 +11088,7 @@ function resultsSheetD(id, round) {
       <p class="sheet-d-sum">${escapeHTML(summary)}</p>
       <div class="sheet-d-list">${rows.length ? rows.map((r) => `<div class="sheet-d-row${r.you ? " is-you" : ""}"><span class="sheet-d-name">${escapeHTML(r.you ? `${r.nick} (you)` : r.nick)}</span><span class="sheet-d-pick">${escapeHTML(r.pick)}</span><span class="sheet-d-pts">${r.pts == null ? "" : pointsBadge(r.pts, { exact: !!r.exact, short: true })}</span></div>`).join("")
         : `<p class="empty-d">Picks reveal at kick-off.</p>`}</div>
+      ${actual && entry?.revealed && rows.length ? `<button type="button" class="cta-d sheet-d-share" data-sheet-share="${escapeHTML(String(id))}" data-sheet-league="${escapeHTML(code)}" data-sheet-period="${escapeHTML(String(period))}" aria-label="Share this result"><span aria-hidden="true">⇧ Share this result</span></button>` : ""}
     </div>
   </div>`;
 }
@@ -11378,6 +11663,9 @@ document.addEventListener("click", async (event) => {
   }
   // v1.10 D — synchronous to the tap, like every share.
   if (event.target.closest("[data-nudge-share]")) { shareNudge(); return; }
+  // Build 45 · 28 — the Results sheet's share, synchronous to the tap.
+  const sheetShare = event.target.closest("[data-sheet-share]");
+  if (sheetShare) { shareSheetResult(sheetShare.dataset.sheetLeague, sheetShare.dataset.sheetPeriod, sheetShare.dataset.sheetShare); return; }
   const shareResult = event.target.closest("[data-share-result]");
   if (shareResult) { shareResultNow(shareResult.dataset.shareResult); return; }
   if (handleSliceDClick(event)) return;

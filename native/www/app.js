@@ -1,6 +1,6 @@
 const SEASON_START = new Date("2026-08-21T20:00:00+01:00");
 const SEASON_START_DATE = "2026-08-21";
-const APP_BUILD = "20261202a";
+const APP_BUILD = "20261203a";
 // v1.10: the marketing version this build reports to the worker. The worker is
 // shared with 1.9 apps, which report none; every v1.10 alert (the 1-hour lock,
 // Round complete, the admin reminder) and the per-type alert preferences go
@@ -3396,9 +3396,11 @@ function pickDetailD(match) {
         <span class="pd-dash" aria-hidden="true">–</span>
         ${step("p2", -1, match.player2)}<span class="pd-value score-value" data-score-value="p2">${p2}</span>${step("p2", 1, match.player2)}
       </div>
+      <div class="pd-bottom">
       <button class="lock-pick-button pd-save" type="button" data-lock-score ${saving ? "disabled" : ""}>${saving ? "Saving..." : pick ? "Update pick" : "Lock it in"}</button>
+      ${weather ? `<p class="pd-attribution"><a class="weather-attribution" href="${WEATHER_LEGAL_URL}" target="_blank" rel="noopener"><img src="icons/weather/Apple_Weather_blk_en_1X_090122.png" srcset="icons/weather/Apple_Weather_blk_en_2X_090122.png 2x, icons/weather/Apple_Weather_blk_en_3X_090122.png 3x" width="77" height="14" alt="Apple Weather"></a> <a class="pd-legal" href="${WEATHER_LEGAL_URL}" target="_blank" rel="noopener">Data sources</a></p>` : ""}
+      </div>
     </div>
-    ${weather ? `<p class="pd-attribution"><a class="weather-attribution" href="${WEATHER_LEGAL_URL}" target="_blank" rel="noopener"><img src="icons/weather/Apple_Weather_blk_en_1X_090122.png" srcset="icons/weather/Apple_Weather_blk_en_2X_090122.png 2x, icons/weather/Apple_Weather_blk_en_3X_090122.png 3x" width="77" height="14" alt="Apple Weather"></a> <a class="pd-legal" href="${WEATHER_LEGAL_URL}" target="_blank" rel="noopener">Data sources</a></p>` : ""}
   </div>`;
 }
 
@@ -9580,14 +9582,14 @@ function pickCardLabel(match, first) {
 /**
  * Build 41 · 1: the score group, one fixed width in every state, so the circles
  * and boxes line up down the list. A played game shows the FINAL score in white
- * boxes with a small "FT" tag pinned 6px to their left — out of the row's flow,
- * so nothing shifts. A pick is never drawn where the result goes.
+ * boxes (build 42 · 21: no "FT" pill; the footer says "Full-time"). A pick is
+ * never drawn where the result goes.
  */
 function pkScoreD(match, pick, rowState) {
   const box = (value, extra = "") => `<span class="pk-box${value == null ? " is-empty" : ""}${extra}">${value == null ? "–" : value}</span>`;
   if (rowState === "settled") {
     const actual = finalScore(match);
-    return `<span class="pick-row-mark pk-score is-final" data-row-mark="result" aria-hidden="true"><span class="pk-ft">FT</span>${box(actual[0], " is-final")}<span class="pk-dash">–</span>${box(actual[1], " is-final")}</span>`;
+    return `<span class="pick-row-mark pk-score is-final" data-row-mark="result" aria-hidden="true">${box(actual[0], " is-final")}<span class="pk-dash">–</span>${box(actual[1], " is-final")}</span>`;
   }
   if (rowState === "open" || rowState === "locked") {
     return `<span class="pick-row-mark pk-score pk-boxes" data-row-mark="${pick ? "prediction" : "none"}" aria-hidden="true">${box(pick?.p1)}<span class="pk-dash">–</span>${box(pick?.p2)}</span>`;
@@ -9596,21 +9598,26 @@ function pkScoreD(match, pick, rowState) {
   return `<span class="pick-row-mark pk-score is-word" data-row-mark="${kind}" aria-hidden="true"><span class="pick-row-word">${word}</span></span>`;
 }
 
-/** Build 41 · 1: a played card's slim footer, right-aligned: "You 2-1 [+1]". */
+/**
+ * A played card's slim footer: "Full-time" on the left (build 42 · 21, in place
+ * of the FT pill), "You 2-1 [+1]" on the right. The list card and the compact
+ * card at the top of the opened played match are the same renderer.
+ */
 function pkFootD(match, pick) {
+  const fullTime = `<span class="pk-fulltime">Full-time</span>`;
   if (!pick) {
-    return `<span class="pk-foot pick-row-outcome" data-pick-outcome="none" aria-hidden="true"><span class="pk-you pick-row-you">No pick</span>${pointsBadge(0, { exact: false, extra: " is-inline" })}</span>`;
+    return `<span class="pk-foot pick-row-outcome" data-pick-outcome="none" aria-hidden="true">${fullTime}<span class="pk-foot-you"><span class="pk-you pick-row-you">No pick</span>${pointsBadge(0, { exact: false, extra: " is-inline" })}</span></span>`;
   }
   const actual = finalScore(match);
   const { pts, exact, hit } = scorePickLocal(pick, { p1: actual[0], p2: actual[1] });
   const kind = exact ? "exact" : hit ? "result" : "miss";
-  return `<span class="pk-foot pick-row-outcome" data-pick-outcome="${kind}" aria-hidden="true"><span class="pk-you pick-row-you">You ${pick.p1}-${pick.p2}</span>${pointsBadge(pts, { exact, short: true, extra: " is-inline" })}</span>`;
+  return `<span class="pk-foot pick-row-outcome" data-pick-outcome="${kind}" aria-hidden="true">${fullTime}<span class="pk-foot-you"><span class="pk-you pick-row-you">You ${pick.p1}-${pick.p2}</span>${pointsBadge(pts, { exact, short: true, extra: " is-inline" })}</span></span>`;
 }
 
 /**
- * One My Picks card (build 41 · 1). One fixed height (~70px) for every card,
- * played or not, weekend or midweek; the circles and score boxes sit in the
- * same place on each. No weather and no mates pill on the list. The face is
+ * One My Picks card (build 41 · 1; build 42 · 20). Every card in the round is
+ * one shared height that grows to fill the list (64–100px), played or not; the
+ * circles and score boxes sit in the same place on each. No weather and no mates pill on the list. The face is
  * also the top of the opened view (· 2, · 3), so it is one renderer.
  */
 function pickCardD(slot, { state, first, code }) {
@@ -9672,7 +9679,7 @@ function picksSliceD(state) {
     ${lockBarD(first)}
     ${selected ? roundSwitcherD(state, open, selected) : ""}
     <div class="pk-detail-back"><button type="button" class="link-d" data-pk-back>‹ All picks</button></div>
-    <div class="pick-list pk-list${many ? " is-scrolling" : ""}${expandedPickId && ids.includes(expandedPickId) ? " has-detail" : ""}" data-pick-list style="--pk-rows:${Math.min(6, Math.max(1, slots.length))}">${
+    <div class="pick-list pk-list${many ? " is-scrolling" : ""}${expandedPickId && ids.includes(expandedPickId) ? " has-detail" : ""}" data-pick-list style="--pk-rows:${Math.min(6, Math.max(1, slots.length))};--pk-n:${Math.max(1, slots.length)}">${
       slots.map((slot) => pickCardD(slot, { state, first, code: activeLeague })).join("")
     }</div>`;
 }

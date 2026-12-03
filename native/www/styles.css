@@ -1262,7 +1262,7 @@ body.picker-open { overflow: hidden; }
   color: var(--white);
   background: var(--purple);
 }
-.picker-head h2 { margin: 0; font-family: Georgia, serif; font-size: 1.3rem; }
+.picker-head h2 { margin: 0; font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 1.3rem; font-weight: 800; letter-spacing: -0.01em; }
 .picker-head p { margin: 5px 0 0; color: #e7d8ee; font-size: .8rem; font-weight: 700; }
 .picker-close {
   flex: none;
@@ -3163,7 +3163,9 @@ button.notif-denied b { color: #0B6B3A; font-weight: 900; white-space: nowrap; }
    Build 41 · H1 — My Picks list (1), opened played match (2), opened pick
    screen (3), Pick saved (5), Who's in (12). rem, so Larger Text scales it.
    ========================================================================== */
-/* 1 · every card one fixed ~70px face; cards never stretch; 6px apart. */
+/* 1 · every card one face, 6px apart. Build 42 · 20: the face is ONE shared
+   height that grows to fill the list (--pk-n cards), 64px to 100px; more cards
+   than fit at 64px scroll inside the list. */
 .pk-list { gap: 6px; }
 .pick-row.pk-card, .pk-list:not(.has-detail) .pk-card:not(.is-open), .pk-list.is-scrolling .pk-card {
   position: relative; display: flex; flex: none; flex-direction: column; justify-content: flex-start; gap: 0;
@@ -3171,12 +3173,15 @@ button.notif-denied b { color: #0B6B3A; font-weight: 900; white-space: nowrap; }
 }
 .pk-face {
   position: relative; display: flex; flex: none; flex-direction: column; justify-content: center; box-sizing: border-box;
-  height: 4.375rem; padding: 6px 10px; border: 1px solid #DDE1E8; border-radius: 14px; background: #fff; color: #141A26;
+  height: clamp(4rem, calc((100cqh - (var(--pk-n, 6) - 1) * 6px) / var(--pk-n, 6)), 6.25rem);
+  padding: 6px 10px; border: 1px solid #DDE1E8; border-radius: 14px; background: #fff; color: #141A26;
 }
+.pk-list:not(.has-detail) { overflow-y: auto; }
 .pk-card.is-finished .pk-face { padding: 5px 10px 3px; border-color: #AEB5C1; background: #C8CDD6; }
 .pk-card.is-void .pk-face { background: #ECEFF4; color: #8A93A3; }
 .pk-card .pk-head { display: flex; flex: 1 1 auto; flex-direction: column; justify-content: center; gap: 2px; min-height: 0; }
-.pk-row { display: flex; flex: 1 1 auto; align-items: center; gap: 6px; width: 100%; min-height: 0; }
+/* Content keeps its size and sits centred; a played card's result row and footer stay together. */
+.pk-row { display: flex; flex: none; align-items: center; gap: 6px; width: 100%; min-height: 0; }
 .pk-card .pk-when { width: 5.25rem; line-height: 1.2; }
 .pk-card .pk-when .pick-row-date, .pk-card .pk-when .pick-row-time { font-size: .875rem; }
 .pk-label { color: #7A3500; font-size: .625rem; font-weight: 800; }
@@ -3187,13 +3192,11 @@ button.notif-denied b { color: #0B6B3A; font-weight: 900; white-space: nowrap; }
 .pk-card .pk-box { width: 2rem; height: 2rem; border-radius: 8px; font-size: 1rem; }
 .pk-score .pk-dash { width: .5rem; text-align: center; }
 .pk-card .pk-box.is-final { border: 1.5px solid #B7BDC8; background: #fff; color: #141A26; }
-/* "FT" marks the result, pinned 6px left of the first box, out of the row's flow. */
-.pk-ft {
-  position: absolute; top: 50%; right: calc(100% + 6px); transform: translateY(-50%); padding: 1px 4px;
-  border: 1px solid #AEB5C1; border-radius: 5px; background: #fff; color: #3A4152; font-size: .625rem; font-weight: 900; letter-spacing: .04em; line-height: 1.2;
-}
 .pk-score.is-word .pick-row-word { color: #5E6676; font-size: .6875rem; font-weight: 800; }
-.pk-foot { display: flex; align-items: center; justify-content: flex-end; gap: 4px; width: 100%; padding-top: 3px; border-top: 1px solid #AEB5C1; font-size: .6875rem; line-height: 1.2; }
+/* Build 42 · 21: "Full-time" left, "You 2-1 [badge]" right; the divider stays. */
+.pk-foot { display: flex; align-items: center; justify-content: space-between; gap: 4px; width: 100%; padding-top: 3px; border-top: 1px solid #AEB5C1; font-size: .6875rem; line-height: 1.2; }
+.pk-fulltime { color: #3A4152; font-size: .6875rem; font-weight: 900; letter-spacing: .04em; }
+.pk-foot-you { display: flex; align-items: center; gap: 4px; }
 .pk-you { color: #141A26; font-weight: 700; }
 .pk-foot .pts-badge.is-inline { padding: 0 5px; border-radius: 5px; font-size: .6875rem; font-weight: 800; box-shadow: none; }
 /* 5 · "Pick saved": top right, above the boxes, fades after ~2s; no size change. */
@@ -3370,3 +3373,62 @@ main:has(.podium-d) > :not(.podium-d) { flex: none; }
   display: inline-flex; flex: none; align-items: center; gap: 4px; min-height: 26px; margin-left: auto; padding: 3px 9px;
   border: 0; border-radius: 999px; background: #14E77C; color: #0B3D22; font-size: .6875rem; font-weight: 900; white-space: nowrap;
 }
+
+/* ==========================================================================
+   Build 42 — Adam's TestFlight 41 review (items 18, 22; 19–21 are in place above).
+   ========================================================================== */
+/* 18 · the opened unplayed match fills the screen: every element keeps its
+   item 3 size; the column is full height and spare height becomes equal gaps
+   (8px at least) between "‹ All picks", hero, info line, teams, forecast, lock
+   row and steppers. "Update pick" + the Apple Weather line are one group at the
+   bottom, just above the tab bar. The wrappers between main and those pieces
+   step aside (display: contents) so main can space them. */
+/* 18, 20, 22 · these screens run to just above the tab bar (8px), not the usual 28px. */
+main:has(.pk-list), main:has(.admin-live-d2) { padding-bottom: calc(var(--nav-total-height) + 8px); }
+main:has(.pk-list.has-detail .pk-detail) { justify-content: space-between; gap: 8px; }
+main:has(.pk-list.has-detail .pk-detail) .pk-detail-back { margin: 0; }
+main:has(.pk-list.has-detail .pk-detail) .pk-list.has-detail,
+main:has(.pk-list.has-detail .pk-detail) .pk-list.has-detail > .pk-card.is-open,
+main:has(.pk-list.has-detail .pk-detail) .pk-card.is-open > .pick-row-body,
+main:has(.pk-list.has-detail .pk-detail) .pk-detail,
+main:has(.pk-list.has-detail .pk-detail) .pk-detail .score-window { display: contents; }
+main:has(.pk-list.has-detail .pk-detail) .pk-card.is-open > .pk-face,
+main:has(.pk-list.has-detail .pk-detail) .pk-detail > *,
+main:has(.pk-list.has-detail .pk-detail) .pk-detail .score-window > * { flex: none; }
+.pd-bottom { display: flex; flex-direction: column; gap: 6px; }
+/* A short iPhone (SE, 667pt): the elements keep their item 3 sizes; only the
+   padding around them gives, so the whole screen — with the Apple Weather line —
+   fits above the tab bar. */
+@media (max-height: 740px) {
+  main:has(.pk-list.has-detail .pk-detail) { gap: 6px; padding-top: 6px; }
+  main:has(.pk-list.has-detail .pk-detail) .pk-detail-back .link-d { min-height: 24px; }
+  main:has(.pk-list.has-detail .pk-detail) .pk-card.is-open:not(.is-finished):not(.is-void) .pk-face { padding: 8px 12px; }
+  main:has(.pk-list.has-detail .pk-detail) .pd-card { padding: 6px 12px; }
+  main:has(.pk-list.has-detail .pk-detail) .pd-bottom { gap: 4px; }
+}
+/* 20 · the compact played card on top of its opened match (item 2) keeps 70px. */
+.pk-list.has-detail .pk-card.is-finished .pk-face { height: 4.375rem; }
+
+/* 22 · the admin's "Week N is live" fits one screen above the tab bar (6 games
+   on a 390×844 iPhone). Game rows share the card: 50px, down to 44px, then the
+   list scrolls inside the card. No wording changes. */
+main:has(.admin-live-d2) { display: flex; flex-direction: column; }
+main:has(.admin-live-d2) > :not(.admin-live-d2) { flex: none; }
+.admin-live-d2 { flex: 1 1 auto; gap: 8px; min-height: 0; padding: 0 16px; }
+.admin-live-d2 > * { flex: none; }
+.admin-live-d2 .whos-back { min-height: 28px; margin-top: -4px; line-height: 1; }
+.admin-live-d2 .live-hero { padding: 10px 14px; }
+.admin-live-d2 .live-tick { width: 36px; height: 36px; }
+.admin-live-d2 .live-big { font-size: 1.25rem; }
+.admin-live-d2 .live-sub { font-size: .8125rem; }
+.admin-live-d2 .live-card { display: flex; flex: 0 1 auto; flex-direction: column; min-height: 0; }
+.admin-live-d2 .live-card-head { flex: none; padding: 9px 14px; }
+.admin-live-d2 .live-card-head .link-d { min-height: 0; line-height: 1; }
+.admin-live-d2 .live-games { display: flex; flex: 0 1 auto; flex-direction: column; min-height: 0; overflow-y: auto; }
+.admin-live-d2 .live-game { flex: 0 1 50px; box-sizing: border-box; min-height: 44px; padding: 0 14px; }
+.admin-live-d2 .live-time { font-size: .875rem; font-weight: 800; }
+.admin-live-d2 .live-note { flex: none; padding: 7px 14px; }
+.admin-live-d2 .admin-live-d { gap: 10px; padding: 10px 14px; }
+.admin-live-d2 .admin-live-big { font-size: 1.0625rem; }
+.admin-live-d2 .admin-live-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-live-d2 .cta-d.is-small { min-height: 40px; height: 40px; border-bottom-width: 3px; }

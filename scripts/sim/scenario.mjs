@@ -10,6 +10,9 @@
 //   done  all six settled: the week is complete
 //   mid   build 42: a midweek of four, nothing kicked off (cards stop growing at ~100px)
 //   ten   build 44: a round of ten, nothing kicked off (the list scrolls)
+//   whos  build 45: the first game locks in ~1h 38m; Sports Media Prem has 21 players
+//         (8 picked it), Five-a-side Lads has 7 (2 picked it) — Who's in
+//   res45 build 45: as s3, with Five-a-side Lads at 7 players — the Results sheet's Share
 // Every Matchweek 14 game carries full data (venue, 9° rain, 36/26/38, form).
 // Matchweek 13 is settled a week earlier (season, cabinet); Matchweek 15 is on
 // the calendar so the season goes on. Leagues (any uid enrolled becomes "Taff"):
@@ -36,9 +39,11 @@ export async function buildScenario(STAGE = "pre", { log = console.log } = {}) {
     done: [-33, -30.5, -30.5, -28, -4.5, -2.2],
     mid: [30, 30, 32.5, 32.5],
     ten: [30, 32.5, 32.5, 35, 53.5, 56, 57, 58, 59, 60],
+    whos: [1.64, 30, 32.5, 32.5, 35, 53.5],
+    res45: [-7, -4.5, -4.5, 0.5, 19.5, 22],
   }[STAGE];
   if (!KICKS) throw new Error(`unknown stage ${STAGE}`);
-  const SETTLED = { pre: 0, s3: 3, s3r: 3, s5: 5, done: 6, mid: 0, ten: 0 }[STAGE];
+  const SETTLED = { pre: 0, s3: 3, s3r: 3, s5: 5, done: 6, mid: 0, ten: 0, whos: 0, res45: 3 }[STAGE];
   const TEAMS = [["Manchester United", "Brentford"], ["Newcastle United", "Fulham"], ["Arsenal", "Everton"],
     ["Liverpool", "Aston Villa"], ["Chelsea", "AFC Bournemouth"], ["Tottenham Hotspur", "Brighton & Hove Albion"],
     ["Manchester City", "Crystal Palace"], ["Leeds United", "Burnley"], ["Sunderland", "West Ham United"], ["Nottingham Forest", "Wolverhampton Wanderers"]];
@@ -56,10 +61,11 @@ export async function buildScenario(STAGE = "pre", { log = console.log } = {}) {
     .map(([p1, p2], i) => done(fx("PL", 13, i + 1, iso(-170 + i * 2), { player1: p1, player2: p2 }), [[1, 0], [2, 2], [0, 1], [3, 0], [1, 1], [0, 2]][i]));
   const md15 = [fx("PL", 15, 1, iso(160), { player1: "Leeds United", player2: "Burnley" })];
 
-  const MATES = ["Biggers", "Kav", "Duey", "Eddie McKie", "Hoops", "Sully", "Rich", "Benaud", "Big Jim", "Mo", "Gaz", "Spence", "Deano", "Wardy"];
+  const MATES = ["Biggers", "Kav", "Duey", "Eddie McKie", "Hoops", "Sully", "Rich", "Benaud", "Big Jim", "Mo", "Gaz", "Spence", "Deano", "Wardy",
+    ...(STAGE === "whos" ? ["Lloydy", "Bryn", "Gethin", "Rhodri", "Tommo", "Jacko"] : [])];
   const smp = MATES.map((nick, i) => ({ uid: `m${i + 1}`, nick, since: i + 1 }));
   const family = ["Dad", "Sis", "Mum", "Gran", "Uncle Pete"].map((nick, i) => ({ uid: `f${i + 1}`, nick, since: i + 1 }));
-  const lads = ["Robbo", "Kieran", "Gav", "Dobbo", "Smudge", "Macca", "Jonno"].map((nick, i) => ({ uid: `l${i + 1}`, nick, since: i + 1 }));
+  const lads = ["Robbo", "Kieran", "Gav", "Dobbo", "Smudge", "Macca", "Jonno"].slice(0, ["whos", "res45"].includes(STAGE) ? 6 : 7).map((nick, i) => ({ uid: `l${i + 1}`, nick, since: i + 1 }));
   const s = world({
     fixtures: [...md13, ...md14, ...md15], cutoff: null, client: "1.10",
     leagues: [
@@ -110,6 +116,12 @@ export async function buildScenario(STAGE = "pre", { log = console.log } = {}) {
         put(f, m.uid, v === 0 ? [a, b] : v === 1 ? [a + 1, b + 1] : v === 2 ? [b, a] : v === 3 ? [a, b + 1] : v === 4 ? [1, 1] : [a + 1, b]);
       });
     });
+  }
+  // Build 45 · whos: the first game is still to lock — only some have picked it.
+  if (STAGE === "whos") {
+    const first = md14[0];
+    picks.set(first.id, {});
+    for (const m of [...smp.slice(0, 7), lads[0]]) put(first, m.uid, [1, 0]);
   }
   const flush = () => { for (const [id, all] of picks) s.kv.store.set(`picks:${id}`, JSON.stringify(all)); };
   flush();

@@ -343,7 +343,7 @@ test("build 41 · 15: 'Share this result' (green, one line, 40px) shares that ga
 
 // --- 12 · Who's in -------------------------------------------------------------------
 
-test("build 41 · 12: Who's in — no explainer line; the nudge button is one-line 'Share' (40px), still the share sheet", async () => {
+test("build 41 · 12 (build 45 · 27: 44px): Who's in — no explainer line; the nudge button is one-line 'Share', still the share sheet", async () => {
   const s = await server();
   const d = await bootDevice(s, { storage: DEVICE });
   const sent = [];
@@ -353,18 +353,18 @@ test("build 41 · 12: Who's in — no explainer line; the nudge button is one-li
   await d.tap(`[data-pick-row="${f.id}"] [data-whos-in]`);
   assert.equal(d.headerTitle(), "Who's in");
   assert.doesNotMatch(d.doc.getElementById("app").textContent, /You see who has picked|Nobody sees what anyone picked/);
-  // The bar goes straight into the PICKED / NOT YET box.
-  assert.equal(d.doc.querySelector(".whos-bar").nextElementSibling.className, "whos-lists");
+  // The bar (with its headline) goes straight into the PICKED / NOT YET box.
+  assert.equal(d.doc.querySelector(".whos-bar").parentElement.nextElementSibling.className, "whos-lists");
   const button = d.doc.querySelector("[data-nudge-share]");
   assert.equal(button.textContent, "Share");
   assert.equal(button.querySelector(".cta-d-sub"), null, "a second line survives");
   await d.tap("[data-nudge-share]");
   assert.equal(sent.length, 1);
   d.close();
-  assert.match(rule(".cta-d.whos-share"), /min-height: 40px;[^}]*border-radius: 12px; font-size: \.9375rem; font-weight: 900;/);
+  assert.match(rule(".cta-d.whos-share"), /min-height: 44px;[^}]*border-radius: 12px; font-size: \.9375rem; font-weight: 900;/);
 });
 
-test("build 41 · 12: the nudge uses the REAL picked count — 13 of 14 is 'Thirteen of us are', never 'Fourteen'", async () => {
+test("build 41 · 12 (build 45 · 27 wording): the nudge uses the REAL picked count — '13 of 14 picked so far', never 14", async () => {
   // Fourteen players; thirteen picked (the viewer included); Hoops hasn't.
   const members = 14;
   const pickedSecond = Array.from({ length: members }, (_, i) => (i ? `m${i}` : "me")).filter((u) => u !== "m4");
@@ -373,13 +373,13 @@ test("build 41 · 12: the nudge uses the REAL picked count — 13 of 14 is 'Thir
   const f = s.md23[1];
   d.run(`openWhosIn("AAAAAA", ${JSON.stringify(f.id)}, "picks")`);
   await d.settle();
-  assert.equal(d.doc.querySelector(".whos-headline").textContent, "13 of 14 mates have picked");
-  assert.match(d.doc.querySelector(".whos-bubble").textContent, /^Hoops: .* and you're not in yet\. Thirteen of us are\./);
+  assert.equal(d.doc.querySelector(".whos-headline").textContent, "13 of 14 picked");
+  assert.match(d.doc.querySelector(".whos-msg").textContent, /^Hoops: .* and you're not in\. 13 of 14 picked so far 👀$/);
   d.close();
 });
 
 test("build 41 · 12: a pick just saved on this phone counts once, in the headline AND the nudge, before the server's list catches up", () => {
-  const b = load(["whosInModel", "numberWord", "NUMBER_WORDS", "pickedUids", "memberCountOf", "dayTime", "ukPart"], {
+  const b = load(["whosInModel", "lockInText", "teamCode", "teamInitials", "TEAM_CODES", "pickedUids", "memberCountOf", "dayTime", "ukPart"], {
     uid: () => "me", inviteLinkFor: () => "https://x/?league=AAA",
     fixtureById: () => ({ id: "g", player1: "Arsenal", player2: "Everton", startAt: at(5) }),
     leagueStateFor: () => ({ memberCount: 3, pickedBy: { g: ["m1"] },
@@ -388,9 +388,9 @@ test("build 41 · 12: a pick just saved on this phone counts once, in the headli
   b.picks.g = { p1: 1, p2: 0 };
   const model = b.whosInModel("AAA", "g");
   assert.equal(model.inn.length, 2, "the viewer's saved pick is not counted");
-  assert.match(model.message, /^Duey: .* Two of us are\.$/);
+  assert.match(model.message, /^Duey: ARS v EVE locks in \d+h( \d+m)? and you're not in\. 2 of 3 picked so far 👀$/);
   // …and never twice once the server has it too.
-  const again = load(["whosInModel", "numberWord", "NUMBER_WORDS", "pickedUids", "memberCountOf", "dayTime", "ukPart"], {
+  const again = load(["whosInModel", "lockInText", "teamCode", "teamInitials", "TEAM_CODES", "pickedUids", "memberCountOf", "dayTime", "ukPart"], {
     uid: () => "me", inviteLinkFor: () => "x", fixtureById: () => ({ id: "g", player1: "A", player2: "B", startAt: at(5) }),
     leagueStateFor: () => ({ memberCount: 3, pickedBy: { g: ["m1", "me"] }, table: [{ uid: "me", nick: "Taff" }, { uid: "m1", nick: "Kav" }, { uid: "m2", nick: "Duey" }] }),
   });

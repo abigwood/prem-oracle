@@ -2857,19 +2857,10 @@ main:has(.pk-list.has-detail) .pk-detail-back { display: block; }
 .tab-league-static { display: block; margin-top: 4px; overflow: hidden; color: #D9C8E0; font-size: .5625rem; font-weight: 700; letter-spacing: .14em; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
 .whos-in-d { display: flex; flex-direction: column; gap: 11px; }
 .whos-match { display: flex; align-items: center; gap: 8px; }
-.whos-when { flex: 1 1 auto; color: #3A4152; font-size: .8125rem; font-weight: 800; text-align: right; }
 .whos-headline { margin: 0; font-size: 1.5rem; font-weight: 900; line-height: 1.15; }
 .whos-bar { height: 10px; overflow: hidden; border-radius: 5px; background: #DDE1E8; }
 .whos-bar > span { display: block; height: 100%; border-radius: 5px; background: #0B8A4B; }
 .whos-lists { overflow: hidden; border: 1px solid #DDE1E8; border-radius: 16px; background: #fff; }
-.whos-row { display: flex; align-items: flex-start; gap: 8px; padding: 8px 12px; border-top: 1px solid #EEF0F3; font-size: .8125rem; font-weight: 700; }
-.whos-row:first-child { border-top: 0; }
-.whos-tag { flex: none; width: 3.875rem; padding-top: 2px; font-size: .6875rem; font-weight: 800; }
-.whos-tag.is-in { color: #0B8A4B; }
-.whos-tag.is-out { color: #8A3D00; }
-.whos-names { flex: 1 1 auto; min-width: 0; line-height: 1.45; overflow-wrap: anywhere; }
-.whos-name.is-you { color: #420A42; }
-.whos-note { margin: 0; color: #4A4453; font-size: .75rem; line-height: 1.45; }
 .whos-nudge-head { margin: 4px 0 0; color: #5E6676; font-size: .625rem; font-weight: 800; letter-spacing: .12em; }
 .whos-bubble { padding: 12px 14px; border-radius: 16px 16px 4px 16px; background: #E7F8EE; color: #14321F; font-size: .875rem; line-height: 1.45; overflow-wrap: anywhere; }
 .whos-link { color: #0B6B3A; font-weight: 700; }
@@ -3267,7 +3258,7 @@ main:has(.pk-list.has-detail) .lock-bar-d, main:has(.pk-list.has-detail) .round-
 .pp-share { min-height: 40px; margin-top: 6px; border: 0; border-bottom: 3px solid #0B8A4B; border-radius: 12px; background: #14E77C; color: #0B3D22; font-size: .875rem; font-weight: 900; }
 
 /* 12 · Who's in: the nudge button is one line, "Share", 40px. */
-.cta-d.whos-share { min-height: 40px; border-bottom-width: 3px; border-radius: 12px; font-size: .9375rem; font-weight: 900; }
+.cta-d.whos-share { min-height: 44px; border-bottom-width: 3px; border-radius: 12px; font-size: .9375rem; font-weight: 900; }
 
 /* ==========================================================================
    Build 41 · H2 — sheets, Results (as it stands), League table-first, the
@@ -3492,3 +3483,44 @@ main:has(.admin-live-d2) > :not(.admin-live-d2) { flex: none; }
    with its Retry. (Offline, the offline bar speaks instead.) */
 .refresh-failed-d { display: flex; align-items: center; gap: 4px; margin: 2px 0 8px; color: #5E6676; font-size: .75rem; font-weight: 700; }
 .refresh-failed-d .link-d { min-height: 32px; font-size: .75rem; }
+
+/* ==========================================================================
+   Build 45 · 27 — Who's in, enhanced (prototype board 08)
+   The countdown pill on the circle row; "N of M picked" over the bar; ONE white
+   card of name chips; the nudge preview with small circles; Share and the
+   footnote just above the tab bar. The column spreads its parts evenly over
+   the screen and scrolls, whole, when a big league needs more than that.
+   ========================================================================== */
+main:has(.whos-in-d) { display: flex; flex-direction: column; padding-bottom: calc(var(--nav-total-height) + 8px); }
+main:has(.whos-in-d) > :not(.whos-in-d) { flex: none; }
+.whos-in-d { flex: 1 0 auto; justify-content: space-between; gap: 10px; }
+.whos-in-d > * { flex: none; }
+.whos-lock { flex: none; margin-left: auto; padding: 5px 11px; border: 1.5px solid #F2C14E; border-radius: 999px; background: #FFF4D6; color: #5A3D00; font-size: .8125rem; font-weight: 900; line-height: 1.2; white-space: nowrap; }
+.whos-count { display: flex; flex-direction: column; gap: 8px; }
+.whos-lists { display: flex; flex-direction: column; gap: 6px; padding: 12px; }
+.whos-tag { margin: 0; font-size: .6875rem; font-weight: 900; letter-spacing: .06em; }
+.whos-tag.is-in { color: #0B6B3A; }
+.whos-tag.is-out { color: #8A3D00; }
+.whos-chips { display: flex; flex-wrap: wrap; gap: 6px 5px; }
+.whos-chip { display: inline-flex; align-items: center; height: 26px; max-width: 100%; padding: 0 9px; overflow: hidden; border: 1px solid; border-radius: 13px; font-size: .75rem; font-weight: 800; line-height: 1; text-overflow: ellipsis; white-space: nowrap; }
+.whos-chip.is-in { border-color: #BFE9D0; background: #F1FBF5; color: #0B6B3A; }
+.whos-chip.is-in.is-you { border-color: #9FE3BD; background: #DDF7E9; color: #420A42; }
+.whos-chip.is-out { border-color: #DDE1E8; background: #EDEFF3; color: #3A4152; }
+.whos-none { color: #5E6676; font-size: .75rem; font-weight: 700; }
+.whos-divider { width: 100%; height: 1px; margin: 4px 0; border: 0; background: #EEF0F3; }
+.whos-nudge { display: flex; flex-direction: column; gap: 6px; }
+.whos-nudge .whos-nudge-head { margin: 0; }
+.whos-msg { margin: 0; }
+.whos-msg .crest-d { vertical-align: middle; }
+.whos-bubble .whos-link { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
+.whos-bottom { display: flex; flex-direction: column; gap: 6px; }
+@media (max-height: 740px) {
+  main:has(.whos-in-d) { padding-top: 10px; }
+  .whos-in-d { gap: 8px; }
+  .whos-bubble { padding: 10px 12px; }
+}
+
+/* Build 45 · 28 — the Results mates' sheet: "⇧ Share this result" under the
+   list, fixed at the panel's foot (only the list scrolls); the panel still
+   ends above the tab bar (item 6). */
+.cta-d.sheet-d-share { flex: none; min-height: 42px; border-bottom: 3px solid #0B8A4B; border-radius: 12px; background: #14E77C; color: #0B3D22; font-size: .9375rem; font-weight: 900; }

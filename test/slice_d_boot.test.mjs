@@ -206,16 +206,16 @@ test("D · Who's in: per match, per league; who has picked (never what); the nud
   await d.tap(`[data-pick-row="${f2.id}"] [data-whos-in]`);
   assert.equal(d.headerTitle(), "Who's in");
   assert.equal(d.doc.querySelector("#tabHead [data-whos-back]").getAttribute("aria-label"), "Back to Picks");
-  assert.equal(d.doc.querySelector(".whos-headline").textContent, "2 of 5 mates have picked");
+  assert.equal(d.doc.querySelector(".whos-headline").textContent, "2 of 5 picked");
   assert.equal(d.doc.querySelector(".whos-bar").getAttribute("aria-valuenow"), "2");
-  const [inn, out] = [...d.doc.querySelectorAll(".whos-row")].map((r) => r.querySelector(".whos-names").textContent);
-  // In the league table's order; who, never what.
-  assert.deepEqual(inn.split(" · ").sort(), ["Biggers", "Kav"]);
-  assert.deepEqual(out.split(" · ").sort(), ["Duey", "Hoops", "Taff (you)"]);
+  const [inn, out] = [...d.doc.querySelectorAll(".whos-chips")].map((r) => [...r.querySelectorAll(".whos-chip")].map((c) => c.textContent));
+  // In the league table's order; who, never what. (Build 45 · 27: chips.)
+  assert.deepEqual(inn.sort(), ["✓\u00a0Biggers", "✓\u00a0Kav"]);
+  assert.deepEqual(out.sort(), ["Duey", "Hoops", "Taff (you)"]);
   assert.doesNotMatch(text(d), /1-1|0-0/, "what anyone picked is never shown before kick-off");
   assert.equal(d.doc.querySelector(".whos-nudge-head").textContent, "NUDGE WHO'S STILL TO PICK");
-  const message = d.doc.querySelector(".whos-bubble").textContent;
-  assert.match(message, new RegExp(`^Duey, Hoops: ${f2.player1} v ${f2.player2} locks \\w{3} \\d\\d:\\d\\d and you're not in yet\\. Two of us are\\.`));
+  const message = d.doc.querySelector(".whos-msg").textContent;
+  assert.match(message, /^Duey, Hoops: [A-Z]{3} v [A-Z]{3} locks (in \d+h( \d+m)?|in \d+m|\w{3} \d\d:\d\d) and you're not in\. 2 of 5 picked so far 👀$/);
   assert.doesNotMatch(message, /Taff/, "never names the person sending it");
   // Build 41 · 12: the explainer line is gone; the button just says "Share".
   assert.equal(d.doc.querySelector(".whos-note"), null);
@@ -224,7 +224,7 @@ test("D · Who's in: per match, per league; who has picked (never what); the nud
   const before = s.queued.length + s.apns.length;
   await d.tap("[data-nudge-share]");
   assert.equal(sent.length, 1);
-  assert.match(sent[0].text, /^Duey, Hoops: .* Two of us are\. https:\/\/abigwood\.github\.io\/prem-oracle\/\?league=AAAAAA$/);
+  assert.match(sent[0].text, /^Duey, Hoops: [A-Z]{3} v [A-Z]{3} locks .* 2 of 5 picked so far 👀 https:\/\/abigwood\.github\.io\/prem-oracle\/\?league=AAAAAA$/);
   assert.equal(s.queued.length + s.apns.length, before, "nothing was sent by the app");
   await d.tap("[data-whos-back]");
   assert.equal(d.activeTab(), "picks");
@@ -239,7 +239,7 @@ test("D · Who's in: no nudge once everyone has picked; from League it says '‹
   await d.tap('.bottom-nav button[data-view="league"]');
   await d.tap(".lock-bar-d[data-whos-in]");
   assert.equal(d.doc.querySelector("#tabHead [data-whos-back]").getAttribute("aria-label"), "Back to League");
-  assert.equal(d.doc.querySelector(".whos-headline").textContent, "2 of 2 mates have picked");
+  assert.equal(d.doc.querySelector(".whos-headline").textContent, "2 of 2 picked");
   assert.equal(d.doc.querySelector(".whos-nudge-head"), null);
   assert.equal(d.doc.querySelector("[data-nudge-share]"), null);
   void f1;

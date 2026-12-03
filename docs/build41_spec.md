@@ -233,3 +233,15 @@ Build 41 needed a scroll bar; the "N of M picked / Who's in" card was cut off be
 - REMOVE the big "⇧ Share this result" button at the bottom of the sheet. The list takes that space (Adam's 11-player league must show all 11 rows on an iPhone 17 without scrolling).
 - Settled games only, as before (no pill before a result).
 - Proof: Adam's case (LEE 3-0 COV, Massive Prem, 11 players) on iPhone 17 and SE.
+
+## 32. "Couldn't refresh." blank League screen (regression from build 44 · item 26) — MUST FIX
+- Adam's iPhone, build 45, League tab (Massive Prem, SETTLED): the whole tab is just a card "Couldn't refresh." plus "Manage leagues". No table, no Retry, no last-known data. He sees it "quite a bit".
+- Cause (from the code): item 26 put a 4s timeout + one retry on EVERY read (API_TIMEOUT_MS = 4000 in app.js). Production reads (the /state chain, Durable Object wake, KV) can take longer than that on a real phone network, so a first load that used to succeed slowly now fails, and the League tab has nothing cached to fall back on, so it shows only the error.
+- Fix:
+  1. A screen must NEVER be replaced by "Couldn't refresh." If anything was ever shown for that league (table, picks, results), show it from the phone's saved copy and put the small "Couldn't refresh · Retry" line under it. Keep a saved copy for the League tab (table, this week, season, cabinet) and Results per league, like Mates' picks.
+  2. Timeouts: 4s only for a BACKGROUND refresh when a saved copy is already on screen. When nothing is on screen yet (first load, league switch with no saved copy, app launch), wait up to 15s with the skeleton/loading state, then retry once.
+  3. If it still fails with nothing saved: show a friendly state with a real Retry button ("Couldn't load Massive Prem · Retry"), and auto-retry when the app comes back to the foreground or the network returns. Never a dead end.
+  4. Measure real production times: read the build 44 diagnostics on a device/simulator against PRODUCTION for /state (season and round), /picks, /reveal-slot; put the numbers in the report. If any production read is regularly over ~2s, write down the worker fix (e.g. one combined /state, KV snapshot) for Adam to decide; do NOT change or deploy the worker.
+  5. Check every other screen (My Picks, Results, Who's in, Mates' picks, Profile, admin screens) for the same "error replaces the screen" pattern and fix the same way.
+- Tests: a slow read (6s, 10s) on first load still renders; a slow background refresh keeps the saved view with the Retry line; a failure with nothing saved shows the Retry state and Retry works; no screen ever shows only "Couldn't refresh.".
+- Proof: screenshots of League with a slow network (first load, saved copy + failed refresh, nothing saved + failure) and the production timing table.

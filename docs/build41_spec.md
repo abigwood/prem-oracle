@@ -206,3 +206,30 @@ Build 41 needed a scroll bar; the "N of M picked / Who's in" card was cut off be
 - Settled games only. Works in "as it stands" weeks and settled weeks.
 - Bug fix in this sheet: Adam's build 44 shows "0 of 7 got the result" correctly, but check every summary everywhere uses: "🎯 N exact · " only when N > 0. Never "0 exact".
 - Proof: screenshots of the sheet with the button (7-player and 15-player leagues, iPhone 17 and SE) and the generated card.
+
+## Build 46 additions (3 Dec)
+
+## 29. Who's in nudge: circles on one line + bigger circles on the card (prototype board 08)
+- Nudge preview text: "(CHE) v (LIV)" is ONE unbreakable group (white-space: nowrap on circle + "v" + circle). If it doesn't fit at the end of a line, the whole group moves to the next line. Never split the two circles across lines. (Adam's build 45 screenshot: CHE ended line 1, LIV started line 2.)
+- Nudge picture card:
+  - Card shape 4:5, 1080×1350 (was 1080×1920). WhatsApp cropped the 9:16 card in Adam's chat: the league name, WHO'S IN and the PREM ORACLE footer were cut off. 4:5 shows whole in WhatsApp and iMessage.
+  - Team circles about double: ~180px each on the 1080-wide image (club colours, ring, code ~46px), centred on their own row with a "v" between.
+  - Under them, centred: the countdown pill; then "N of M picked" centred with the bar; then the "NOT YET · N" chips in a white box; then the footer. Sections spread evenly top to bottom, no big empty bands.
+  - Big leagues: chips shrink, then "+N more" (as build 45).
+- Proof: Adam's case (CHE v LIV, "Locks Sat 12:30", 6 not yet) preview on iPhone 17 and SE, plus the generated card for 1, 6 and 15 not-yet players.
+
+## 30. Result card (item 15 renderer, used by both result shares)
+- Header keeps "MWN · FT" (Adam: keep FT, not FULL-TIME).
+- Same 4:5 shape (1080×1350) so WhatsApp doesn't crop it.
+- Fills its space: rows grow taller to fill the card (7 players must not leave the bottom third empty); big leagues shrink rows as today (two columns rule from item 8 if needed). Bigger team circles in the header, like item 29.
+- Item 15's own share (opened played match) switches to the new text, so both shares send the same: "BRE 1-1 ARS · 0 of 7 got it. Next one's TOT v FUL at 20:00 👀 {link}".
+
+## Keep
+- Keep the build 45 fix to the 1.9-era "Your results" line (no "🎯 0 exact scores"). Adam accepts this exception to "1.9 byte-identical".
+
+## 31. Results mates' sheet: Share pill in the header (approved 19:23; replaces item 28's bottom button)
+- Score row: (HOME) score (AWAY) [FT] … then a green "⇧ Share" pill on the right, where "PICKS & POINTS" was: 32px tall, padding 0 13px, 999px radius, #14E77C with a 2px #0B8A4B bottom edge, #0B3D22 text 13.5px weight 900; aria-label "Share this result". Opens the same share as item 28 (item 15's card + text).
+- "PICKS & POINTS" moves down to the summary line: "5 of 11 got the result" on the left, "PICKS & POINTS" right-aligned on the same line (10px, 900, .12em, #0B8A4B), just above the list.
+- REMOVE the big "⇧ Share this result" button at the bottom of the sheet. The list takes that space (Adam's 11-player league must show all 11 rows on an iPhone 17 without scrolling).
+- Settled games only, as before (no pill before a result).
+- Proof: Adam's case (LEE 3-0 COV, Massive Prem, 11 players) on iPhone 17 and SE.

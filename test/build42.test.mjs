@@ -106,7 +106,7 @@ test("build 42 · 22: 'Week N is live' fits one screen — slim banner, 44–50p
   // 34px team circles and no wording changes.
   const src = sourceOf("adminLiveView");
   assert.match(src, /crestD\(f\.player1, 34\)/);
-  for (const words of ["is live", "THIS ${unit.toUpperCase()}'S GAMES", "You can change these until the first kick-off", "picked</div>", "Picks stay hidden until each kick\\u2011off", "Who's in ›"]) {
+  for (const words of ["is live", "THIS ${unit.toUpperCase()}'S GAMES", "You can change these until the first kick-off", "picked</div>", "Hidden until each kick\\u2011off" /* build 43 · 24 */, "Who's in ›"]) {
     assert.ok(src.includes(words), `wording changed: ${words}`);
   }
 });

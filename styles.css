@@ -3432,3 +3432,33 @@ main:has(.admin-live-d2) > :not(.admin-live-d2) { flex: none; }
 .admin-live-d2 .admin-live-big { font-size: 1.0625rem; }
 .admin-live-d2 .admin-live-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .admin-live-d2 .cta-d.is-small { min-height: 40px; height: 40px; border-bottom-width: 3px; }
+
+/* ==========================================================================
+   Build 43 — two small fixes (items 23, 24).
+   ========================================================================== */
+/* 23 · the League "⇧ Share" pill: when the row can't fit "⇧ Share", the pill
+   shows the ⇧ icon only, and all four pills stay on one line (no sideways
+   scrolling). The pill is the only one that may shrink; it is one 20px line
+   high, so when it is too narrow for the word, "Share" wraps onto a second
+   line that is clipped away, leaving the icon centred (26px tall, ≥ 30px wide). It needs no measuring,
+   and Larger Text moves the switch-over by itself. Wider iPhones keep "⇧ Share". */
+/* The row was ~1pt short of "⇧ Share" even on an iPhone 17 (402pt): 5px gaps
+   and 8px sides free 7pt, so wider iPhones keep the word with room to spare. */
+.board-pills { gap: 5px; padding-left: 8px; padding-right: 8px; }
+.board-pills .board-share {
+  display: block; flex: 0 1 auto; box-sizing: border-box; height: 26px; min-width: 30px; overflow: hidden;
+  line-height: 20px; text-align: center; white-space: normal;
+}
+/* Icon and word are two inline blocks: the line may break between them and
+   nowhere else. Inline layout, not a wrapping flex box, because WebKit sizes a
+   wrapping flex box a hair short and the word would drop even where it fits. */
+.board-share svg { display: inline-block; vertical-align: -1px; }
+.board-share-word { display: inline-block; margin-left: 4px; white-space: nowrap; }
+/* A narrow row (iPhone SE / 13 mini: ~325px of row; an iPhone 17 has ~352px):
+   the pill is the ⇧ icon alone, a 30×26 near-square. In rem, so Larger Text
+   moves the switch with the type; the wrap above still catches anything else. */
+.board-pills { container-type: inline-size; }
+@container (max-width: 21.75rem) {
+  .board-pills .board-share { flex: none; width: 30px; padding-right: 0; padding-left: 0; }
+  .board-share-word { display: none; }
+}

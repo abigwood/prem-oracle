@@ -13,9 +13,17 @@ const STAGE = process.argv[2] || "pre";
 const PORT = Number(process.argv[3] || 8787);
 const { s, enrol } = await buildScenario(STAGE);
 const log = [];
+const net = { season: "ok", ms: 0 };
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
   if (url.pathname === "/__log") { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify(log)); return; }
+  // Build 46 · 32: GET /__net?season=ok|fail|slow&ms=N — make every league's SEASON
+  // read (/state without a period) fail (503) or arrive slowly, to photograph the
+  // League tab on a bad network.
+  if (url.pathname === "/__net") { net.season = url.searchParams.get("season") || "ok"; net.ms = Number(url.searchParams.get("ms") || 0); res.end(JSON.stringify(net)); return; }
+  const isSeason = url.pathname === "/state" && !url.searchParams.has("period");
+  if (isSeason && net.season === "slow") await new Promise((r) => setTimeout(r, net.ms));
+  if (isSeason && net.season === "fail") { res.writeHead(503, { "content-type": "application/json", "access-control-allow-origin": "*" }); res.end(JSON.stringify({ error: "Service unavailable" })); return; }
   const body = await new Promise((r) => { let b = ""; req.on("data", (c) => { b += c; }); req.on("end", () => r(b)); });
   log.push({ at: Date.now(), method: req.method, path: url.pathname + url.search });
   if (url.pathname === "/me") await enrol(url.searchParams.get("uid"));

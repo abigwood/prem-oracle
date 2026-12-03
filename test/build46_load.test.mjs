@@ -193,3 +193,25 @@ test("build 46 · 32: no view can render only the error — the League error bra
   // The Retry state's button is a real 44px button.
   assert.match(CSS, /\.cta-d\.load-failed-retry \{[^}]*min-height: 44px;/);
 });
+
+test("build 46 · 32: Retry tapped while an automatic retry is still running is not dropped — it runs once that one ends", { timeout: 30000 }, async () => {
+  const s = await world();
+  let failing = true;
+  // Failing AND slow, so the automatic retry is still in flight when Retry is tapped.
+  const net = { log: [], delayMs: (href) => (isSeason(href) ? 400 : 0), status: (href) => (failing && isSeason(href) ? 503 : 0) };
+  const d = await bootDevice(s, { storage: FRESH, net });
+  await leagueTab(d);
+  await until(d, () => d.doc.querySelector(".load-failed-d"), 6000);
+  d.doc.dispatchEvent(new d.win.Event("visibilitychange"));        // the app comes back: an automatic retry starts (still failing)
+  await new Promise((r) => setTimeout(r, 50));
+  failing = false;                                                  // the network recovers mid-flight…
+  // …and a Retry is asked for while the first is still running (the League's
+  // button is hidden then, but the Results line and the "online" event aren't).
+  assert.equal(d.run("String(!!retryingLoads)"), "true", "the automatic retry is still in flight");
+  d.run("retryFailedLoads()");
+  const took = await until(d, () => rows(d) > 0, 8000);
+  assert.ok(took != null, "the tapped Retry ran after the first, and the table came back");
+  assert.match(sourceOf("retryFailedLoads"), /if \(retryingLoads\) \{ retryQueued = true; return retryingLoads; \}/);
+  await d.settle();
+  d.close();
+});

@@ -7836,13 +7836,17 @@ const anyLoadFailed = () => !!(leagueLoadFailed.size || leagueRefreshFailed.size
   || picksLoadTimedOut || leagueState?.loadFailed);
 
 let retryingLoads = null;
+let retryQueued = false;
 /**
  * Every failed read, once more: from Retry, a return to the foreground, or the
  * network coming back. One at a time — the foreground and "online" often fire
- * together.
+ * together. A Retry asked for while one is running is not dropped: it runs
+ * once that one ends, if anything is still failed (the running one may have
+ * set off before the network came back).
  */
 function retryFailedLoads() {
-  if (!API || retryingLoads) return retryingLoads;
+  if (!API) return retryingLoads;
+  if (retryingLoads) { retryQueued = true; return retryingLoads; }
   const weeks = [...new Set([...roundLoadFailed, ...roundRefreshFailed])];
   for (const key of weeks) { resultsRoundFlights.delete(key); resultsRoundDone.delete(key); }
   roundLoadFailed.clear();
@@ -7857,7 +7861,11 @@ function retryFailedLoads() {
     const at = key.indexOf(":");
     requestResultsRound(key.slice(0, at), key.slice(at + 1));
   }
-  retryingLoads = Promise.resolve(league).catch(() => {}).finally(() => { retryingLoads = null; render(); });
+  retryingLoads = Promise.resolve(league).catch(() => {}).finally(() => {
+    retryingLoads = null;
+    render();
+    if (retryQueued) { retryQueued = false; if (anyLoadFailed()) retryFailedLoads(); }
+  });
   return retryingLoads;
 }
 

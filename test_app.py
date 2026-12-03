@@ -2160,7 +2160,7 @@ class LeagueSwitchAndShareTests(unittest.TestCase):
         self.assertIn("ticket !== leagueStateRequest || requested !== activeLeague", fn)
         # The request names the league it asked for, not whichever is active by
         # the time the line runs.
-        self.assertIn("fetchState(seasonStatePath(requested))", fn)
+        self.assertIn("fetchState(seasonStatePath(requested)", fn)
         self.assertIn("const seasonStatePath = (code) =>", self.app)
         self.assertNotIn("/state?code=${encodeURIComponent(activeLeague)}", fn)
 

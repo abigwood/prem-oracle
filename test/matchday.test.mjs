@@ -390,6 +390,8 @@ function revealApp(answer, { native = true, prefs } = {}) {
   // Build 44 · 26: the loader goes through fetchReveal (one read per kick-off,
   // the answer kept) and applyReveal; lifted here around the stubbed api.
   app.box.evalIn(`var REVEAL_CACHE_KEY = "prem_oracle_reveal_cache", REVEAL_CACHE_MAX = 6, revealInflight = new Map();`);
+  // Build 46 · 32: fetchReveal picks its timeout (background vs first load).
+  app.box.evalIn(`var API_TIMEOUT_MS = 4000, API_FIRST_LOAD_MS = 15000;`);
   for (const name of ["revealCacheRead", "revealCacheWrite", "fetchReveal", "applyReveal", "loadRevealScreen", "shareRevealNow", "drawRevealCard"]) {
     app.box.evalIn(`${sourceOf(name)}\nglobalThis.${name} = ${name};`);
   }

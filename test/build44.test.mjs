@@ -116,7 +116,7 @@ test("build 44 · 25: nothing past the card's right edge — flexible date colum
 
 function apiBox(fetchImpl, { online = true } = {}) {
   return load(["api", "fetchWithTimeout"], {
-    API: "https://api.test", API_TIMEOUT_MS: 30, API_WRITE_TIMEOUT_MS: 30, fetch: fetchImpl,
+    API: "https://api.test", API_TIMEOUT_MS: 30, API_FIRST_LOAD_MS: 30, API_WRITE_TIMEOUT_MS: 30, backgroundReads: new Set(), fetch: fetchImpl,
     withAppVersion: (p) => p, bodyWithAppVersion: (b) => b, setOffline: () => {}, isNetworkError: () => false,
     navigator: { onLine: online }, AbortController, Response, setTimeout, clearTimeout,
   });

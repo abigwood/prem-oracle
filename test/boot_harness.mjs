@@ -56,7 +56,7 @@ export const API = "https://api.test";
  */
 export async function bootDevice(server, { storage = {}, pushTap = null, launchUrl = null, url = "https://abigwood.github.io/prem-oracle/", online = true, build = null,
   permission = "granted", afterAsk = "granted", apnsToken = null, net = null } = {}) {
-  // Build 44 · 26: `net` = { delayMs(href) → ms, log: [] } models a phone network
+  // Build 44 · 26: `net` = { delayMs(href) → ms, log: [], status?(href) → failing status } models a phone network
   // (scripts/perf/measure_screens.mjs): each worker request waits out its delay
   // and is logged with its start, end and in-process worker time.
   const dom = new JSDOM(build ? build.index : INDEX, { url, runScripts: "outside-only", pretendToBeVisual: true });
@@ -115,6 +115,13 @@ export async function bootDevice(server, { storage = {}, pushTap = null, launchU
       inflight++;
       const started = Date.now();
       try {
+        // Build 46 · 32: `net.status(href)` → a status makes that read fail as
+        // a server error would (a refresh that doesn't come back), after the delay.
+        const failWith = net?.status?.(href);
+        if (failWith) {
+          await new Promise((r) => setTimeout(r, net.delayMs ? net.delayMs(href) : 0));
+          return new Response(JSON.stringify({ error: "Service unavailable" }), { status: failWith, headers: { "content-type": "application/json" } });
+        }
         const t0 = Date.now();
         // The app's AbortSignal belongs to the page's realm; Node's Request takes
         // only its own, so the in-process call goes without it (the app's own
@@ -124,7 +131,7 @@ export async function bootDevice(server, { storage = {}, pushTap = null, launchU
         const text = await response.text();
         const workerMs = Date.now() - t0;
         if (net) {
-          await new Promise((r) => setTimeout(r, net.delayMs(href)));
+          await new Promise((r) => setTimeout(r, net.delayMs ? net.delayMs(href) : 0));
           if (init.signal?.aborted) throw new win.DOMException("The operation was aborted.", "AbortError");
           net.log.push({ path: href.replace(API, "").replace(/[?&]appVersion=[^&]*/, ""), start: started, end: Date.now(), workerMs });
         }

@@ -226,7 +226,8 @@ test("the load bookkeeping: confirmed by any server answer, failed only by a rea
   // "Try again" retries what is on screen: the week, or (v1.9 Slice 2) an open matchday screen.
   assert.match(APP, /if \(event\.target\.closest\("\[data-retry-picks\]"\)\) \{\s*\n\s*if \(matchdayScreen\) \{[^\n]*loadMatchdayScreen\(matchdayScreen\); return; \}\s*\n\s*retryPicksLoad\(\);\s*\n\s*return;/);
   assert.match(sourceOf("retryPicksLoad"), /leagueLoadFailed\.clear\(\);[\s\S]*picksLoadTimedOut = false;[\s\S]*hydrateIdentity\(\)/);
-  assert.match(constOf("PICKS_LOAD_TIMEOUT_MS"), /= 15000;/);
+  // Build 46 · 32: the backstop waits for a 15s first load AND its one retry.
+  assert.match(constOf("PICKS_LOAD_TIMEOUT_MS"), /= 32000;/);
 });
 
 test("the load phase, as a table", () => {

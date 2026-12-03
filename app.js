@@ -311,12 +311,20 @@ const bodyWithAppVersion = (body) => (body && typeof body === "object" && !Array
   ? { ...body, appVersion: APP_VERSION } : body);
 
 /**
- * Build 44 · 26: no request may hang a screen. A read gets API_TIMEOUT_MS and,
- * if it times out or the connection drops, ONE retry; a write gets a longer
+ * Build 44 · 26: no request may hang a screen. A read times out and, if it
+ * times out or the connection drops, gets ONE retry; a write gets a longer
  * timeout and no retry (joining or creating a league must not happen twice).
  * A timeout is "couldn't refresh", never "you're offline".
+ *
+ * Build 46 · 32: 4s was too short for a FIRST load — production reads take
+ * longer than that on a phone network — and a League tab with nothing saved
+ * was replaced by "Couldn't refresh.". So: 4s (API_TIMEOUT_MS) only for a
+ * BACKGROUND refresh, when the phone's saved copy is already on screen; up to
+ * 15s (API_FIRST_LOAD_MS), then one more try, when nothing is on screen yet.
+ * A read is a first load unless its caller says otherwise.
  */
 const API_TIMEOUT_MS = 4000;
+const API_FIRST_LOAD_MS = 15000;
 const API_WRITE_TIMEOUT_MS = 10000;
 async function fetchWithTimeout(url, options, ms) {
   const controller = typeof AbortController === "function" ? new AbortController() : null;
@@ -335,8 +343,10 @@ async function fetchWithTimeout(url, options, ms) {
   }
 }
 
-async function api(path, body) {
+async function api(path, body, { timeoutMs = null, background = false } = {}) {
   if (!API) throw new Error("The shared league service is not connected yet.");
+  // Build 46 · 32: a read is a first load (15s) unless it is a background refresh (4s).
+  if (timeoutMs == null) timeoutMs = background || backgroundReads.has(path) ? API_TIMEOUT_MS : API_FIRST_LOAD_MS;
   const options = body
     ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(bodyWithAppVersion(body)) }
     : {};
@@ -344,12 +354,12 @@ async function api(path, body) {
   let response;
   try {
     try {
-      response = await fetchWithTimeout(url, options, body ? API_WRITE_TIMEOUT_MS : API_TIMEOUT_MS);
+      response = await fetchWithTimeout(url, options, body ? API_WRITE_TIMEOUT_MS : timeoutMs);
     } catch (first) {
       // One retry, reads only: a timeout, or a dropped connection while online.
       const retry = !body && (first?.timeout || ((isNetworkError(first) || first?.name === "TypeError") && navigator.onLine !== false));
       if (!retry) throw first;
-      response = await fetchWithTimeout(url, options, API_TIMEOUT_MS);
+      response = await fetchWithTimeout(url, options, timeoutMs);
     }
   } catch (error) {
     if (error?.timeout) throw error;
@@ -423,8 +433,21 @@ let fixturesLoadedAt = 0;
 let fixturesStatus = "loading";
 const confirmedLeagues = new Set();
 const leagueLoadFailed = new Set();
+/**
+ * Build 46 · 32: reads that failed, by what they were for.
+ *   leagueRefreshFailed  league codes whose refresh failed with a saved copy on screen
+ *   roundLoadFailed      "code:period" weeks that failed with NOTHING saved (Retry state)
+ *   roundRefreshFailed   "code:period" weeks whose refresh failed over a saved copy
+ * Cleared by the next answer, by Retry, and by the automatic retry when the app
+ * comes back to the foreground or the network returns.
+ */
+const leagueRefreshFailed = new Set();
+const roundLoadFailed = new Set();
+const roundRefreshFailed = new Set();
 let picksLoadTimedOut = false;
-const PICKS_LOAD_TIMEOUT_MS = 15000;
+// Build 46 · 32: a first load may take 15s and one more try; the backstop
+// waits for both before it calls the load failed.
+const PICKS_LOAD_TIMEOUT_MS = 32000;
 
 function rememberRevision(code, revision) {
   if (!revision || fixtureRevisions[code] === revision) return;
@@ -535,7 +558,9 @@ async function hydrateIdentity() {
 
 async function syncUserPicks(replace = false) {
   if (!API) return;
-  const response = await api(`/picks?uid=${encodeURIComponent(uid())}`);
+  // Saved picks on this phone make it a background refresh (build 46 · 32).
+  const response = await api(`/picks?uid=${encodeURIComponent(uid())}`, undefined,
+    { timeoutMs: Object.keys(picks).length ? API_TIMEOUT_MS : API_FIRST_LOAD_MS });
   const serverPicks = response.picks || {};
   picks = replace ? serverPicks : { ...picks, ...serverPicks };
   localStorage.setItem(STORAGE.picks, JSON.stringify(picks));
@@ -968,11 +993,19 @@ function rememberCompetition(codes) {
  * different league or a different week is a different flight.
  */
 const stateFlights = new Map();
+/** Build 46 · 32: /state paths being read as a background refresh (a saved copy on screen). */
+const backgroundReads = new Set();
 
 function fetchState(path) {
+  // Build 46 · 32: fetchState(path, { background: true }) when the phone's saved
+  // copy is already on screen; the read then gets 4s, not 15s. It is marked
+  // by path so the request below stays one plain call.
+  const background = !!(arguments.length > 1 && arguments[1]?.background);
   const running = stateFlights.get(path);
   if (running) return running;
+  if (background && typeof backgroundReads !== "undefined") backgroundReads.add(path);
   const flight = api(path).finally(() => {
+    if (typeof backgroundReads !== "undefined") backgroundReads.delete(path);
     // Cleared on settle, not on success: a failed read must be retryable.
     if (stateFlights.get(path) === flight) stateFlights.delete(path);
   });
@@ -1010,16 +1043,21 @@ async function loadLeagueState(generation = navGeneration, { roundStarted = fals
   // so it may be cached but must not be painted.
   const superseded = () =>
     ticket !== leagueStateRequest || requested !== activeLeague || generation !== navGeneration || view !== currentView;
+  // Build 46 · 32: what this phone last saw of the league. When it is there, it
+  // is (or is about to be) on screen, so this read is a background refresh.
+  const savedState = leagueStates[requested] && !leagueStates[requested].error ? leagueStates[requested] : null;
   try {
     // `uid` asks the worker for this viewer's own Trophy Cabinet alongside the
     // table; older workers simply ignore it.
-    const state = await fetchState(seasonStatePath(requested));
+    const state = await fetchState(seasonStatePath(requested), savedState ? { background: true } : undefined);
     // Cache it either way — the answer is true about the league it names, even
     // if the viewer has moved on. Only the paint is abandoned.
     saveLeagueName(state.code, state.name);
     // v1.9 §2: the server has answered for this league, whoever asked.
     confirmedLeagues.add(requested);
     leagueLoadFailed.delete(requested);
+    // (typeof: the worker's tests lift this loader without the build 46 sets.)
+    if (typeof leagueRefreshFailed !== "undefined") leagueRefreshFailed.delete(requested);
     cacheLeagueState(state);
     if (superseded()) return;
     leagueState = state;
@@ -1031,9 +1069,15 @@ async function loadLeagueState(generation = navGeneration, { roundStarted = fals
     // Recorded even when superseded: the read failed whoever asked for it.
     if (!/league not found/i.test(error.message)) leagueLoadFailed.add(requested);
     if (superseded()) return;
-    // v1.10 C10: offline, what this phone last saw of the league stays up.
-    const cachedState = leagueStates[requested];
-    if (error?.offline && cachedState && !cachedState.error) { leagueState = cachedState; return; }
+    // v1.10 C10 / build 46 · 32: offline OR a failed refresh, what this phone
+    // last saw of the league stays up — never replaced by the error. A failed
+    // refresh says so in one small line ("Couldn't refresh · Retry"); offline,
+    // the offline bar says it.
+    if (savedState && !/league not found/i.test(error.message)) {
+      leagueState = savedState;
+      if (!error?.offline && typeof leagueRefreshFailed !== "undefined") leagueRefreshFailed.add(requested);
+      return;
+    }
     // A failed SEASON read must not throw away a valid cached week. The round
     // table has its own cache and its own request; blanking it here replaced
     // content the viewer could still use with "Loading matchweek…".
@@ -1045,7 +1089,8 @@ async function loadLeagueState(generation = navGeneration, { roundStarted = fals
       leagueState = null;
       return;
     }
-    leagueState = { error: error.message, code: requested };
+    // Nothing saved for this league: the Retry state (never a dead end).
+    leagueState = { error: error.message, code: requested, loadFailed: true };
     return;
   }
   if (superseded()) return;
@@ -1107,13 +1152,18 @@ async function loadRoundState(generation = navGeneration) {
   }
 
   try {
-    const state = await fetchState(roundStatePath(requested, period));
+    const state = await fetchState(roundStatePath(requested, period), cached ? { background: true } : undefined);
     cacheRoundState(requested, period, state);
+    if (typeof roundLoadFailed !== "undefined") {
+      roundLoadFailed.delete(`${requested}:${period}`);
+      roundRefreshFailed.delete(`${requested}:${period}`);
+    }
     if (superseded()) return;
     roundState = state;
     bumpStamp(requested);
     dropRetainedPanels(requested);
   } catch (error) {
+    if (!error?.offline && typeof roundLoadFailed !== "undefined") (cached ? roundRefreshFailed : roundLoadFailed).add(`${requested}:${period}`);
     if (superseded()) return;
     // A cached week already on screen is better than an error over the top.
     if (!cached) roundState = { error: error.message };
@@ -7092,7 +7142,8 @@ function leagueView() {
 
   // v1.10 D: the League tab as the prototype draws it.
   if (state && !state.error) {
-    return `<div class="section-head tab-dup tab-dup-all"><div><span class="eyebrow">${escapeHTML(state.name)}</span><h2>League table</h2></div></div>${flash()}${leagueSliceD(state)}`;
+    // Build 46 · 32: a saved copy whose refresh failed stays, with one small line.
+    return `<div class="section-head tab-dup tab-dup-all"><div><span class="eyebrow">${escapeHTML(state.name)}</span><h2>League table</h2></div></div>${flash()}${typeof savedRefreshLineD === "function" ? savedRefreshLineD(state.code, leagueRoundPeriod(state)) : ""}${leagueSliceD(state)}`;
   }
   // Default: the current table is the first substantial object.
   const supportsRounds = leagueSupportsRounds(state);
@@ -7101,7 +7152,9 @@ function leagueView() {
   const content = !state
     ? `<div class="empty"><strong>Loading league...</strong></div>`
     : state.error
-      ? `<div class="empty"><strong>${escapeHTML(state.error)}</strong></div>`
+      ? (state.loadFailed
+        ? loadFailedD(`Couldn't load ${leagueDisplayName(state.code)}`)
+        : `<div class="empty"><strong>${escapeHTML(state.error)}</strong></div>`)
       : `<section class="league-card">
           <h2>${escapeHTML(state.name)}</h2>
           ${supportsRounds ? `${roundToggle()}<div class="picker-island" data-picker-island></div>` : ""}
@@ -7468,12 +7521,20 @@ const leagueStateFor = (code) =>
 
 /** One league's week, fresh where possible and this device's copy where not. */
 async function loadMatchdayRound(code, period) {
+  const key = `${code}:${period}`;
+  const cached = cachedRoundState(code, period);
   try {
-    const round = await fetchState(roundStatePath(code, period));
+    // Build 46 · 32: a saved week on screen makes this a background refresh.
+    const round = await fetchState(roundStatePath(code, period), cached ? { background: true } : undefined);
     cacheRoundState(code, period, round);
+    roundLoadFailed.delete(key);
+    roundRefreshFailed.delete(key);
     return round;
-  } catch {
-    return cachedRoundState(code, period);
+  } catch (error) {
+    // The saved week stays; the screen says the refresh failed (offline, the
+    // offline bar says it). With nothing saved, the screen offers Retry.
+    if (!error?.offline) (cached ? roundRefreshFailed : roundLoadFailed).add(key);
+    return cached;
   }
 }
 
@@ -7700,7 +7761,9 @@ function revealCacheWrite(t, data) {
 function fetchReveal(t) {
   const key = `${uid()}|${Number(t)}`;
   if (revealInflight.has(key)) return revealInflight.get(key);
-  const request = api(`/reveal-slot?uid=${encodeURIComponent(uid())}&t=${encodeURIComponent(t)}`)
+  // Build 46 · 32: the kept answer on screen makes this a background refresh.
+  const request = api(`/reveal-slot?uid=${encodeURIComponent(uid())}&t=${encodeURIComponent(t)}`, undefined,
+    { timeoutMs: typeof revealCached === "function" && revealCached(t) ? API_TIMEOUT_MS : API_FIRST_LOAD_MS })
     .then((data) => { revealCacheWrite(t, data); return data; })
     .finally(() => revealInflight.delete(key));
   revealInflight.set(key, request);
@@ -7749,6 +7812,53 @@ function revealPairs(data) {
 /** Build 44 · 26: the one line a failed refresh leaves over a kept view. */
 function refreshFailedLineD(attr) {
   return `<p class="refresh-failed-d" role="status">Couldn't refresh · <button type="button" class="link-d" ${attr}>Retry</button></p>`;
+}
+
+/**
+ * Build 46 · 32: nothing saved and the read failed — a friendly state with a
+ * real Retry, never a dead end. It also retries by itself when the app comes
+ * back to the foreground or the network returns.
+ */
+function loadFailedD(what) {
+  return `<div class="load-failed-d" role="status"><strong>${escapeHTML(what)}</strong>
+    <p>We'll try again when you come back to the app or your connection returns.</p>
+    <button type="button" class="cta-d load-failed-retry" data-load-retry>Retry</button></div>`;
+}
+
+/** The small line over a saved copy whose refresh failed — offline, the offline bar says it instead. */
+function savedRefreshLineD(code, period) {
+  if (offline) return "";
+  const failed = leagueRefreshFailed.has(code) || (period != null && roundRefreshFailed.has(`${code}:${period}`));
+  return failed ? refreshFailedLineD("data-load-retry") : "";
+}
+
+const anyLoadFailed = () => !!(leagueLoadFailed.size || leagueRefreshFailed.size || roundLoadFailed.size || roundRefreshFailed.size
+  || picksLoadTimedOut || leagueState?.loadFailed);
+
+let retryingLoads = null;
+/**
+ * Every failed read, once more: from Retry, a return to the foreground, or the
+ * network coming back. One at a time — the foreground and "online" often fire
+ * together.
+ */
+function retryFailedLoads() {
+  if (!API || retryingLoads) return retryingLoads;
+  const weeks = [...new Set([...roundLoadFailed, ...roundRefreshFailed])];
+  for (const key of weeks) { resultsRoundFlights.delete(key); resultsRoundDone.delete(key); }
+  roundLoadFailed.clear();
+  roundRefreshFailed.clear();
+  leagueRefreshFailed.clear();
+  // Back to the loading state while it asks — not the error.
+  if (leagueState?.loadFailed) leagueState = null;
+  const firstLoad = activeLeague && leagueLoadFailed.has(activeLeague) && !confirmedLeagues.has(activeLeague);
+  render();
+  const league = firstLoad ? retryPicksLoad() : activeLeague ? refreshLeague() : Promise.resolve();
+  for (const key of weeks) {
+    const at = key.indexOf(":");
+    requestResultsRound(key.slice(0, at), key.slice(at + 1));
+  }
+  retryingLoads = Promise.resolve(league).catch(() => {}).finally(() => { retryingLoads = null; render(); });
+  return retryingLoads;
 }
 
 function revealScreenView(screen, back) {
@@ -10251,7 +10361,12 @@ function weekTableD(round, code, period, state = null) {
   }
   if (!round || round.error) {
     const waiting = !round && API && !offline && !resultsRoundDone.has(`${code}:${period}`);
-    return waiting ? pulsingStatus("Loading…") : `<p class="empty-d">This table isn't on this phone yet. It updates when you're back online.</p>`;
+    if (waiting) return pulsingStatus("Loading…");
+    // Build 46 · 32: online and the read failed — say so, with Retry.
+    if (!offline && roundLoadFailed.has(`${code}:${period}`)) {
+      return `<p class="empty-d" role="status">Couldn't load this table · <button type="button" class="link-d" data-load-retry>Retry</button></p>`;
+    }
+    return `<p class="empty-d">This table isn't on this phone yet. It updates when you're back online.</p>`;
   }
   const table = round.table || [];
   const ranks = weeklyRanks(table);
@@ -10777,6 +10892,7 @@ function roundCompleteView(state, period) {
   if (!round) requestResultsRound(state.code, period);
   if (!roundSettled(round)) {
     const waiting = !round && API && !offline && !resultsRoundDone.has(`${state.code}:${period}`);
+    if (!round && !waiting && !offline && roundLoadFailed.has(`${state.code}:${period}`)) return `${back}${loadFailedD(`Couldn't load the ${label} podium`)}`;
     return `${back}${waiting ? pulsingStatus("Loading…")
       : `<div class="empty-d" role="status"><strong>${escapeHTML(label)} isn't complete yet.</strong><p>The podium appears at the last full time.</p></div>`}`;
   }
@@ -10997,7 +11113,12 @@ function resultsSliceDBody() {
   const none = () => `${opensLine}<div class="empty-d" role="status"><strong>No results yet in ${escapeHTML(state.name || leagueDisplayName(state.code))}.</strong><p>${escapeHTML(state.currentSlate
     ? `${roundNameD(state, state.currentPeriod)} results land here once its games are played.` : opensLineShort(state))}</p></div>`;
   const inFlight = period != null && !round && API && !offline && !resultsRoundDone.has(`${state.code}:${period}`);
-  if (period == null || !round) return inFlight ? `${opensLine}${pulsingStatus("Loading results…")}` : none();
+  if (period == null || !round) {
+    if (inFlight) return `${opensLine}${pulsingStatus("Loading results…")}`;
+    // Build 46 · 32: the read failed with nothing saved — Retry, not "No results yet".
+    if (period != null && !offline && roundLoadFailed.has(`${state.code}:${period}`)) return loadFailedD(`Couldn't load ${state.name || leagueDisplayName(state.code)} results`);
+    return none();
+  }
   if (round.error || !roundIds(round).length) return none();
   const ids = roundIds(round);
   const standing = resultsStanding(round);
@@ -11027,7 +11148,7 @@ function resultsSliceDBody() {
     ? `<div class="results-actions-d"><button type="button" class="podium-link-d" data-round-complete="${escapeHTML(period)}" aria-label="${escapeHTML(`${label.split(" · ")[0]} podium`)}"><span aria-hidden="true">🏆 ${escapeHTML(podiumShortName(period, label))} podium ›</span></button><button type="button" class="cta-d results-share-d" data-share-my-week="${escapeHTML(period)}"><span class="cta-d-main">Share my ${unit.toLowerCase()}</span></button></div>`
     : "";
   const games = ids.map((id) => resultGameD(id, round, standing)).join("");
-  return `${lock}${top}
+  return `${savedRefreshLineD(state.code, period)}${lock}${top}
     <p class="games-head-d">YOUR ${ids.length} ${ids.length === 1 ? "GAME" : "GAMES"} · TAP ONE FOR YOUR MATES' PICKS</p>
     <div class="results-games-d">${games}</div>
     ${actions}
@@ -11572,7 +11693,11 @@ window.addEventListener("scroll", () => {
  */
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) refreshRevealOnForeground();
+  // Build 46 · 32: back in the foreground with a failed read — ask again.
+  if (!document.hidden && anyLoadFailed()) retryFailedLoads();
 });
+// …and when the network returns.
+window.addEventListener("online", () => { if (anyLoadFailed()) retryFailedLoads(); });
 
 // The keyboard closing shows up here as the visual viewport returning to full
 // height; that is the moment to put the page back.
@@ -11745,6 +11870,8 @@ document.addEventListener("click", async (event) => {
   // that opens the heaviest screen in the app, is exactly when it is not.
   const joinNotice = event.target.closest("[data-open-join]");
   if (joinNotice) { openJoinSheet(joinNotice.dataset.openJoin); return; }
+  // Build 46 · 32: every Retry for a failed read, League and Results alike.
+  if (event.target.closest("[data-load-retry]")) { retryFailedLoads(); return; }
   if (event.target.closest("[data-retry-picks]")) {
     if (matchdayScreen) { matchdayScreen.status = "loading"; render(); loadMatchdayScreen(matchdayScreen); return; }
     retryPicksLoad();

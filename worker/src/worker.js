@@ -3162,7 +3162,7 @@ async function state(env, url) {
     awaitingPublish: currentPeriod != null && !currentPublished,
     lineupFixtureIds: lineup,
     droppedFixtureIds: dropped,
-    table: computeTableWithMovement(memberList, scopedCompleted, picks).map((row) => ({
+    table: computeTableWithMovement(memberList, scopedCompleted, picks, { shareTies: !legacyClient }).map((row) => ({
       ...row,
       wins: medals[row.uid]?.gold || 0,
       podiums: medals[row.uid] || { gold: 0, silver: 0, bronze: 0 },

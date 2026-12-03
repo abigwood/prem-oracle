@@ -94,7 +94,12 @@ test("Option B · a 1.9 pick saves per fixture through the 1.9 app's own code, a
   await s.refresh();
   const state19 = await s.get19("/state?code=MIXAAA&uid=d19");
   const state110 = await s.get("/state?code=MIXAAA&uid=d19");
-  assert.deepEqual(JSON.parse(JSON.stringify(state19.table)), JSON.parse(JSON.stringify(state110.table)));
+  // Same table, except the rank: the two are level on points, exacts and correct,
+  // so a 1.10 app shares the place (=1) while a 1.9 app keeps its 1, 2 numbering.
+  const noRank = (table) => JSON.parse(JSON.stringify(table)).map(({ rank, ...row }) => row);
+  assert.deepEqual(noRank(state19.table), noRank(state110.table));
+  assert.deepEqual(state110.table.map((r) => r.rank), [1, 1]);
+  assert.deepEqual(state19.table.map((r) => r.rank), [1, 2]);
   assert.deepEqual(state110.table.map((r) => [r.uid, r.pts]).sort(), [["d110", 5], ["d19", 5]]);
   old.close(); neu.close();
 });

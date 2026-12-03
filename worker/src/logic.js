@@ -58,18 +58,36 @@ export function computeTable(members, completed, picksByMatch) {
   return rows;
 }
 
-export function computeTableWithMovement(members, completed, picksByMatch) {
+/**
+ * Season ranks, 1.10: points, then exact scores, then correct results decide a
+ * place; a player level on all three with the row above shares its rank
+ * (1, =2, =2, 4). The name only orders rows within a tie — it never decides the
+ * number printed beside them. 1.9 keeps its row numbers (index + 1).
+ */
+export function seasonRanks(table, { shareTies = false } = {}) {
+  const level = (a, b) => a.pts === b.pts && a.exact === b.exact && a.correct === b.correct;
+  const ranks = [];
+  table.forEach((row, index) => {
+    ranks.push(shareTies && index > 0 && level(row, table[index - 1]) ? ranks[index - 1] : index + 1);
+  });
+  return ranks;
+}
+
+export function computeTableWithMovement(members, completed, picksByMatch, { shareTies = false } = {}) {
   const table = computeTable(members, completed, picksByMatch);
+  const ranks = seasonRanks(table, { shareTies });
   const orderedCompleted = [...completed].sort((a, b) =>
     (a.startMs || 0) - (b.startMs || 0) || String(a.id).localeCompare(String(b.id))
   );
   if (orderedCompleted.length < 2) {
-    return table.map((row, index) => ({ ...row, rank: index + 1, previousRank: null, movement: 0 }));
+    return table.map((row, index) => ({ ...row, rank: ranks[index], previousRank: null, movement: 0 }));
   }
   const previousCompleted = orderedCompleted.slice(0, -1);
-  const previousRanks = new Map(computeTable(members, previousCompleted, picksByMatch).map((row, index) => [row.uid, index + 1]));
+  const previousTable = computeTable(members, previousCompleted, picksByMatch);
+  const previous = seasonRanks(previousTable, { shareTies });
+  const previousRanks = new Map(previousTable.map((row, index) => [row.uid, previous[index]]));
   return table.map((row, index) => {
-    const rank = index + 1;
+    const rank = ranks[index];
     const previousRank = previousRanks.get(row.uid) || null;
     return { ...row, rank, previousRank, movement: previousRank ? previousRank - rank : 0 };
   });

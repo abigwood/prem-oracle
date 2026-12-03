@@ -3520,7 +3520,15 @@ main:has(.whos-in-d) > :not(.whos-in-d) { flex: none; }
   .whos-bubble { padding: 10px 12px; }
 }
 
-/* Build 45 · 28 — the Results mates' sheet: "⇧ Share this result" under the
-   list, fixed at the panel's foot (only the list scrolls); the panel still
-   ends above the tab bar (item 6). */
-.cta-d.sheet-d-share { flex: none; min-height: 42px; border-bottom: 3px solid #0B8A4B; border-radius: 12px; background: #14E77C; color: #0B3D22; font-size: .9375rem; font-weight: 900; }
+/* ==========================================================================
+   Build 46
+   ========================================================================== */
+/* 29 · the nudge preview's "(CHE) v (LIV)" is one group: never split across lines. */
+.whos-fixture { white-space: nowrap; }
+/* 31 · the Results mates' sheet: "⇧ Share" on the score row (where PICKS & POINTS
+   was); PICKS & POINTS right-aligned on the summary line; no bottom button, so
+   the list has the room. Item 6 still holds: the panel ends above the tab bar. */
+.sheet-d-sharepill { flex: none; display: inline-flex; align-items: center; height: 32px; margin-left: auto; padding: 0 13px; border: 0; border-bottom: 2px solid #0B8A4B; border-radius: 999px; background: #14E77C; color: #0B3D22; font-size: .84375rem; font-weight: 900; line-height: 1; white-space: nowrap; }
+.sheet-d-sumrow { display: flex; flex: none; align-items: baseline; justify-content: space-between; gap: 8px; }
+.sheet-d-sumrow .sheet-d-sum { min-width: 0; }
+.sheet-d-sumrow .sheet-d-tag { flex: none; margin-left: auto; color: #0B8A4B; font-size: .625rem; font-weight: 900; letter-spacing: .12em; }

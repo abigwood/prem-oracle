@@ -262,9 +262,9 @@ function recorder() {
   }, { get: (t, k) => (k in t ? t[k] : state[k]), set: (t, k, v) => { state[k] = v; return true; } });
   return { canvas: { width: 0, height: 0, getContext: () => ctx, toDataURL: () => "data:image/png;base64,AAAA" }, marks, fills };
 }
-const CARD_NAMES = ["drawResultCard", "resultCardLayout", "drawCardCrest", "drawCardBadge", "drawSlimFooter", "RESULT_CARD", "BADGE_STYLE",
+const CARD_NAMES = ["CARD_H_45", "drawResultCard", "resultCardLayout", "drawCardCrest", "drawCardBadge", "drawSlimFooter", "RESULT_CARD", "BADGE_STYLE",
   "cardCanvas", "drawFitted", "fitText", "ellipsise", "roundedRect", "cardFont", "CARD", "CARD_W", "CARD_W_PX", "CARD_H_PX", "CARD_PAD",
-  "CARD_GAP", "CARD_TYPE_FLOOR", "finalScore", "teamCode", "teamInitials"];
+  "CARD_GAP", "CARD_TYPE_FLOOR", "finalScore", "teamCode", "teamInitials", "RESULT_45"];
 
 test("build 41 · 15: the result card — purple, slim header 'League · MW23 · FT', score with circles, the summary, every player with pick and badge, the one-line footer", () => {
   const made = [];
@@ -327,7 +327,8 @@ test("build 41 · 15: 'Share this result' (green, one line, 40px) shares that ga
   assert.equal(shared.length, 1);
   assert.equal(shared[0].title, `Sports Media Prem · ${f.player1} v ${f.player2}`);
   assert.deepEqual([...shared[0].files], [`file:///cache/prem-oracle-result-${f.id}.png`]);
-  assert.match(shared[0].text, /join league AAAAAA/);
+  // Build 46 · 30: the same words as the Results sheet's share.
+  assert.match(shared[0].text, /^[A-Z]{3} \d-\d [A-Z]{3} · \d+ of \d+ got it\.( Next one's [A-Z]{3} v [A-Z]{3} (at|on \w{3} at) \d\d:\d\d 👀)? https:\/\/abigwood\.github\.io\/prem-oracle\/\?league=AAAAAA$/);
   // An unplayed game has no button and the share refuses it.
   const open = s.md23[1];
   assert.equal(card(d, open).querySelector("[data-share-result]"), null);

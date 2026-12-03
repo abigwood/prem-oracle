@@ -174,7 +174,7 @@ function recorder() {
   }, { get: (t, k) => (k in t ? t[k] : state[k]), set: (t, k, v) => { state[k] = v; return true; } });
   return { canvas: { width: 0, height: 0, getContext: () => ctx, toDataURL: () => "data:image/png;base64,AAAA" }, marks, fills };
 }
-const CARD_NAMES = ["drawWhosInCard", "whosCardChips", "WHOS_CARD", "lockPillText", "lockInText", "dayTime", "ukPart", "drawCardCrest",
+const CARD_NAMES = ["CARD_H_45", "drawWhosInCard", "whosCardChips", "WHOS_CARD", "lockPillText", "lockInText", "dayTime", "ukPart", "drawCardCrest",
   "teamCode", "teamInitials", "TEAM_CODES", "TEAM_MARKERS", "cardCanvas", "drawFitted", "fitText", "ellipsise", "roundedRect", "cardFont",
   "CARD", "CARD_W", "CARD_W_PX", "CARD_H_PX", "CARD_PAD"];
 function card(model) {
@@ -185,7 +185,7 @@ function card(model) {
     notYet: ["Kav", "Duey", "Hoops", "Lloydy", "Bryn", "Taff"], now, ...model });
   return { ...made.at(-1), b };
 }
-const FOOT_TOP = 1920 - 176;
+const FOOT_TOP = 1350 - 120;   // build 46 · 29: 4:5
 
 test("build 45 · 27: the card — #420A42 with the #14E77C top bar; league + WHO'S IN; real team circles; pill; count + bar; NOT YET chips; footer", () => {
   const { marks, fills, b } = card({});
@@ -302,17 +302,28 @@ function nativeShare(d) {
 }
 const gotIt = (d) => [...d.doc.querySelectorAll(".sheet-d-row .sheet-d-pts")].filter((c) => !/^\s*0\s*$/.test(c.textContent) && c.textContent.trim()).length;
 
-test("build 45 · 28: the sheet of a settled game ends with '⇧ Share this result', fixed under the scrolling list, the panel above the tab bar", async () => {
+test("build 46 · 31 (replaces 28's bottom button): '⇧ Share' pill on the score row, PICKS & POINTS on the summary line, no bottom button", async () => {
   const { d } = await results("s3");
   await d.tap("[data-results-game]");
   const panel = d.doc.querySelector(".sheet-d-panel");
-  const button = panel.lastElementChild;
-  assert.equal(button.className, "cta-d sheet-d-share");
-  assert.equal(button.previousElementSibling.className, "sheet-d-list", "under the list");
-  assert.equal(button.textContent, "⇧ Share this result");
-  assert.equal(button.getAttribute("aria-label"), "Share this result");
+  const head = panel.querySelector(".sheet-d-head");
+  const pill = head.lastElementChild;
+  assert.equal(pill.className, "sheet-d-sharepill");
+  assert.equal(pill.previousElementSibling.className, "sheet-d-ft", "after FT, where PICKS & POINTS was");
+  assert.equal(pill.textContent, "⇧ Share");
+  assert.equal(pill.getAttribute("aria-label"), "Share this result");
+  assert.equal(head.querySelector(".sheet-d-tag"), null, "PICKS & POINTS has moved down");
+  const sum = panel.querySelector(".sheet-d-sumrow");
+  assert.deepEqual([...sum.children].map((c) => c.className), ["sheet-d-sum", "sheet-d-tag"]);
+  assert.equal(sum.lastElementChild.textContent, "PICKS & POINTS");
+  assert.equal(sum.nextElementSibling.className, "sheet-d-list", "just above the list");
+  assert.equal(panel.lastElementChild.className, "sheet-d-list", "the list takes the bottom; no big button");
+  assert.equal(panel.querySelector(".sheet-d-share"), null);
   assert.equal(panel.querySelectorAll(".sheet-d-row").length, 15, "every mate in a 15-player league");
-  assert.match(ruleIn(".cta-d.sheet-d-share"), /flex: none; min-height: 42px; border-bottom: 3px solid #0B8A4B; border-radius: 12px; background: #14E77C;[^}]*font-size: \.9375rem; font-weight: 900;/);
+  assert.match(ruleIn(".sheet-d-sharepill"), /height: 32px; margin-left: auto; padding: 0 13px; border: 0; border-bottom: 2px solid #0B8A4B; border-radius: 999px; background: #14E77C; color: #0B3D22; font-size: \.84375rem; font-weight: 900;/);
+  assert.match(ruleIn(".sheet-d-sumrow .sheet-d-tag"), /margin-left: auto; color: #0B8A4B; font-size: \.625rem; font-weight: 900; letter-spacing: \.12em;/);
+  assert.match(ruleIn(".sheet-d-sumrow"), /display: flex;[^}]*justify-content: space-between;/);
+  assert.doesNotMatch(CSS, /\.cta-d\.sheet-d-share/, "the bottom button's rule is gone");
   // Item 6 holds: the panel sits on the tab bar, only the list scrolls.
   assert.match(CSS, /\.sheet-d-panel \{ margin-bottom: var\(--nav-total-height\);/);
   assert.match(CSS, /\.sheet-d-list \{ flex: 1 1 auto; min-height: 0; overflow-y: auto;/);

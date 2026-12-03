@@ -13,6 +13,8 @@
 //   whos  build 45: the first game locks in ~1h 38m; Sports Media Prem has 21 players
 //         (8 picked it), Five-a-side Lads has 7 (2 picked it) — Who's in
 //   res45 build 45: as s3, with Five-a-side Lads at 7 players — the Results sheet's Share
+//   adam46 build 46, Adam's cases: league EEEEEE "Massive Prem" (11 players); LEE 3-0 COV
+//         settled; CHE v LIV locks Sat 12:30 (the coming Saturday, UK) with 6 still to pick
 // Every Matchweek 14 game carries full data (venue, 9° rain, 36/26/38, form).
 // Matchweek 13 is settled a week earlier (season, cabinet); Matchweek 15 is on
 // the calendar so the season goes on. Leagues (any uid enrolled becomes "Taff"):
@@ -29,6 +31,12 @@ export async function buildScenario(STAGE = "pre", { log = console.log } = {}) {
   const now = Date.now();
   const iso = (h) => new Date(now + h * HOUR).toISOString();
   const done = (f, result) => ({ ...f, status: "complete", result });
+  // Hours from now to the coming Saturday 12:30, UK time (GMT in December).
+  const satHours = (t) => {
+    const d = new Date(t);
+    const sat = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + ((6 - d.getUTCDay() + 7) % 7 || 7), 12, 30));
+    return (sat - t) / HOUR;
+  };
 
   // Matchweek 14: 12:30 · 15:00 (two) · 17:30 · Sun 14:00 · Sun 16:30, shifted per stage.
   const KICKS = {
@@ -41,13 +49,15 @@ export async function buildScenario(STAGE = "pre", { log = console.log } = {}) {
     ten: [30, 32.5, 32.5, 35, 53.5, 56, 57, 58, 59, 60],
     whos: [1.64, 30, 32.5, 32.5, 35, 53.5],
     res45: [-7, -4.5, -4.5, 0.5, 19.5, 22],
+    adam46: [-7, satHours(now), satHours(now) + 2.5, satHours(now) + 5, satHours(now) + 25.5, satHours(now) + 28],
   }[STAGE];
   if (!KICKS) throw new Error(`unknown stage ${STAGE}`);
-  const SETTLED = { pre: 0, s3: 3, s3r: 3, s5: 5, done: 6, mid: 0, ten: 0, whos: 0, res45: 3 }[STAGE];
-  const TEAMS = [["Manchester United", "Brentford"], ["Newcastle United", "Fulham"], ["Arsenal", "Everton"],
+  const SETTLED = { pre: 0, s3: 3, s3r: 3, s5: 5, done: 6, mid: 0, ten: 0, whos: 0, res45: 3, adam46: 1 }[STAGE];
+  const TEAMS = STAGE === "adam46" ? [["Leeds United", "Coventry City"], ["Chelsea", "Liverpool"], ["Arsenal", "Everton"],
+    ["Newcastle United", "Aston Villa"], ["Manchester United", "AFC Bournemouth"], ["Tottenham Hotspur", "Brighton & Hove Albion"]] : [["Manchester United", "Brentford"], ["Newcastle United", "Fulham"], ["Arsenal", "Everton"],
     ["Liverpool", "Aston Villa"], ["Chelsea", "AFC Bournemouth"], ["Tottenham Hotspur", "Brighton & Hove Albion"],
     ["Manchester City", "Crystal Palace"], ["Leeds United", "Burnley"], ["Sunderland", "West Ham United"], ["Nottingham Forest", "Wolverhampton Wanderers"]];
-  const RESULTS = [[2, 1], [1, 1], [2, 0], [3, 1], [0, 2], [1, 2], [1, 0], [2, 2], [0, 1], [1, 1]];
+  const RESULTS = STAGE === "adam46" ? [[3, 0], [1, 1], [2, 0], [3, 1], [0, 2], [1, 2]] : [[2, 1], [1, 1], [2, 0], [3, 1], [0, 2], [1, 2], [1, 0], [2, 2], [0, 1], [1, 1]];
   const VENUES = ["Old Trafford", "St James' Park", "Emirates Stadium", "Anfield", "Stamford Bridge", "Tottenham Hotspur Stadium", "Etihad Stadium", "Elland Road", "Stadium of Light", "City Ground"];
   const md14 = TEAMS.slice(0, KICKS.length).map(([p1, p2], i) => {
     // Build 44: full data, as on Adam's iPhone (MUN v COV): venue, a WeatherKit
@@ -66,6 +76,7 @@ export async function buildScenario(STAGE = "pre", { log = console.log } = {}) {
   const smp = MATES.map((nick, i) => ({ uid: `m${i + 1}`, nick, since: i + 1 }));
   const family = ["Dad", "Sis", "Mum", "Gran", "Uncle Pete"].map((nick, i) => ({ uid: `f${i + 1}`, nick, since: i + 1 }));
   const lads = ["Robbo", "Kieran", "Gav", "Dobbo", "Smudge", "Macca", "Jonno"].slice(0, ["whos", "res45"].includes(STAGE) ? 6 : 7).map((nick, i) => ({ uid: `l${i + 1}`, nick, since: i + 1 }));
+  const massive = ["Gaz", "Deano", "Lloydy", "Bryn", "Eddie", "Tommo", "Rhodri", "Jacko", "Spence", "Wardy"].map((nick, i) => ({ uid: `x${i + 2}`, nick, since: i + 1 }));
   const s = world({
     fixtures: [...md13, ...md14, ...md15], cutoff: null, client: "1.10",
     leagues: [
@@ -73,6 +84,7 @@ export async function buildScenario(STAGE = "pre", { log = console.log } = {}) {
       { code: "BBBBBB", competitions: ["PL"], members: family, rule: { method: "manual", competitionScope: "PL", count: 6 } },
       { code: "CCCCCC", competitions: ["PL"], members: lads, rule: { method: "manual", competitionScope: "PL", count: 6 } },
       { code: "DDDDDD", competitions: ["PL"], members: [{ uid: "x1", nick: "placeholder", since: 1 }], rule: { method: "manual", competitionScope: "PL", count: 6 } },
+      ...(STAGE === "adam46" ? [{ code: "EEEEEE", competitions: ["PL"], members: massive, rule: { method: "manual", competitionScope: "PL", count: 6 } }] : []),
     ],
   });
   // Team form (W/D/L, oldest first) rides on the competition feed as "teams", as in production.
@@ -90,6 +102,7 @@ export async function buildScenario(STAGE = "pre", { log = console.log } = {}) {
   };
   await s.refresh();
   const NAMES = { AAAAAA: "Sports Media Prem", BBBBBB: "Family Cup", CCCCCC: "Five-a-side Lads", DDDDDD: "Taff's Lot" };
+  if (STAGE === "adam46") NAMES.EEEEEE = "Massive Prem";
   const setLeague = (code, change) => s.kv.store.set(`league:${code}`, JSON.stringify({ ...JSON.parse(s.kv.store.get(`league:${code}`)), ...change }));
   for (const [code, name] of Object.entries(NAMES)) setLeague(code, { name });
   s.kv.store.delete("member:DDDDDD:x1");
@@ -103,13 +116,14 @@ export async function buildScenario(STAGE = "pre", { log = console.log } = {}) {
   await publish("BBBBBB", "13", md13, "f1");
   await publish("CCCCCC", "13", md13, "l1");
   await publish("CCCCCC", "14", md14, "l1");
+  if (STAGE === "adam46") await publish("EEEEEE", "14", md14, "x2");
 
   // Everyone's picks, deterministic and varied; two mates miss a game now and then.
   const picks = new Map();
   const put = (f, uid, p) => { const all = picks.get(f.id) || {}; all[uid] = { p1: p[0], p2: p[1], ts: Math.min(now, Date.parse(f.startAt)) - 2 * HOUR }; picks.set(f.id, all); };
   for (const [list, results] of [[md13, md13.map((f) => f.result)], [md14, RESULTS]]) {
     list.forEach((f, k) => {
-      [...smp, ...family, ...lads].forEach((m, i) => {
+      [...smp, ...family, ...lads, ...(STAGE === "adam46" ? massive : [])].forEach((m, i) => {
         if ((i + k) % 9 === 4) return;
         const [a, b] = results[k];
         const v = (i * 7 + k * 3) % 6;
@@ -118,6 +132,12 @@ export async function buildScenario(STAGE = "pre", { log = console.log } = {}) {
     });
   }
   // Build 45 · whos: the first game is still to lock — only some have picked it.
+  // Build 46 · adam46: CHE v LIV — 4 of Massive Prem's 10 have picked (Taff makes 5 of 11).
+  if (STAGE === "adam46") {
+    const che = md14[1];
+    picks.set(che.id, {});
+    for (const m of massive.slice(6)) put(che, m.uid, [2, 1]);
+  }
   if (STAGE === "whos") {
     const first = md14[0];
     picks.set(first.id, {});

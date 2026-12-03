@@ -5248,6 +5248,9 @@ function drawFitted(ctx, text, x, y, maxWidth, { weight = 900, max = 48, min = 2
  */
 const CARD_W_PX = 1080;
 const CARD_H_PX = 1920;
+// Build 46 · 29/30: the nudge and result cards are 4:5, which WhatsApp and
+// iMessage show whole (9:16 was cropped, cutting the header and the footer).
+const CARD_H_45 = 1350;
 
 /**
  * The row height and type sizes a table of `rows` can have inside the square.
@@ -5369,27 +5372,30 @@ const cardPageLabel = (page, pages) => (pages > 1 ? `Page ${page + 1} of ${pages
 
 
 
-function cardCanvas(contentHeight, { background = CARD.bg } = {}) {
+function cardCanvas(contentHeight, { background = CARD.bg, height = CARD_H_PX } = {}) {
+  // Build 46: `height` lets the nudge and result cards be 4:5 (1080×1350); every
+  // other card keeps the 1080×1920 portrait frame.
+  const H = height;
   const canvas = document.createElement("canvas");
   canvas.width = CARD_W_PX;
-  canvas.height = CARD_H_PX;
+  canvas.height = H;
   const ctx = canvas.getContext("2d");
   // v1.10 E: a [top, bottom] pair is a vertical gradient over the whole frame.
   if (Array.isArray(background) && ctx.createLinearGradient) {
-    const wash = ctx.createLinearGradient(0, 0, 0, CARD_H_PX);
+    const wash = ctx.createLinearGradient(0, 0, 0, H);
     wash.addColorStop(0, background[0]);
     wash.addColorStop(1, background[1]);
     ctx.fillStyle = wash;
   } else {
     ctx.fillStyle = Array.isArray(background) ? background[0] : background;
   }
-  ctx.fillRect(0, 0, CARD_W_PX, CARD_H_PX);
+  ctx.fillRect(0, 0, CARD_W_PX, H);
   // Centre the 1080-wide design in the portrait frame. k is 1 for anything that
   // already fits — which, with 1920 to spend, is every table the geometry lets
   // onto a page — so the scale is a guard rather than the adaptation.
-  const k = Math.min(1, CARD_H_PX / Math.max(contentHeight, 1));
+  const k = Math.min(1, H / Math.max(contentHeight, 1));
   if (ctx.setTransform) {
-    ctx.setTransform(k, 0, 0, k, (CARD_W_PX - CARD_W * k) / 2, (CARD_H_PX - contentHeight * k) / 2);
+    ctx.setTransform(k, 0, 0, k, (CARD_W_PX - CARD_W * k) / 2, (H - contentHeight * k) / 2);
   }
   return { canvas, ctx, scale: k };
 }
@@ -8282,7 +8288,7 @@ const BADGE_STYLE = {
 };
 
 /** A team circle on the card: the live badge's colours and three-letter code. */
-function drawCardCrest(ctx, cx, cy, r, team) {
+function drawCardCrest(ctx, cx, cy, r, team, { code = Math.round(r * 0.62) } = {}) {
   const marker = TEAM_MARKERS[team] || { bg: "#ECFFF5", fg: "#38003C", border: "#B9F8D8" };
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -8292,9 +8298,9 @@ function drawCardCrest(ctx, cx, cy, r, team) {
   ctx.strokeStyle = marker.border;
   ctx.stroke();
   ctx.fillStyle = marker.fg;
-  ctx.font = cardFont(900, Math.round(r * 0.62));
+  ctx.font = cardFont(900, code);
   ctx.textAlign = "center";
-  ctx.fillText(teamCode(team), cx, cy + r * 0.22);
+  ctx.fillText(teamCode(team), cx, cy + code * 0.355);
   ctx.textAlign = "left";
 }
 
@@ -8333,8 +8339,8 @@ function drawSlimFooter(ctx, y, { code, link }, tagline) {
 }
 
 /** Rows into one or two columns: one up to 22 players, then two, always one card. */
-function resultCardLayout(count, top, bottom, { maxRow = RESULT_CARD.maxRow } = {}) {
-  const columns = count > RESULT_CARD.single ? 2 : 1;
+function resultCardLayout(count, top, bottom, { maxRow = RESULT_CARD.maxRow, single = RESULT_CARD.single } = {}) {
+  const columns = count > single ? 2 : 1;
   const perColumn = Math.max(1, Math.ceil(count / columns));
   const rowH = Math.min(maxRow, Math.floor((bottom - top) / perColumn));
   const colGap = 24;
@@ -8342,40 +8348,51 @@ function resultCardLayout(count, top, bottom, { maxRow = RESULT_CARD.maxRow } = 
   return { columns, perColumn, rowH, colW, colGap };
 }
 
+/**
+ * Build 46 · 30: the result card is 4:5 (1080×1350), like the nudge card, so a
+ * chat shows it whole. A taller header: league name and "MWN · FT", then the
+ * two team circles (120px, the live badge) either side of the score, centred,
+ * and the summary under them. Rows grow to fill the rest (7 players fill it);
+ * a big league's rows shrink, in two columns past 16.
+ */
+const RESULT_45 = { h: CARD_H_45, headH: 340, footH: 150, maxRow: 180, single: 16, r: 60 };
 function drawResultCard({ league, fixture, model }) {
-  const H = CARD_H_PX;
-  const { canvas, ctx } = cardCanvas(H, { background: RESULT_CARD.body });
+  const R = RESULT_45;
+  const H = R.h;
+  const { canvas, ctx } = cardCanvas(H, { background: RESULT_CARD.body, height: H });
   const actual = finalScore(fixture);
-  // Header, two slim lines.
   ctx.fillStyle = CARD.brand;
-  ctx.fillRect(0, 0, CARD_W, RESULT_CARD.headH - 8);
+  ctx.fillRect(0, 0, CARD_W, R.headH - 8);
   ctx.fillStyle = CARD.green;
-  ctx.fillRect(0, RESULT_CARD.headH - 8, CARD_W, 8);
+  ctx.fillRect(0, R.headH - 8, CARD_W, 8);
   const tag = `MW${fixture.matchday ?? ""} · FT`;
   ctx.font = cardFont(900, 32);
   const tagW = ctx.measureText(tag).width;
-  drawFitted(ctx, league.name || league.code, CARD_PAD, 92, CARD_W - CARD_PAD * 2 - tagW - 24, { max: 52, min: 30 });
+  drawFitted(ctx, league.name || league.code, CARD_PAD, 88, CARD_W - CARD_PAD * 2 - tagW - 24, { max: 52, min: 30 });
   ctx.textAlign = "right";
   ctx.fillStyle = CARD.green;
   ctx.font = cardFont(900, 32);
-  ctx.fillText(tag, CARD_W - CARD_PAD, 92);
-  ctx.textAlign = "left";
-  const lineY = 168;
-  drawCardCrest(ctx, CARD_PAD + 30, lineY - 2, 30, fixture.player1);
-  ctx.fillStyle = CARD.ink;
-  ctx.font = cardFont(900, 52);
+  ctx.fillText(tag, CARD_W - CARD_PAD, 88);
+  // (HOME) 2 – 1 (AWAY), centred.
+  const cx = CARD_W / 2;
+  const cy = 196;
+  ctx.font = cardFont(900, 84);
   const score = `${actual[0]} – ${actual[1]}`;
-  ctx.fillText(score, CARD_PAD + 76, lineY + 18);
   const scoreW = ctx.measureText(score).width;
-  drawCardCrest(ctx, CARD_PAD + 76 + scoreW + 46, lineY - 2, 30, fixture.player2);
-  ctx.fillStyle = CARD.muted;
-  ctx.font = cardFont(800, 28);
-  ctx.fillText(model.summary, CARD_PAD + 76 + scoreW + 96, lineY + 10);
-  // Rows.
-  const top = RESULT_CARD.headH + CARD_GAP;
-  const footY = H - RESULT_CARD.footH;
+  const apart = scoreW / 2 + 40 + R.r;
+  drawCardCrest(ctx, cx - apart, cy, R.r, fixture.player1);
+  drawCardCrest(ctx, cx + apart, cy, R.r, fixture.player2);
+  ctx.textAlign = "center";
+  ctx.fillStyle = CARD.ink;
+  ctx.font = cardFont(900, 84);
+  ctx.fillText(score, cx, cy + 30);
+  drawFitted(ctx, model.summary, cx, 304, CARD_W - CARD_PAD * 2, { weight: 800, max: 32, min: CARD_TYPE_FLOOR, colour: CARD.muted, align: "center" });
+  ctx.textAlign = "left";
+  // Rows, grown to fill the space between header and footer.
+  const top = R.headH + CARD_GAP;
+  const footY = H - R.footH;
   const rows = model.rows;
-  const lay = resultCardLayout(rows.length, top, footY - CARD_GAP);
+  const lay = resultCardLayout(rows.length, top, footY - CARD_GAP, { maxRow: R.maxRow, single: R.single });
   const badgeW = lay.columns === 1 ? 140 : 112;
   const badgeH = Math.round(Math.min(60, lay.rowH * 0.58));
   rows.forEach((row, index) => {
@@ -8409,7 +8426,8 @@ function shareResultNow(id) {
   const league = { code: model.code, name: leagueDisplayName(model.code) };
   const canvas = drawResultCard({ league, fixture, model });
   const title = `${league.name} · ${fixture.player1} v ${fixture.player2}`;
-  const text = `${title} — join league ${league.code}: ${inviteLinkFor(league.code)}`;
+  // Build 46 · 30: the same words as the Results sheet's share.
+  const text = resultShareText(fixture, model.rows, league.code);
   shareCardFile([cardPng(canvas, `prem-oracle-result-${fixture.id}.png`)], { title, text });
 }
 
@@ -9965,7 +9983,7 @@ function whosInView() {
     </div>
     ${model.others.length ? `<div class="whos-nudge">
       <p class="whos-nudge-head">NUDGE WHO'S STILL TO PICK</p>
-      <div class="whos-bubble"><p class="whos-msg">${escapeHTML(model.names)}: ${crestD(match.player1, 22)} v ${crestD(match.player2, 22)} locks <span data-lock-in="${lockAt}">${escapeHTML(model.lock)}</span> ${escapeHTML(model.tail)}</p><span class="whos-link">${escapeHTML(bareLink(model.link))}</span></div>
+      <div class="whos-bubble"><p class="whos-msg">${escapeHTML(model.names)}: <span class="whos-fixture">${crestD(match.player1, 22)} v ${crestD(match.player2, 22)}</span> locks <span data-lock-in="${lockAt}">${escapeHTML(model.lock)}</span> ${escapeHTML(model.tail)}</p><span class="whos-link">${escapeHTML(bareLink(model.link))}</span></div>
     </div>
     <div class="whos-bottom">
       <button type="button" class="cta-d whos-share" data-nudge-share aria-label="Share, opens your share sheet">Share</button>
@@ -9986,10 +10004,11 @@ const WHOS_CARD = {
   pill: { fill: "#FFF4D6", edge: "#F2C14E", ink: "#5A3D00" },
   chip: { fill: "#EDEFF3", edge: "#DDE1E8", ink: "#3A4152" },
   notYet: "#8A3D00", track: "rgba(255, 255, 255, .18)",
-  top: 196, footH: 176, r: 51,
+  // Build 46 · 29: 4:5, so WhatsApp and iMessage show it whole; circles ~180px.
+  h: CARD_H_45, top: 150, footH: 120, r: 90, code: 46,
 };
 
-/** Chips laid out in wrapped rows; `k` scales them. Pure, so a test can read it. */
+/** Chips laid out in wrapped, CENTRED rows; `k` scales them. Pure, so a test can read it. */
 function whosCardChips(ctx, names, width, k) {
   const h = Math.round(78 * k);
   const pad = Math.round(27 * k);
@@ -9997,75 +10016,82 @@ function whosCardChips(ctx, names, width, k) {
   const font = cardFont(800, Math.round(36 * k));
   ctx.font = font;
   const placed = [];
+  const rowW = [];
   let x = 0;
   let row = 0;
   for (const name of names) {
     const text = ellipsise(ctx, name, width - pad * 2);
     const w = Math.min(width, ctx.measureText(text).width + pad * 2);
-    if (x && x + w > width) { row += 1; x = 0; }
+    if (x && x + w > width) { rowW[row] = x - gap; row += 1; x = 0; }
     placed.push({ text, x, row, w });
     x += w + gap;
   }
+  if (names.length) rowW[row] = x - gap;
+  // Each row centred in the box.
+  for (const chip of placed) chip.x += (width - rowW[chip.row]) / 2;
   const rows = names.length ? row + 1 : 0;
   return { placed, h, pad, gap, font, height: rows ? rows * h + (rows - 1) * gap : 0 };
 }
 
 function drawWhosInCard({ league, home, away, lockAt, picked, total, notYet, now = Date.now() }) {
   const C = WHOS_CARD;
-  const { canvas, ctx } = cardCanvas(CARD_H_PX, { background: C.body });
+  const { canvas, ctx } = cardCanvas(C.h, { background: C.body, height: C.h });
   if (!ctx) throw new Error("no canvas");
   const inner = CARD_W - CARD_PAD * 2;
+  const cx = CARD_W / 2;
   // The bar along the top, then league name (left) and WHO'S IN (right).
   ctx.fillStyle = C.bar;
   ctx.fillRect(0, 0, CARD_W, 14);
   ctx.font = cardFont(900, 40);
   const tag = "WHO'S IN";
   const tagW = ctx.measureText(tag).width;
-  drawFitted(ctx, league, CARD_PAD, 124, inner - tagW - 40, { max: 58, min: 34, colour: C.ink });
+  drawFitted(ctx, league, CARD_PAD, 100, inner - tagW - 40, { max: 54, min: 34, colour: C.ink });
   ctx.textAlign = "right";
   ctx.fillStyle = C.bar;
   ctx.font = cardFont(900, 40);
-  ctx.fillText(tag, CARD_W - CARD_PAD, 124);
+  ctx.fillText(tag, CARD_W - CARD_PAD, 100);
   ctx.textAlign = "left";
   ctx.fillStyle = C.rule;
   ctx.fillRect(CARD_PAD, C.top - 2, inner, 2);
-  const footTop = CARD_H_PX - C.footH;
+  const footTop = C.h - C.footH;
 
-  // The NOT YET chips sit on a white card; they shrink before they ever spill.
-  const panelPad = 42;
-  const labelH = 40;
+  // NOT YET chips sit in a white box; they shrink before they ever spill.
+  const panelPad = 36;
+  const labelH = 36;
   const crestsH = C.r * 2;
-  const pillH = 96;
-  const countH = 72 + 30 + 30;
+  const pillH = 92;
+  const countH = 68 + 26 + 28;
   const room = footTop - C.top;
   const fixed = crestsH + pillH + countH;
+  const minGap = 28;
+  const chipW = inner - panelPad * 2;
   let k = 1;
-  let chips = whosCardChips(ctx, notYet, inner - panelPad * 2, k);
-  const panelOf = (c) => panelPad * 2 + labelH + 24 + c.height;
-  while (k > 0.6 && fixed + panelOf(chips) + 5 * 40 > room) { k -= 0.1; chips = whosCardChips(ctx, notYet, inner - panelPad * 2, k); }
+  let chips = whosCardChips(ctx, notYet, chipW, k);
+  const panelOf = (c) => panelPad * 2 + labelH + 20 + c.height;
+  while (k > 0.6 && fixed + panelOf(chips) + 5 * minGap > room) { k -= 0.1; chips = whosCardChips(ctx, notYet, chipW, k); }
   // Past that, the last chip says how many more rather than running off the card.
   let shown = notYet.slice();
-  while (shown.length > 1 && fixed + panelOf(chips) + 5 * 40 > room) {
+  while (shown.length > 1 && fixed + panelOf(chips) + 5 * minGap > room) {
     shown = shown.slice(0, -1);
-    chips = whosCardChips(ctx, [...shown, `+${notYet.length - shown.length} more`], inner - panelPad * 2, k);
+    chips = whosCardChips(ctx, [...shown, `+${notYet.length - shown.length} more`], chipW, k);
   }
   const panelH = panelOf(chips);
   // Spare height becomes five even gaps: above, between the four parts, below.
-  const gap = Math.max(40, (room - fixed - panelH) / 5);
+  const gap = Math.max(minGap, (room - fixed - panelH) / 5);
   let y = C.top + gap;
 
-  // The team circles: the live badge's colours, ring and code.
-  const cx = CARD_W / 2;
-  drawCardCrest(ctx, cx - C.r - 66, y + C.r, C.r, home);
-  drawCardCrest(ctx, cx + C.r + 66, y + C.r, C.r, away);
+  // The team circles, centred on their own row: the live badge's colours, ring and code.
+  const apart = C.r + 70;
+  drawCardCrest(ctx, cx - apart, y + C.r, C.r, home, { code: C.code });
+  drawCardCrest(ctx, cx + apart, y + C.r, C.r, away, { code: C.code });
   ctx.textAlign = "center";
   ctx.fillStyle = C.muted;
-  ctx.font = cardFont(800, 42);
-  ctx.fillText("v", cx, y + C.r + 14);
+  ctx.font = cardFont(800, 46);
+  ctx.fillText("v", cx, y + C.r + 16);
   ctx.textAlign = "left";
   y += crestsH + gap;
 
-  // The countdown pill.
+  // The countdown pill, centred.
   const pillText = lockPillText(lockAt, now);
   ctx.font = cardFont(900, 40);
   const pillW = ctx.measureText(pillText).width + 72;
@@ -10081,31 +10107,33 @@ function drawWhosInCard({ league, home, away, lockAt, picked, total, notYet, now
   ctx.textAlign = "left";
   y += pillH + gap;
 
-  // "N of M picked" and the bar.
+  // "N of M picked", centred, and the bar.
   ctx.textAlign = "center";
   ctx.fillStyle = C.ink;
-  ctx.font = cardFont(900, 72);
-  ctx.fillText(`${picked} of ${total} picked`, cx, y + 60);
+  ctx.font = cardFont(900, 68);
+  ctx.fillText(`${picked} of ${total} picked`, cx, y + 56);
   ctx.textAlign = "left";
-  const barY = y + 72 + 30;
-  roundedRect(ctx, CARD_PAD, barY, inner, 30, 15);
+  const barY = y + 68 + 26;
+  roundedRect(ctx, CARD_PAD, barY, inner, 28, 14);
   ctx.fillStyle = C.track;
   ctx.fill();
   if (total && picked) {
-    roundedRect(ctx, CARD_PAD, barY, Math.max(30, inner * Math.min(1, picked / total)), 30, 15);
+    roundedRect(ctx, CARD_PAD, barY, Math.max(28, inner * Math.min(1, picked / total)), 28, 14);
     ctx.fillStyle = C.bar;
     ctx.fill();
   }
   y += countH + gap;
 
-  // NOT YET · N, on the white card.
+  // NOT YET · N, centred, in the white box.
   roundedRect(ctx, CARD_PAD, y, inner, panelH, 36);
   ctx.fillStyle = "#FFFFFF";
   ctx.fill();
   ctx.fillStyle = C.notYet;
   ctx.font = cardFont(900, 34);
-  ctx.fillText(`NOT YET · ${notYet.length}`, CARD_PAD + panelPad, y + panelPad + 32);
-  const chipsTop = y + panelPad + labelH + 24;
+  ctx.textAlign = "center";
+  ctx.fillText(`NOT YET · ${notYet.length}`, cx, y + panelPad + 30);
+  ctx.textAlign = "left";
+  const chipsTop = y + panelPad + labelH + 20;
   for (const chip of chips.placed) {
     const x = CARD_PAD + panelPad + chip.x;
     const top = chipsTop + chip.row * (chips.h + chips.gap);
@@ -10120,16 +10148,20 @@ function drawWhosInCard({ league, home, away, lockAt, picked, total, notYet, now
     ctx.fillText(chip.text, x + chips.pad, top + chips.h / 2 + Math.round(chips.h * 0.16));
   }
 
-  // The footer.
+  // The footer, centred.
   ctx.fillStyle = C.rule;
   ctx.fillRect(CARD_PAD, footTop, inner, 2);
+  ctx.font = cardFont(900, 40);
+  const brandW = ctx.measureText("PREM ORACLE").width;
+  ctx.font = cardFont(800, 36);
+  const tailW = ctx.measureText(" · Get your pick in").width;
+  const footX = cx - (brandW + tailW) / 2;
   ctx.fillStyle = C.bar;
   ctx.font = cardFont(900, 40);
-  ctx.fillText("PREM ORACLE", CARD_PAD, footTop + 104);
-  const brandW = ctx.measureText("PREM ORACLE").width;
+  ctx.fillText("PREM ORACLE", footX, footTop + 76);
   ctx.fillStyle = C.ink;
   ctx.font = cardFont(800, 36);
-  ctx.fillText(" · Get your pick in", CARD_PAD + brandW, footTop + 104);
+  ctx.fillText(" · Get your pick in", footX + brandW, footTop + 76);
   return canvas;
 }
 
@@ -11080,15 +11112,16 @@ function resultsSheetD(id, round, { code = activeLeague, period = round?.period 
   const actual = matchweekRowState(match) === "settled" ? finalScore(match) : null;
   const rows = scoredPickRows(entry, match);
   const summary = actual ? pickPointsSummary(rows) : "Picks reveal at kick-off";
+  // Build 46 · 31: the share is a pill on the score row — settled, revealed games only.
+  const shareable = !!(actual && entry?.revealed && rows.length);
   return `<div class="sheet-d" role="dialog" aria-modal="true" aria-label="${escapeHTML(`${match.player1} v ${match.player2}: picks and points`)}">
     <div class="sheet-d-scrim" data-results-sheet-close></div>
     <div class="sheet-d-panel">
       <div class="sheet-d-top"><span></span><button type="button" class="sheet-grip" data-results-sheet-close aria-label="Collapse"><span></span></button><button type="button" class="sheet-done sheet-d-done" data-results-sheet-close>Done</button></div>
-      <div class="sheet-d-head">${crestD(match.player1)}<b class="sheet-d-score">${actual ? `${actual[0]}-${actual[1]}` : "v"}</b>${crestD(match.player2)}${actual ? `<span class="sheet-d-ft">FT</span>` : ""}<span class="sheet-d-tag">PICKS &amp; POINTS</span></div>
-      <p class="sheet-d-sum">${escapeHTML(summary)}</p>
+      <div class="sheet-d-head">${crestD(match.player1)}<b class="sheet-d-score">${actual ? `${actual[0]}-${actual[1]}` : "v"}</b>${crestD(match.player2)}${actual ? `<span class="sheet-d-ft">FT</span>` : ""}${shareable ? `<button type="button" class="sheet-d-sharepill" data-sheet-share="${escapeHTML(String(id))}" data-sheet-league="${escapeHTML(code)}" data-sheet-period="${escapeHTML(String(period))}" aria-label="Share this result"><span aria-hidden="true">⇧ Share</span></button>` : ""}</div>
+      <div class="sheet-d-sumrow"><p class="sheet-d-sum">${escapeHTML(summary)}</p><span class="sheet-d-tag">PICKS &amp; POINTS</span></div>
       <div class="sheet-d-list">${rows.length ? rows.map((r) => `<div class="sheet-d-row${r.you ? " is-you" : ""}"><span class="sheet-d-name">${escapeHTML(r.you ? `${r.nick} (you)` : r.nick)}</span><span class="sheet-d-pick">${escapeHTML(r.pick)}</span><span class="sheet-d-pts">${r.pts == null ? "" : pointsBadge(r.pts, { exact: !!r.exact, short: true })}</span></div>`).join("")
         : `<p class="empty-d">Picks reveal at kick-off.</p>`}</div>
-      ${actual && entry?.revealed && rows.length ? `<button type="button" class="cta-d sheet-d-share" data-sheet-share="${escapeHTML(String(id))}" data-sheet-league="${escapeHTML(code)}" data-sheet-period="${escapeHTML(String(period))}" aria-label="Share this result"><span aria-hidden="true">⇧ Share this result</span></button>` : ""}
     </div>
   </div>`;
 }

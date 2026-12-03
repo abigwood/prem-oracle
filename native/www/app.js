@@ -1,6 +1,6 @@
 const SEASON_START = new Date("2026-08-21T20:00:00+01:00");
 const SEASON_START_DATE = "2026-08-21";
-const APP_BUILD = "20261203b";
+const APP_BUILD = "20261203c";
 // v1.10: the marketing version this build reports to the worker. The worker is
 // shared with 1.9 apps, which report none; every v1.10 alert (the 1-hour lock,
 // Round complete, the admin reminder) and the per-type alert preferences go
@@ -310,15 +310,49 @@ function withAppVersion(path) {
 const bodyWithAppVersion = (body) => (body && typeof body === "object" && !Array.isArray(body) && !("appVersion" in body)
   ? { ...body, appVersion: APP_VERSION } : body);
 
+/**
+ * Build 44 · 26: no request may hang a screen. A read gets API_TIMEOUT_MS and,
+ * if it times out or the connection drops, ONE retry; a write gets a longer
+ * timeout and no retry (joining or creating a league must not happen twice).
+ * A timeout is "couldn't refresh", never "you're offline".
+ */
+const API_TIMEOUT_MS = 4000;
+const API_WRITE_TIMEOUT_MS = 10000;
+async function fetchWithTimeout(url, options, ms) {
+  const controller = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), ms) : null;
+  try {
+    return await fetch(url, controller ? { ...options, signal: controller.signal } : options);
+  } catch (error) {
+    if (controller?.signal.aborted) {
+      const timeout = new Error("Couldn't refresh.");
+      timeout.timeout = true;
+      throw timeout;
+    }
+    throw error;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 async function api(path, body) {
   if (!API) throw new Error("The shared league service is not connected yet.");
   const options = body
     ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(bodyWithAppVersion(body)) }
     : {};
+  const url = `${API}${body ? path : withAppVersion(path)}`;
   let response;
   try {
-    response = await fetch(`${API}${body ? path : withAppVersion(path)}`, options);
+    try {
+      response = await fetchWithTimeout(url, options, body ? API_WRITE_TIMEOUT_MS : API_TIMEOUT_MS);
+    } catch (first) {
+      // One retry, reads only: a timeout, or a dropped connection while online.
+      const retry = !body && (first?.timeout || ((isNetworkError(first) || first?.name === "TypeError") && navigator.onLine !== false));
+      if (!retry) throw first;
+      response = await fetchWithTimeout(url, options, API_TIMEOUT_MS);
+    }
   } catch (error) {
+    if (error?.timeout) throw error;
     // v1.10 C10: the network, not the server. Said ONCE, by the offline bar;
     // the caller keeps whatever this phone last saw on screen.
     if (isNetworkError(error) || error?.name === "TypeError") {
@@ -482,12 +516,15 @@ async function hydrateIdentity() {
     // asked — and asking it here means the tail does not ask it again. The two
     // were sequential, so coalescing could not merge them: a launch made two
     // season and two round requests.
+    // Build 44 · 26: this phone's own picks need only the uid, so they are
+    // asked for alongside the league, not one round trip after it.
+    const picksSync = syncUserPicks();
+    picksSync.catch(() => { /* awaited below; its failure is handled there */ });
     if (activeLeague) await refreshLeague();
     // Now that the league and its period are known, the launch tree can answer
     // properly — a cold install had nothing to go on the first time round.
     applyLaunchBranch();
-    await loadKnownLeagueNames();
-    await syncUserPicks();
+    await Promise.all([loadKnownLeagueNames(), picksSync]);
   } catch {
     // The PWA remains usable for cached fixtures and local picks while offline.
     // If that left the active league unasked, its read has failed too: My Picks
@@ -3379,7 +3416,11 @@ function pickDetailD(match) {
   ].filter(Boolean).join(`<span aria-hidden="true">·</span>`);
   const step = (side, delta, team) => `<button type="button" class="pd-step" data-score-step="${side},${delta}" aria-label="${delta < 0 ? "Decrease" : "Increase"} ${escapeHTML(team)} score" ${saving ? "disabled" : ""}>${delta < 0 ? "−" : "+"}</button>`;
   const teamRow = (team) => `<div class="pd-team">${crestD(team, 32)}<span class="pd-team-name">${escapeHTML(team)}</span>${formDotsD(team)}</div>`;
-  return `<div class="pk-detail" data-pick-detail="${escapeHTML(id)}">
+  // Build 44 · 18: ONE full-height column whose own children are every piece of
+  // the screen (info, teams, forecast, lock row, steppers, the bottom group), so
+  // spare height is shared out by this element alone — no display: contents
+  // wrappers. It is also the score window the steppers and save read from.
+  return `<div class="pk-detail" data-pick-detail="${escapeHTML(id)}" data-score-window="${escapeHTML(id)}">
     <div class="pd-info">
       <span class="pd-info-line">${info}</span>
       ${calendar.href ? `<a class="pd-cal fixture-calendar${added ? " is-added" : ""}" href="${calendar.href}"${calendar.download ? ` download="${calendar.download}"` : ""} data-calendar-add="${escapeHTML(id)}" aria-label="${added ? "Added to your calendar. Add again" : `Add ${escapeHTML(match.player1)} v ${escapeHTML(match.player2)} to your calendar`}">${added ? "✓" : "＋"}</a>` : ""}
@@ -3390,16 +3431,14 @@ function pickDetailD(match) {
       <span class="pd-lock">${pick ? `<span class="pd-lock-icon" aria-hidden="true">🔒</span>Your pick is locked in` : `<span class="pd-muted">Tap + or − to set each score</span>`}</span>
       ${total ? `<button type="button" class="pk-mates pd-mates" data-whos-in="${escapeHTML(id)}" data-whos-from="picks" aria-label="${escapeHTML(`${picked} of ${total} mates picked. See who's in`)}"><span aria-hidden="true">${picked} of ${total} mates picked ›</span></button>` : ""}
     </div>
-    <div class="score-window pd-picker" data-score-window="${escapeHTML(id)}">
-      <div class="pd-steppers" role="group" aria-label="Choose score for ${escapeHTML(match.player1)} against ${escapeHTML(match.player2)}">
+    <div class="pd-steppers" role="group" aria-label="Choose score for ${escapeHTML(match.player1)} against ${escapeHTML(match.player2)}">
         ${step("p1", -1, match.player1)}<span class="pd-value score-value" data-score-value="p1">${p1}</span>${step("p1", 1, match.player1)}
         <span class="pd-dash" aria-hidden="true">–</span>
         ${step("p2", -1, match.player2)}<span class="pd-value score-value" data-score-value="p2">${p2}</span>${step("p2", 1, match.player2)}
       </div>
-      <div class="pd-bottom">
+    <div class="pd-bottom">
       <button class="lock-pick-button pd-save" type="button" data-lock-score ${saving ? "disabled" : ""}>${saving ? "Saving..." : pick ? "Update pick" : "Lock it in"}</button>
       ${weather ? `<p class="pd-attribution"><a class="weather-attribution" href="${WEATHER_LEGAL_URL}" target="_blank" rel="noopener"><img src="icons/weather/Apple_Weather_blk_en_1X_090122.png" srcset="icons/weather/Apple_Weather_blk_en_2X_090122.png 2x, icons/weather/Apple_Weather_blk_en_3X_090122.png 3x" width="77" height="14" alt="Apple Weather"></a> <a class="pd-legal" href="${WEATHER_LEGAL_URL}" target="_blank" rel="noopener">Data sources</a></p>` : ""}
-      </div>
     </div>
   </div>`;
 }
@@ -3519,7 +3558,11 @@ function expandPick(id) {
   }
   expandedPickId = wanted;
   // v1.10 D: an open card is the match card's own screen ("‹ All picks").
-  document.querySelector("[data-pick-list].pk-list")?.classList.toggle("has-detail", !!wanted);
+  const list = document.querySelector("[data-pick-list].pk-list");
+  list?.classList.toggle("has-detail", !!wanted);
+  // Build 44 · 18: the opened screen starts at its top, whatever the list's or
+  // the page's scroll was when the card was tapped.
+  if (wanted) { if (list) list.scrollTop = 0; if (typeof appScroller === "function") appScroller()?.scrollTo({ top: 0 }); }
 }
 
 /**
@@ -7489,6 +7532,9 @@ let matchdayGeneration = 0;
 
 async function openMatchdayScreen(route) {
   const screen = { ...route, status: "loading", id: ++matchdayGeneration, openedAt: clockMs() };
+  // Build 44 · 26: Mates' picks seen before opens on that answer at once.
+  const kept = route.view === "reveal" ? revealCached(route.t) : null;
+  if (kept) { applyReveal(screen, kept.data); screen.from = "cache"; }
   matchdayScreen = screen;
   // v1.9 build 39: the tab change is STARTED, not awaited first. Its tail warms
   // every other league's /state and fetches missing fixture lists (Championship
@@ -7497,7 +7543,9 @@ async function openMatchdayScreen(route) {
   // the screen below renders on My Picks as before.
   const navigated = navigateToView("picks");
   appScroller()?.scrollTo({ top: 0 });
+  const fromKept = screen.status === "ready";
   await loadMatchdayScreen(screen);
+  if (screen.view === "reveal") noteMatesOpen(screen, fromKept);
   await navigated;
 }
 
@@ -7512,11 +7560,17 @@ async function loadMatchdayScreen(screen) {
     else if (screen.view === "scorecard") await loadScorecardScreen(screen);
     else await loadResultsScreen(screen);
   } catch (error) {
-    // v1.10 D: a reveal the server refused because it is not sealed yet is
-    // "check back", never "check your connection".
-    // Any other ANSWER from the server is our failure, not their connection.
-    screen.status = screen.view === "reveal" && error?.status === 409 ? "notYet"
-      : Number.isInteger(error?.status) ? "serverFailed" : "failed";
+    // Build 44 · 26: a refresh that fails over a view already on screen keeps
+    // that view and says so in one line ("Couldn't refresh · Retry").
+    if (screen.status === "ready" && screen.data) {
+      screen.refreshFailed = true;
+    } else {
+      // v1.10 D: a reveal the server refused because it is not sealed yet is
+      // "check back", never "check your connection".
+      // Any other ANSWER from the server is our failure, not their connection.
+      screen.status = screen.view === "reveal" && error?.status === 409 ? "notYet"
+        : Number.isInteger(error?.status) ? "serverFailed" : "failed";
+    }
   }
   if (screen === matchdayScreen) {
     render();
@@ -7552,6 +7606,22 @@ function noteScorecardFinal(screen, repainted) {
   entry.final = { ms: Math.max(0, Math.round(clockMs() - screen.openedAt)), from: repainted ? "network" : "unchanged" };
 }
 
+// Build 44 · 26: Mates' picks opens, the last ten, for the diagnostics Adam can
+// copy from Profile — first paint (kept copy or network) and the refresh behind
+// it. No uid, league or pick: just milliseconds.
+const matesOpens = [];
+function noteMatesOpen(screen, kept) {
+  if (!Number.isFinite(screen.openedAt)) return;
+  const now = Math.max(0, Math.round(clockMs() - screen.openedAt));
+  matesOpens.push({ first: kept ? 0 : now, from: kept ? "kept" : "network", refresh: kept ? now : null, failed: !!screen.refreshFailed || screen.status !== "ready" });
+  if (matesOpens.length > 10) matesOpens.shift();
+}
+function matesOpenLines() {
+  if (!matesOpens.length) return [];
+  return ["", "mates' picks opens — first paint / refresh behind it, ms from tap (newest last):",
+    ...matesOpens.map((e) => `  first ${e.first} ms ${e.from}${e.refresh == null ? "" : `  ·  refresh ${e.refresh} ms`}${e.failed ? "  ·  refresh failed" : ""}`)];
+}
+
 function scorecardOpenLines() {
   if (!scorecardOpens.length) return [];
   return ["", "scorecard opens — first paint / final paint, ms from tap (newest last):",
@@ -7579,17 +7649,71 @@ function matchdayScreenView() {
 
 // --- P2 / P3 · the reveal -----------------------------------------------------
 
-async function loadRevealScreen(screen) {
-  // No cache, by design: before the server says so, nobody's pick exists here.
-  const data = await api(`/reveal-slot?uid=${encodeURIComponent(uid())}&t=${encodeURIComponent(screen.t)}`);
-  if (screen !== matchdayScreen) return;
+/**
+ * Build 44 · 26: Mates' picks opens on the last answer this phone was given for
+ * this kick-off, then refreshes it in place. Only the SERVER's answer is ever
+ * kept — it exists only once the reveal is sealed after kick-off — and nothing
+ * is kept or shown for a kick-off still to come, so no pick can show early.
+ */
+const REVEAL_CACHE_KEY = "prem_oracle_reveal_cache";
+const REVEAL_CACHE_MAX = 6;
+const REVEAL_FRESH_MS = 60 * 1000;
+const revealInflight = new Map();
+
+function revealCacheRead() {
+  try { return JSON.parse(localStorage.getItem(REVEAL_CACHE_KEY) || "{}") || {}; } catch { return {}; }
+}
+
+/** The kept answer for kick-off `t`, for this player only, and only after kick-off. */
+function revealCached(t) {
+  if (!(Number(t) <= Date.now())) return null;
+  const entry = revealCacheRead()[`${uid()}|${Number(t)}`];
+  return entry?.data ? entry : null;
+}
+
+function revealCacheWrite(t, data) {
+  if (!(Number(t) <= Date.now())) return;
+  const all = revealCacheRead();
+  all[`${uid()}|${Number(t)}`] = { data, at: Date.now() };
+  const keep = Object.entries(all).sort((a, b) => b[1].at - a[1].at).slice(0, REVEAL_CACHE_MAX);
+  try { localStorage.setItem(REVEAL_CACHE_KEY, JSON.stringify(Object.fromEntries(keep))); } catch { /* a speed-up, not data */ }
+}
+
+/** One /reveal-slot read per kick-off at a time; the answer is kept. */
+function fetchReveal(t) {
+  const key = `${uid()}|${Number(t)}`;
+  if (revealInflight.has(key)) return revealInflight.get(key);
+  const request = api(`/reveal-slot?uid=${encodeURIComponent(uid())}&t=${encodeURIComponent(t)}`)
+    .then((data) => { revealCacheWrite(t, data); return data; })
+    .finally(() => revealInflight.delete(key));
+  revealInflight.set(key, request);
+  return request;
+}
+
+/** Warms Mates' picks for a kick-off already played, so the tap finds it here. */
+function prefetchReveal(t) {
+  if (!API || !(Number(t) <= Date.now())) return;
+  const cached = revealCached(t);
+  if (cached && Date.now() - cached.at < REVEAL_FRESH_MS) return;
+  fetchReveal(t).catch(() => { /* the screen fetches again when opened */ });
+}
+
+function applyReveal(screen, data) {
   screen.data = data;
   screen.status = "ready";
-  // The share is drawn from this answer and nothing else, and only exists
-  // because the server's lock check just passed for this session.
+  // The share is drawn from the server's answer and nothing else: that answer
+  // only exists because the server's lock check passed.
   screen.shareable = true;
   const pairs = revealPairs(data);
-  if (pairs.length === 1) screen.pair = pairs[0].key;
+  if (pairs.length === 1 && !screen.pair) screen.pair = pairs[0].key;
+}
+
+async function loadRevealScreen(screen) {
+  const data = await fetchReveal(screen.t);
+  if (screen !== matchdayScreen) return;
+  applyReveal(screen, data);
+  screen.from = screen.from === "cache" ? "cache" : "network";
+  screen.refreshFailed = false;
   // Build 41 · 8: the round's own reveal (every eligible pick, after lock) so
   // the share card can carry every mate, not the slot's first eight.
   for (const league of data?.leagues || []) if (league.period != null) requestResultsRound(league.code, league.period);
@@ -7605,7 +7729,18 @@ function revealPairs(data) {
   return pairs;
 }
 
+/** Build 44 · 26: the one line a failed refresh leaves over a kept view. */
+function refreshFailedLineD(attr) {
+  return `<p class="refresh-failed-d" role="status">Couldn't refresh · <button type="button" class="link-d" ${attr}>Retry</button></p>`;
+}
+
 function revealScreenView(screen, back) {
+  // Offline, the offline bar already says so (with its own Retry): one message, not two.
+  const failedLine = screen.refreshFailed && !offline ? refreshFailedLineD("data-reveal-retry") : "";
+  return revealScreenBody(screen, back).replace(/(<\/div><\/div>)/, `$1${failedLine}`);
+}
+
+function revealScreenBody(screen, back) {
   const pairs = revealPairs(screen.data);
   const locked = screen.data?.lockAt ? `Picks locked at ${ukClock(Date.parse(screen.data.lockAt))}` : "Picks locked";
   if (!pairs.length) {
@@ -9649,7 +9784,7 @@ function pickCardD(slot, { state, first, code }) {
       aria-label="${escapeHTML(voidLike ? [`${match.player1} against ${match.player2}`, match.startAt ? shortKickoff(match.startAt) : "", `${rowState === "void" ? "abandoned" : "postponed"}, doesn't count, no pick needed`].filter(Boolean).join(", ") : pickRowLabel(match, pick, editable))}">
       <span class="pk-row" aria-hidden="true">
         <span class="pick-row-when pk-when"><span class="pk-label${voidLike ? " pk-void-note" : ""}">${escapeHTML(label)}</span><span class="pick-row-date">${escapeHTML(when.date)}</span><span class="pick-row-time">${escapeHTML(when.time)}</span></span>
-        <span class="pick-row-match pk-teams">${crestD(match.player1, 38)}<span class="pick-row-v pk-v">v</span>${crestD(match.player2, 38)}</span>
+        <span class="pick-row-match pk-teams">${crestD(match.player1, 44)}<span class="pick-row-v pk-v">v</span>${crestD(match.player2, 44)}</span>
         ${pkScoreD(match, pick, rowState)}
       </span>
       ${played ? pkFootD(match, pick) : ""}
@@ -9679,7 +9814,7 @@ function picksSliceD(state) {
     ${lockBarD(first)}
     ${selected ? roundSwitcherD(state, open, selected) : ""}
     <div class="pk-detail-back"><button type="button" class="link-d" data-pk-back>‹ All picks</button></div>
-    <div class="pick-list pk-list${many ? " is-scrolling" : ""}${expandedPickId && ids.includes(expandedPickId) ? " has-detail" : ""}" data-pick-list style="--pk-rows:${Math.min(6, Math.max(1, slots.length))};--pk-n:${Math.max(1, slots.length)}">${
+    <div class="pick-list pk-list${many ? " is-scrolling" : ""}${expandedPickId && slots.some((slot) => slot.fixture && String(slot.id) === expandedPickId) ? " has-detail" : ""}" data-pick-list style="--pk-rows:${Math.min(6, Math.max(1, slots.length))};--pk-n:${Math.max(1, slots.length)}">${
       slots.map((slot) => pickCardD(slot, { state, first, code: activeLeague })).join("")
     }</div>`;
 }
@@ -10033,6 +10168,7 @@ function matesPicksButtonD(state, period) {
     .map((f) => Date.parse(f?.startAt)).filter((t) => Number.isFinite(t) && t <= Date.now());
   if (!kicked.length) return "";
   const t = Math.max(...kicked);
+  prefetchReveal(t);  // build 44 · 26: the tap finds it already here
   return `<button type="button" class="cta-d cta-one mates-cta-d" data-see-mates="${t}"><span class="cta-d-main">See mates' picks ›</span></button>`;
 }
 
@@ -10433,6 +10569,13 @@ function handleSliceDClick(event) {
   }
   const seeMates = t.closest("[data-see-mates]");
   if (seeMates) { openMatchdayScreen({ view: "reveal", t: Number(seeMates.dataset.seeMates) }); return true; }
+  if (t.closest("[data-reveal-retry]") && matchdayScreen?.view === "reveal") {
+    const screen = matchdayScreen;
+    screen.refreshFailed = false;
+    render();
+    loadMatchdayScreen(screen);
+    return true;
+  }
   const complete = t.closest("[data-round-complete]");
   if (complete) { roundCompleteOpen = complete.dataset.roundComplete; weekCompleteByTap = true; resultsSheetId = null; podiumListOpen = null; render({ scrollTop: true }); return true; }
   if (t.closest("[data-round-complete-close]")) { roundCompleteOpen = null; podiumListOpen = null; render({ scrollTop: true }); return true; }
@@ -11036,6 +11179,7 @@ function diagnosticsText() {
     ...matchweekMismatchLines(),
     ...weeklyFinalMismatchLines(),
     ...scorecardOpenLines(),
+    ...matesOpenLines(),
   ];
   // Times are milliseconds from the physical pointerdown, which is where a slow
   // tap actually begins — not where a handler eventually hears about it.

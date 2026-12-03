@@ -109,3 +109,34 @@ All three states of this button share one style: ONE line, about 44px tall (was 
 
 ## Weather (house rule: weather is always free)
 Decided by these screens: weather appears ONLY on the opened card of a game that has not been played yet (the info line plus Apple's official attribution). It never appears on lists or on played games.
+
+## Build 42 additions (Adam's TestFlight 41 review, 3 Dec)
+
+## 18. Opened pick screen fills the screen (Adam's TestFlight review of build 41, approved 09:47: option A)
+- Build 41 left a dead band (about 110pt) at the bottom of the opened unplayed-match screen.
+- Option A: keep every element the size approved in item 3. The content column is a full-height flex column with justify-content:space-between, so spare height is shared out as equal gaps between "‹ All picks", hero card, info line, teams/form card, forecast, lock row and steppers.
+- "Update pick" + the Apple Weather line are ONE group pinned at the bottom, just above the tab bar (thumb reach). No dead band on any iPhone size; on a small screen gaps shrink to the normal minimum (8px) and nothing overflows.
+- Options B (enlarge everything) and A+B were mocked and NOT chosen.
+
+## 19. Picker title font (Adam's TestFlight review of build 41, approved 09:54)
+- The picker sheet title ("Edit line-up" / "Pick your fixtures", `.picker-head h2`) uses Georgia serif. Change it to the app's main font: Inter, weight 800, letter-spacing -0.01em, same size. Nothing else on that screen changes.
+- Not yet decided by Adam: the other Georgia leftovers in styles.css (`.day-card summary strong`, `.league-card h2`, `.action-card h3`, `.league-form h3`, `.pick-section-head h3`). Code: list where each one shows in the app, but change only `.picker-head h2` unless Adam approves the rest.
+
+## 20. My Picks cards fill the screen (Adam's TestFlight review of build 41, approved 10:00; replaces item 1's "fixed 70px, never stretch")
+- Every match card in a round (played and open) is ONE shared height, and that height GROWS to fill the space from the lock bar / round tabs down to the tab bar. Cards stay uniform with each other. Circles, boxes and text keep their sizes; content is vertically centred.
+- Limits: never smaller than about 62–66px (more games than fit, so the list scrolls); never taller than about 100px (a short round, e.g. 4 midweek games, stops growing and may leave a small gap).
+- The played card keeps its result row and footer together and centred, inside the same height. The 6px gap between cards stays.
+
+## 21. Played card footer: "Full-time" (approved 10:00; replaces item 1's FT pill)
+- REMOVE the small "FT" pill beside the final-score boxes.
+- The played card's footer row now reads "Full-time" on the LEFT (11px, weight 900, #3A4152, letter-spacing .04em) and "You 2-1 [badge]" on the RIGHT (dark #141A26, weight 700, as now). Divider line stays.
+- Same footer on the compact card at the top of the opened played match (item 2).
+
+## 22. Admin "Week N is live" screen fits one iPhone screen (Adam's TestFlight review of build 41, approved 10:04)
+Build 41 needed a scroll bar; the "N of M picked / Who's in" card was cut off behind the tab bar. Tighten so everything fits above the tab bar on a 390×844 iPhone with no scrolling (6 games):
+- "‹ League" sits directly under the lock bar (remove the big gap above it, about 8px gap only).
+- "Week N is live" banner slimmer: 36px tick circle, title 20px, subline "6 games · 11 players" 13px, padding about 10px 14px. Same purple banner + green bar, same wording.
+- THIS WEEK'S GAMES card: header row padding about 9px 14px; game rows about 44–50px (they share the card's height, minimum 44px), team circles 34px, time 14px bold. More games than fit: rows stop at 44px and the list scrolls inside the card.
+- "You can change these until the first kick-off": padding about 7px 14px.
+- "N of M picked" card compact: title 17px, "Picks stay hidden until each kick-off" on ONE line (truncate with … if needed), "Who's in ›" button 40px tall. The card sits fully above the tab bar.
+- No wording changes.

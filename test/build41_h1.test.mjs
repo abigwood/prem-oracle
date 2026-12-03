@@ -53,11 +53,17 @@ const card = (d, f) => d.doc.querySelector(`[data-pick-row="${f.id}"]`);
 
 // --- 1 · the list -------------------------------------------------------------------
 
-test("build 41 · 1: every card is ONE fixed ~70px face (played included), 6px apart, never stretched", () => {
-  assert.match(rule(".pk-face"), /height: 4\.375rem;/);                                  // 70px
+test("build 41 · 1 / 42 · 20: every card is ONE shared face height (played included) that grows to fill the list, 64–100px, 6px apart", () => {
+  // Build 42 · 20 replaces item 1's fixed 70px: (list height − gaps) ÷ cards, never under 64px nor over 100px.
+  assert.match(rule(".pk-face"), /height: clamp\(4rem, calc\(\(100cqh - \(var\(--pk-n, 6\) - 1\) \* 6px\) \/ var\(--pk-n, 6\)\), 6\.25rem\);/);
   assert.doesNotMatch(rule(".pk-face"), /min-height|flex: 1/);
   assert.match(rule(".pk-card.is-finished .pk-face"), /border-color: #AEB5C1; background: #C8CDD6;/);
   assert.doesNotMatch(rule(".pk-card.is-finished .pk-face"), /height/, "a played card is not taller");
+  // More games than fit at 64px: the list scrolls. Content stays its size, centred.
+  assert.match(rule(".pk-list:not(.has-detail)"), /overflow-y: auto;/);
+  assert.match(rule(".pk-row"), /flex: none;/);
+  assert.match(rule(".pk-face"), /justify-content: center;/);
+  assert.match(sourceOf("picksSliceD"), /--pk-n:\$\{Math\.max\(1, slots\.length\)\}/);
   assert.match(rule(".pk-list"), /gap: 6px;/);
   // The P2 "a sixth of the list" stretch is gone: the card wrapper sizes to its face.
   assert.match(H1, /\.pk-list:not\(\.has-detail\) \.pk-card:not\(\.is-open\), \.pk-list\.is-scrolling \.pk-card \{[^}]*flex: none;[^}]*height: auto;/);
@@ -68,7 +74,7 @@ test("build 41 · 1: every card is ONE fixed ~70px face (played included), 6px a
   assert.match(sourceOf("pickCardD"), /crestD\(match\.player1, 38\)/);               // 38px circles
 });
 
-test("build 41 · 1: a played card — FT pinned left of the white result boxes (out of flow), 'You 2-1 [badge]' right-aligned in dark", async () => {
+test("build 41 · 1 / 42 · 21: a played card — the white result boxes with no FT pill; footer 'Full-time' left, 'You 2-1 [badge]' right in dark", async () => {
   const s = await server();
   const d = await bootDevice(s, { storage: DEVICE });
   const c = card(d, s.md23[0]);
@@ -76,20 +82,22 @@ test("build 41 · 1: a played card — FT pinned left of the white result boxes 
   const mark = c.querySelector("[data-row-mark]");
   assert.equal(mark.dataset.rowMark, "result");
   assert.deepEqual([...mark.querySelectorAll(".pk-box.is-final")].map((b) => b.textContent), ["2", "0"]);
-  assert.equal(mark.firstElementChild.className, "pk-ft");
-  assert.equal(mark.firstElementChild.textContent, "FT");
-  // The footer: "You 2-1" and the badge, and nothing else (no FT, no team names).
+  assert.equal(mark.querySelector(".pk-ft"), null, "no FT pill");
+  assert.equal(mark.textContent, "2–0");
+  // The footer: "Full-time" on the left; "You 2-1" and the badge on the right (no team names).
   const foot = c.querySelector(".pk-foot");
-  assert.equal(foot.textContent, "You 2-1+1");
+  assert.equal(foot.textContent, "Full-timeYou 2-1+1");
+  assert.equal(foot.firstElementChild.className, "pk-fulltime");
+  assert.equal(foot.lastElementChild.className, "pk-foot-you");
   assert.equal(foot.querySelector(".pts-badge").getAttribute("aria-label"), "1 point");
   // The words are said once, in the card's name.
   assert.match(c.querySelector("[data-expand-pick]").getAttribute("aria-label"), /final score 2-0, your pick 2-1, 1 point$/);
   d.close();
-  // The CSS: FT absolutely positioned 6px left of the first box; the boxes white with #B7BDC8; the footer dark, right-aligned.
-  assert.match(rule(".pk-ft"), /position: absolute;[^}]*right: calc\(100% \+ 6px\);/);
-  assert.match(rule(".pk-ft"), /border: 1px solid #AEB5C1; border-radius: 5px; background: #fff; color: #3A4152; font-size: \.625rem; font-weight: 900;/);
+  // The CSS: no FT rule; the boxes white with #B7BDC8; the footer split left/right over the divider.
+  assert.doesNotMatch(CSS, /\.pk-ft\b/);
   assert.match(rule(".pk-card .pk-box.is-final"), /border: 1\.5px solid #B7BDC8; background: #fff; color: #141A26;/);
-  assert.match(rule(".pk-foot"), /justify-content: flex-end;[^}]*border-top: 1px solid #AEB5C1; font-size: \.6875rem;/);
+  assert.match(rule(".pk-foot"), /justify-content: space-between;[^}]*border-top: 1px solid #AEB5C1; font-size: \.6875rem;/);
+  assert.match(rule(".pk-fulltime"), /color: #3A4152; font-size: \.6875rem; font-weight: 900; letter-spacing: \.04em;/);
   assert.match(rule(".pk-you"), /color: #141A26; font-weight: 700;/);
 });
 
@@ -208,8 +216,9 @@ test("build 41 · 2: opened played game — the same compact card, then PICKS AN
   await d.tap(`[data-pick-row="${f.id}"] [data-expand-pick]`);
   await d.settle();
   const c = card(d, f);
-  // The top is the same 70px played card (still is-finished, its footer intact).
-  assert.equal(c.querySelector(".pk-foot").textContent, "You 2-1+1");
+  // The top is the same compact played card (70px, is-finished), with the same "Full-time" footer (42 · 21).
+  assert.equal(c.querySelector(".pk-foot").textContent, "Full-timeYou 2-1+1");
+  assert.match(rule(".pk-list.has-detail .pk-card.is-finished .pk-face"), /height: 4\.375rem;/);
   const pp = c.querySelector(".pp-d");
   assert.ok(pp, "no PICKS AND POINTS");
   assert.equal(pp.querySelector(".pp-head").textContent, "PICKS AND POINTS · 🎯 1 exact · 3 of 5 got the result");

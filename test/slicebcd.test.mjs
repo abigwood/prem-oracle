@@ -167,11 +167,11 @@ test("D2 · no provisional points anywhere, on either surface", () => {
 test("D2 · a settled row leads with the final score", () => {
   const s = box({ ids: [SETTLED.id], picks: { [SETTLED.id]: { p1: 2, p2: 1 } } });
   // v1.8.1: the compact row leads with the FINAL score, marked as a result.
-  // Build 41 · 1–2: in white boxes after "FT", with "You 2-1 [badge]" beneath;
+  // Build 41 · 1–2: in white boxes (build 42 · 21: no FT pill), with "Full-time · You 2-1 [badge]" beneath;
   // opened, the same card stays on top and the mates' picks open under it.
   const closed = s.picksView();
   assert.match(closed, /class="pick-row pick-row-result/);
-  assert.match(closed, /data-row-mark="result"[^>]*><span class="pk-ft">FT<\/span><span class="pk-box is-final">2<\/span><span class="pk-dash">–<\/span><span class="pk-box is-final">1</);
+  assert.match(closed, /data-row-mark="result"[^>]*><span class="pk-box is-final">2<\/span><span class="pk-dash">–<\/span><span class="pk-box is-final">1</);
   assert.ok(!closed.includes("result-card"), "the closed row drew the whole result card");
   s.evalIn(`expandedPickId = ${JSON.stringify(SETTLED.id)};`);
   const mine = s.picksView();

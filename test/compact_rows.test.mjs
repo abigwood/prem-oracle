@@ -219,9 +219,10 @@ test("settled shows the FINAL result, captioned FT, distinct from the prediction
   const app = mounted({ picks: { [SETTLED.id]: { p1: 0, p2: 0 } } });
   const mark = app.mark(SETTLED.id);
   assert.equal(mark.dataset.rowMark, "result");
-  // Build 41 · 1: the final score in the two white boxes, "FT" pinned to their left.
+  // Build 41 · 1: the final score in the two white boxes; build 42 · 21: no "FT" pill (the footer says "Full-time").
   assert.deepEqual([...mark.querySelectorAll(".pk-box.is-final")].map((b) => b.textContent), ["2", "1"], "the row did not show the result");
-  assert.equal(mark.querySelector(".pk-ft").textContent, "FT");
+  assert.equal(mark.querySelector(".pk-ft"), null);
+  assert.equal(app.row(SETTLED.id).querySelector(".pk-fulltime").textContent, "Full-time");
   assert.ok(!mark.textContent.includes("0-0"), "the prediction was shown where the result goes");
 });
 

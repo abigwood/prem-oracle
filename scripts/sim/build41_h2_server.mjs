@@ -9,6 +9,7 @@
 //   s3r   as s3, with that game kicked off 2 minutes ago (its picks revealed)
 //   s5    windows 1–4 settled (5 games); the last game is next
 //   done  all six settled: the week is complete
+//   mid   build 42: a midweek of four, nothing kicked off (cards stop growing at ~100px)
 // Matchweek 13 is settled a week earlier (season, cabinet); Matchweek 15 is on
 // the calendar so the season goes on. Leagues (any uid the app first asks /me
 // about becomes "Taff" in all four):
@@ -35,13 +36,14 @@ const KICKS = {
   s3r: [-7, -4.5, -4.5, -0.04, 19.5, 22],     // as s3, the 17:30-style game kicked off 2 minutes ago (picks revealed)
   s5: [-31, -28.5, -28.5, -26, -2.5, 0.5],
   done: [-33, -30.5, -30.5, -28, -4.5, -2.2],
+  mid: [30, 30, 32.5, 32.5],
 }[STAGE];
 if (!KICKS) throw new Error(`unknown stage ${STAGE}`);
-const SETTLED = { pre: 0, s3: 3, s3r: 3, s5: 5, done: 6 }[STAGE];
+const SETTLED = { pre: 0, s3: 3, s3r: 3, s5: 5, done: 6, mid: 0 }[STAGE];
 const TEAMS = [["Manchester United", "Brentford"], ["Newcastle United", "Fulham"], ["Arsenal", "Everton"],
   ["Liverpool", "Aston Villa"], ["Chelsea", "AFC Bournemouth"], ["Tottenham Hotspur", "Brighton & Hove Albion"]];
 const RESULTS = [[2, 1], [1, 1], [2, 0], [3, 1], [0, 2], [1, 2]];
-const md14 = TEAMS.map(([p1, p2], i) => {
+const md14 = TEAMS.slice(0, KICKS.length).map(([p1, p2], i) => {
   const f = fx("PL", 14, i + 1, iso(KICKS[i]), { player1: p1, player2: p2 });
   return i < SETTLED ? done(f, RESULTS[i]) : f;
 });
@@ -102,7 +104,7 @@ async function enrol(uid) {
   for (const code of Object.keys(NAMES)) s.kv.store.set(`member:${code}:${uid}`, JSON.stringify({ nick: "Taff", since: 0 }));
   for (const code of ["BBBBBB", "CCCCCC", "DDDDDD"]) setLeague(code, { owner: uid });
   // Taff's own: all six of Matchweek 14 (2 exact, 2 right result…), and Matchweek 13.
-  [[2, 1], [2, 1], [1, 0], [3, 1], [1, 2], [1, 1]].forEach((p, k) => put(md14[k], uid, p));
+  [[2, 1], [2, 1], [1, 0], [3, 1], [1, 2], [1, 1]].forEach((p, k) => md14[k] && put(md14[k], uid, p));
   [[1, 0], [1, 1], [0, 2], [2, 0], [1, 1], [1, 3]].forEach((p, k) => put(md13[k], uid, p));
   flush();
   await s.loop(Date.now());

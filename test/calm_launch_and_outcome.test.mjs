@@ -272,14 +272,15 @@ test("FT rows: exact, right result, miss and no pick — each its own pill", () 
   assert.equal(none.querySelector(".pick-row-you").textContent, "No pick");
   assert.equal(none.querySelector(".pick-pill").textContent, "0");
 
-  // It sits under the score and "FT", inside the one disclosure, hidden from the
+  // It sits under the score ("Full-time" on its left), inside the one disclosure, hidden from the
   // accessibility tree — the row's name says it in words.
   for (const id of [EXACT.id, RESULT.id, MISS.id, NO_PICK.id]) {
     const head = app.row(id).querySelector("[data-expand-pick]");
     assert.ok(head.contains(outcome(app, id)));
     assert.equal(outcome(app, id).getAttribute("aria-hidden"), "true");
-    // Build 41 · 1: "FT" then the final score in its two boxes.
-    assert.equal(app.row(id).querySelector("[data-row-mark]").textContent, `FT${app.box.finalScore(fixtureOf(id)).join("–")}`);
+    // Build 42 · 21: the final score in its two boxes, no "FT" pill; the footer leads with "Full-time".
+    assert.ok(outcome(app, id).textContent.startsWith("Full-time"));
+    assert.equal(app.row(id).querySelector("[data-row-mark]").textContent, `${app.box.finalScore(fixtureOf(id)).join("–")}`);
   }
 });
 const fixtureOf = (id) => ALL.find((f) => f.id === id);

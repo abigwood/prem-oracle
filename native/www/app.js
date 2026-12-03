@@ -1,6 +1,6 @@
 const SEASON_START = new Date("2026-08-21T20:00:00+01:00");
 const SEASON_START_DATE = "2026-08-21";
-const APP_BUILD = "20261203d";
+const APP_BUILD = "20261203e";
 // v1.10: the marketing version this build reports to the worker. The worker is
 // shared with 1.9 apps, which report none; every v1.10 alert (the 1-hour lock,
 // Round complete, the admin reminder) and the per-type alert preferences go
@@ -311,12 +311,20 @@ const bodyWithAppVersion = (body) => (body && typeof body === "object" && !Array
   ? { ...body, appVersion: APP_VERSION } : body);
 
 /**
- * Build 44 · 26: no request may hang a screen. A read gets API_TIMEOUT_MS and,
- * if it times out or the connection drops, ONE retry; a write gets a longer
+ * Build 44 · 26: no request may hang a screen. A read times out and, if it
+ * times out or the connection drops, gets ONE retry; a write gets a longer
  * timeout and no retry (joining or creating a league must not happen twice).
  * A timeout is "couldn't refresh", never "you're offline".
+ *
+ * Build 46 · 32: 4s was too short for a FIRST load — production reads take
+ * longer than that on a phone network — and a League tab with nothing saved
+ * was replaced by "Couldn't refresh.". So: 4s (API_TIMEOUT_MS) only for a
+ * BACKGROUND refresh, when the phone's saved copy is already on screen; up to
+ * 15s (API_FIRST_LOAD_MS), then one more try, when nothing is on screen yet.
+ * A read is a first load unless its caller says otherwise.
  */
 const API_TIMEOUT_MS = 4000;
+const API_FIRST_LOAD_MS = 15000;
 const API_WRITE_TIMEOUT_MS = 10000;
 async function fetchWithTimeout(url, options, ms) {
   const controller = typeof AbortController === "function" ? new AbortController() : null;
@@ -335,8 +343,10 @@ async function fetchWithTimeout(url, options, ms) {
   }
 }
 
-async function api(path, body) {
+async function api(path, body, { timeoutMs = null, background = false } = {}) {
   if (!API) throw new Error("The shared league service is not connected yet.");
+  // Build 46 · 32: a read is a first load (15s) unless it is a background refresh (4s).
+  if (timeoutMs == null) timeoutMs = background || backgroundReads.has(path) ? API_TIMEOUT_MS : API_FIRST_LOAD_MS;
   const options = body
     ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(bodyWithAppVersion(body)) }
     : {};
@@ -344,12 +354,12 @@ async function api(path, body) {
   let response;
   try {
     try {
-      response = await fetchWithTimeout(url, options, body ? API_WRITE_TIMEOUT_MS : API_TIMEOUT_MS);
+      response = await fetchWithTimeout(url, options, body ? API_WRITE_TIMEOUT_MS : timeoutMs);
     } catch (first) {
       // One retry, reads only: a timeout, or a dropped connection while online.
       const retry = !body && (first?.timeout || ((isNetworkError(first) || first?.name === "TypeError") && navigator.onLine !== false));
       if (!retry) throw first;
-      response = await fetchWithTimeout(url, options, API_TIMEOUT_MS);
+      response = await fetchWithTimeout(url, options, timeoutMs);
     }
   } catch (error) {
     if (error?.timeout) throw error;
@@ -423,8 +433,21 @@ let fixturesLoadedAt = 0;
 let fixturesStatus = "loading";
 const confirmedLeagues = new Set();
 const leagueLoadFailed = new Set();
+/**
+ * Build 46 · 32: reads that failed, by what they were for.
+ *   leagueRefreshFailed  league codes whose refresh failed with a saved copy on screen
+ *   roundLoadFailed      "code:period" weeks that failed with NOTHING saved (Retry state)
+ *   roundRefreshFailed   "code:period" weeks whose refresh failed over a saved copy
+ * Cleared by the next answer, by Retry, and by the automatic retry when the app
+ * comes back to the foreground or the network returns.
+ */
+const leagueRefreshFailed = new Set();
+const roundLoadFailed = new Set();
+const roundRefreshFailed = new Set();
 let picksLoadTimedOut = false;
-const PICKS_LOAD_TIMEOUT_MS = 15000;
+// Build 46 · 32: a first load may take 15s and one more try; the backstop
+// waits for both before it calls the load failed.
+const PICKS_LOAD_TIMEOUT_MS = 32000;
 
 function rememberRevision(code, revision) {
   if (!revision || fixtureRevisions[code] === revision) return;
@@ -535,7 +558,9 @@ async function hydrateIdentity() {
 
 async function syncUserPicks(replace = false) {
   if (!API) return;
-  const response = await api(`/picks?uid=${encodeURIComponent(uid())}`);
+  // Saved picks on this phone make it a background refresh (build 46 · 32).
+  const response = await api(`/picks?uid=${encodeURIComponent(uid())}`, undefined,
+    { timeoutMs: Object.keys(picks).length ? API_TIMEOUT_MS : API_FIRST_LOAD_MS });
   const serverPicks = response.picks || {};
   picks = replace ? serverPicks : { ...picks, ...serverPicks };
   localStorage.setItem(STORAGE.picks, JSON.stringify(picks));
@@ -968,11 +993,19 @@ function rememberCompetition(codes) {
  * different league or a different week is a different flight.
  */
 const stateFlights = new Map();
+/** Build 46 · 32: /state paths being read as a background refresh (a saved copy on screen). */
+const backgroundReads = new Set();
 
 function fetchState(path) {
+  // Build 46 · 32: fetchState(path, { background: true }) when the phone's saved
+  // copy is already on screen; the read then gets 4s, not 15s. It is marked
+  // by path so the request below stays one plain call.
+  const background = !!(arguments.length > 1 && arguments[1]?.background);
   const running = stateFlights.get(path);
   if (running) return running;
+  if (background && typeof backgroundReads !== "undefined") backgroundReads.add(path);
   const flight = api(path).finally(() => {
+    if (typeof backgroundReads !== "undefined") backgroundReads.delete(path);
     // Cleared on settle, not on success: a failed read must be retryable.
     if (stateFlights.get(path) === flight) stateFlights.delete(path);
   });
@@ -1010,16 +1043,21 @@ async function loadLeagueState(generation = navGeneration, { roundStarted = fals
   // so it may be cached but must not be painted.
   const superseded = () =>
     ticket !== leagueStateRequest || requested !== activeLeague || generation !== navGeneration || view !== currentView;
+  // Build 46 · 32: what this phone last saw of the league. When it is there, it
+  // is (or is about to be) on screen, so this read is a background refresh.
+  const savedState = leagueStates[requested] && !leagueStates[requested].error ? leagueStates[requested] : null;
   try {
     // `uid` asks the worker for this viewer's own Trophy Cabinet alongside the
     // table; older workers simply ignore it.
-    const state = await fetchState(seasonStatePath(requested));
+    const state = await fetchState(seasonStatePath(requested), savedState ? { background: true } : undefined);
     // Cache it either way — the answer is true about the league it names, even
     // if the viewer has moved on. Only the paint is abandoned.
     saveLeagueName(state.code, state.name);
     // v1.9 §2: the server has answered for this league, whoever asked.
     confirmedLeagues.add(requested);
     leagueLoadFailed.delete(requested);
+    // (typeof: the worker's tests lift this loader without the build 46 sets.)
+    if (typeof leagueRefreshFailed !== "undefined") leagueRefreshFailed.delete(requested);
     cacheLeagueState(state);
     if (superseded()) return;
     leagueState = state;
@@ -1031,9 +1069,15 @@ async function loadLeagueState(generation = navGeneration, { roundStarted = fals
     // Recorded even when superseded: the read failed whoever asked for it.
     if (!/league not found/i.test(error.message)) leagueLoadFailed.add(requested);
     if (superseded()) return;
-    // v1.10 C10: offline, what this phone last saw of the league stays up.
-    const cachedState = leagueStates[requested];
-    if (error?.offline && cachedState && !cachedState.error) { leagueState = cachedState; return; }
+    // v1.10 C10 / build 46 · 32: offline OR a failed refresh, what this phone
+    // last saw of the league stays up — never replaced by the error. A failed
+    // refresh says so in one small line ("Couldn't refresh · Retry"); offline,
+    // the offline bar says it.
+    if (savedState && !/league not found/i.test(error.message)) {
+      leagueState = savedState;
+      if (!error?.offline && typeof leagueRefreshFailed !== "undefined") leagueRefreshFailed.add(requested);
+      return;
+    }
     // A failed SEASON read must not throw away a valid cached week. The round
     // table has its own cache and its own request; blanking it here replaced
     // content the viewer could still use with "Loading matchweek…".
@@ -1045,7 +1089,8 @@ async function loadLeagueState(generation = navGeneration, { roundStarted = fals
       leagueState = null;
       return;
     }
-    leagueState = { error: error.message, code: requested };
+    // Nothing saved for this league: the Retry state (never a dead end).
+    leagueState = { error: error.message, code: requested, loadFailed: true };
     return;
   }
   if (superseded()) return;
@@ -1107,13 +1152,18 @@ async function loadRoundState(generation = navGeneration) {
   }
 
   try {
-    const state = await fetchState(roundStatePath(requested, period));
+    const state = await fetchState(roundStatePath(requested, period), cached ? { background: true } : undefined);
     cacheRoundState(requested, period, state);
+    if (typeof roundLoadFailed !== "undefined") {
+      roundLoadFailed.delete(`${requested}:${period}`);
+      roundRefreshFailed.delete(`${requested}:${period}`);
+    }
     if (superseded()) return;
     roundState = state;
     bumpStamp(requested);
     dropRetainedPanels(requested);
   } catch (error) {
+    if (!error?.offline && typeof roundLoadFailed !== "undefined") (cached ? roundRefreshFailed : roundLoadFailed).add(`${requested}:${period}`);
     if (superseded()) return;
     // A cached week already on screen is better than an error over the top.
     if (!cached) roundState = { error: error.message };
@@ -5248,6 +5298,9 @@ function drawFitted(ctx, text, x, y, maxWidth, { weight = 900, max = 48, min = 2
  */
 const CARD_W_PX = 1080;
 const CARD_H_PX = 1920;
+// Build 46 · 29/30: the nudge and result cards are 4:5, which WhatsApp and
+// iMessage show whole (9:16 was cropped, cutting the header and the footer).
+const CARD_H_45 = 1350;
 
 /**
  * The row height and type sizes a table of `rows` can have inside the square.
@@ -5369,27 +5422,30 @@ const cardPageLabel = (page, pages) => (pages > 1 ? `Page ${page + 1} of ${pages
 
 
 
-function cardCanvas(contentHeight, { background = CARD.bg } = {}) {
+function cardCanvas(contentHeight, { background = CARD.bg, height = CARD_H_PX } = {}) {
+  // Build 46: `height` lets the nudge and result cards be 4:5 (1080×1350); every
+  // other card keeps the 1080×1920 portrait frame.
+  const H = height;
   const canvas = document.createElement("canvas");
   canvas.width = CARD_W_PX;
-  canvas.height = CARD_H_PX;
+  canvas.height = H;
   const ctx = canvas.getContext("2d");
   // v1.10 E: a [top, bottom] pair is a vertical gradient over the whole frame.
   if (Array.isArray(background) && ctx.createLinearGradient) {
-    const wash = ctx.createLinearGradient(0, 0, 0, CARD_H_PX);
+    const wash = ctx.createLinearGradient(0, 0, 0, H);
     wash.addColorStop(0, background[0]);
     wash.addColorStop(1, background[1]);
     ctx.fillStyle = wash;
   } else {
     ctx.fillStyle = Array.isArray(background) ? background[0] : background;
   }
-  ctx.fillRect(0, 0, CARD_W_PX, CARD_H_PX);
+  ctx.fillRect(0, 0, CARD_W_PX, H);
   // Centre the 1080-wide design in the portrait frame. k is 1 for anything that
   // already fits — which, with 1920 to spend, is every table the geometry lets
   // onto a page — so the scale is a guard rather than the adaptation.
-  const k = Math.min(1, CARD_H_PX / Math.max(contentHeight, 1));
+  const k = Math.min(1, H / Math.max(contentHeight, 1));
   if (ctx.setTransform) {
-    ctx.setTransform(k, 0, 0, k, (CARD_W_PX - CARD_W * k) / 2, (CARD_H_PX - contentHeight * k) / 2);
+    ctx.setTransform(k, 0, 0, k, (CARD_W_PX - CARD_W * k) / 2, (H - contentHeight * k) / 2);
   }
   return { canvas, ctx, scale: k };
 }
@@ -7086,7 +7142,8 @@ function leagueView() {
 
   // v1.10 D: the League tab as the prototype draws it.
   if (state && !state.error) {
-    return `<div class="section-head tab-dup tab-dup-all"><div><span class="eyebrow">${escapeHTML(state.name)}</span><h2>League table</h2></div></div>${flash()}${leagueSliceD(state)}`;
+    // Build 46 · 32: a saved copy whose refresh failed stays, with one small line.
+    return `<div class="section-head tab-dup tab-dup-all"><div><span class="eyebrow">${escapeHTML(state.name)}</span><h2>League table</h2></div></div>${flash()}${typeof savedRefreshLineD === "function" ? savedRefreshLineD(state.code, leagueRoundPeriod(state)) : ""}${leagueSliceD(state)}`;
   }
   // Default: the current table is the first substantial object.
   const supportsRounds = leagueSupportsRounds(state);
@@ -7095,7 +7152,9 @@ function leagueView() {
   const content = !state
     ? `<div class="empty"><strong>Loading league...</strong></div>`
     : state.error
-      ? `<div class="empty"><strong>${escapeHTML(state.error)}</strong></div>`
+      ? (state.loadFailed
+        ? loadFailedD(`Couldn't load ${leagueDisplayName(state.code)}`)
+        : `<div class="empty"><strong>${escapeHTML(state.error)}</strong></div>`)
       : `<section class="league-card">
           <h2>${escapeHTML(state.name)}</h2>
           ${supportsRounds ? `${roundToggle()}<div class="picker-island" data-picker-island></div>` : ""}
@@ -7462,12 +7521,20 @@ const leagueStateFor = (code) =>
 
 /** One league's week, fresh where possible and this device's copy where not. */
 async function loadMatchdayRound(code, period) {
+  const key = `${code}:${period}`;
+  const cached = cachedRoundState(code, period);
   try {
-    const round = await fetchState(roundStatePath(code, period));
+    // Build 46 · 32: a saved week on screen makes this a background refresh.
+    const round = await fetchState(roundStatePath(code, period), cached ? { background: true } : undefined);
     cacheRoundState(code, period, round);
+    roundLoadFailed.delete(key);
+    roundRefreshFailed.delete(key);
     return round;
-  } catch {
-    return cachedRoundState(code, period);
+  } catch (error) {
+    // The saved week stays; the screen says the refresh failed (offline, the
+    // offline bar says it). With nothing saved, the screen offers Retry.
+    if (!error?.offline) (cached ? roundRefreshFailed : roundLoadFailed).add(key);
+    return cached;
   }
 }
 
@@ -7694,7 +7761,9 @@ function revealCacheWrite(t, data) {
 function fetchReveal(t) {
   const key = `${uid()}|${Number(t)}`;
   if (revealInflight.has(key)) return revealInflight.get(key);
-  const request = api(`/reveal-slot?uid=${encodeURIComponent(uid())}&t=${encodeURIComponent(t)}`)
+  // Build 46 · 32: the kept answer on screen makes this a background refresh.
+  const request = api(`/reveal-slot?uid=${encodeURIComponent(uid())}&t=${encodeURIComponent(t)}`, undefined,
+    { timeoutMs: typeof revealCached === "function" && revealCached(t) ? API_TIMEOUT_MS : API_FIRST_LOAD_MS })
     .then((data) => { revealCacheWrite(t, data); return data; })
     .finally(() => revealInflight.delete(key));
   revealInflight.set(key, request);
@@ -7743,6 +7812,61 @@ function revealPairs(data) {
 /** Build 44 · 26: the one line a failed refresh leaves over a kept view. */
 function refreshFailedLineD(attr) {
   return `<p class="refresh-failed-d" role="status">Couldn't refresh · <button type="button" class="link-d" ${attr}>Retry</button></p>`;
+}
+
+/**
+ * Build 46 · 32: nothing saved and the read failed — a friendly state with a
+ * real Retry, never a dead end. It also retries by itself when the app comes
+ * back to the foreground or the network returns.
+ */
+function loadFailedD(what) {
+  return `<div class="load-failed-d" role="status"><strong>${escapeHTML(what)}</strong>
+    <p>We'll try again when you come back to the app or your connection returns.</p>
+    <button type="button" class="cta-d load-failed-retry" data-load-retry>Retry</button></div>`;
+}
+
+/** The small line over a saved copy whose refresh failed — offline, the offline bar says it instead. */
+function savedRefreshLineD(code, period) {
+  if (offline) return "";
+  const failed = leagueRefreshFailed.has(code) || (period != null && roundRefreshFailed.has(`${code}:${period}`));
+  return failed ? refreshFailedLineD("data-load-retry") : "";
+}
+
+const anyLoadFailed = () => !!(leagueLoadFailed.size || leagueRefreshFailed.size || roundLoadFailed.size || roundRefreshFailed.size
+  || picksLoadTimedOut || leagueState?.loadFailed);
+
+let retryingLoads = null;
+let retryQueued = false;
+/**
+ * Every failed read, once more: from Retry, a return to the foreground, or the
+ * network coming back. One at a time — the foreground and "online" often fire
+ * together. A Retry asked for while one is running is not dropped: it runs
+ * once that one ends, if anything is still failed (the running one may have
+ * set off before the network came back).
+ */
+function retryFailedLoads() {
+  if (!API) return retryingLoads;
+  if (retryingLoads) { retryQueued = true; return retryingLoads; }
+  const weeks = [...new Set([...roundLoadFailed, ...roundRefreshFailed])];
+  for (const key of weeks) { resultsRoundFlights.delete(key); resultsRoundDone.delete(key); }
+  roundLoadFailed.clear();
+  roundRefreshFailed.clear();
+  leagueRefreshFailed.clear();
+  // Back to the loading state while it asks — not the error.
+  if (leagueState?.loadFailed) leagueState = null;
+  const firstLoad = activeLeague && leagueLoadFailed.has(activeLeague) && !confirmedLeagues.has(activeLeague);
+  render();
+  const league = firstLoad ? retryPicksLoad() : activeLeague ? refreshLeague() : Promise.resolve();
+  for (const key of weeks) {
+    const at = key.indexOf(":");
+    requestResultsRound(key.slice(0, at), key.slice(at + 1));
+  }
+  retryingLoads = Promise.resolve(league).catch(() => {}).finally(() => {
+    retryingLoads = null;
+    render();
+    if (retryQueued) { retryQueued = false; if (anyLoadFailed()) retryFailedLoads(); }
+  });
+  return retryingLoads;
 }
 
 function revealScreenView(screen, back) {
@@ -8282,7 +8406,7 @@ const BADGE_STYLE = {
 };
 
 /** A team circle on the card: the live badge's colours and three-letter code. */
-function drawCardCrest(ctx, cx, cy, r, team) {
+function drawCardCrest(ctx, cx, cy, r, team, { code = Math.round(r * 0.62) } = {}) {
   const marker = TEAM_MARKERS[team] || { bg: "#ECFFF5", fg: "#38003C", border: "#B9F8D8" };
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -8292,9 +8416,9 @@ function drawCardCrest(ctx, cx, cy, r, team) {
   ctx.strokeStyle = marker.border;
   ctx.stroke();
   ctx.fillStyle = marker.fg;
-  ctx.font = cardFont(900, Math.round(r * 0.62));
+  ctx.font = cardFont(900, code);
   ctx.textAlign = "center";
-  ctx.fillText(teamCode(team), cx, cy + r * 0.22);
+  ctx.fillText(teamCode(team), cx, cy + code * 0.355);
   ctx.textAlign = "left";
 }
 
@@ -8333,8 +8457,8 @@ function drawSlimFooter(ctx, y, { code, link }, tagline) {
 }
 
 /** Rows into one or two columns: one up to 22 players, then two, always one card. */
-function resultCardLayout(count, top, bottom, { maxRow = RESULT_CARD.maxRow } = {}) {
-  const columns = count > RESULT_CARD.single ? 2 : 1;
+function resultCardLayout(count, top, bottom, { maxRow = RESULT_CARD.maxRow, single = RESULT_CARD.single } = {}) {
+  const columns = count > single ? 2 : 1;
   const perColumn = Math.max(1, Math.ceil(count / columns));
   const rowH = Math.min(maxRow, Math.floor((bottom - top) / perColumn));
   const colGap = 24;
@@ -8342,40 +8466,51 @@ function resultCardLayout(count, top, bottom, { maxRow = RESULT_CARD.maxRow } = 
   return { columns, perColumn, rowH, colW, colGap };
 }
 
+/**
+ * Build 46 · 30: the result card is 4:5 (1080×1350), like the nudge card, so a
+ * chat shows it whole. A taller header: league name and "MWN · FT", then the
+ * two team circles (120px, the live badge) either side of the score, centred,
+ * and the summary under them. Rows grow to fill the rest (7 players fill it);
+ * a big league's rows shrink, in two columns past 16.
+ */
+const RESULT_45 = { h: CARD_H_45, headH: 340, footH: 150, maxRow: 180, single: 16, r: 60 };
 function drawResultCard({ league, fixture, model }) {
-  const H = CARD_H_PX;
-  const { canvas, ctx } = cardCanvas(H, { background: RESULT_CARD.body });
+  const R = RESULT_45;
+  const H = R.h;
+  const { canvas, ctx } = cardCanvas(H, { background: RESULT_CARD.body, height: H });
   const actual = finalScore(fixture);
-  // Header, two slim lines.
   ctx.fillStyle = CARD.brand;
-  ctx.fillRect(0, 0, CARD_W, RESULT_CARD.headH - 8);
+  ctx.fillRect(0, 0, CARD_W, R.headH - 8);
   ctx.fillStyle = CARD.green;
-  ctx.fillRect(0, RESULT_CARD.headH - 8, CARD_W, 8);
+  ctx.fillRect(0, R.headH - 8, CARD_W, 8);
   const tag = `MW${fixture.matchday ?? ""} · FT`;
   ctx.font = cardFont(900, 32);
   const tagW = ctx.measureText(tag).width;
-  drawFitted(ctx, league.name || league.code, CARD_PAD, 92, CARD_W - CARD_PAD * 2 - tagW - 24, { max: 52, min: 30 });
+  drawFitted(ctx, league.name || league.code, CARD_PAD, 88, CARD_W - CARD_PAD * 2 - tagW - 24, { max: 52, min: 30 });
   ctx.textAlign = "right";
   ctx.fillStyle = CARD.green;
   ctx.font = cardFont(900, 32);
-  ctx.fillText(tag, CARD_W - CARD_PAD, 92);
-  ctx.textAlign = "left";
-  const lineY = 168;
-  drawCardCrest(ctx, CARD_PAD + 30, lineY - 2, 30, fixture.player1);
-  ctx.fillStyle = CARD.ink;
-  ctx.font = cardFont(900, 52);
+  ctx.fillText(tag, CARD_W - CARD_PAD, 88);
+  // (HOME) 2 – 1 (AWAY), centred.
+  const cx = CARD_W / 2;
+  const cy = 196;
+  ctx.font = cardFont(900, 84);
   const score = `${actual[0]} – ${actual[1]}`;
-  ctx.fillText(score, CARD_PAD + 76, lineY + 18);
   const scoreW = ctx.measureText(score).width;
-  drawCardCrest(ctx, CARD_PAD + 76 + scoreW + 46, lineY - 2, 30, fixture.player2);
-  ctx.fillStyle = CARD.muted;
-  ctx.font = cardFont(800, 28);
-  ctx.fillText(model.summary, CARD_PAD + 76 + scoreW + 96, lineY + 10);
-  // Rows.
-  const top = RESULT_CARD.headH + CARD_GAP;
-  const footY = H - RESULT_CARD.footH;
+  const apart = scoreW / 2 + 40 + R.r;
+  drawCardCrest(ctx, cx - apart, cy, R.r, fixture.player1);
+  drawCardCrest(ctx, cx + apart, cy, R.r, fixture.player2);
+  ctx.textAlign = "center";
+  ctx.fillStyle = CARD.ink;
+  ctx.font = cardFont(900, 84);
+  ctx.fillText(score, cx, cy + 30);
+  drawFitted(ctx, model.summary, cx, 304, CARD_W - CARD_PAD * 2, { weight: 800, max: 32, min: CARD_TYPE_FLOOR, colour: CARD.muted, align: "center" });
+  ctx.textAlign = "left";
+  // Rows, grown to fill the space between header and footer.
+  const top = R.headH + CARD_GAP;
+  const footY = H - R.footH;
   const rows = model.rows;
-  const lay = resultCardLayout(rows.length, top, footY - CARD_GAP);
+  const lay = resultCardLayout(rows.length, top, footY - CARD_GAP, { maxRow: R.maxRow, single: R.single });
   const badgeW = lay.columns === 1 ? 140 : 112;
   const badgeH = Math.round(Math.min(60, lay.rowH * 0.58));
   rows.forEach((row, index) => {
@@ -8409,7 +8544,8 @@ function shareResultNow(id) {
   const league = { code: model.code, name: leagueDisplayName(model.code) };
   const canvas = drawResultCard({ league, fixture, model });
   const title = `${league.name} · ${fixture.player1} v ${fixture.player2}`;
-  const text = `${title} — join league ${league.code}: ${inviteLinkFor(league.code)}`;
+  // Build 46 · 30: the same words as the Results sheet's share.
+  const text = resultShareText(fixture, model.rows, league.code);
   shareCardFile([cardPng(canvas, `prem-oracle-result-${fixture.id}.png`)], { title, text });
 }
 
@@ -9965,7 +10101,7 @@ function whosInView() {
     </div>
     ${model.others.length ? `<div class="whos-nudge">
       <p class="whos-nudge-head">NUDGE WHO'S STILL TO PICK</p>
-      <div class="whos-bubble"><p class="whos-msg">${escapeHTML(model.names)}: ${crestD(match.player1, 22)} v ${crestD(match.player2, 22)} locks <span data-lock-in="${lockAt}">${escapeHTML(model.lock)}</span> ${escapeHTML(model.tail)}</p><span class="whos-link">${escapeHTML(bareLink(model.link))}</span></div>
+      <div class="whos-bubble"><p class="whos-msg">${escapeHTML(model.names)}: <span class="whos-fixture">${crestD(match.player1, 22)} v ${crestD(match.player2, 22)}</span> locks <span data-lock-in="${lockAt}">${escapeHTML(model.lock)}</span> ${escapeHTML(model.tail)}</p><span class="whos-link">${escapeHTML(bareLink(model.link))}</span></div>
     </div>
     <div class="whos-bottom">
       <button type="button" class="cta-d whos-share" data-nudge-share aria-label="Share, opens your share sheet">Share</button>
@@ -9986,10 +10122,11 @@ const WHOS_CARD = {
   pill: { fill: "#FFF4D6", edge: "#F2C14E", ink: "#5A3D00" },
   chip: { fill: "#EDEFF3", edge: "#DDE1E8", ink: "#3A4152" },
   notYet: "#8A3D00", track: "rgba(255, 255, 255, .18)",
-  top: 196, footH: 176, r: 51,
+  // Build 46 · 29: 4:5, so WhatsApp and iMessage show it whole; circles ~180px.
+  h: CARD_H_45, top: 150, footH: 120, r: 90, code: 46,
 };
 
-/** Chips laid out in wrapped rows; `k` scales them. Pure, so a test can read it. */
+/** Chips laid out in wrapped, CENTRED rows; `k` scales them. Pure, so a test can read it. */
 function whosCardChips(ctx, names, width, k) {
   const h = Math.round(78 * k);
   const pad = Math.round(27 * k);
@@ -9997,75 +10134,82 @@ function whosCardChips(ctx, names, width, k) {
   const font = cardFont(800, Math.round(36 * k));
   ctx.font = font;
   const placed = [];
+  const rowW = [];
   let x = 0;
   let row = 0;
   for (const name of names) {
     const text = ellipsise(ctx, name, width - pad * 2);
     const w = Math.min(width, ctx.measureText(text).width + pad * 2);
-    if (x && x + w > width) { row += 1; x = 0; }
+    if (x && x + w > width) { rowW[row] = x - gap; row += 1; x = 0; }
     placed.push({ text, x, row, w });
     x += w + gap;
   }
+  if (names.length) rowW[row] = x - gap;
+  // Each row centred in the box.
+  for (const chip of placed) chip.x += (width - rowW[chip.row]) / 2;
   const rows = names.length ? row + 1 : 0;
   return { placed, h, pad, gap, font, height: rows ? rows * h + (rows - 1) * gap : 0 };
 }
 
 function drawWhosInCard({ league, home, away, lockAt, picked, total, notYet, now = Date.now() }) {
   const C = WHOS_CARD;
-  const { canvas, ctx } = cardCanvas(CARD_H_PX, { background: C.body });
+  const { canvas, ctx } = cardCanvas(C.h, { background: C.body, height: C.h });
   if (!ctx) throw new Error("no canvas");
   const inner = CARD_W - CARD_PAD * 2;
+  const cx = CARD_W / 2;
   // The bar along the top, then league name (left) and WHO'S IN (right).
   ctx.fillStyle = C.bar;
   ctx.fillRect(0, 0, CARD_W, 14);
   ctx.font = cardFont(900, 40);
   const tag = "WHO'S IN";
   const tagW = ctx.measureText(tag).width;
-  drawFitted(ctx, league, CARD_PAD, 124, inner - tagW - 40, { max: 58, min: 34, colour: C.ink });
+  drawFitted(ctx, league, CARD_PAD, 100, inner - tagW - 40, { max: 54, min: 34, colour: C.ink });
   ctx.textAlign = "right";
   ctx.fillStyle = C.bar;
   ctx.font = cardFont(900, 40);
-  ctx.fillText(tag, CARD_W - CARD_PAD, 124);
+  ctx.fillText(tag, CARD_W - CARD_PAD, 100);
   ctx.textAlign = "left";
   ctx.fillStyle = C.rule;
   ctx.fillRect(CARD_PAD, C.top - 2, inner, 2);
-  const footTop = CARD_H_PX - C.footH;
+  const footTop = C.h - C.footH;
 
-  // The NOT YET chips sit on a white card; they shrink before they ever spill.
-  const panelPad = 42;
-  const labelH = 40;
+  // NOT YET chips sit in a white box; they shrink before they ever spill.
+  const panelPad = 36;
+  const labelH = 36;
   const crestsH = C.r * 2;
-  const pillH = 96;
-  const countH = 72 + 30 + 30;
+  const pillH = 92;
+  const countH = 68 + 26 + 28;
   const room = footTop - C.top;
   const fixed = crestsH + pillH + countH;
+  const minGap = 28;
+  const chipW = inner - panelPad * 2;
   let k = 1;
-  let chips = whosCardChips(ctx, notYet, inner - panelPad * 2, k);
-  const panelOf = (c) => panelPad * 2 + labelH + 24 + c.height;
-  while (k > 0.6 && fixed + panelOf(chips) + 5 * 40 > room) { k -= 0.1; chips = whosCardChips(ctx, notYet, inner - panelPad * 2, k); }
+  let chips = whosCardChips(ctx, notYet, chipW, k);
+  const panelOf = (c) => panelPad * 2 + labelH + 20 + c.height;
+  while (k > 0.6 && fixed + panelOf(chips) + 5 * minGap > room) { k -= 0.1; chips = whosCardChips(ctx, notYet, chipW, k); }
   // Past that, the last chip says how many more rather than running off the card.
   let shown = notYet.slice();
-  while (shown.length > 1 && fixed + panelOf(chips) + 5 * 40 > room) {
+  while (shown.length > 1 && fixed + panelOf(chips) + 5 * minGap > room) {
     shown = shown.slice(0, -1);
-    chips = whosCardChips(ctx, [...shown, `+${notYet.length - shown.length} more`], inner - panelPad * 2, k);
+    chips = whosCardChips(ctx, [...shown, `+${notYet.length - shown.length} more`], chipW, k);
   }
   const panelH = panelOf(chips);
   // Spare height becomes five even gaps: above, between the four parts, below.
-  const gap = Math.max(40, (room - fixed - panelH) / 5);
+  const gap = Math.max(minGap, (room - fixed - panelH) / 5);
   let y = C.top + gap;
 
-  // The team circles: the live badge's colours, ring and code.
-  const cx = CARD_W / 2;
-  drawCardCrest(ctx, cx - C.r - 66, y + C.r, C.r, home);
-  drawCardCrest(ctx, cx + C.r + 66, y + C.r, C.r, away);
+  // The team circles, centred on their own row: the live badge's colours, ring and code.
+  const apart = C.r + 70;
+  drawCardCrest(ctx, cx - apart, y + C.r, C.r, home, { code: C.code });
+  drawCardCrest(ctx, cx + apart, y + C.r, C.r, away, { code: C.code });
   ctx.textAlign = "center";
   ctx.fillStyle = C.muted;
-  ctx.font = cardFont(800, 42);
-  ctx.fillText("v", cx, y + C.r + 14);
+  ctx.font = cardFont(800, 46);
+  ctx.fillText("v", cx, y + C.r + 16);
   ctx.textAlign = "left";
   y += crestsH + gap;
 
-  // The countdown pill.
+  // The countdown pill, centred.
   const pillText = lockPillText(lockAt, now);
   ctx.font = cardFont(900, 40);
   const pillW = ctx.measureText(pillText).width + 72;
@@ -10081,31 +10225,33 @@ function drawWhosInCard({ league, home, away, lockAt, picked, total, notYet, now
   ctx.textAlign = "left";
   y += pillH + gap;
 
-  // "N of M picked" and the bar.
+  // "N of M picked", centred, and the bar.
   ctx.textAlign = "center";
   ctx.fillStyle = C.ink;
-  ctx.font = cardFont(900, 72);
-  ctx.fillText(`${picked} of ${total} picked`, cx, y + 60);
+  ctx.font = cardFont(900, 68);
+  ctx.fillText(`${picked} of ${total} picked`, cx, y + 56);
   ctx.textAlign = "left";
-  const barY = y + 72 + 30;
-  roundedRect(ctx, CARD_PAD, barY, inner, 30, 15);
+  const barY = y + 68 + 26;
+  roundedRect(ctx, CARD_PAD, barY, inner, 28, 14);
   ctx.fillStyle = C.track;
   ctx.fill();
   if (total && picked) {
-    roundedRect(ctx, CARD_PAD, barY, Math.max(30, inner * Math.min(1, picked / total)), 30, 15);
+    roundedRect(ctx, CARD_PAD, barY, Math.max(28, inner * Math.min(1, picked / total)), 28, 14);
     ctx.fillStyle = C.bar;
     ctx.fill();
   }
   y += countH + gap;
 
-  // NOT YET · N, on the white card.
+  // NOT YET · N, centred, in the white box.
   roundedRect(ctx, CARD_PAD, y, inner, panelH, 36);
   ctx.fillStyle = "#FFFFFF";
   ctx.fill();
   ctx.fillStyle = C.notYet;
   ctx.font = cardFont(900, 34);
-  ctx.fillText(`NOT YET · ${notYet.length}`, CARD_PAD + panelPad, y + panelPad + 32);
-  const chipsTop = y + panelPad + labelH + 24;
+  ctx.textAlign = "center";
+  ctx.fillText(`NOT YET · ${notYet.length}`, cx, y + panelPad + 30);
+  ctx.textAlign = "left";
+  const chipsTop = y + panelPad + labelH + 20;
   for (const chip of chips.placed) {
     const x = CARD_PAD + panelPad + chip.x;
     const top = chipsTop + chip.row * (chips.h + chips.gap);
@@ -10120,16 +10266,20 @@ function drawWhosInCard({ league, home, away, lockAt, picked, total, notYet, now
     ctx.fillText(chip.text, x + chips.pad, top + chips.h / 2 + Math.round(chips.h * 0.16));
   }
 
-  // The footer.
+  // The footer, centred.
   ctx.fillStyle = C.rule;
   ctx.fillRect(CARD_PAD, footTop, inner, 2);
+  ctx.font = cardFont(900, 40);
+  const brandW = ctx.measureText("PREM ORACLE").width;
+  ctx.font = cardFont(800, 36);
+  const tailW = ctx.measureText(" · Get your pick in").width;
+  const footX = cx - (brandW + tailW) / 2;
   ctx.fillStyle = C.bar;
   ctx.font = cardFont(900, 40);
-  ctx.fillText("PREM ORACLE", CARD_PAD, footTop + 104);
-  const brandW = ctx.measureText("PREM ORACLE").width;
+  ctx.fillText("PREM ORACLE", footX, footTop + 76);
   ctx.fillStyle = C.ink;
   ctx.font = cardFont(800, 36);
-  ctx.fillText(" · Get your pick in", CARD_PAD + brandW, footTop + 104);
+  ctx.fillText(" · Get your pick in", footX + brandW, footTop + 76);
   return canvas;
 }
 
@@ -10219,7 +10369,12 @@ function weekTableD(round, code, period, state = null) {
   }
   if (!round || round.error) {
     const waiting = !round && API && !offline && !resultsRoundDone.has(`${code}:${period}`);
-    return waiting ? pulsingStatus("Loading…") : `<p class="empty-d">This table isn't on this phone yet. It updates when you're back online.</p>`;
+    if (waiting) return pulsingStatus("Loading…");
+    // Build 46 · 32: online and the read failed — say so, with Retry.
+    if (!offline && roundLoadFailed.has(`${code}:${period}`)) {
+      return `<p class="empty-d" role="status">Couldn't load this table · <button type="button" class="link-d" data-load-retry>Retry</button></p>`;
+    }
+    return `<p class="empty-d">This table isn't on this phone yet. It updates when you're back online.</p>`;
   }
   const table = round.table || [];
   const ranks = weeklyRanks(table);
@@ -10745,6 +10900,7 @@ function roundCompleteView(state, period) {
   if (!round) requestResultsRound(state.code, period);
   if (!roundSettled(round)) {
     const waiting = !round && API && !offline && !resultsRoundDone.has(`${state.code}:${period}`);
+    if (!round && !waiting && !offline && roundLoadFailed.has(`${state.code}:${period}`)) return `${back}${loadFailedD(`Couldn't load the ${label} podium`)}`;
     return `${back}${waiting ? pulsingStatus("Loading…")
       : `<div class="empty-d" role="status"><strong>${escapeHTML(label)} isn't complete yet.</strong><p>The podium appears at the last full time.</p></div>`}`;
   }
@@ -10965,7 +11121,12 @@ function resultsSliceDBody() {
   const none = () => `${opensLine}<div class="empty-d" role="status"><strong>No results yet in ${escapeHTML(state.name || leagueDisplayName(state.code))}.</strong><p>${escapeHTML(state.currentSlate
     ? `${roundNameD(state, state.currentPeriod)} results land here once its games are played.` : opensLineShort(state))}</p></div>`;
   const inFlight = period != null && !round && API && !offline && !resultsRoundDone.has(`${state.code}:${period}`);
-  if (period == null || !round) return inFlight ? `${opensLine}${pulsingStatus("Loading results…")}` : none();
+  if (period == null || !round) {
+    if (inFlight) return `${opensLine}${pulsingStatus("Loading results…")}`;
+    // Build 46 · 32: the read failed with nothing saved — Retry, not "No results yet".
+    if (period != null && !offline && roundLoadFailed.has(`${state.code}:${period}`)) return loadFailedD(`Couldn't load ${state.name || leagueDisplayName(state.code)} results`);
+    return none();
+  }
   if (round.error || !roundIds(round).length) return none();
   const ids = roundIds(round);
   const standing = resultsStanding(round);
@@ -10995,7 +11156,7 @@ function resultsSliceDBody() {
     ? `<div class="results-actions-d"><button type="button" class="podium-link-d" data-round-complete="${escapeHTML(period)}" aria-label="${escapeHTML(`${label.split(" · ")[0]} podium`)}"><span aria-hidden="true">🏆 ${escapeHTML(podiumShortName(period, label))} podium ›</span></button><button type="button" class="cta-d results-share-d" data-share-my-week="${escapeHTML(period)}"><span class="cta-d-main">Share my ${unit.toLowerCase()}</span></button></div>`
     : "";
   const games = ids.map((id) => resultGameD(id, round, standing)).join("");
-  return `${lock}${top}
+  return `${savedRefreshLineD(state.code, period)}${lock}${top}
     <p class="games-head-d">YOUR ${ids.length} ${ids.length === 1 ? "GAME" : "GAMES"} · TAP ONE FOR YOUR MATES' PICKS</p>
     <div class="results-games-d">${games}</div>
     ${actions}
@@ -11080,15 +11241,16 @@ function resultsSheetD(id, round, { code = activeLeague, period = round?.period 
   const actual = matchweekRowState(match) === "settled" ? finalScore(match) : null;
   const rows = scoredPickRows(entry, match);
   const summary = actual ? pickPointsSummary(rows) : "Picks reveal at kick-off";
+  // Build 46 · 31: the share is a pill on the score row — settled, revealed games only.
+  const shareable = !!(actual && entry?.revealed && rows.length);
   return `<div class="sheet-d" role="dialog" aria-modal="true" aria-label="${escapeHTML(`${match.player1} v ${match.player2}: picks and points`)}">
     <div class="sheet-d-scrim" data-results-sheet-close></div>
     <div class="sheet-d-panel">
       <div class="sheet-d-top"><span></span><button type="button" class="sheet-grip" data-results-sheet-close aria-label="Collapse"><span></span></button><button type="button" class="sheet-done sheet-d-done" data-results-sheet-close>Done</button></div>
-      <div class="sheet-d-head">${crestD(match.player1)}<b class="sheet-d-score">${actual ? `${actual[0]}-${actual[1]}` : "v"}</b>${crestD(match.player2)}${actual ? `<span class="sheet-d-ft">FT</span>` : ""}<span class="sheet-d-tag">PICKS &amp; POINTS</span></div>
-      <p class="sheet-d-sum">${escapeHTML(summary)}</p>
+      <div class="sheet-d-head">${crestD(match.player1)}<b class="sheet-d-score">${actual ? `${actual[0]}-${actual[1]}` : "v"}</b>${crestD(match.player2)}${actual ? `<span class="sheet-d-ft">FT</span>` : ""}${shareable ? `<button type="button" class="sheet-d-sharepill" data-sheet-share="${escapeHTML(String(id))}" data-sheet-league="${escapeHTML(code)}" data-sheet-period="${escapeHTML(String(period))}" aria-label="Share this result"><span aria-hidden="true">⇧ Share</span></button>` : ""}</div>
+      <div class="sheet-d-sumrow"><p class="sheet-d-sum">${escapeHTML(summary)}</p><span class="sheet-d-tag">PICKS &amp; POINTS</span></div>
       <div class="sheet-d-list">${rows.length ? rows.map((r) => `<div class="sheet-d-row${r.you ? " is-you" : ""}"><span class="sheet-d-name">${escapeHTML(r.you ? `${r.nick} (you)` : r.nick)}</span><span class="sheet-d-pick">${escapeHTML(r.pick)}</span><span class="sheet-d-pts">${r.pts == null ? "" : pointsBadge(r.pts, { exact: !!r.exact, short: true })}</span></div>`).join("")
         : `<p class="empty-d">Picks reveal at kick-off.</p>`}</div>
-      ${actual && entry?.revealed && rows.length ? `<button type="button" class="cta-d sheet-d-share" data-sheet-share="${escapeHTML(String(id))}" data-sheet-league="${escapeHTML(code)}" data-sheet-period="${escapeHTML(String(period))}" aria-label="Share this result"><span aria-hidden="true">⇧ Share this result</span></button>` : ""}
     </div>
   </div>`;
 }
@@ -11539,7 +11701,11 @@ window.addEventListener("scroll", () => {
  */
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) refreshRevealOnForeground();
+  // Build 46 · 32: back in the foreground with a failed read — ask again.
+  if (!document.hidden && anyLoadFailed()) retryFailedLoads();
 });
+// …and when the network returns.
+window.addEventListener("online", () => { if (anyLoadFailed()) retryFailedLoads(); });
 
 // The keyboard closing shows up here as the visual viewport returning to full
 // height; that is the moment to put the page back.
@@ -11712,6 +11878,8 @@ document.addEventListener("click", async (event) => {
   // that opens the heaviest screen in the app, is exactly when it is not.
   const joinNotice = event.target.closest("[data-open-join]");
   if (joinNotice) { openJoinSheet(joinNotice.dataset.openJoin); return; }
+  // Build 46 · 32: every Retry for a failed read, League and Results alike.
+  if (event.target.closest("[data-load-retry]")) { retryFailedLoads(); return; }
   if (event.target.closest("[data-retry-picks]")) {
     if (matchdayScreen) { matchdayScreen.status = "loading"; render(); loadMatchdayScreen(matchdayScreen); return; }
     retryPicksLoad();

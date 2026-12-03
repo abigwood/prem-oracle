@@ -215,7 +215,7 @@ test("P2 · the table card takes the rest: invite and create scroll with the row
 
 // --- 1 · My Picks: one card for every round ----------------------------------------------
 
-test("P2 · midweek and weekend cards are the one renderer: same parts, 38px circles (build 41), 'Locks next' on the first", async () => {
+test("P2 · midweek and weekend cards are the one renderer: same parts, 44px circles (build 44 · 25), 'Locks next' on the first", async () => {
   const day = 86400e3;
   let t = Date.now() + day;
   while (new Date(t).getUTCDay() !== 2) t += day;
@@ -251,7 +251,7 @@ test("P2 · midweek and weekend cards are the one renderer: same parts, 38px cir
   assert.equal(midweekCards.length, 2);
   for (const c of [...weekendCards, ...midweekCards]) {
     assert.deepEqual(c, weekendCards[0], "every card, both rounds: the same shape");
-    assert.deepEqual(c.crests, ["--crest:38px", "--crest:38px"]);
+    assert.deepEqual(c.crests, ["--crest:44px", "--crest:44px"]);
     assert.ok(c.noMates);
   }
   assert.equal(weekendFirst, "Locks next");

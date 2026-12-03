@@ -52,15 +52,14 @@ test("build 42 · 18: without a forecast the group is the button alone (no weath
   assert.equal(doc.querySelector(".pd-attribution, .weather-attribution"), null);
 });
 
-test("build 42 · 18 (option A): the column is full height, spare height is equal gaps (8px minimum); sizes untouched", () => {
-  const scope = "main:has(.pk-list.has-detail .pk-detail)";
-  assert.match(rule(scope), /justify-content: space-between; gap: 8px;/);
-  // The wrappers step aside, so "‹ All picks", the hero, info line, teams, forecast, lock row, steppers and the bottom group are the column's own items.
-  for (const sel of [".pk-list.has-detail", ".pk-list.has-detail > .pk-card.is-open", ".pk-card.is-open > .pick-row-body", ".pk-detail", ".pk-detail .score-window"]) {
-    assert.ok(B42.includes(`${scope} ${sel}`), `${sel} does not step aside`);
-  }
-  assert.match(B42, /\{ display: contents; \}/);
-  assert.match(B42, /\.pk-detail \.score-window > \* \{ flex: none; \}/, "no element grows (option B was not chosen)");
+test("build 42 · 18 (option A; build 44 structure): the column is full height, spare height is equal gaps (8px minimum); sizes untouched", () => {
+  // Build 44 · 18 replaced build 42's display: contents chain: one real column,
+  // main → list → open card → body → .pk-detail, each flex: 1; .pk-detail spaces
+  // its own children (see build44.test.mjs for the full check).
+  assert.match(rule("main:has(.pk-list.has-detail .pk-detail)"), /gap: 8px;/);
+  assert.match(rule(".pk-list.has-detail .pk-detail"), /flex: 1 1 auto; justify-content: space-between;/);
+  assert.match(B42, /\.pk-detail > \* \{ flex: none; \}/, "no element grows (option B was not chosen)");
+  assert.doesNotMatch(CSS, /\{[^}]*display: contents;/, "no display: contents anywhere");
   // Only the opened UNPLAYED game: the played one (item 2) has no .pk-detail.
   assert.match(sourceOf("pickDetailD"), /class="pk-detail"/);
   // A short iPhone (SE): only the padding gives — gaps 6px, the hero's padding 8px — so it all fits above the tab bar.

@@ -153,7 +153,7 @@ test("badges come from the live teamBadge, centred with a neutral v", () => {
   assert.equal(kids[2].textContent, "COV");
   // Byte-for-byte the production badge inside it, not a lookalike.
   assert.equal(kids[0].firstElementChild.outerHTML, new JSDOM(app.box.teamBadge("Leeds United")).window.document.body.firstChild.outerHTML);
-  assert.match(sourceOf("pickCardD"), /\$\{crestD\(match\.player1, 38\)\}<span class="pick-row-v pk-v">v<\/span>\$\{crestD\(match\.player2, 38\)\}/);
+  assert.match(sourceOf("pickCardD"), /\$\{crestD\(match\.player1, 44\)\}<span class="pick-row-v pk-v">v<\/span>\$\{crestD\(match\.player2, 44\)\}/);
   assert.match(sourceOf("crestD"), /\$\{teamBadge\(name\)\}/);
 });
 

@@ -64,7 +64,7 @@ test("D · My Picks: 'My Picks' + 'N OF M', the league under it; no chase line, 
   d.close();
 });
 
-test("D · each card: date and time on two lines, 38px circles named in full; the pick screen (with 'N of M mates picked ›') behind it", async () => {
+test("D · each card: date and time on two lines, 44px circles (build 44 · 25) named in full; the pick screen (with 'N of M mates picked ›') behind it", async () => {
   const s = await server();
   const d = await bootDevice(s, { storage: DEVICE });
   const [f1, f2] = s.md23;
@@ -74,7 +74,7 @@ test("D · each card: date and time on two lines, 38px circles named in full; th
   assert.deepEqual(when, ["pk-label", "pick-row-date", "pick-row-time"], "date over time");
   const circles = [...card.querySelectorAll(".pk-teams .crest-d")];
   assert.deepEqual(circles.map((c) => c.getAttribute("aria-label")), [f2.player1, f2.player2]);
-  assert.ok(circles.every((c) => c.getAttribute("style").includes("--crest:38px")));
+  assert.ok(circles.every((c) => c.getAttribute("style").includes("--crest:44px")));
   // No mates pill and no weather on the list card.
   assert.equal(card.querySelector("[data-whos-in]"), null);
   assert.equal(d.doc.querySelector(`[data-pick-row="${f1.id}"] .pk-label`).textContent, "Locks next", "v1.10 P2: the prototype's words");
@@ -85,7 +85,7 @@ test("D · each card: date and time on two lines, 38px circles named in full; th
   assert.equal(mates.textContent.trim(), "2 of 5 mates picked ›");
   assert.equal(mates.getAttribute("aria-label"), "2 of 5 mates picked. See who's in");
   // Build 41 · 3: the Oracle forecast sits ABOVE the pick.
-  assert.ok(card.querySelector(".pd-forecast").compareDocumentPosition(card.querySelector("[data-score-window]")) & 4, "the forecast sits above your pick");
+  assert.ok(card.querySelector(".pd-forecast").compareDocumentPosition(card.querySelector(".pd-steppers")) & 4, "the forecast sits above your pick");
   assert.ok(d.doc.querySelector(".pk-list").classList.contains("has-detail"));
   await d.tap("[data-pk-back]");
   assert.equal(card.querySelector("[data-pick-detail]"), null);

@@ -55,7 +55,10 @@ export const API = "https://api.test";
  * boot's). `pushTap` / `launchUrl` are what iOS holds for a CLOSED app.
  */
 export async function bootDevice(server, { storage = {}, pushTap = null, launchUrl = null, url = "https://abigwood.github.io/prem-oracle/", online = true, build = null,
-  permission = "granted", afterAsk = "granted", apnsToken = null } = {}) {
+  permission = "granted", afterAsk = "granted", apnsToken = null, net = null } = {}) {
+  // Build 44 · 26: `net` = { delayMs(href) → ms, log: [] } models a phone network
+  // (scripts/perf/measure_screens.mjs): each worker request waits out its delay
+  // and is logged with its start, end and in-process worker time.
   const dom = new JSDOM(build ? build.index : INDEX, { url, runScripts: "outside-only", pretendToBeVisual: true });
   const win = dom.window;
   for (const [key, value] of Object.entries(storage)) win.localStorage.setItem(key, value);
@@ -110,9 +113,21 @@ export async function bootDevice(server, { storage = {}, pushTap = null, launchU
       if (!named && init.body) { try { named = JSON.parse(init.body).appVersion === "1.10.0"; } catch { /* not JSON */ } }
       if (!named) unversioned.push(`${init.method || "GET"} ${href.replace(API, "")}`);
       inflight++;
+      const started = Date.now();
       try {
-        const response = await server.call(() => worker.fetch(new Request(href, init), server.env));
+        const t0 = Date.now();
+        // The app's AbortSignal belongs to the page's realm; Node's Request takes
+        // only its own, so the in-process call goes without it (the app's own
+        // timeout still applies to the promise it awaits).
+        const { signal: _signal, ...plain } = init;
+        const response = await server.call(() => worker.fetch(new Request(href, plain), server.env));
         const text = await response.text();
+        const workerMs = Date.now() - t0;
+        if (net) {
+          await new Promise((r) => setTimeout(r, net.delayMs(href)));
+          if (init.signal?.aborted) throw new win.DOMException("The operation was aborted.", "AbortError");
+          net.log.push({ path: href.replace(API, "").replace(/[?&]appVersion=[^&]*/, ""), start: started, end: Date.now(), workerMs });
+        }
         return new Response(text, { status: response.status, headers: response.headers });
       } finally { inflight--; }
     }

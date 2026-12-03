@@ -156,9 +156,13 @@ test("C4 · the score controls are live and open, with no navigation", () => {
   assert.equal(app.calls.render, 0, "expanding rendered globally");
   assert.equal(app.calls.api, 0);
   const expand = sourceOf("expandPick");
-  for (const banned of ["navigateToView", "currentView =", "render(", "scrollTo", "scrollIntoView"]) {
+  for (const banned of ["navigateToView", "currentView =", "render(", "scrollIntoView"]) {
     assert.ok(!expand.includes(banned), `expandPick reaches ${banned}`);
   }
+  // Build 44 · 18: an opened card is its own screen ("‹ All picks"), so opening
+  // one — and only opening — starts it at the top. Nothing else moves the page.
+  assert.equal(expand.match(/scrollTo\(/g)?.length || 0, 1);
+  assert.match(expand, /if \(wanted\) \{[^}]*scrollTo\(\{ top: 0 \}\)/);
 });
 
 test("C4 · a score step edits retained DOM, never the whole page", () => {

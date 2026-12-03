@@ -117,7 +117,7 @@ const PICKS_NAMES = [
   "MATCHDAY_VIEWS", "MATCHDAY_ROWS_SHOWN", "RESULTS_LINK_MS", "RESULTS_LINK_SEEN", "UK_DATE_RE",
   "ukDateOf", "ukNoon", "ukWeekday", "ukShortDate", "ukClock", "previousPeriod", "isWindowKey", "weekWording",
   "leagueStateFor", "roundIds", "roundSettled", "slateIdsOf", "pointsPill", "pointsWords", "matchdayRow", "matchdayRowList",
-  "matchdayScreenView", "revealPairs", "revealScreenView", "revealCardView",
+  "matchdayScreenView", "revealPairs", "revealScreenView", "revealScreenBody", "refreshFailedLineD", "revealCardView",
   "scorecardLeagues", "scorecardModel", "scorecardScreenView", "dayTableRow", "dayTableMore", "scorecardMatch", "weekCompleteBanner",
   "resultsSnapshot", "resultsCard", "resultsSummary", "resultsMoveBadge", "movementMark", "yourResultsBlock",
   "resultsModeFor", "resultsRoundFlights", "requestResultsRound", "resultsLinkSeenAt", "resultsSlimLink", "scorecardLinks",
@@ -387,7 +387,10 @@ function revealApp(answer, { native = true, prefs } = {}) {
   const app = mounted({ native, prefs, screen: null });
   app.box.api = async (path) => { calls.push(path); if (answer instanceof Error) throw answer; return answer; };
   app.box.evalIn("var api = globalThis.api;");
-  for (const name of ["loadRevealScreen", "shareRevealNow", "drawRevealCard"]) {
+  // Build 44 · 26: the loader goes through fetchReveal (one read per kick-off,
+  // the answer kept) and applyReveal; lifted here around the stubbed api.
+  app.box.evalIn(`var REVEAL_CACHE_KEY = "prem_oracle_reveal_cache", REVEAL_CACHE_MAX = 6, revealInflight = new Map();`);
+  for (const name of ["revealCacheRead", "revealCacheWrite", "fetchReveal", "applyReveal", "loadRevealScreen", "shareRevealNow", "drawRevealCard"]) {
     app.box.evalIn(`${sourceOf(name)}\nglobalThis.${name} = ${name};`);
   }
   return { ...app, calls };
@@ -441,7 +444,9 @@ test("reveal · a 409 or a failure is the Slice 1 failure card — no picks, no 
     assert.ok(app.document.querySelector("[data-picks-load-failed]"));
     assert.equal(app.document.querySelector("[data-reveal-share], .md-row"), null);
   }
-  // Never drawn from anything but this call's answer.
+  // Never drawn from anything but the server's /reveal-slot answer (build 44 ·
+  // 26: that answer may be KEPT, once given, and shown first next time — see
+  // build44.test.mjs — but never built from anything else).
   for (const fn of ["loadRevealScreen", "revealScreenView", "revealCardView", "shareRevealNow", "drawRevealCard"]) {
     assert.doesNotMatch(sourceOf(fn), /cachedRoundState|localStorage|leagueStates|roundStates/, fn);
   }
@@ -455,8 +460,11 @@ test("reveal · share is refused unless this session's /reveal-slot answered 200
   assert.equal(app.document.querySelector("[data-reveal-share]").disabled, true);
   app.box.shareRevealNow("AAA|pl-1");
   assert.deepEqual(shared, []);
-  assert.match(sourceOf("loadRevealScreen"), /screen\.shareable = true;/);
-  assert.equal(sourceOf("loadRevealScreen").indexOf("screen.shareable = true") > sourceOf("loadRevealScreen").indexOf("await api("), true);
+  // Shareable only once a /reveal-slot answer is applied (build 44: applyReveal,
+  // called with the server's answer — fresh, or kept from an earlier 200).
+  assert.match(sourceOf("applyReveal"), /screen\.shareable = true;/);
+  assert.match(sourceOf("loadRevealScreen"), /const data = await fetchReveal\(screen\.t\);[\s\S]*applyReveal\(screen, data\)/);
+  assert.match(sourceOf("fetchReveal"), /api\(`\/reveal-slot\?/);
 });
 
 test("320pt · reveal and scorecard rows never wrap: names ellipsise, picks and pills hold their width", () => {

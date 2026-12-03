@@ -988,8 +988,13 @@ class CustomMixTests(unittest.TestCase):
         expand = self.app[self.app.index("function expandPick(id)"):]
         expand = expand[:expand.index("\n}")]
         self.assertIn("pickRowBody(fixture, pickEditable(fixture))", expand)
-        for banned in ("render(", "navigateToView", "api(", "fetch(", "scrollTo", "scrollIntoView"):
+        for banned in ("render(", "navigateToView", "api(", "fetch(", "scrollIntoView"):
             self.assertNotIn(banned, expand, banned)
+        # Build 44 · 18: an opened card is its own screen, so opening one (and
+        # only opening) starts it at the top; nothing else moves the page.
+        self.assertEqual(expand.count("scrollTo("), 1)
+        self.assertIn("if (wanted) { if (list) list.scrollTop = 0;", expand)
+        self.assertIn("scrollTo({ top: 0 })", expand)
 
     def test_a_selection_tap_updates_in_place_and_never_renders(self):
         # v1.7 UX rider B: the tap used to call render(), which rebuilds

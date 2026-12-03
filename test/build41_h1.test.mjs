@@ -71,7 +71,7 @@ test("build 41 · 1 / 42 · 20: every card is ONE shared face height (played inc
   assert.match(rule(".pk-card .pk-when"), /width: 5\.25rem;/);
   assert.match(rule(".pk-card .pick-row-mark.pk-score"), /flex: none; flex-direction: row;[^}]*width: 5\.25rem;/);
   assert.match(rule(".pk-card .pk-box"), /width: 2rem; height: 2rem;/);              // 32px boxes
-  assert.match(sourceOf("pickCardD"), /crestD\(match\.player1, 38\)/);               // 38px circles
+  assert.match(sourceOf("pickCardD"), /crestD\(match\.player1, 44\)/);               // build 44 · 25: 44px circles
 });
 
 test("build 41 · 1 / 42 · 21: a played card — the white result boxes with no FT pill; footer 'Full-time' left, 'You 2-1 [badge]' right in dark", async () => {
@@ -136,7 +136,9 @@ test("build 41 · 3: the pick screen — hero, info line with weather and calend
   assert.equal(detail.querySelector(".pd-info-line").textContent.replace(/\s+/g, " ").trim(), "Matchweek 23·📍 Old Trafford·🌧 9°");
   assert.ok(detail.querySelector(".pd-cal[data-calendar-add]"));
   // Teams in full, then the forecast, then the pick state and the steppers — in that order.
-  const order = [".pd-teams", ".pd-forecast", ".pd-state", "[data-score-window]", ".pd-attribution"].map((sel) => detail.querySelector(sel));
+  // Build 44 · 18: the detail is itself the score window; the steppers follow the lock row.
+  assert.equal(detail.dataset.scoreWindow, f.id);
+  const order = [".pd-teams", ".pd-forecast", ".pd-state", ".pd-steppers", ".pd-bottom", ".pd-attribution"].map((sel) => detail.querySelector(sel));
   order.reduce((a, b) => { assert.ok(a.compareDocumentPosition(b) & 4, "out of order"); return b; });
   assert.deepEqual([...detail.querySelectorAll(".pd-team-name")].map((n) => n.textContent), [f.player1, f.player2]);
   assert.equal(detail.querySelector(".pd-vs").textContent, "vs");

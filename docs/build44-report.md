@@ -2,11 +2,9 @@
 
 Branch `release/1.10`. Spec: `docs/build44_items.md`, appended verbatim to `docs/build41_spec.md` in `1311d82`.
 
-**Upload: NOT done.** 1.10.0 (44) is archived and verified, but `xcodebuild -exportArchive` was refused twice (exit 70): "Failed to Use Accounts — App Store Connect access for "Y98F87NK7D" is required." This is the Xcode Accounts sign-in again; the same command uploaded build 43 at 10:53.
+**Upload: done at 17:44 on 3 December.** 1.10.0 (44) went to App Store Connect with "TestFlight Internal Only" off. Xcode reported "Upload succeeded" and "Uploaded package is processing", and the export finished with exit 0.
 
-To finish, either:
-- sign in again under Xcode → Settings → Accounts and ask me to retry, or
-- use Organizer → 1.10.0 (44) → Distribute App → App Store Connect (not "TestFlight Internal Only").
+The first two tries were refused (exit 70) with "Failed to Use Accounts — App Store Connect access for "Y98F87NK7D" is required". The 17:44 retry succeeded after Adam signed in again under Xcode → Settings → Accounts.
 
 The archive is at `~/Library/Developer/Xcode/Archives/2026-12-03/PremOracle-1.10.0-44.xcarchive`.
 
@@ -20,6 +18,7 @@ The archive is at `~/Library/Developer/Xcode/Archives/2026-12-03/PremOracle-1.10
 | `1311d82` | docs: build 44 spec additions |
 | `8fa9eaf` | build44: items 18, 25, 26, tests, timing script, screenshots |
 | `9e28904` | build(ios): freeze v1.10.0 (44); cache tags `20261203c`; production native sync |
+| `8bbaf33` | docs: build 44 report |
 
 ## 18 · The opened pick screen, every state
 
@@ -160,7 +159,7 @@ On Adam's phone that answer comes from production (a Durable Object plus KV), wh
 - **Toolchain:** Xcode 27.2, iOS 27.2 SDK, unchanged.
 - **Archive:** 1.10.0 / 44, `ITSAppUsesNonExemptEncryption` false, `APP_BUILD` `20261203c`, production API.
 - **Web files:** byte-identical to the repo. `native/www` matches too.
-- **Upload:** refused, Xcode account sign-in (see top).
+- **Upload:** succeeded at 17:44, App Store Connect, not Internal Only (see top).
 
 ## Screenshots (`docs/build44/`)
 

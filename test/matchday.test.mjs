@@ -584,7 +584,7 @@ test("Profile · switching one ON when iOS was never asked asks on that tap, the
   const save = s.posts.find((p) => p.updatedAt);
   const { updatedAt, ...sent } = save;
   // v1.10 B7: the app says which version it is; v1.10 F: the whole map, with reveal/results mirroring it.
-  assert.deepEqual(sent, { uid: "u1", appVersion: "1.10.0", offers: { reveal: false, results: false }, reveal: true, results: false,
+  assert.deepEqual(sent, { uid: "u1", appVersion: "1.11.0", offers: { reveal: false, results: false }, reveal: true, results: false,
     alerts: { gamesIn: true, lock: true, reveal: true, results: false, roundComplete: true } });
   assert.ok(updatedAt > 0, "a choice carries when it was made");
   assert.equal(s.document.querySelector("[data-alert-pref='reveal']").checked, true);
@@ -630,7 +630,7 @@ test("offers · Turn on or × retires it on the server, with the prefs (so a rei
   await s.box.retireAlertOffer("results");
   // Never chosen on this device: only the offers go, so a dismissal cannot
   // switch off an alert another device turned on.
-  assert.deepEqual(s.posts, [{ uid: "u1", appVersion: "1.10.0", offers: { reveal: false, results: true } }]);
+  assert.deepEqual(s.posts, [{ uid: "u1", appVersion: "1.11.0", offers: { reveal: false, results: true } }]);
   assert.equal(s.box.alertPrefs.offers.results, true);
   // Turn on ticks the very same Profile switch, then retires the offer.
   assert.match(APP, /setAlertPref\(kind, true\)\.finally\(\(\) => retireAlertOffer\(kind\)\);/);

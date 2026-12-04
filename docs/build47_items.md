@@ -1,4 +1,4 @@
-# Builds 47 and 48: 1.11.0, Results folded into My Picks
+# Builds 47 to 50: 1.11.0, Results folded into My Picks
 
 Branch `release/1.11`, made from `v1.10.0` (`60d088e`). Uploaded to App Store Connect at 17:04 GMT on 4 December 2026, with "TestFlight Internal Only" off. Nothing is merged, pushed or deployed, and the worker is unchanged.
 
@@ -6,6 +6,77 @@ Branch `release/1.11`, made from `v1.10.0` (`60d088e`). Uploaded to App Store Co
 |---|---|
 | `5df07e3` | All the changes below, plus their tests |
 | `4a7b1bb` | Freeze: 1.11.0 (47), `APP_VERSION` 1.11.0, cache tags `20261204a`, production native sync |
+
+## Build 50 (follow-up): bigger Who's in circles
+
+Adam sent this as an addition to build 49, but build 49 had already been uploaded (17:57), so it shipped as build 50. Uploaded to App Store Connect at 18:03 GMT on 4 December as 1.11.0 (50), with "TestFlight Internal Only" off.
+
+| Commit | What |
+|---|---|
+| `1793f75` | The change, its tests and screenshots |
+| `f1d468b` | Freeze: 1.11.0 (50), cache tags `20261204d` |
+
+- **The change:** on the Who's in screen, the two team circles at the top go from 40pt to 60pt: code text 15pt, ring 4pt, "v" 15pt.
+- **Layout:** they share the row with the lock pill. On a narrow screen the pill wraps below, and the two circles always stay together.
+  - **Checked:** one row at 393pt and 375pt; at 320pt the pill wraps below.
+- **Unchanged:** the nudge card (its constants are byte-identical) and the small circles in the nudge preview (22pt).
+- **Tests:** `test/build50.test.mjs` adds 3 tests (the markup, the CSS, nudge card and preview unchanged). Totals: **1051** app, **955** worker (no worker file changed), **274** Python, all passing.
+- **Screenshots (`docs/build50/`):** `01-web-393-whos-in-60pt.png`, `02-web-375-whos-in-one-row.png`, `03-web-320-whos-in-pill-wraps.png`.
+
+## Build 49 (follow-up): past weeks on League, "=" for every tie, Season as it stands
+
+Uploaded to App Store Connect at 17:57 GMT on 4 December as 1.11.0 (49), with "TestFlight Internal Only" off.
+
+| Commit | What |
+|---|---|
+| `b323b8b` | The three changes, their tests and screenshots |
+| `08835fe` | Freeze: 1.11.0 (49), cache tags `20261204c` |
+
+### 1. Past weeks on League → This week
+- **When it shows:** when the week shown under the table has settled (step back with ‹).
+- **What shows:** two buttons side by side under the table:
+  - **"🏆 Week N podium ›"** opens that week's podium. "‹ League" goes back to the same week's table.
+  - **"Week N games ›"** opens that week's played cards, read-only. They are the same cards as on My Picks (same component). A tap opens the mates' picks sheet with ⇧ Share, and the header reads "Week N games".
+- **My Picks** stays on the current round. A tab tap, a league switch and "Full table ›" all close the games list.
+
+### 2. Ties: one shared formatter
+- **The formatter:** `placeText(rank, tied)` gives "=2nd", or "=2" in a table's position column. Two helpers feed it:
+  - `weekPlaceOf`: a week's places are shared when players are level on points.
+  - `seasonPlaceOf`: a season place follows the server's own rank and tie-breaks.
+- **Where it's now used:**
+  - The strip
+  - Week complete's "You finished"
+  - League's week bar, week and Season tables, and Trophy cabinet table
+  - The My Leagues sheet ("Season rank: =1st")
+  - The 1.10 "Your results" card
+  - The week, season and cabinet share cards
+- **The rule is enforced:** no other code in the app writes "=". A test checks this.
+- **Visible change:** places that really are shared now show "=" where they didn't before, for example "This week =1st" for a joint week winner and "Season =1st".
+- **Not changed:** the Trophy cabinet's older "Week by week" list. 1.11 doesn't show it, and the server's data for it doesn't say when a place was shared.
+
+### 3. Season "as it stands" (Adam, 4 Dec)
+- **No worker change was needed.** I checked the worker (read only) and a real-worker test: its season table already counts every game at full time, this round's included. Mid-round, Taff's season total was Matchweek 22's 5 plus Matchweek 23's 10 so far. So the points and places on the Season table, the strip's season place and the season share card were already "as it stands".
+- **What changed, in the app only:**
+  - While the current round is open (started, not settled), Season shows a gold **AS IT STANDS** tag. VoiceOver reads "Season as it stands, Matchweek 23 in play. Arrows since the round began".
+  - Its movement arrows, on the table and the season share card, now compare against the **start of the round**. The app works the start out as the season minus this round's points, exact scores and correct results, ranked by the server's own 1.10 tie rule.
+  - The worker's own arrows compare against the table before the last finished game, so mid-round they can differ.
+- **After the round settles:** the tag goes, and the table and arrows are the server's, unchanged.
+- **1.9 apps:** untouched. The worker isn't changed and nothing is deployed.
+
+### Tests and screenshots
+- **`test/build49.test.mjs` adds 12 tests:**
+  - The past-week links appear only on a settled week. The podium's back is "‹ League". The games list shows My Picks' played cards, read-only, opening the sheet with Share. My Picks stays on the current round.
+  - The formatter and both helpers, "You finished =4th", the My Leagues sheet and Season table "=", and the check that nothing else writes "=".
+  - Season mid-round with 3 of 6 games settled:
+    - Taff 15, Biggers 10, Kav 5, including this round's +15, on the table, the strip and the season card.
+    - The AS IT STANDS tag shows.
+    - The arrows are ▲2 ▼1 ▼1 since the round began.
+  - After the round settles, the tag goes and the table is the server's final table.
+- **Fault check:** with the start-of-round arrows switched off, two of these tests fail.
+- **Existing tests updated:** a few that expected a shared place without "=".
+- **Totals:** **1048** app, **955** worker, **274** Python, all passing.
+- **Screenshots (`docs/build49/`):** `01-web-league-past-week-links.png`, `02-web-week-games-list.png`, `03-web-week-games-sheet.png`, `04-web-season-as-it-stands.png`.
+- **Noticed, not changed:** a long date such as "Sat 28 Nov" is cut to "Sat 28 …" on a card. That is the existing 1.10 card at its fixed width, on My Picks as well.
 
 ## Build 48 (follow-up): Share my week's two doors
 
@@ -114,10 +185,10 @@ It was on the Results screen and went with it.
    - **Why:** its card is only for a settled week (it says "full time"), and a settled week's strip is now the podium's door, per your 4 Dec addition.
    - **What's left:** the card and its share are still in the code. The podium screen still has "Share the podium".
    - **Options:** put a "Share my week" button on the podium screen, or let YOUR WEEK share an "as it stands" week card mid-weekend.
-2. **Last week's games leave My Picks once the next week is published.**
+2. **Last week's games leave My Picks once the next week is published.** *Resolved in build 49: League → This week, a settled week → "Week N games ›".*
    - **Why:** My Picks shows the open round, so it moves on, and with Results gone so does the in-app way to last week's mates' picks.
    - **What's left:** the podium and League's week table, using ‹ to step back.
-3. **"=4th" and "4th" disagree.**
+3. **"=4th" and "4th" disagree.** *Resolved in build 49: one shared place formatter.*
    - **Where:** the strip and League say "=4th" when places are shared.
    - **What still says "4th":** 1.10's "Your results" card in results mode and the podium's "You finished".
    - **Status:** this is 1.10 wording, unchanged; changing it is a small follow-up.

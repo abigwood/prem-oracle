@@ -1,4 +1,4 @@
-# Builds 47 to 51: 1.11.0, Results folded into My Picks
+# Builds 47 to 52: 1.11.0, Results folded into My Picks
 
 Branch `release/1.11`, made from `v1.10.0` (`60d088e`). Uploaded to App Store Connect at 17:04 GMT on 4 December 2026, with "TestFlight Internal Only" off. Nothing is merged, pushed or deployed, and the worker is unchanged.
 
@@ -6,6 +6,55 @@ Branch `release/1.11`, made from `v1.10.0` (`60d088e`). Uploaded to App Store Co
 |---|---|
 | `5df07e3` | All the changes below, plus their tests |
 | `4a7b1bb` | Freeze: 1.11.0 (47), `APP_VERSION` 1.11.0, cache tags `20261204a`, production native sync |
+
+## Build 52 (follow-up): past-week links fill the row; "Couldn't refresh" on good Wi-Fi fixed
+
+Uploaded to App Store Connect at 18:55 GMT on 4 December as 1.11.0 (52), with "TestFlight Internal Only" off.
+
+| Commit | What |
+|---|---|
+| `69f6e4f` | Both changes, the tests, screenshots and production timings |
+| `9ce354c` | Freeze: 1.11.0 (52), cache tags `20261204f` |
+
+### 1. Past-week links fill the row
+- **What's new:** "🏆 Week N podium ›" and "Week N games ›" are now two equal pills (flex: 1 each), with an 8pt gap and the table rows' 12pt side padding. They are 44pt high with centred text.
+  - **At 375pt:** two pills of 155pt and 154pt, filling the card from edge to edge.
+- **The cause:** build 51 set `flex: none` on the pills, which shrank them to their text and left 47pt of dead space on the right at 375pt. At 320pt the second pill ran past the card.
+- **Text:** 12pt, whole words, never cut off with "…". It fits on one line from 375pt up and wraps to two centred lines on a narrower phone. At 13pt the podium label was cut off at 375pt.
+
+### 2. "Couldn't refresh · Retry" on League (Adam's phone, builds 50 and 51, good Wi-Fi)
+- **When the line shows:** only when the League tab's background refresh of the season fails, while the saved copy is already on screen.
+- **That refresh's budget:** 4s, then one more 4s try (build 46 · 32).
+- **Production, measured 4 Dec (GET only, Adam's uid, from this Mac):**
+  - **One read at a time:** season `/state` median 3.2–3.8s per league, slowest 10% 4.4–7.4s. Round `/state` 0.3–0.5s. `/picks` 2.5s.
+  - **All six leagues at once,** which is what the League tab does: median **4.4s, 60% over 4s (29 of 48)**, slowest 7.9s, none over 8s.
+  - Raw output: `docs/build52/prod-reads-sequential.txt` and `prod-reads-parallel.txt`.
+- **Cause:** both 4s tries often time out, even on good Wi-Fi. A phone adds network time on top.
+  - **Not the cause:** build 49's past weeks and Season "as it stands". They add no season reads; stepping back adds one round read of about 0.3s.
+- **Fix (client-side):** the background budget is now 12s, then one more try. The saved table stays on screen while it waits, so nothing is held up. A first load still gets 15s.
+- **Proposed worker fix, not done (Adam's call, as in build 46):** the season `/state` is slow because the worker reads each fixture's picks from KV separately (`allPicks`).
+  - A per-league season snapshot, updated at settlement, would make it a single read of roughly 0.3s, like round reads.
+  - That would remove the problem at the source and lighten the worker.
+
+### 3. Checked, no change: the Week N table under the ‹ Week › row
+At 320pt, 375pt and 393pt, on the current week and a past week, the table's first row sits fully inside the card, directly under its headings. Nothing is hidden under the ‹ Week › row or the one-row pills.
+
+### Tests
+- **`test/build52.test.mjs` adds 3 tests:**
+  - **The links' layout:** equal flex, the 8pt gap, 12pt padding, 44pt, centred, and no `flex: none` or "…".
+  - **The refresh:** with a saved table on screen, every season read is made to take 6s, production's slow end. Over 10s, no "Couldn't refresh · Retry" appears, the saved table never leaves the screen, and the read isn't aborted and sent again.
+    - **Fault check:** back at 4s, this test fails with the line showing. That is Adam's bug reproduced.
+  - **The budgets:** 12s for a background refresh, 15s for a first load.
+- **Updated:** the build 46 test that pinned 4s, and the build 51 test that pinned the rule this build replaced.
+- **Totals:** **1063** app, **955** worker, **274** Python, all passing.
+
+### Screenshots (`docs/build52/`)
+
+| File | Shows |
+|---|---|
+| `01-web-375-past-week-links-full-row.png` | 375pt: the two pills fill the row, one line each |
+| `02-web-320-past-week-links-two-lines.png` | 320pt: "🏆 Week 13 / podium ›" on two centred lines |
+| `03-web-393-past-week-links.png` | 393pt |
 
 ## Build 51 (follow-up): ties on points only, League sizes, Who's in at 80pt
 

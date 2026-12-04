@@ -175,7 +175,7 @@ test("results mode · last week settled and the next not open: Your results firs
   // Summary: +7 across 1 league, 1 exact, 1 week won (a shared win is a win).
   assert.match(block.textContent.replace(/\s+/g, " "), /Matchweek 13 · settled Your results \+7 pts across 1 league · 🎯 1 exact score · 1 week won/);
   const card = block.querySelector("[data-results-league='AAA']");
-  assert.match(card.textContent.replace(/\s+/g, " "), /Burtons Premier WEEK WINNER This week 1st · \+7 Season 1st ▲1/);
+  assert.match(card.textContent.replace(/\s+/g, " "), /Burtons Premier WEEK WINNER This week =1st · \+7 Season 1st ▲1/);
   assert.equal(card.dataset.resultsPeriod, "13");
   // Then the settled week's rows, each with the Slice 1 line, on the grey.
   const rows = [...app.document.querySelectorAll("[data-pick-list] [data-pick-row]")];

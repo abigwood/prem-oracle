@@ -165,9 +165,11 @@ test("1.11 · window B settles — the strip follows (+15 pts); the last game se
 test("1.11 · the strip's numbers are the League tab's: the round's server table (shared ranks, '='), the season's server rank", () => {
   const src = sourceOf("yourWeekModel");
   assert.match(src, /const table = round\.table \|\| \[\];/);
-  assert.match(src, /weeklyRanks\(table\)\.get\(me\)/);
+  // Build 49: through the one place formatter — the week's shared ranks, the season's server rank.
+  assert.match(src, /const weekPlace = weekPlaceOf\(table, me\);/);
+  assert.match(src, /season: seasonPlaceOf\(state\.table, me\)\.text,/);
   assert.match(sourceOf("weekTableD"), /const ranks = weeklyRanks\(table\);/);
-  assert.match(src, /season\[sIndex\]\.rank \|\| sIndex \+ 1/);
+  assert.match(sourceOf("seasonPlaceOf"), /const rank = rows\[i\]\.rank \|\| i \+ 1;/);
   assert.match(sourceOf("seasonTableD"), /row\.rank \|\| index \+ 1/);
   // Shown only once a game in the round in view has gone full time.
   assert.match(src, /matchweekRowState\(f\) === "settled"/);
@@ -288,7 +290,7 @@ test("build 41 · 9: before the round, 'YOUR WEEK · N of M picked …… Season
   assert.ok(bar.classList.contains("is-one"));
   assert.equal(bar.querySelector(".wb-k").textContent, "YOUR WEEK");
   assert.equal(bar.querySelector(".wb-line").textContent, "1 of 2 picked");
-  assert.match(text(bar.querySelector(".wb-season")), /^Season\s*\d+(st|nd|rd|th)/);
+  assert.match(text(bar.querySelector(".wb-season")), /^Season\s*=?\d+(st|nd|rd|th)/);
   assert.doesNotMatch(text(bar), /Beat |won /, "no chase line");
   assert.match(rule(".week-bar-d.is-one"), /min-height: 2\.5rem;/);
   assert.match(rule(".board-pill"), /min-height: 26px; padding: 3px 10px;/);

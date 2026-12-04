@@ -165,29 +165,33 @@ test("build 46 · 32: it retries by itself when the app comes back to the foregr
 
 // --- Results, and every other screen ---------------------------------------------------------
 
-test("build 46 · 32: Results with its week failing and nothing saved offers Retry — never 'No results yet'", { timeout: 30000 }, async () => {
+test("1.11 · the mates' sheet with its round failing and nothing saved offers Retry — never an empty sheet", { timeout: 30000 }, async () => {
   const s = await world();
   let failing = true;
   const net = { log: [], delayMs: () => 0, status: (href) => (failing && isRound(href) ? 503 : 0) };
   const d = await bootDevice(s, { storage: FRESH, net });
-  d.doc.querySelector('.bottom-nav [data-view="results"]').dispatchEvent(new d.win.MouseEvent("click", { bubbles: true, cancelable: true }));
-  await until(d, () => d.doc.querySelector(".load-failed-d"), 6000);
-  assert.match(d.doc.querySelector(".load-failed-d strong").textContent, /^Couldn't load .* results$/);
-  assert.doesNotMatch(appText(d), /No results yet/);
+  d.doc.querySelector('.bottom-nav [data-view="picks"]').dispatchEvent(new d.win.MouseEvent("click", { bubbles: true, cancelable: true }));
+  const door = await until(d, () => d.doc.querySelector("[data-results-game]"), 6000);
+  assert.ok(door, "no played card on My Picks");
+  await d.tap("[data-results-game]");
+  await until(d, () => d.doc.querySelector(".sheet-d [data-load-retry]"), 6000);
+  assert.match(d.doc.querySelector(".sheet-d").textContent, /Couldn't load your mates' picks · Retry/);
+  assert.equal(d.doc.querySelector(".sheet-d-row"), null);
   failing = false;
-  await d.tap("[data-load-retry]");
-  const took = await until(d, () => d.doc.querySelector("[data-results-game]"), 8000);
-  assert.ok(took != null, "Retry brought the results");
+  await d.tap(".sheet-d [data-load-retry]");
+  const took = await until(d, () => d.doc.querySelector(".sheet-d .sheet-d-row"), 8000);
+  assert.ok(took != null, "Retry brought the picks");
   await d.settle();
   d.close();
 });
 
-test("build 46 · 32: no view can render only the error — the League error branch is the Retry state; Results, podium and week table say Retry", () => {
+test("build 46 · 32: no view can render only the error — the League error branch is the Retry state; the podium, week table and mates' sheet say Retry", () => {
   assert.match(sourceOf("leagueView"), /state\.loadFailed\s*\n?\s*\? loadFailedD\(`Couldn't load \$\{leagueDisplayName\(state\.code\)\}`\)/);
   assert.match(sourceOf("loadLeagueState"), /if \(savedState && !\/league not found\/i\.test\(error\.message\)\) \{\s*leagueState = savedState;/);
   assert.match(sourceOf("weekTableD"), /Couldn't load this table · <button type="button" class="link-d" data-load-retry>Retry<\/button>/);
   assert.match(sourceOf("roundCompleteView"), /loadFailedD\(`Couldn't load the \$\{label\} podium`\)/);
-  assert.match(sourceOf("resultsSliceDBody"), /loadFailedD\(`Couldn't load \$\{state\.name \|\| leagueDisplayName\(state\.code\)\} results`\)/);
+  // 1.11 (build 47): the Results screen is gone; the mates' sheet on My Picks says Retry.
+  assert.match(sourceOf("picksSheetD"), /Couldn't load your mates' picks · <button type="button" class="link-d" data-load-retry>Retry<\/button>/);
   // My Picks already had its own Retry ("Couldn't load your picks · Try again"); its backstop now outlasts a 15s first load and its retry.
   assert.match(readFileSync(new URL("../app.js", import.meta.url), "utf8"), /const PICKS_LOAD_TIMEOUT_MS = 32000;/);
   // The Retry state's button is a real 44px button.

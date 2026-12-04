@@ -101,7 +101,7 @@ function mounted(opts = {}) {
   document.getElementById("app").innerHTML = b.picksView();
   const row = (id) => document.querySelector(`[data-pick-row="${id}"]`);
   return { box: b, document, requests, row,
-    head: (id) => row(id).querySelector("[data-expand-pick]"),
+    head: (id) => row(id).querySelector(".pick-row-head"),
     mark: (id) => row(id).querySelector("[data-row-mark]"),
     body: (id) => row(id).querySelector(".pick-row-body") };
 }
@@ -117,7 +117,9 @@ test("every state is ONE disclosure: the whole compact row is the button", () =>
     const row = app.row(f.id);
     const buttons = row.querySelectorAll("button");
     assert.equal(buttons.length, 1, `${f.id} has ${buttons.length} controls`);
-    assert.ok(buttons[0].matches(".pick-row-head[data-expand-pick]"), `${f.id}: the row is not the disclosure`);
+    // 1.11 (build 47): a played card's one button opens the mates' sheet instead.
+    const door = f.id === SETTLED.id ? ".pick-row-head[data-results-game]" : ".pick-row-head[data-expand-pick]";
+    assert.ok(buttons[0].matches(door), `${f.id}: the row is not the disclosure`);
     // The three columns, in order, inside that one button (build 41 · 1: on its
     // one row lane, with a played card's slim footer under it).
     const lane = buttons[0].querySelector(".pk-row") || buttons[0];
@@ -261,7 +263,7 @@ test("each row's name carries both FULL team names, the kick-off and the state",
   assert.equal(label(OPEN.id), `Leeds United against Coventry City, ${kick(OPEN)}, your prediction 3-2, editable until kick-off`);
   assert.equal(label(LOCKED.id), `Manchester United against Brentford, ${kick(LOCKED)}, your prediction 3-2, locked`);
   assert.equal(label(IN_PLAY.id), `Everton against Liverpool, ${kick(IN_PLAY)}, your prediction 3-2, result pending`);
-  assert.equal(label(SETTLED.id), `Fulham against AFC Bournemouth, ${kick(SETTLED)}, final score 2-1, your pick 3-2, 2 points`);
+  assert.equal(label(SETTLED.id), `Fulham against AFC Bournemouth, ${kick(SETTLED)}, final score 2-1, your pick 3-2, 2 points. See your mates' picks`);
   // v1.10 D: a void or postponed game needs no pick and doesn't count.
   assert.equal(label(VOID.id), `Sunderland against Tottenham Hotspur, ${kick(VOID)}, abandoned, doesn't count, no pick needed`);
   assert.equal(label(POSTPONED.id), `Arsenal against Manchester City, ${kick(POSTPONED)}, postponed, doesn't count, no pick needed`);
@@ -271,6 +273,8 @@ test("each row's name carries both FULL team names, the kick-off and the state",
       assert.ok(app.row(f.id).querySelector(sel).closest('[aria-hidden="true"]'), `${f.id} ${sel}`);
     }
     const head = app.head(f.id);
+    // 1.11: a played card opens a sheet (a dialog), not the body under it.
+    if (f.id === SETTLED.id) { assert.equal(head.getAttribute("aria-haspopup"), "dialog"); assert.equal(app.body(f.id).id, `pk-${f.id}`); continue; }
     assert.equal(head.getAttribute("aria-controls"), `pk-${f.id}`);
     assert.equal(app.body(f.id).id, `pk-${f.id}`);
   }
@@ -295,13 +299,12 @@ test("expanding opens exactly what it opened before, with no request", () => {
   assert.match(body, /data-reveal="f-locked"/);
   assert.ok(!body.includes("score-picker"));
 
-  // Build 41 · 2: a played game keeps its compact card on top (score, "You 3-2",
-  // the badge) and opens the mates' picks and points under it — no result box.
+  // 1.11 (build 47): a played game opens the mates' sheet, never a body in
+  // place; its compact card ("You 3-2", the badge, the ›) is all the list shows.
   app.box.expandPick(SETTLED.id);
-  const settled = app.body(SETTLED.id);
-  assert.equal(settled.querySelector(".result-card"), null, "the big FINAL box is back");
-  assert.match(settled.innerHTML, /data-reveal="f-settled"/);
+  assert.equal(app.body(SETTLED.id).innerHTML, "", "a played card opened in place");
   assert.equal(app.row(SETTLED.id).querySelector(".pk-foot .pick-row-you").textContent, "You 3-2");
+  assert.ok(app.row(SETTLED.id).querySelector(".pk-foot .pts-badge + .pk-chev"), "no › after the points badge");
 
   app.box.expandPick(IN_PLAY.id);
   assert.match(app.body(IN_PLAY.id).textContent, /Awaiting final score/);

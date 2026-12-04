@@ -78,10 +78,12 @@ const CASES = (s) => {
       { league: "BBBBBB", tab: "picks", header: "Secret BBBBBB Club", matchday: null, card: null }],
     ["Picks revealed", { po: { v: 2, k: "reveal", t } },
       { tab: "picks", matchday: "reveal" }],
+    // 1.11 (build 47): a day's results open My Picks on that day's round (no scorecard);
+    // Round complete opens Week complete on League (here no round has settled, so League).
     ["Results", { po: { v: 2, k: "results", d: f1.startAt.slice(0, 10) } },
-      { tab: "picks", matchday: "scorecard" }],
+      { tab: "picks", matchday: null, card: null }],
     ["Round complete", { po: { v: 2, k: "round", r: "round-complete", s: "r2027-02-05-we", places: [{ l: "BBBBBB", place: 1, of: 2, pts: 5 }] } },
-      { league: "BBBBBB", tab: "results", header: "Secret BBBBBB Club", matchday: null }],
+      { league: "BBBBBB", tab: "league", header: "Secret BBBBBB Club", matchday: null }],
     ["Admin reminder", { po: { v: 1, l: "BBBBBB", r: "picker", p: "24" } },
       { league: "BBBBBB", tab: "league", header: "Secret BBBBBB Club", picker: "24" }],
     ["Succession", { po: { v: 1, l: "BBBBBB", r: "league" } },
@@ -259,7 +261,7 @@ test("C10 · the network drops mid-session: cached screens stay, ONE quiet bar, 
   assert.equal(bar.querySelector("[data-offline-retry]").textContent, "Retry");
   // Every tab, a league switch and a Retry while still offline: content stays,
   // nothing pops up.
-  for (const tab of ["league", "results", "rules", "picks"]) {
+  for (const tab of ["league", "rules", "picks"]) {
     await device.tap(`.bottom-nav button[data-view="${tab}"]`);
     assert.ok(visibleText(device).length > 40, `${tab}: not blank`);
     assert.equal(device.doc.querySelectorAll(".flash-error").length, 0, `${tab}: an error pop-up`);

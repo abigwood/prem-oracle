@@ -68,124 +68,137 @@ async function windows({ stage = 1, owner = "m1" } = {}) {
   s.md23 = md23;
   return s;
 }
+// 1.11 (build 47): Results folded into My Picks — these items now live there.
 async function results(s) {
   const d = await bootDevice(s, { storage: DEVICE });
-  await d.tap('.bottom-nav button[data-view="results"]');
+  await d.tap('.bottom-nav button[data-view="picks"]');
   await d.settle();
   return d;
+}
+/** The League week table's row for "you": [pos, pts]. */
+async function leagueMine(d) {
+  const row = d.doc.querySelector(".tr-d.is-you");
+  return [row.querySelector(".tr-pos").textContent, row.querySelector(".tr-pts").textContent];
 }
 
 // --- 16 · Results as it stands, window by window ------------------------------------------
 
-test("build 41 · 16: Results fills in window by window — a game counts once its kick-off window has settled", async () => {
+test("1.11 · YOUR WEEK under the lock bar once a game is FT: +N pts, gold place as it stands, white season — the League tab's numbers", async () => {
   const s = await windows({ stage: 1 });
   const d = await results(s);
-  // Window A is complete: its game shows the score and the badge, and opens the mates' sheet.
-  const a = d.doc.querySelector(`[data-results-game="${s.md23[0].id}"]`);
-  assert.equal(a.querySelector(".rg-score b").textContent, "1-0");
-  assert.equal(a.querySelector(".pts-badge").textContent, "🎯 +5");
-  // Window B: game 2 is final but game 3 is still being played — neither counts yet.
-  const cards = [...d.doc.querySelectorAll(".results-games-d > .rg-card")];
-  assert.equal(cards.length, 4);
-  for (const k of [1, 2, 3]) {
-    const card = cards[k];
-    assert.ok(card.classList.contains("is-tocome"), `game ${k + 1} still to come`);
-    assert.equal(card.tagName, "DIV", "not a door: its picks and points come with its window");
-    assert.equal(card.querySelector(".rg-score b").textContent, "v");
-    assert.match(card.querySelector(".rg-kick").textContent, new RegExp(`^${DAY_TIME.source}$`), "its kick-off where the badge goes");
-    assert.match(card.querySelector(".rg-you").textContent, /^you \d-\d$/, "your pick still shown");
-    assert.equal(card.querySelector(".pts-badge"), null);
-  }
-  // Only window A's points: 5, not the 10 the server's table already holds.
-  assert.equal(d.doc.querySelector(".results-hero .hero-k").textContent, "YOUR WEEK SO FAR");
-  assert.equal(d.doc.querySelector(".results-hero .hero-big").textContent, "+5 pts");
-  assert.equal(d.doc.querySelector(".place-gold").textContent, "1st");
-  assert.equal(d.doc.querySelector(".place-link .place-cap").textContent, "as it stands ›");
-  // The header: gold AS IT STANDS · DAY HH:MM. The lock bar names the next window.
-  assert.match(pill(d).querySelector("[aria-hidden]").textContent, /^AS IT STANDS · (MON|TUE|WED|THU|FRI|SAT|SUN) \d\d:\d\d$/);
-  assert.ok(pill(d).classList.contains("is-standing"));
-  assert.match(d.doc.querySelector(".lock-bar-d.is-one").textContent, /^Next results after the \d\d:\d\d games$/);
-  // No podium, no share row, until the week settles.
-  assert.equal(d.doc.querySelector(".results-actions-d"), null);
-  assert.equal(d.doc.querySelector(".podium-link-d"), null);
-  d.close();
-});
-
-test("build 41 · 16: window B settles — its games fill in together; the last window is named in the lock bar", async () => {
-  const s = await windows({ stage: 2 });
-  const d = await results(s);
-  for (const k of [0, 1, 2]) assert.ok(d.doc.querySelector(`[data-results-game="${s.md23[k].id}"] .pts-badge`), `game ${k + 1} counts`);
-  assert.equal(d.doc.querySelector(".results-hero .hero-big").textContent, "+15 pts");
-  const last = s.md23[3];
-  const bar = d.doc.querySelector(".lock-bar-d.is-one").textContent;
-  assert.match(bar, /^Week settles after the last game · \S+ v \S+ \d\d:\d\d$/);
-  assert.match(d.doc.querySelector(".rg-card.is-tocome").getAttribute("aria-label"), new RegExp(`^${last.player1} v ${last.player2}, kicks off`));
-  assert.match(pill(d).textContent, /AS IT STANDS/);
-  d.close();
-});
-
-test("build 41 · 16: the last game settles — WEEK SETTLED (green), the final place, the podium + Share my week row", async () => {
-  const s = await windows({ stage: 3 });
-  const d = await results(s);
-  assert.equal(pill(d).querySelector("[aria-hidden]").textContent, "MATCHWEEK 23 SETTLED");
-  assert.ok(pill(d).classList.contains("is-done"));
-  assert.equal(d.doc.querySelector(".results-hero .hero-k").textContent, "YOUR WEEK");
-  assert.equal(d.doc.querySelector(".results-hero .hero-big").textContent, "+20 pts");
-  assert.equal(d.doc.querySelector(".place-link .place-cap").textContent, "this week ›");
-  assert.equal(d.doc.querySelectorAll(".rg-card.is-tocome").length, 0);
-  const row = d.doc.querySelector(".results-actions-d");
-  assert.deepEqual([...row.children].map((b) => text(b)), ["🏆 Week 23 podium ›", "Share my week"]);
-  d.close();
-});
-
-test("build 41 · 16: the same settle events as the League tab — settlementWindows over the round's reveal, nothing new from the worker", () => {
-  const src = sourceOf("resultsStanding");
-  assert.match(src, /settlementWindows\(round\?\.reveal, slateIdsOf\(round\)\)/);
-  assert.match(src, /windowPointsByUid/);
-  assert.match(sourceOf("weeklyMovement"), /settlementWindows\(reveal, slateIds, lookup\)/, "the League tab's movement uses the same windows");
-});
-
-// --- 7 · Results -------------------------------------------------------------------------
-
-test("build 41 · 7: one-line lock bar, '🎯 +5' badges all one fixed size, the short label, two equal 40px buttons", async () => {
-  const s = await windows({ stage: 3 });
-  const d = await results(s);
-  // Matchweek 23 is settled; the bar says when 24 opens, in one line ("we'll ping you" dropped).
-  const bar = d.doc.querySelector(".lock-bar-d.is-one");
-  assert.equal(text(bar), "Matchweek 24 opens when Biggers picks the games");
-  assert.match(rule(".lock-bar-d.is-one > span"), /text-overflow: ellipsis; white-space: nowrap;/);
-  assert.equal(d.doc.querySelector(".games-head-d").textContent, "YOUR 4 GAMES · TAP ONE FOR YOUR MATES' PICKS");
-  // Every badge on the cards and in the mates' sheet: ONE rule, one width and height.
-  assert.match(H2, /\.rg-pill \.pts-badge, \.sheet-d-pts \.pts-badge \{[^}]*width: 4\.25rem; height: 1\.5rem;/);
-  assert.match(rule(".rg-kick"), /width: 4\.25rem; height: 1\.5rem;[^}]*border: 1\.5px dashed #C9CED6;/);
-  assert.match(rule(".results-actions-d > *"), /flex: 1 1 0;[^}]*min-height: 40px;[^}]*border-radius: 12px; font-size: \.875rem; font-weight: 900;/);
-  assert.match(rule(".results-actions-d"), /gap: 8px;/);
-  // The result cards take the freed height: a sixth of the list each.
-  assert.match(rule(".rg-card"), /height: max\(3\.5rem, calc\(\(100cqh - 30px\) \/ 6\)\);/);
-  // The spoken label is unchanged.
-  assert.match(d.doc.querySelector("[data-results-game] .pts-badge").getAttribute("aria-label"), /^Exact score, 5 points$/);
-  d.close();
-});
-
-test("build 41 · 7/14: 'Share my week' shares the week card for the settled round, inside the tap", async () => {
-  const s = await windows({ stage: 3 });
-  const d = await results(s);
-  const shared = [];
-  // A drawing context that only records (JSDOM has no canvas).
-  const ctx = new Proxy({ measureText: (t) => ({ width: String(t).length * 14 }),
-    createLinearGradient: () => ({ addColorStop: () => {} }) }, { get: (t, k) => (k in t ? t[k] : () => {}), set: () => true });
-  d.win.HTMLCanvasElement.prototype.getContext = () => ctx;
-  d.win.HTMLCanvasElement.prototype.toDataURL = () => "data:image/png;base64,AAAA";
-  Object.assign(d.win.Capacitor.Plugins, {
-    Filesystem: { writeFile: async () => {}, getUri: async (f) => ({ uri: `file:///cache/${f.path}` }) },
-    Share: { share: async (data) => { shared.push(data); } },
-  });
-  await d.tap("[data-share-my-week]");
+  const strip = d.doc.querySelector(".yw-strip");
+  assert.ok(strip, "no YOUR WEEK strip after a full time");
+  // Directly under the lock bar, which is unchanged.
+  const lock = d.doc.querySelector(".lock-bar-d");
+  assert.equal(lock.nextElementSibling, strip);
+  assert.match(text(lock), /^Next lock (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d\d:\d\d · /);
+  assert.equal(strip.querySelector(".yw-k").textContent, "YOUR WEEK");
+  // The server's table, as League shows it: games 1 and 2 are final (5 + 5).
+  assert.equal(strip.querySelector(".yw-pts").textContent, "+10 pts");
+  assert.equal(strip.querySelector(".yw-gold").textContent, "1st");
+  assert.equal(strip.querySelector(".yw-place .yw-cap").textContent, "as it stands ›");
+  assert.equal(strip.querySelector(".is-season .yw-white").textContent, "1st");
+  assert.equal(strip.querySelector(".is-season .yw-cap").textContent, "season ›");
+  // Not settled yet: the points are words, not Share my week's door.
+  assert.equal(strip.querySelector("[data-share-my-week]"), null);
+  // No "Next results after …" line anywhere (the lock bar covers it).
+  assert.doesNotMatch(text(d.doc.getElementById("app")), /Next results after|settles after the last/);
+  // "as it stands ›" opens League on this week; the numbers agree.
+  await d.tap(".yw-place[data-open-table='week']");
   await d.settle();
-  assert.equal(shared.length, 1);
-  assert.equal(shared[0].title, "Sports Media Prem · Taff's Matchweek 23");
-  assert.match([...shared[0].files][0], /prem-oracle-week-AAAAAA-23\.png$/);
+  assert.equal(d.doc.querySelector('.bottom-nav button.active').dataset.view, "league");
+  assert.equal(d.doc.querySelector(".board-pill.is-on").dataset.board, "week");
+  assert.deepEqual(await leagueMine(d), ["1", "10"]);
   d.close();
+});
+
+test("1.11 · played cards open the mates' sheet (with a › after the badge); the in-play and unplayed ones open their match card", async () => {
+  const s = await windows({ stage: 1 });
+  const d = await results(s);
+  const row = (k) => d.doc.querySelector(`[data-pick-row="${s.md23[k].id}"]`);
+  for (const k of [0, 1]) {
+    assert.ok(row(k).querySelector(`.pk-head[data-results-game="${s.md23[k].id}"]`), `game ${k + 1} is not the sheet's door`);
+    assert.ok(row(k).querySelector(".pk-foot .pts-badge + .pk-chev"), `game ${k + 1} has no ›`);
+  }
+  for (const k of [2, 3]) {
+    assert.ok(row(k).querySelector(`.pk-head[data-expand-pick="${s.md23[k].id}"]`), `game ${k + 1} lost its match card`);
+    assert.equal(row(k).querySelector(".pk-chev"), null);
+  }
+  await d.tap(`[data-results-game="${s.md23[0].id}"]`);
+  const sheet = d.doc.querySelector(".sheet-d");
+  assert.ok(sheet, "the played card did not open the sheet");
+  assert.equal(sheet.querySelector(".sheet-d-score").textContent, "1-0");
+  assert.match(sheet.querySelector(".sheet-d-sum").textContent, /^🎯 1 exact · 1 of 5 got the result$/);
+  assert.ok(sheet.querySelector("[data-sheet-share]"), "no ⇧ Share on a settled game");
+  await d.tap(".sheet-d-done");
+  assert.equal(d.doc.querySelector(".sheet-d"), null);
+  // The unplayed card opens its match card, as before.
+  await d.tap(`[data-expand-pick="${s.md23[3].id}"]`);
+  assert.ok(row(3).classList.contains("is-open"));
+  assert.equal(d.doc.querySelector(".sheet-d"), null);
+  d.close();
+});
+
+test("1.11 · window B settles — the strip follows (+15 pts); the last game settles — 'WEEK 23 COMPLETE · 1st 🏆 · Podium ›'", async () => {
+  const two = await results(await windows({ stage: 2 }));
+  assert.equal(two.doc.querySelector(".yw-pts").textContent, "+15 pts");
+  assert.equal(two.doc.querySelector(".yw-place .yw-cap").textContent, "as it stands ›");
+  two.close();
+  const s = await windows({ stage: 3 });
+  const d = await results(s);
+  // Build 47 (Adam, 4 Dec): a settled round's strip is the podium's door, same height and style.
+  const strip = d.doc.querySelector(".yw-strip");
+  assert.ok(strip.classList.contains("is-complete"));
+  assert.equal(strip.tagName, "BUTTON");
+  assert.equal(text(strip), "WEEK 23 COMPLETE · 1st 🏆 Podium ›");
+  assert.equal(strip.getAttribute("aria-label"), "Week 23 complete. You finished 1st, gold medal. Open the podium");
+  // Results mode's played rows open the sheet as well.
+  assert.ok(d.doc.querySelector(`[data-pick-row="${s.md23[3].id}"] [data-results-game]`));
+  // The place is League's: its week table says 1st on 20.
+  await d.tap('.bottom-nav button[data-view="league"]');
+  await d.settle();
+  if (!d.doc.querySelector(".board-body [data-round-complete]")) await d.tap('[data-league-round="prev"]');
+  assert.deepEqual(await leagueMine(d), ["1", "20"]);
+  d.close();
+});
+
+test("1.11 · the strip's numbers are the League tab's: the round's server table (shared ranks, '='), the season's server rank", () => {
+  const src = sourceOf("yourWeekModel");
+  assert.match(src, /const table = round\.table \|\| \[\];/);
+  assert.match(src, /weeklyRanks\(table\)\.get\(me\)/);
+  assert.match(sourceOf("weekTableD"), /const ranks = weeklyRanks\(table\);/);
+  assert.match(src, /season\[sIndex\]\.rank \|\| sIndex \+ 1/);
+  assert.match(sourceOf("seasonTableD"), /row\.rank \|\| index \+ 1/);
+  // Shown only once a game in the round in view has gone full time.
+  assert.match(src, /matchweekRowState\(f\) === "settled"/);
+  // The same height as the lock bar (7px + 24px circles + 7px), plum.
+  assert.match(CSS, /\.yw-strip \{[^}]*height: 38px;[^}]*background: #420A42;/);
+  assert.match(CSS, /\.lock-bar-d \{[^}]*padding: 7px 12px;/);
+});
+
+test("build 47 · the COMPLETE strip opens Week complete over My Picks — '‹ My Picks' steps back; the next round's publication brings the normal strip back", async () => {
+  const s = await windows({ stage: 3 });
+  const d = await results(s);
+  await d.tap(".yw-strip.is-complete");
+  await d.settle();
+  assert.equal(d.activeTab(), "picks", "the podium stands on My Picks");
+  assert.equal(d.headerTitle(), "Matchweek 23");
+  assert.match(text(d.doc.getElementById("app")), /THE MATCHWEEK 23 PODIUM/);
+  const back = d.doc.querySelector("[data-round-complete-close]");
+  assert.equal(text(back), "‹ My Picks");
+  assert.equal(back.getAttribute("aria-label"), "Back to My Picks");
+  await d.tap("[data-round-complete-close]");
+  assert.equal(d.activeTab(), "picks");
+  assert.ok(d.doc.querySelector(".yw-strip.is-complete"), "back on My Picks, the strip where it was");
+  d.close();
+  // Matchweek 24 is published: My Picks shows it, with no full time — the strip goes.
+  const next = [fx("PL", 24, 1, at(120))];
+  s.kv.store.set("custom_slate:AAAAAA:24", slate("24", next));
+  const e = await results(s);
+  assert.equal(e.doc.querySelector(".yw-strip.is-complete"), null);
+  assert.equal(e.doc.querySelector(".yw-strip"), null, "no full time in Matchweek 24 yet");
+  assert.ok(e.doc.querySelector(`[data-pick-row="${next[0].id}"]`), "My Picks moved on to Matchweek 24");
+  e.close();
 });
 
 // --- 6 · the mates' sheet ----------------------------------------------------------------
@@ -361,10 +374,15 @@ test("build 41 · 13: Week complete — no footnote; the podium fills the screen
   assert.match(rule(".pod-block.is-bronze"), /height: 26\.7cqh;/);
   const s = await windows({ stage: 3 });
   const d = await results(s);
-  await d.tap("[data-round-complete]");
+  // 1.11 (build 47): the podium's door is under League's settled week table.
+  await d.tap('.bottom-nav button[data-view="league"]');
+  await d.settle();
+  if (!d.doc.querySelector(".board-body [data-round-complete]")) await d.tap('[data-league-round="prev"]');
+  await d.tap(".board-body [data-round-complete]");
   const app = d.doc.getElementById("app");
   assert.match(text(app), /THE MATCHWEEK 23 PODIUM/);
   assert.doesNotMatch(text(app), /Trophy cabinet\.|opens when/);
   assert.equal(app.lastElementChild.className, "podium-actions", "the screen ends with Share the podium / Full table");
+  assert.equal(text(app.querySelector("[data-round-complete-close]")), "‹ League");
   d.close();
 });

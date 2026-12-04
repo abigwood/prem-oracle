@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
-import { load, APP } from "./harness.mjs";
+import { load, APP, constOf } from "./harness.mjs";
 
 const HTML = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const CSS = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
@@ -46,17 +46,18 @@ const STATES = {
 
 // --- 1 · the tab bar ---------------------------------------------------------------
 
-test("C1 · four tabs, League · My Picks · Results · Rules, each a labelled button with a line icon", () => {
+test("C1 · three tabs (1.11), League · My Picks · Rules, each a labelled button with a line icon", () => {
   const { document } = new JSDOM(HTML).window;
   const nav = document.querySelector("nav.bottom-nav");
   assert.equal(nav.getAttribute("aria-label"), "Main navigation");
   const buttons = [...nav.querySelectorAll("button")];
   assert.deepEqual(buttons.map((b) => [b.dataset.view, b.textContent.trim()]),
-    [["league", "League"], ["picks", "My Picks"], ["results", "Results"], ["rules", "Rules"]]);
+    [["league", "League"], ["picks", "My Picks"], ["rules", "Rules"]]);
   for (const b of buttons) assert.equal(b.querySelector("svg").getAttribute("aria-hidden"), "true");
-  // v1.10 D: Results is the selected league's own screen now (resultsSliceD).
-  assert.match(APP, /picks: picksView, league: leagueView, results: resultsSliceD, rules: rulesView/);
-  assert.match(APP, /return \["picks", "league", "results", "rules"\]\.includes\(view\) \? view : null;/, "?view=results is a route");
+  // 1.11 (build 47): Results folded into My Picks; ?view=results is a legacy id for My Picks.
+  assert.match(APP, /const views = \{ picks: picksView, league: leagueView, rules: rulesView \};/);
+  assert.match(APP, /return \["picks", "league", "rules"\]\.includes\(view\) \? view : null;/);
+  assert.match(APP, /const normaliseView = \(view\) => LEGACY_VIEWS\[view\] \|\| \(view === "results" \? "picks" : view\);/);
 });
 
 // --- 2 · the header -----------------------------------------------------------------
@@ -68,7 +69,7 @@ test("C2 · every tab's header: title, status pill, the league in green with ⌄
   assert.ok(header.querySelector("#tabHead"));
   assert.equal(header.querySelector("#profileButton").getAttribute("aria-label"), "Profile");
   const w = world({ states: STATES, active: "AAA", fixtures: FIX, picks: { "pl-a": { p1: 1, p2: 0, savedAt: 1 } } });
-  for (const [view, title] of [["league", "My League"], ["picks", "My Picks"], ["results", "Results"], ["rules", "Rules"]]) {
+  for (const [view, title] of [["league", "My League"], ["picks", "My Picks"], ["rules", "Rules"]]) {
     const html = w.tabHeaderHtml(w.tabHeaderModel(view));
     const head = new JSDOM(`<div>${html}</div>`).window.document;
     assert.equal(head.querySelector(".tab-title").textContent, title);
@@ -91,7 +92,7 @@ test("C2 · the My Picks pill: orange while picks are owed, green when done; spo
   assert.equal(pill.querySelector(".status-pill .sr-only").textContent, "1 of 3 picked, 2 still to pick");
 });
 
-test("C2/C9 · League and Results: AS IT STANDS (amber) while a round is in play, '… SETTLED' (green) after", () => {
+test("C2/C9 · League: AS IT STANDS (amber) while a round is in play, 'SETTLED' (green) after (1.11: Results' pill went with its tab)", () => {
   const live = world({ states: { ...STATES, AAA: { ...STATES.AAA, currentMatchdayHasResults: true } }, active: "AAA", fixtures: FIX });
   assert.deepEqual(plain(live.tabHeaderModel("league").pill), { text: "AS IT STANDS", tone: "live", spoken: "Matchweek 23 in progress, as it stands" });
   // Kicked off with no result yet is live too; a round still to start is not.
@@ -103,7 +104,7 @@ test("C2/C9 · League and Results: AS IT STANDS (amber) while a round is in play
   const settled = world({ states: STATES, active: "AAA", fixtures: FIX,
     rounds: { "AAA:22": { complete: true, slate: { fixtureIds: ["pl-x"] }, fixtureIds: ["pl-x"] } } });
   // v1.10 D: the header's short form never truncates; the full label is spoken (and in the body).
-  assert.deepEqual(plain(settled.tabHeaderModel("results").pill), { text: "SETTLED", tone: "done", spoken: "Matchweek 22 settled" });
+  assert.deepEqual(plain(settled.tabHeaderModel("league").pill), { text: "SETTLED", tone: "done", spoken: "Matchweek 22 settled" });
   assert.equal(settled.tabHeaderModel("rules").pill, null, "Rules has no status to state");
 });
 
@@ -154,8 +155,8 @@ function chooser(start, view) {
   return { box, store, calls };
 }
 
-test("C3 · choosing a league sets the ONE shared value — on League, My Picks and Results — and it persists", async () => {
-  for (const view of ["league", "picks", "results"]) {
+test("C3 · choosing a league sets the ONE shared value — on League and My Picks — and it persists", async () => {
+  for (const view of ["league", "picks"]) {
     const { box, store, calls } = chooser("AAA", view);
     assert.equal(await box.chooseLeague("BBB"), true);
     assert.equal(box.evalIn("activeLeague"), "BBB", view);
@@ -163,7 +164,6 @@ test("C3 · choosing a league sets the ONE shared value — on League, My Picks 
     assert.equal(calls[0], "close", "the sheet closes first");
     if (view === "league") assert.ok(calls.includes("pill:BBB"), "League takes its fast in-place switch");
     if (view === "picks") assert.ok(calls.includes("picks-round"));
-    if (view === "results") assert.ok(calls.includes("results-rounds"));
   }
   const { box } = chooser("AAA", "picks");
   assert.equal(await box.chooseLeague("ZZZ"), false, "a league this device does not play is never selected");

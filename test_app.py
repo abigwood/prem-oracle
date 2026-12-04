@@ -2882,7 +2882,7 @@ class MatesPicksTests(unittest.TestCase):
         # is the single comparison path. v1.8.1 made the whole compact row that
         # disclosure, so the separate "Mates' picks" button under a settled
         # result is gone and the section names itself once it opens.
-        row = self.app[self.app.index("function pickRow(slot, { expanded })"):]
+        row = self.app[self.app.index("function pickRow(slot, { expanded, sheet = false })"):]
         row = row[:row.index("\n}\n")]
         self.assertNotIn("pick-row-disclose", row)
         self.assertIn('data-expand-pick="${escapeHTML(id)}"', row)
@@ -3420,7 +3420,7 @@ class Section7VisualRefinementTests(unittest.TestCase):
 
     def test_consistent_line_icon_language_for_navigation(self):
         nav = self.html[self.html.index('<nav class="bottom-nav"'):self.html.index("</nav>")]
-        self.assertEqual(nav.count('svg class="nav-icon"'), 4)   # one per tab (v1.10: four)
+        self.assertEqual(nav.count('svg class="nav-icon"'), 3)   # one per tab (1.11: three)
         self.assertIn('stroke="currentColor"', nav)               # colour = state, not baked in
         self.assertNotIn("🔮", nav)
         self.assertNotIn("📋", nav)
@@ -3461,10 +3461,12 @@ class Section7VisualRefinementTests(unittest.TestCase):
             self.assertNotIn(lib, self.pkg.lower(), lib)
 
     def test_four_tabs_and_routes_preserved(self):
+        # 1.11 (build 47): three tabs; Results folded into My Picks.
         nav = self.html[self.html.index('<nav class="bottom-nav"'):self.html.index("</nav>")]
-        self.assertEqual(nav.count("<button"), 4)
-        for view in ('data-view="league"', 'data-view="picks"', 'data-view="results"', 'data-view="rules"'):
+        self.assertEqual(nav.count("<button"), 3)
+        for view in ('data-view="league"', 'data-view="picks"', 'data-view="rules"'):
             self.assertIn(view, nav)
+        self.assertNotIn('data-view="results"', nav)
 
 
 if __name__ == "__main__":

@@ -153,9 +153,11 @@ const player = ({ first = true, declined = true } = {}) => ({
 });
 const ROUND_TAP = tapOf({ aps: { alert: { title: "Matchweek 22 complete", body: "x" } }, po: { v: 2, k: "round", r: "round-complete", s: "22", places: [{ l: "AAAAAA", place: 1, of: 3, pts: 15 }] } });
 
+// 1.11 (build 47): the podium's door is under League's settled week table.
 async function openWeekComplete(d) {
-  await d.tap('.bottom-nav button[data-view="results"]');
+  await d.tap('.bottom-nav button[data-view="league"]');
   await d.settle(); await sleep(20); await d.settle();
+  if (!d.doc.querySelector("[data-round-complete]")) { await d.tap('[data-league-round="prev"]'); await d.settle(); }
   await d.tap("[data-round-complete]");
   await d.settle(); await sleep(1000); await d.settle();
 }

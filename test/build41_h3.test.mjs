@@ -128,7 +128,10 @@ test("build 41 · 14: the week card — header, MY WEEK +N pts with week and sea
 test("build 41 · 14: Share my week is offered only once the week is settled; the tap draws the week card", async () => {
   assert.match(sourceOf("shareMyWeekNow"), /weekCardModel\(leagueStateFor\(code\), period\)/);
   assert.match(sourceOf("weekCardModel"), /if \(!state \|\| !roundSettled\(round\)\) return null;/);
-  assert.match(sourceOf("resultsSliceDBody"), /const actions = settled\s*\?/);
+  // Build 47: a settled round's strip is the podium's door (Adam, 4 Dec), so Share my
+  // week has no door on My Picks; the card and its share are kept for when it gets one.
+  assert.match(sourceOf("yourWeekStripD"), /if \(m\.settled\) \{/);
+  assert.doesNotMatch(sourceOf("yourWeekStripD"), /data-share-my-week/);
 });
 
 // --- 17 · the League tab's Share pill -------------------------------------------------------

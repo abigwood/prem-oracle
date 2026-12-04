@@ -2659,8 +2659,8 @@ dialog.sheet::backdrop { background: rgba(20, 10, 24, .55); }
 .offline-bar[hidden] { display: none; }
 .offline-bar button { min-height: 32px; padding: 0 12px; border: 1px solid rgba(255,255,255,.6); border-radius: 999px; background: transparent; color: #fff; font-size: .75rem; font-weight: 900; }
 
-/* Four tabs. */
-.bottom-nav { grid-template-columns: repeat(4, 1fr); }
+/* Three tabs (1.11, build 47: Results folded into My Picks). */
+.bottom-nav { grid-template-columns: repeat(3, 1fr); }
 
 /* Quick pick (v1.10 C7): full screen over the tabs, the prototype's purple. */
 .quick-pick {
@@ -3537,3 +3537,38 @@ main:has(.whos-in-d) > :not(.whos-in-d) { flex: none; }
 .load-failed-d strong { color: #1C1F26; font-size: 1rem; font-weight: 900; }
 .load-failed-d p { margin: 0; color: #5E6676; font-size: .8125rem; line-height: 1.4; }
 .cta-d.load-failed-retry { width: auto; min-width: 9rem; min-height: 44px; margin-top: 4px; padding: 0 22px; border-bottom-width: 3px; border-radius: 12px; font-size: .9375rem; font-weight: 900; }
+
+/* 1.11 (build 47) · Results folded into My Picks. */
+/* A played card's one change: a small › after the points badge (it opens the mates' sheet). */
+.pk-chev { margin-left: 1px; color: #5E6676; font-size: .875rem; font-weight: 800; line-height: 1; }
+/* YOUR WEEK: under the lock bar, the lock bar's height (7px + 24px circles + 7px), plum. */
+.yw-strip {
+  display: flex; align-items: center; gap: 5px; height: 38px; margin: 0 0 8px; padding: 0 10px; border-radius: 12px;
+  background: #420A42; color: #fff; font-size: .75rem; font-weight: 800; white-space: nowrap; overflow: hidden;
+}
+.yw-strip button, .yw-strip .yw-me { display: flex; gap: 4px; min-height: 38px; padding: 0; border: 0; background: none; color: inherit; font: inherit; align-items: center; }
+.yw-k { color: #C9B6D0; font-size: .5625rem; letter-spacing: .08em; }
+.yw-pts { font-size: .875rem; font-weight: 900; }
+.yw-fill { flex: 1 1 auto; min-width: 0; height: 2px; align-self: center; background-image: radial-gradient(circle, rgba(255, 255, 255, .45) 1px, transparent 1.2px); background-size: 5px 2px; background-repeat: repeat-x; }
+.yw-gold { color: #F2C14E; font-size: .875rem; font-weight: 900; }
+.yw-white { color: #fff; font-size: .875rem; font-weight: 900; }
+.yw-cap { color: #C9B6D0; font-size: .625rem; font-weight: 700; }
+.yw-bar { flex: none; width: 1px; height: 18px; background: rgba(255, 255, 255, .25); }
+main:has(.pk-list.has-detail) .yw-strip { display: none; }
+/* Build 47: a settled round — "WEEK 14 COMPLETE · =2nd 🥈 · Podium ›", one door, the same strip. */
+.yw-strip.is-complete { width: 100%; border: 0; font: inherit; font-size: .75rem; font-weight: 800; text-align: left; cursor: pointer; }
+.yw-strip.is-complete .yw-k { color: #fff; font-size: .6875rem; }
+.yw-dot { color: #C9B6D0; }
+.yw-strip .yw-go { flex: none; color: #F2C14E; font-size: .75rem; font-weight: 900; }
+/* Narrow phones (SE, mini, 393pt): one size step down, so "+15 pts =12th as it stands › =10th season ›" stays whole. */
+@media (max-width: 399px) {
+  .yw-strip { gap: 4px; padding: 0 8px; }
+  .yw-strip button, .yw-strip .yw-me { gap: 3px; }
+  .yw-k { font-size: .5rem; letter-spacing: .04em; }
+  .yw-pts, .yw-gold, .yw-white { font-size: .8125rem; }
+  .yw-cap { font-size: .5625rem; }
+}
+/* Under 360pt the "YOUR WEEK" label gives way; the points and both places stay whole. */
+@media (max-width: 359px) { .yw-k { display: none; } }
+/* League: the podium's door under a settled week's table. */
+.podium-link-d.is-board { width: 100%; margin: 10px 0 2px; }

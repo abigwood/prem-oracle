@@ -45,10 +45,12 @@ test("a tap goes through the Slice 1 router: followLinkRoute opens the matchday 
   const s = load(ROUTE, { location: { href: "capacitor://localhost/", search: "" }, URL, URLSearchParams,
     leagueCodes: ["AAA"], activeLeague: "AAA" });
   s.openMatchdayScreen = async (route) => { opened.push(plain(route)); };
-  s.evalIn("var openMatchdayScreen = globalThis.openMatchdayScreen;");
+  s.openPicksForResults = async (route) => { opened.push({ picks: plain(route) }); return "picks"; };
+  s.evalIn("var openMatchdayScreen = globalThis.openMatchdayScreen, openPicksForResults = globalThis.openPicksForResults;");
   assert.equal(await s.followLinkRoute({ view: "reveal", t: 5 }), "matchday");
-  assert.equal(await s.followLinkRoute({ view: "scorecard", d: "2026-11-28" }), "matchday");
-  assert.deepEqual(opened, [{ view: "reveal", t: 5 }, { view: "scorecard", d: "2026-11-28" }]);
+  // 1.11 (build 47): a day's results go to My Picks, on that day's round.
+  assert.equal(await s.followLinkRoute({ view: "scorecard", d: "2026-11-28" }), "picks");
+  assert.deepEqual(opened, [{ view: "reveal", t: 5 }, { picks: { view: "scorecard", d: "2026-11-28" } }]);
   // The notification handler hands v:2 to that same router, and nothing else.
   assert.match(sourceOf("openNotificationTarget"), /if \(MATCHDAY_VIEWS\.includes\(route\.view\)\) return `matchday:\$\{await followLinkRoute\(route\)\}`;/);
   // And an old build's unknown v already falls back to My Picks (N7) — unchanged.
@@ -866,6 +868,38 @@ test("build 39 · the diagnostics timer: first and final paint, last ten opens, 
   assert.match(sourceOf("diagnosticsText"), /\.\.\.scorecardOpenLines\(\)/);
   assert.match(sourceOf("loadMatchdayScreen"), /noteScorecardOpen\(screen\)/);
   assert.match(sourceOf("loadMatchdayScreen"), /noteScorecardFinal\(screen, repainted\)/);
+});
+
+test("1.11 (build 47) · a day's results route (alert or link) opens My Picks on that day's round — no scorecard, no Results", async () => {
+  const navs = [];
+  const opened = [];
+  const AT = (d) => ({ id: d, startAt: `${d}T15:00:00Z` });
+  const box = load(["openPicksForResults", "followLinkRoute", "UK_DATE_RE", "ukDateOf", "MATCHDAY_VIEWS"], {
+    activeLeague: "AAA", picksRoundSel: {}, expandedPickId: "x", externallyRouted: false,
+    matchdayScreen: { view: "scorecard" }, resultsSheetId: "y", whosIn: { id: 1 },
+    navigateToView: async (view) => { navs.push(view); },
+    picksRounds: () => ({ open: [{ period: "s:wknd", fixtures: [AT("2026-11-28"), AT("2026-11-29")] }, { period: "s:mid", fixtures: [AT("2026-12-02")] }] }),
+    render: () => {}, openMatchdayScreen: async (r) => { opened.push(r.view); },
+  });
+  // The Matchday results alert's route ({v:2,k:"results",d}) and ?view=scorecard&d=…
+  assert.equal(await box.followLinkRoute({ view: "scorecard", d: "2026-12-02" }), "picks:round");
+  assert.deepEqual(navs, ["picks"]);
+  assert.equal(box.picksRoundSel.AAA, "s:mid");
+  assert.equal(box.matchdayScreen, null);
+  assert.equal(box.resultsSheetId, null);
+  assert.equal(box.whosIn, null);
+  // ?view=results (no day) — My Picks, its own round.
+  assert.equal(await box.followLinkRoute({ view: "results" }), "picks");
+  assert.equal(box.picksRoundSel.AAA, "s:mid", "a dayless route moved the round");
+  // A day this league no longer shows: My Picks as it opens anyway.
+  box.picksRoundSel = {};
+  assert.equal(await box.followLinkRoute({ view: "scorecard", d: "2026-10-01" }), "picks");
+  assert.deepEqual({ ...box.picksRoundSel }, {});
+  // The reveal (mates' picks at kick-off) is still its own screen.
+  assert.equal(await box.followLinkRoute({ view: "reveal", t: 1 }), "matchday");
+  assert.deepEqual(opened, ["reveal"]);
+  // In the app, "Your results" is gone too; My Picks' own "Tuesday's scorecard ›" still opens it.
+  assert.match(sourceOf("openMatchdayScreen"), /if \(route\?\.view === "results"\) return openPicksForResults\(route\);/);
 });
 
 test("build 39 · a fully settled day paints in the same task as the tap — it awaits NO network at all", async () => {

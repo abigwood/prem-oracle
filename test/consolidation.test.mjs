@@ -16,22 +16,23 @@ const CSS = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
 
 // --- 1 · the four-item navigation ------------------------------------------
 
-test("N1 · the bar is League, My Picks, Results, Rules — in that order (v1.10 C1)", () => {
+test("N1 · the bar is League, My Picks, Rules — in that order (1.11: Results folded into My Picks)", () => {
   const dom = new JSDOM(HTML);
   const buttons = [...dom.window.document.querySelectorAll(".bottom-nav button")];
-  assert.deepEqual(buttons.map((b) => b.dataset.view), ["league", "picks", "results", "rules"]);
+  assert.deepEqual(buttons.map((b) => b.dataset.view), ["league", "picks", "rules"]);
   assert.deepEqual(buttons.map((b) => b.textContent.replace(/[^A-Za-z ]/g, "").trim()),
-    ["League", "My Picks", "Results", "Rules"]);
+    ["League", "My Picks", "Rules"]);
+  assert.ok(!HTML.includes('data-view="results"'), "the Results tab survives in the bar");
   // The shell ships with My Picks marked; the opening-screen rule moves it.
   assert.equal(buttons[1].className, "active");
   assert.ok(!HTML.includes('data-view="today"'), "the Next tab survives in the bar");
 });
 
-test("N1 · the four items divide the bar evenly", () => {
+test("N1 · the three items divide the bar evenly", () => {
   // The last word on the bar's columns (v1.10 C1 overrides the base rule).
   const rules = [...CSS.matchAll(/\.bottom-nav \{([^}]*)\}/g)].map((m) => m[1]).filter((r) => r.includes("grid-template-columns"));
-  assert.match(rules[rules.length - 1], /grid-template-columns: repeat\(4, 1fr\);/,
-    "the bar does not divide evenly in four");
+  assert.match(rules[rules.length - 1], /grid-template-columns: repeat\(3, 1fr\);/,
+    "the bar does not divide evenly in three");
   // Every item is a real target, and the active one is marked.
   assert.match(CSS, /\.bottom-nav button \{[^}]*height: 52px/);
   assert.match(CSS, /\.bottom-nav button\.active \{/);
@@ -64,6 +65,8 @@ test("N2 · nothing in the shipped markup or styles offers Matchweek as a tab", 
 test("N3 · every door translates the legacy view id", () => {
   assert.equal(constOf("LEGACY_VIEWS"),
     'const LEGACY_VIEWS = { schedule: "picks", today: "picks", mates: "picks" };');
+  // 1.11 (build 47): the folded Results tab goes to My Picks too.
+  assert.match(APP, /const normaliseView = \(view\) => LEGACY_VIEWS\[view\] \|\| \(view === "results" \? "picks" : view\);/);
   // The three places a stored or sent legacy id can arrive.
   assert.match(sourceOf("navigateToView"), /const view = normaliseView\(requested\);/);
   // v1.10 D: Who's in stands over the tab it was opened from; otherwise the view.
@@ -432,7 +435,7 @@ test("J6 · after lock the pick is retained and the mates section is what opens"
   assert.equal(app.requests.api, 0, "opening the disclosure asked the network something");
 });
 
-test("J6 · a settled row leads with the score, with the mates behind the disclosure", () => {
+test("J6 · a settled row leads with the score; 1.11: tapping it opens the mates' sheet, not a disclosure", () => {
   const app = journeyBox({ [SETTLED.id]: { p1: 2, p2: 1 } });
   const row = app.row(SETTLED.id);
   assert.equal(row.dataset.rowState, "settled");
@@ -441,17 +444,19 @@ test("J6 · a settled row leads with the score, with the mates behind the disclo
   assert.equal(row.querySelector("[data-row-mark]").dataset.rowMark, "result");
   assert.ok(!html.includes("MATES"), "a closed settled row drew the mates section");
   assert.ok(!html.includes("result-card"), "a closed settled row drew the whole card");
-  app.box.expandPick(SETTLED.id);
-  const body = row.querySelector(".pick-row-body").innerHTML;
-  // Build 41 · 2: the score and your pick stay on the compact card above
-  // (score boxes before the footer); what opens is the mates' picks and points.
   const face = row.querySelector(".pk-face").innerHTML;
   assert.ok(face.indexOf("is-final") < face.indexOf("pk-foot"), "the pick leads the score");
-  assert.ok(body.includes("MATES") && !body.includes("result-card"), "the opened played card is not the mates' picks");
+  // 1.11 (build 47): the played card is the door to the mates' picks sheet.
+  const head = row.querySelector(".pk-head");
+  assert.equal(head.dataset.resultsGame, SETTLED.id);
+  assert.equal(head.getAttribute("aria-haspopup"), "dialog");
+  assert.equal(head.hasAttribute("data-expand-pick"), false, "a played card still expands in place");
+  app.box.expandPick(SETTLED.id);
+  assert.equal(row.querySelector(".pick-row-body").innerHTML, "", "a played card opened a disclosure");
   assert.equal(app.requests.api, 0);
 });
 
-test("J6 · one disclosure at a time, across all three states", () => {
+test("J6 · one disclosure at a time across the unplayed states; a played card never takes part", () => {
   const app = journeyBox({ [LOCKED.id]: { p1: 1, p2: 1 } });
   const open = (id) => app.box.expandPick(id);
   const bodies = () => [OPEN.id, LOCKED.id, SETTLED.id]
@@ -461,10 +466,9 @@ test("J6 · one disclosure at a time, across all three states", () => {
   assert.equal(bodies(), 1);
   open(LOCKED.id);
   assert.equal(bodies(), 1, "two rows were open at once");
-  open(SETTLED.id);
-  assert.equal(bodies(), 1);
-  open(SETTLED.id);
+  open(LOCKED.id);
   assert.equal(bodies(), 0, "tapping the open row again did not close it");
+  assert.equal(app.row(SETTLED.id).querySelector("[data-expand-pick]"), null);
   assert.equal(app.requests.api, 0);
 });
 

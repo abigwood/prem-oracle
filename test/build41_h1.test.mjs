@@ -86,12 +86,14 @@ test("build 41 · 1 / 42 · 21: a played card — the white result boxes with no
   assert.equal(mark.textContent, "2–0");
   // The footer: "Full-time" on the left; "You 2-1" and the badge on the right (no team names).
   const foot = c.querySelector(".pk-foot");
-  assert.equal(foot.textContent, "Full-timeYou 2-1+1");
+  // 1.11 (build 47): the one change — a small › after the badge.
+  assert.equal(foot.textContent, "Full-timeYou 2-1+1›");
+  assert.equal(foot.querySelector(".pts-badge").nextElementSibling.className, "pk-chev");
   assert.equal(foot.firstElementChild.className, "pk-fulltime");
   assert.equal(foot.lastElementChild.className, "pk-foot-you");
   assert.equal(foot.querySelector(".pts-badge").getAttribute("aria-label"), "1 point");
   // The words are said once, in the card's name.
-  assert.match(c.querySelector("[data-expand-pick]").getAttribute("aria-label"), /final score 2-0, your pick 2-1, 1 point$/);
+  assert.match(c.querySelector("[data-results-game]").getAttribute("aria-label"), /final score 2-0, your pick 2-1, 1 point\. See your mates' picks$/);
   d.close();
   // The CSS: no FT rule; the boxes white with #B7BDC8; the footer split left/right over the divider.
   assert.doesNotMatch(CSS, /\.pk-ft\b/);
@@ -211,33 +213,27 @@ test("build 41 · 5: saving shows 'Pick saved' on THAT card (top right, role=sta
 
 // --- 2 · the opened played game -------------------------------------------------------
 
-test("build 41 · 2: opened played game — the same compact card, then PICKS AND POINTS: summary, highest first, fixed columns, 'you' highlighted", async () => {
+test("1.11 · a played card opens the mates' sheet over the list: summary, highest first, 'you' highlighted; the list stays as it was", async () => {
   const s = await server();
   const d = await bootDevice(s, { storage: DEVICE });
   const f = s.md23[0];
-  await d.tap(`[data-pick-row="${f.id}"] [data-expand-pick]`);
+  await d.tap(`[data-pick-row="${f.id}"] [data-results-game]`);
   await d.settle();
   const c = card(d, f);
-  // The top is the same compact played card (70px, is-finished), with the same "Full-time" footer (42 · 21).
-  assert.equal(c.querySelector(".pk-foot").textContent, "Full-timeYou 2-1+1");
-  assert.match(rule(".pk-list.has-detail .pk-card.is-finished .pk-face"), /height: 4\.375rem;/);
-  const pp = c.querySelector(".pp-d");
-  assert.ok(pp, "no PICKS AND POINTS");
-  assert.equal(pp.querySelector(".pp-head").textContent, "PICKS AND POINTS · 🎯 1 exact · 3 of 5 got the result");
-  const rows = [...pp.querySelectorAll(".pp-row")].map((r) => [r.querySelector(".pp-name").textContent, r.querySelector(".pp-pick").textContent, r.querySelector(".pts-badge").textContent]);
-  assert.deepEqual(rows, [["Biggers", "2-0", "🎯 +5"], ["Kav", "3-1", "+2"], ["TaffYOU", "2-1", "+1"], ["Duey", "1-1", "0"], ["Hoops", "No pick", "0"]]);
-  assert.ok(pp.querySelector(".pp-row.is-you"));
-  // Removed: the big FINAL box, the weather, the mates pill.
-  assert.equal(c.querySelector(".result-card, .pd-attribution, [data-whos-in]"), null);
-  assert.doesNotMatch(c.textContent, /FINAL ·|Your pick 2-1 ·/);
+  // The card itself does not open (no in-place PICKS AND POINTS any more).
+  assert.equal(c.querySelector(".pp-d"), null);
+  assert.equal(d.doc.querySelector(".pk-list.has-detail"), null);
+  assert.equal(c.querySelector(".pk-foot").textContent, "Full-timeYou 2-1+1›");
+  const sheet = d.doc.querySelector(".sheet-d");
+  assert.ok(sheet, "no mates' sheet");
+  assert.equal(sheet.querySelector(".sheet-d-sum").textContent, "🎯 1 exact · 3 of 5 got the result");
+  const rows = [...sheet.querySelectorAll(".sheet-d-row")].map((r) => [r.querySelector(".sheet-d-name").textContent, r.querySelector(".sheet-d-pick").textContent, r.querySelector(".pts-badge").textContent]);
+  assert.deepEqual(rows, [["Biggers", "2-0", "🎯 +5"], ["Kav", "3-1", "+2"], ["Taff (you)", "2-1", "+1"], ["Duey", "1-1", "0"], ["Hoops", "No pick", "0"]]);
+  assert.ok(sheet.querySelector(".sheet-d-row.is-you"));
+  assert.equal(sheet.querySelector(".result-card, .pd-attribution, [data-whos-in]"), null);
+  await d.tap(".sheet-d-done");
+  assert.equal(d.doc.querySelector(".sheet-d"), null);
   d.close();
-  // Columns: picks in a fixed 34px centred column, badges one 56×24 size, the you row bordered.
-  assert.match(rule(".pp-pick"), /width: 2\.125rem;[^}]*font-variant-numeric: tabular-nums; text-align: center;/);
-  assert.match(rule(".pts-badge.pp-badge"), /width: 3\.5rem; height: 1\.5rem;/);
-  assert.match(rule(".pp-row.is-you"), /border-color: #E3D2EC; background: #F1E6F5;/);
-  assert.match(rule(".pp-row"), /border: 1px solid #E6E8EE;/);
-  // A long list scrolls to its end above the tab bar: the opened list takes its own height.
-  assert.match(H1, /\.pk-list\.has-detail \{ flex: none; \}/);
 });
 
 test("build 41 · 2: the summary never says '0 exact'", () => {
@@ -316,22 +312,21 @@ test("build 41 · 15: 'Share this result' (green, one line, 40px) shares that ga
     Share: { share: async (data) => { shared.push(data); } },
   });
   const f = s.md23[0];
-  await d.tap(`[data-pick-row="${f.id}"] [data-expand-pick]`);
+  // 1.11 (build 47): from the mates' sheet's ⇧ Share (build 46 · 31), opened from the played card.
+  await d.tap(`[data-pick-row="${f.id}"] [data-results-game]`);
   await d.settle();
-  const button = card(d, f).querySelector("[data-share-result]");
-  assert.equal(button.textContent, "Share this result");
-  // Directly under PICKS AND POINTS.
-  assert.ok(card(d, f).querySelector(".pp-rows").compareDocumentPosition(button) & 4);
-  await d.tap(`[data-share-result="${f.id}"]`);
+  const button = d.doc.querySelector(`.sheet-d [data-sheet-share="${f.id}"]`);
+  assert.equal(button.getAttribute("aria-label"), "Share this result");
+  await d.tap(`[data-sheet-share="${f.id}"]`);
   await d.settle();
   assert.equal(shared.length, 1);
   assert.equal(shared[0].title, `Sports Media Prem · ${f.player1} v ${f.player2}`);
   assert.deepEqual([...shared[0].files], [`file:///cache/prem-oracle-result-${f.id}.png`]);
-  // Build 46 · 30: the same words as the Results sheet's share.
+  // Build 46 · 30: the same words as the sheet's share always used.
   assert.match(shared[0].text, /^[A-Z]{3} \d-\d [A-Z]{3} · \d+ of \d+ got it\.( Next one's [A-Z]{3} v [A-Z]{3} (at|on \w{3} at) \d\d:\d\d 👀)? https:\/\/abigwood\.github\.io\/prem-oracle\/\?league=AAAAAA$/);
-  // An unplayed game has no button and the share refuses it.
+  // An unplayed game has no door to a sheet, and the share refuses it.
   const open = s.md23[1];
-  assert.equal(card(d, open).querySelector("[data-share-result]"), null);
+  assert.equal(card(d, open).querySelector("[data-results-game], [data-share-result]"), null);
   d.run(`shareResultNow(${JSON.stringify(open.id)})`);
   await d.settle();
   assert.equal(shared.length, 1, "an unplayed game was shared");

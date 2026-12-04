@@ -243,7 +243,8 @@ test("D4 · the mates section is behind the disclosure, never on the closed row"
   const s = box({ ids: [SETTLED.id], picks: { [SETTLED.id]: { p1: 2, p2: 1 } } });
   const closed = s.picksView();
   assert.ok(!closed.includes("MATES"), "a closed row drew the mates section");
-  assert.match(closed, /data-expand-pick="[^"]+"/, "no disclosure to open");
+  // 1.11 (build 47): a played card's door is the mates' sheet.
+  assert.match(closed, /data-results-game="[^"]+"/, "no door to the mates' picks");
   s.evalIn(`expandedPickId = ${JSON.stringify(SETTLED.id)};`);
   const open = s.picksView();
   assert.ok(open.includes("MATES"), "the disclosure does not hold the mates section");

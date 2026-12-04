@@ -284,7 +284,8 @@ async function results(stage, league = "AAAAAA") {
   const storage = { prem_oracle_uid: "t45", prem_oracle_name: "Taff", prem_oracle_leagues: JSON.stringify(["AAAAAA", "BBBBBB", "CCCCCC", "DDDDDD"]),
     prem_oracle_active_league: league, "prem_oracle_recovery_ack:t45": "1" };
   const d = await bootDevice(s, { storage });
-  await d.tap('.bottom-nav [data-view="results"]');
+  // 1.11 (build 47): the mates' sheet opens from My Picks' played cards.
+  await d.tap('.bottom-nav [data-view="picks"]');
   await d.settle();
   return { s, d };
 }
@@ -371,7 +372,7 @@ test("build 45 · 28: a 7-player league's sheet and card; with no game left to k
 
 test("build 45 · 28: never before the result — a kicked-off, unsettled game's sheet has no Share button", async () => {
   const { d } = await results("s3r");
-  // Results only lets a played game be tapped; open the live one's sheet anyway.
+  // My Picks only lets a played game be tapped; open the live one's sheet anyway.
   d.run(`resultsSheetId = "pl-2026-27-1404-home-away"; render()`);
   await d.settle();
   assert.ok(d.doc.querySelector(".sheet-d-panel"), "the live game's sheet is open");

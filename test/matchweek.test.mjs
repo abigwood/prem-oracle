@@ -121,6 +121,8 @@ test("A1 · installed clients still work: the old route redirects rather than br
   // The stored view key and the deep-link target are still `schedule` on
   // devices that have not updated. They must land on My Picks, not on nothing.
   assert.match(APP, /const LEGACY_VIEWS = \{ schedule: "picks", today: "picks", mates: "picks" \};/);
+  // 1.11: and `results`, the Results tab folded into My Picks.
+  assert.match(APP, /const normaliseView = \(view\) => LEGACY_VIEWS\[view\] \|\| \(view === "results" \? "picks" : view\);/);
   assert.match(APP, /await navigateToView\("picks"\)/);
   assert.match(APP, /currentView = "picks";/);
   // Storage keys are presentation-independent and must not have moved.
@@ -233,7 +235,7 @@ test("A4 · the old season browser is gone, not merely unreachable", () => {
   }
   assert.ok(!APP.includes("RETAINED, NOT REACHED"));
   // One row implementation, and it is the consolidated one.
-  assert.ok(APP.includes("function pickRow(slot, { expanded })"));
+  assert.ok(APP.includes("function pickRow(slot, { expanded, sheet = false })"));
 });
 
 // --- 5 · sticky league context --------------------------------------------
@@ -383,8 +385,9 @@ test("A9 · the other surfaces are untouched", () => {
   for (const view of ["picksView", "leagueView", "rulesView"]) {
     assert.ok(APP.includes(`function ${view}(`), `${view} went missing`);
   }
-  // v1.10 D: Results is the selected league's own screen now (resultsSliceD).
-  assert.match(APP, /picks: picksView, league: leagueView, results: resultsSliceD, rules: rulesView/);
+  // 1.11 (build 47): Results folded into My Picks — three views.
+  assert.match(APP, /const views = \{ picks: picksView, league: leagueView, rules: rulesView \};/);
+  assert.ok(!APP.includes("resultsSliceD"), "the Results screen survived its tab");
   assert.ok(!APP.includes("todayView"), "the Next view survived its tab");
   // Prediction, scoring, mates, notifications, sharing and host admin still there.
   for (const anchor of ["function scorePicker(", "function savePick(", "function matesCardBody(",

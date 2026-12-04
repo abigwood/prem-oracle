@@ -1,4 +1,4 @@
-# Builds 47 to 50: 1.11.0, Results folded into My Picks
+# Builds 47 to 51: 1.11.0, Results folded into My Picks
 
 Branch `release/1.11`, made from `v1.10.0` (`60d088e`). Uploaded to App Store Connect at 17:04 GMT on 4 December 2026, with "TestFlight Internal Only" off. Nothing is merged, pushed or deployed, and the worker is unchanged.
 
@@ -6,6 +6,70 @@ Branch `release/1.11`, made from `v1.10.0` (`60d088e`). Uploaded to App Store Co
 |---|---|
 | `5df07e3` | All the changes below, plus their tests |
 | `4a7b1bb` | Freeze: 1.11.0 (47), `APP_VERSION` 1.11.0, cache tags `20261204a`, production native sync |
+
+## Build 51 (follow-up): ties on points only, League sizes, Who's in at 80pt
+
+Uploaded to App Store Connect at 18:28 GMT on 4 December as 1.11.0 (51), with "TestFlight Internal Only" off.
+
+| Commit | What |
+|---|---|
+| `789b939` | The changes, their tests and screenshots |
+| `2a1575d` | Fix: the older season renderers guard the new helpers, because the worker's tests lift those functions on their own. The worker suite showed 9 failures after `789b939`; this brings it back to 955 of 955. |
+| `4423df7` | Freeze: 1.11.0 (51), cache tags `20261204e` |
+
+### The tie bug (Burtons Premier, Adam's phone on build 50)
+- **What was wrong:** Spreadsheet Phil v.2 on 48 showed "1" and Adam on 48 showed "2"; the strip said "1st".
+- **Why:** the app printed the server's season rank. The 1.10 worker deliberately splits players level on points by exact scores, then correct results (Phil 5 exact v Adam 2), so it sent 1 and 2. Build 49's formatter followed that rank.
+- **Adam's ruling:** ties are by **points only**. Equal points means an equal place, and the next place skips: 48, 48, 15 → =1, =1, 3.
+- **How it's done:** one rule (`pointsPlaces`) feeds the one formatter (`placeText`). The server's rank still decides the **order** of rows within a tie, but never the number shown.
+- **Where it applies:**
+  - The Season table, where both 48s are now gold leader rows
+  - The season share card
+  - The strip: the season place, the "as it stands" place, and WEEK COMPLETE
+  - Week complete's "You finished"
+  - The My Leagues sheet and "Your results"
+  - The week card's season place
+  - The older season table and season export
+  - The day scorecard's table
+  - The start-of-round arrows, which now place both ends on points too
+- **App-side only:** the worker is unchanged and nothing was deployed. The worker still sends 1.9 apps the same table and ranks as before, and a test checks that.
+- **Note:** the worker's 1.10 tie-break (deployed yesterday as `347fb3ce`) now only orders rows inside a tie. It no longer decides a number anyone sees.
+
+### League
+- **The green button:** "Week N is live ›" and "See mates' picks ›" are 40pt high with 15pt text.
+- **The pills:** This week, Season, "🏆 Cabinet" (renamed from "🏆 Trophy cabinet") and Share are 44pt high with 14pt text.
+  - **Measured in Chrome:** one row at 375pt and 393pt; at 320pt the row wraps rather than being cut off.
+- **Past-week links:** "🏆 Week N podium ›" and "Week N games ›" keep their full height inside the scrolling card. Measured at 375pt, they are fully inside the card when it's scrolled to the bottom.
+- **A size I couldn't reproduce:** before this build, the green button already measured 40pt and the pills 26pt (not 64pt and 38pt) at every iPhone width in Chrome. The app doesn't scale with iOS text size. The new sizes are fixed in pt, so they hold whatever the cause was.
+
+### Season
+- The gold AS IT STANDS chip inside the table is removed. The gold AS IT STANDS badge in the header stays, and so does "Updated at full time".
+- VoiceOver still hears "Season table, as it stands. Arrows since the round began" while a round is open.
+
+### Who's in
+- **Circles:** 80pt, with 19pt code text, a 5pt ring and a 17pt "v".
+- **The lock pill:** two lines, "🔒 Locks" over "1h 38m" (or "Sun 14:00" a day or more out; "🔒 Locked" alone once locked). Both lines update every second.
+- **Fit:** both circles fit beside the pill at 375pt and at 320pt.
+- **Unchanged:** the nudge card keeps its one-line pill.
+
+### Tests
+- **`test/build51.test.mjs` adds 9 tests.** The tie test uses Burtons Premier's exact numbers: 48, 48, 15, 6, 5, 0, 0, with the server's ranks 1 and 2 for the 48s.
+  - **Mid-round (as it stands) and settled:** the Season table reads =1, =1, 3, 4, 5, =6, =6, with both 48s gold. The season card says the same, and the My Leagues sheet says "Season rank: =1st".
+  - **The strip:** "=1st as it stands" and "=1st season" mid-round; "WEEK 14 COMPLETE · =1st 🏆" when settled.
+  - **Code checks:** no place anywhere is printed from the server's rank.
+  - **Sizes and labels:** the League sizes and "🏆 Cabinet", the links' layout, the chip gone, and the Who's in sizes and two-line pill.
+- **Fault check:** putting the server's rank back makes 5 of these tests fail.
+- **Updated tests:** build 49 and 50 tests that encoded the old tie rule, the chip, or 60pt circles; the season-ties test that described the 1.9 shape (it now also checks the worker's 1.9 table is unchanged); and the pill name and size tests.
+- **Totals:** **1060** app, **955** worker, **274** Python, all passing.
+
+### Screenshots (`docs/build51/`)
+
+| File | Shows |
+|---|---|
+| `01-web-375-league-button-and-pills.png` | 375pt: the 40pt button; This week, Season, 🏆 Cabinet and Share in one row at 44pt |
+| `02-web-375-past-week-links-visible.png` | 375pt: a settled past week, card scrolled: both links whole |
+| `03-web-375-season-no-chip.png` | 375pt: Season mid-round, the header badge only |
+| `04-web-375-whos-in-80pt.png`, `05-web-320-whos-in-80pt.png` | Who's in: 80pt circles beside the two-line pill |
 
 ## Build 50 (follow-up): bigger Who's in circles
 
@@ -52,6 +116,7 @@ Uploaded to App Store Connect at 17:57 GMT on 4 December as 1.11.0 (49), with "T
   - The week, season and cabinet share cards
 - **The rule is enforced:** no other code in the app writes "=". A test checks this.
 - **Visible change:** places that really are shared now show "=" where they didn't before, for example "This week =1st" for a joint week winner and "Season =1st".
+- *Superseded in build 51: season places are now by points only (Adam), not the server's rank.*
 - **Not changed:** the Trophy cabinet's older "Week by week" list. 1.11 doesn't show it, and the server's data for it doesn't say when a place was shared.
 
 ### 3. Season "as it stands" (Adam, 4 Dec)

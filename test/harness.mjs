@@ -69,7 +69,7 @@ const ALWAYS = ["PICK_SKELETON_ROWS", "pickRowSkeleton", "pickSummarySkeleton", 
   // v1.10 B7: what the app reports to the worker on registration and prefs.
   "APP_VERSION",
   // Build 49: THE place formatter — "=" wherever a place is shared.
-  "placeText", "weekPlaceOf", "seasonPlaceOf",
+  "placeText", "pointsPlaces", "placeIn", "weekPlaceOf", "seasonPlaceOf",
   // v1.10 Slice D: My Picks as the prototype draws it — the card, the lock bar,
   // the round switcher. Pure renderers over the same rows the suites seed.
   "flash", "picksSliceD", "picksRounds", "roundSwitcherD", "pickCardD", "pickCardLabel",

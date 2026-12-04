@@ -261,11 +261,11 @@ test("D/F · the admin's live round: 'Matchweek 23 is live ›' opens it — 'N 
 
 // --- League ------------------------------------------------------------------------
 
-test("D · League: This week | Season | 🏆 Trophy cabinet; PTS above the points; no PICKED column; arrows in words", async () => {
+test("D · League: This week | Season | 🏆 Cabinet (build 51); PTS above the points; no PICKED column; arrows in words", async () => {
   const s = await server();
   const d = await bootDevice(s, { storage: DEVICE });
   await d.tap('.bottom-nav button[data-view="league"]');
-  assert.deepEqual([...d.doc.querySelectorAll(".board-pill")].map((b) => b.textContent), ["This week", "Season", "🏆 Trophy cabinet"]);
+  assert.deepEqual([...d.doc.querySelectorAll(".board-pill")].map((b) => b.textContent), ["This week", "Season", "🏆 Cabinet"]);
   assert.equal(d.doc.querySelector(".tr-headings .tr-pts").textContent, "PTS");
   assert.doesNotMatch(text(d), /PICKED|Review my picks/);
   // Before kick-off the round's table is everyone on 0.

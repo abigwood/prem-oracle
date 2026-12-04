@@ -211,11 +211,12 @@ test("build 41 · 17: drawn — gold leader rows (#FFE07A→#F2C14E, #3D2A00), f
   for (const t of ["PLAYER", "🏆", "🥈", "🥉", "PODIUMS", "–"]) assert.ok(ct.includes(t), `cabinet: ${t}`);
 });
 
-test("build 41 · 17: '⇧ Share' at the end of This week / Season / 🏆 Trophy cabinet — pills never wrap (11px, padding 3px 9px)", () => {
-  assert.match(H3, /\.board-pills \{ flex-wrap: nowrap;/);
-  assert.match(H3, /\.board-pill \{ flex: none; min-height: 26px; padding: 3px 9px; font-size: \.6875rem; white-space: nowrap; \}/);
-  assert.match(H3, /\.board-share \{[^}]*min-height: 26px; margin-left: auto; padding: 3px 9px;[^}]*background: #14E77C;/);
-  assert.match(sourceOf("leagueSliceD"), /pill\("cabinet", "🏆 Trophy cabinet"\)\}<button type="button" class="board-share" data-share-board="\$\{leagueBoard\}"/);
+test("build 41 · 17 / 51: '⇧ Share' at the end of This week / Season / 🏆 Cabinet — 44pt pills, 14pt text (build 51)", () => {
+  // Build 41's rules are still there; build 51's last rules win: 44px high, 14px text.
+  assert.match(H3, /\.board-share \{[^}]*margin-left: auto;[^}]*background: #14E77C;/);
+  assert.match(H3, /\.board-pill \{ box-sizing: border-box; height: 44px; min-height: 44px; padding: 0 10px; font-size: 14px; line-height: 1; \}/);
+  assert.match(H3, /\.board-pills \.board-share \{ height: 44px; min-height: 44px; min-width: 44px; padding: 0 12px; font-size: 14px; line-height: 44px; \}/);
+  assert.match(sourceOf("leagueSliceD"), /pill\("cabinet", "🏆 Cabinet"\)\}<button type="button" class="board-share" data-share-board="\$\{leagueBoard\}"/);
 });
 
 /** A league with a settled Matchweek 22 and a published, unplayed 23. */

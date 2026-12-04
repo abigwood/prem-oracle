@@ -110,16 +110,17 @@ test("49 · 2: placeText — '=' only when shared; '2nd' or '=2' (a table's colu
   assert.equal(b.placeText(null, true), "–");
 });
 
-test("49 · 2: weekPlaceOf shares on points; seasonPlaceOf follows the server's rank (its tie-breaks)", () => {
-  const b = load(["placeText", "weekPlaceOf", "seasonPlaceOf", "ordinal", "ORDINALS"]);
+test("49 · 2 / 51: weekPlaceOf and seasonPlaceOf both share on POINTS ONLY (build 51, Adam)", () => {
+  const b = load(["placeText", "pointsPlaces", "placeIn", "weekPlaceOf", "seasonPlaceOf", "ordinal", "ORDINALS"]);
   const week = [{ uid: "a", pts: 9 }, { uid: "me", pts: 7 }, { uid: "c", pts: 7 }, { uid: "d", pts: 2 }];
   assert.deepEqual({ ...b.weekPlaceOf(week, "me") }, { rank: 2, tied: true, text: "=2nd" });
   assert.equal(b.weekPlaceOf(week, "a").text, "1st");
   assert.equal(b.weekPlaceOf(week, "d").text, "4th");
   assert.equal(b.weekPlaceOf(week, "nobody").text, "–");
-  // Level on points but split by the server's tie-break: not shared. Same rank: shared.
+  // Build 51: level on points is shared, whatever the server's tie-break said (rank 1 / 2).
   const season = [{ uid: "a", pts: 48, rank: 1 }, { uid: "me", pts: 48, rank: 2 }, { uid: "c", pts: 30, rank: 3 }, { uid: "d", pts: 30, rank: 3 }];
-  assert.equal(b.seasonPlaceOf(season, "me").text, "2nd");
+  assert.equal(b.seasonPlaceOf(season, "me").text, "=1st");
+  assert.equal(b.seasonPlaceOf(season, "a").text, "=1st");
   assert.equal(b.seasonPlaceOf(season, "c").text, "=3rd");
   assert.equal(b.seasonPlaceOf([{ uid: "me", pts: 5 }], "me").text, "1st", "no rank sent: the table's order");
 });
@@ -208,7 +209,7 @@ const SDEVICE = { prem_oracle_uid: "me", prem_oracle_name: "Taff", prem_oracle_l
 const seasonRows = (d) => [...d.doc.querySelectorAll(".tr-list .tr-d")].map((r) => [r.querySelector(".tr-pos").textContent,
   r.querySelector(".tr-name").textContent.replace(" (you)", ""), r.querySelector(".tr-mv").textContent.trim(), r.querySelector(".tr-pts").textContent]);
 
-test("49 · 3: mid-round (3 of 6 at full time) the Season table, the strip and the season card include this round's +15; gold AS IT STANDS; arrows since the round began", async () => {
+test("49 · 3: mid-round (3 of 6 at full time) the Season table, the strip and the season card include this round's +15; AS IT STANDS (the header's badge, build 51); arrows since the round began", async () => {
   const d = await bootDevice(await seasonWorld(3), { storage: SDEVICE });
   await d.tap('.bottom-nav button[data-view="league"]');
   await d.settle();
@@ -218,10 +219,11 @@ test("49 · 3: mid-round (3 of 6 at full time) the Season table, the strip and t
   assert.deepEqual(rows.map((r) => [r[0], r[1], r[3]]), [["1", "Taff", "15"], ["2", "Biggers", "10"], ["3", "Kav", "5"]]);
   // Against the START of the round (Biggers 1st, Kav 2nd, Taff 3rd): Taff ▲2, the others ▼1.
   assert.deepEqual(rows.map((r) => r[2]), ["▲2", "▼1", "▼1"]);
-  const tag = d.doc.querySelector(".season-standing-tag");
-  assert.ok(tag, "no AS IT STANDS tag on Season");
-  assert.equal(tag.textContent, "AS IT STANDS");
-  assert.match(tag.getAttribute("aria-label"), /^Season as it stands, Matchweek 23 in play\. Arrows since the round began$/);
+  // Build 51: no chip in the table; the header's gold badge says it, and the table's name.
+  assert.equal(d.doc.querySelector(".season-standing-tag"), null, "the in-table chip is back");
+  assert.equal(d.doc.querySelector("#tabHead .status-pill [aria-hidden]").textContent, "AS IT STANDS");
+  assert.equal(d.doc.querySelector(".tr-list").getAttribute("aria-label"), "Season table, as it stands. Arrows since the round began");
+  assert.equal(d.doc.querySelector(".tr-updated").textContent, "Updated at full time");
   // The season share card: the same rows and arrows.
   const card = JSON.parse(d.run('JSON.stringify(boardCardModel(leagueStateFor("AAAAAA"), "season"))'));
   assert.equal(card.sub, "SEASON · AS IT STANDS");
@@ -244,7 +246,7 @@ test("49 · 3: once the round settles the tag goes; the numbers are the final ta
   await d.tap('.bottom-nav button[data-view="league"]');
   await d.settle();
   await d.tap('[data-board="season"]');
-  assert.equal(d.doc.querySelector(".season-standing-tag"), null, "AS IT STANDS after the round settled");
+  assert.equal(d.doc.querySelector(".tr-list").getAttribute("aria-label"), "Season table", "as it stands after the round settled");
   const state = JSON.parse(d.run('JSON.stringify(leagueStateFor("AAAAAA"))'));
   const rows = seasonRows(d);
   assert.deepEqual(rows.map((r) => [r[1], Number(r[3])]), state.table.map((r) => [r.nick, r.pts]), "not the final table");
@@ -254,13 +256,13 @@ test("49 · 3: once the round settles the tag goes; the numbers are the final ta
   d.close();
 });
 
-test("49 · 3: app-side only — the start of the round is the season less this round, by the server's own 1.10 rule", () => {
+test("49 · 3 / 51: app-side only — the start of the round is the season less this round; both ends placed on points only", () => {
   const src = sourceOf("seasonStanding");
   assert.match(src, /roundSettled\(round\) \|\| !roundStarted\(state, period, round\)\) return null;/);
-  assert.match(src, /pts: num\(r\.pts\) - num\(x\.pts\), exact: num\(r\.exact\) - num\(x\.exact\), correct: num\(r\.correct\) - num\(x\.correct\)/);
-  assert.match(src, /b\.pts - a\.pts \|\| b\.exact - a\.exact \|\| b\.correct - a\.correct/);
+  assert.match(src, /return \{ uid: r\.uid, pts: num\(r\.pts\) - num\(x\.pts\) \};/);
+  assert.match(src, /const start = pointsPlaces\(before\);\s*const now = pointsPlaces\(state\.table\);/);
   // Level on all three shares a start place.
-  const b = load(["seasonStanding"], {
+  const b = load(["seasonStanding", "pointsPlaces"], {
     roundSettled: () => false, roundStarted: () => true,
     cachedRoundState: () => ({ table: [{ uid: "a", pts: 5, exact: 1, correct: 1 }, { uid: "b", pts: 0, exact: 0, correct: 0 }] }),
   });

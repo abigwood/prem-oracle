@@ -4879,7 +4879,7 @@ function seasonTableHtml(state, isOwner) {
   // lives once, for the whole league, in the trophy cabinet above the table.
   return `<table class="table league-table"><thead><tr><th>Player</th><th></th><th>Pts</th><th class="col-exact">Exact</th>${isOwner ? "<th></th>" : ""}</tr></thead>
     <tbody>${(state.table || []).map((row, index) =>
-      `<tr><td class="player-cell"><span class="player-name">${row.rank || index + 1}. ${escapeHTML(row.nick)}</span></td><td>${movementBadge(row)}</td><td>${row.pts}</td><td class="col-exact">${row.exact}</td>${isOwner ? `<td class="kick-cell">${row.uid && row.uid !== state.owner ? `<button class="kick-btn" type="button" data-kick-league="${state.code}" data-kick-uid="${escapeHTML(row.uid)}" aria-label="Remove ${escapeHTML(row.nick)}">×</button>` : ""}</td>` : ""}</tr>`
+      `<tr><td class="player-cell"><span class="player-name">${placeText(pointsPlaces(state.table).get(row.uid)?.rank || index + 1, !!pointsPlaces(state.table).get(row.uid)?.tied, { short: true })}. ${escapeHTML(row.nick)}</span></td><td>${movementBadge(row)}</td><td>${row.pts}</td><td class="col-exact">${row.exact}</td>${isOwner ? `<td class="kick-cell">${row.uid && row.uid !== state.owner ? `<button class="kick-btn" type="button" data-kick-league="${state.code}" data-kick-uid="${escapeHTML(row.uid)}" aria-label="Remove ${escapeHTML(row.nick)}">×</button>` : ""}</td>` : ""}</tr>`
     ).join("")}</tbody></table>`;
 }
 
@@ -5772,7 +5772,7 @@ function drawWeeklyPage(model, hero, m, page) {
       ctx.textAlign = "center";
       ctx.fillStyle = row.place ? CARD.gold : CARD.muted;
       ctx.font = cardFont(900, m.number);
-      ctx.fillText(String(row.rank), CARD_COL.rank, baseline);
+      ctx.fillText(String(row.place ?? row.rank), CARD_COL.rank, baseline);
       ctx.textAlign = "left";
       // The weekly card carries no tally, so the name has the whole cell.
       drawFitted(ctx, row.nick, CARD_COL.name, baseline, CARD_COL.player - CARD_COL.name,
@@ -5818,8 +5818,10 @@ function seasonCardModel(state) {
   return {
     league: state.name,
     headline: `Season table · ${seasonShareFreshness(state)}`,
-    rows: (state.table || []).map((row, index) => ({
-      rank: row.rank || index + 1,
+    rows: (state.table || []).map((row) => ({
+      // Build 51: the place on points only; `place` is how it's drawn ("=1"), through the one formatter.
+      rank: pointsPlaces(state.table).get(row.uid).rank,
+      place: placeText(pointsPlaces(state.table).get(row.uid).rank, pointsPlaces(state.table).get(row.uid).tied, { short: true }),
       nick: row.nick,
       pts: row.pts,
       exact: row.exact,
@@ -5915,7 +5917,8 @@ function drawSeasonPage(model, m, page) {
       ctx.textAlign = "center";
       ctx.fillStyle = CARD.muted;
       ctx.font = cardFont(900, m.number);
-      ctx.fillText(String(row.rank), CARD_COL.rank, mid + 4);
+      ctx.fillText(String(row.place ?? row.rank), CARD_COL.rank, mid + 4);
+
       ctx.textAlign = "left";
       // One line, one cell: name then tally. The TALLY is measured and its
       // room taken out of the name's before the name is fitted, so an
@@ -6729,26 +6732,32 @@ function placeText(rank, tied = false, { short = false } = {}) {
   return `${tied ? "=" : ""}${short ? rank : ordinal(rank)}`;
 }
 
-/** A round's place: ranks shared on points (the week table's rule). { rank, tied, text } */
-function weekPlaceOf(table, who) {
+/**
+ * Build 51 (Adam, 4 Dec) · THE tie rule, everywhere a place is shown: ties are
+ * by POINTS ONLY. Equal points, equal place; the next place skips — 48, 48, 15
+ * is =1, =1, 3. The server's season rank (1.10: points, then exact scores,
+ * then correct results) still orders the rows; it no longer decides the number.
+ * uid → { rank, tied }.
+ */
+function pointsPlaces(table) {
   const rows = table || [];
-  const mine = rows.find((r) => r.uid === who);
-  if (!mine) return { rank: null, tied: false, text: "–" };
-  const pts = Number(mine.pts) || 0;
-  const rank = rows.filter((r) => (Number(r.pts) || 0) > pts).length + 1;
-  const tied = rows.filter((r) => (Number(r.pts) || 0) === pts).length > 1;
-  return { rank, tied, text: placeText(rank, tied) };
+  const pts = (r) => Number(r.pts) || 0;
+  return new Map(rows.map((r) => [r.uid, {
+    rank: rows.filter((o) => pts(o) > pts(r)).length + 1,
+    tied: rows.filter((o) => pts(o) === pts(r)).length > 1,
+  }]));
 }
 
-/** The season's place: the server's rank (its tie-breaks), "=" only where it shares one. { rank, tied, text } */
-function seasonPlaceOf(table, who) {
-  const rows = table || [];
-  const i = rows.findIndex((r) => r.uid === who);
-  if (i < 0) return { rank: null, tied: false, text: "–" };
-  const rank = rows[i].rank || i + 1;
-  const tied = rows.filter((r, k) => (r.rank || k + 1) === rank).length > 1;
-  return { rank, tied, text: placeText(rank, tied) };
+/** One player's place in a table, on points. { rank, tied, text } */
+function placeIn(table, who) {
+  const place = pointsPlaces(table).get(who);
+  return place ? { ...place, text: placeText(place.rank, place.tied) } : { rank: null, tied: false, text: "–" };
 }
+/** A round's place. */
+const weekPlaceOf = (table, who) => placeIn(table, who);
+/** The season's place — the same rule (build 51). */
+const seasonPlaceOf = (table, who) => placeIn(table, who);
+
 
 
 function cabinetWeek(week) {
@@ -8126,8 +8135,9 @@ function scorecardModel(screen) {
     return { id, fixture, entry, settled: !!entry?.settled, rows };
   });
   const table = [...totals.values()].sort((a, b) => b.pts - a.pts || String(a.nick).localeCompare(String(b.nick)));
-  const ranks = sharedRankByUid(table);
-  table.forEach((row) => { row.rank = ranks.get(row.uid); });
+  // Build 51: the day's places on points, "=" where shared (the one formatter).
+  const places = pointsPlaces(table);
+  table.forEach((row) => { row.rank = places.get(row.uid).rank; row.place = placeText(row.rank, places.get(row.uid).tied, { short: true }); });
   const lastDay = roundIds(round).map((id) => ukDateOf(fixtureById(id)?.startAt)).filter(Boolean).sort().pop();
   return { league, round, matches, table, weekComplete: roundSettled(round) && lastDay === screen.d };
 }
@@ -8167,7 +8177,8 @@ function scorecardScreenView(screen, back) {
 function dayTableRow(row, extra) {
   const spoken = `${ordinal(row.rank)}, ${row.you ? "you" : row.nick}, ${pointsWords(row.pts)}`;
   return `<li class="md-row${row.you ? " is-you" : ""}${extra ? " is-extra" : ""}" aria-label="${escapeHTML(spoken)}">
-    <span class="md-rank" aria-hidden="true">${row.rank}</span>
+    <span class="md-rank" aria-hidden="true">${escapeHTML(row.place || String(row.rank))}</span>
+
     <span class="md-nick" aria-hidden="true">${escapeHTML(row.nick)}${row.you ? ` <em class="md-you">YOU</em>` : ""}</span>
     <span class="md-pill" aria-hidden="true"><span class="pick-pill ${row.pts > 0 ? "pick-pill-result" : "pick-pill-miss"}">${row.pts > 0 ? `+${row.pts}` : "0"}</span></span>
   </li>`;
@@ -8895,11 +8906,12 @@ function boardCardModel(state, board, me = uid()) {
     return {
       league, kind: "season", tag: "SEASON", sub: "SEASON · AS IT STANDS",
       rows: table.map((row, index) => {
-        const rank = row.rank || index + 1;
+        // Build 51: places on points only ("=1, =1, 3").
+        const place = pointsPlaces(table).get(row.uid);
         // Build 49: while a round is open, the arrows are against its start (the screen's own).
         const standing = typeof seasonStanding === "function" ? seasonStanding(state) : null;
-        return { pos: placeText(rank, table.filter((o) => (o.rank || 0) === rank).length > 1, { short: true }), nick: row.nick, you: row.uid === me,
-          leader: top > 0 && rank === 1, mv: standing ? seasonMovementOf(row, standing) : (row.previousRank == null && row.movement === 0 ? 0 : row.movement), pts: Number(row.pts) || 0 };
+        return { pos: placeText(place.rank, place.tied, { short: true }), nick: row.nick, you: row.uid === me,
+          leader: top > 0 && (Number(row.pts) || 0) === top, mv: standing ? seasonMovementOf(row, standing) : (row.previousRank == null && row.movement === 0 ? 0 : row.movement), pts: Number(row.pts) || 0 };
       }),
     };
   }
@@ -9917,6 +9929,12 @@ function lockInText(at, now = Date.now()) {
 }
 /** "🔒 Locks in 1h 37m", "🔒 Locks Sat 12:30", or "🔒 Locked". */
 const lockPillText = (at, now = Date.now()) => (at <= now ? "🔒 Locked" : `🔒 Locks ${lockInText(at, now)}`);
+/** Build 51: Who's in's pill on two lines — "🔒 Locks" over "Sun 14:00" or "18h 36m"; locked, "🔒 Locked" alone. */
+const lockPillLines = (at, now = Date.now()) => (at <= now ? ["🔒 Locked", ""] : ["🔒 Locks", lockInText(at, now).replace(/^in /, "")]);
+function lockPillStackD(at) {
+  const [k, v] = lockPillLines(at);
+  return `<span class="whos-lock is-stacked" data-lock-pill-lines="${at}" role="timer" aria-label="${escapeHTML(lockPillText(at))}"><span class="whos-lock-k" aria-hidden="true">${escapeHTML(k)}</span><span class="whos-lock-v" aria-hidden="true">${escapeHTML(v)}</span></span>`;
+}
 
 let lockTicker = null;
 /** One ticker for every countdown on screen; it edits only the clock text. */
@@ -9927,11 +9945,20 @@ function ensureLockTicker() {
     const clocks = document.querySelectorAll("[data-lock-clock]");
     const pills = document.querySelectorAll("[data-lock-pill]");
     const words = document.querySelectorAll("[data-lock-in]");
-    if (!clocks.length && !pills.length && !words.length) { window.clearInterval(lockTicker); lockTicker = null; return; }
+    const stacks = document.querySelectorAll("[data-lock-pill-lines]");
+    if (!clocks.length && !pills.length && !words.length && !stacks.length) { window.clearInterval(lockTicker); lockTicker = null; return; }
     const now = Date.now();
     for (const clock of clocks) clock.textContent = lockClockText(Number(clock.dataset.lockClock) - now);
     for (const pill of pills) pill.textContent = lockPillText(Number(pill.dataset.lockPill), now);
     for (const word of words) word.textContent = lockInText(Number(word.dataset.lockIn), now);
+    for (const stack of stacks) {
+      const at = Number(stack.dataset.lockPillLines);
+      const [k, v] = lockPillLines(at, now);
+      stack.querySelector(".whos-lock-k").textContent = k;
+      stack.querySelector(".whos-lock-v").textContent = v;
+      stack.setAttribute("aria-label", lockPillText(at, now));
+    }
+
   }, 1000);
 }
 
@@ -10304,7 +10331,7 @@ function whosInView() {
   const chips = (list, tick) => list.map((r) => `<span class="whos-chip${tick ? " is-in" : " is-out"}${r.uid === uid() ? " is-you" : ""}">${tick ? '<span aria-hidden="true">✓&nbsp;</span>' : ""}${escapeHTML(r.nick)}</span>`).join("");
   return `<section class="whos-in-d" aria-labelledby="whosInTitle">
     <h2 id="whosInTitle" class="sr-only">Who's in, ${escapeHTML(leagueDisplayName(whosIn.code))}</h2>
-    <div class="whos-match"><span class="whos-teams">${crestD(match.player1, 60)}<span class="pk-v">v</span>${crestD(match.player2, 60)}</span><span class="whos-lock" data-lock-pill="${lockAt}">${escapeHTML(lockPillText(lockAt))}</span></div>
+    <div class="whos-match"><span class="whos-teams">${crestD(match.player1, 80)}<span class="pk-v">v</span>${crestD(match.player2, 80)}</span>${lockPillStackD(lockAt)}</div>
 
     <div class="whos-count">
       <p class="whos-headline">${inn.length} of ${total} picked</p>
@@ -10582,15 +10609,12 @@ function seasonStanding(state) {
   const num = (v) => Number(v) || 0;
   const before = (state.table || []).map((r) => {
     const x = inRound.get(r.uid) || {};
-    return { uid: r.uid, nick: String(r.nick || ""), pts: num(r.pts) - num(x.pts), exact: num(r.exact) - num(x.exact), correct: num(r.correct) - num(x.correct) };
-  }).sort((a, b) => b.pts - a.pts || b.exact - a.exact || b.correct - a.correct || a.nick.localeCompare(b.nick));
-  const startRank = new Map();
-  before.forEach((row, i) => {
-    const prev = before[i - 1];
-    const level = prev && prev.pts === row.pts && prev.exact === row.exact && prev.correct === row.correct;
-    startRank.set(row.uid, level ? startRank.get(prev.uid) : i + 1);
+    return { uid: r.uid, pts: num(r.pts) - num(x.pts) };
   });
-  const movement = new Map((state.table || []).map((r, i) => [r.uid, (startRank.get(r.uid) || 0) - (r.rank || i + 1)]));
+  // Build 51: both ends on points only — the places the table shows.
+  const start = pointsPlaces(before);
+  const now = pointsPlaces(state.table);
+  const movement = new Map((state.table || []).map((r) => [r.uid, (start.get(r.uid)?.rank || 0) - (now.get(r.uid)?.rank || 0)]));
   return { period, movement };
 }
 
@@ -10658,12 +10682,12 @@ function seasonTableD(state) {
   const top = Math.max(0, ...table.map((r) => r.pts));
   // Build 49: while a round is open, the arrows are against its start.
   const standing = typeof seasonStanding === "function" ? seasonStanding(state) : null;
-  // The server's rank (points, then its tie-breaks); "=" only where ranks are shared.
-  return table.map((row, index) => tableRowD({
-    pos: placeText(row.rank || index + 1, table.filter((o) => (o.rank || 0) === (row.rank || index + 1)).length > 1, { short: true }),
+  // Build 51: rows in the server's order; places on points only — 48, 48, 15 is =1, =1, 3.
+  const places = pointsPlaces(table);
+  return table.map((row) => tableRowD({
+    pos: placeText(places.get(row.uid).rank, places.get(row.uid).tied, { short: true }),
     nick: row.nick, uid: row.uid, mv: movementD(standing ? seasonMovementOf(row, standing) : (row.previousRank == null && row.movement === 0 ? 0 : row.movement)), pts: row.pts,
-
-    leader: top > 0 && (row.rank || index + 1) === 1,
+    leader: top > 0 && (Number(row.pts) || 0) === top,
   })).join("");
 }
 
@@ -10743,13 +10767,13 @@ function leagueSliceD(state) {
     ? `<div class="round-nav-d"><button type="button" class="round-nav-btn" data-league-round="prev" ${canPrev ? "" : "disabled"} aria-label="Previous ${unit.toLowerCase()}">‹</button>
         <span class="round-nav-label">${escapeHTML(roundLabel)}</span>
         <button type="button" class="round-nav-btn" data-league-round="next" ${isCurrent ? "disabled" : ""} aria-label="Next ${unit.toLowerCase()}">›</button></div>` : "";
-  // Build 49: the Season view while a round is open says AS IT STANDS (gold).
+  // Build 51: the Season view while a round is open says so in the table's name (the
+  // header's gold AS IT STANDS badge is the visible one; the in-table chip is gone).
   const seasonOpen = leagueBoard === "season" && typeof seasonStanding === "function" ? seasonStanding(state) : null;
   const body = leagueBoard === "cabinet" ? cabinetD(state)
-    : `<div class="tr-headings"${seasonOpen ? "" : ' aria-hidden="true"'}><span class="tr-head-label">${seasonOpen
-      ? `<span class="season-standing-tag" role="note" aria-label="${escapeHTML(`Season as it stands, ${roundNameD(state, seasonOpen.period).split(" · ")[0]} in play. Arrows since the round began`)}"><span aria-hidden="true">AS IT STANDS</span></span>` : ""}${leagueBoard === "season" || !weekTablePending(round, state, period) ? `<span class="tr-updated" aria-hidden="true">Updated at full time</span>` : ""}</span><span class="tr-mv" aria-hidden="true"></span><span class="tr-pts" aria-hidden="true">PTS</span></div>
+    : `<div class="tr-headings" aria-hidden="true"><span class="tr-head-label">${leagueBoard === "season" || !weekTablePending(round, state, period) ? `<span class="tr-updated">Updated at full time</span>` : ""}</span><span class="tr-mv"></span><span class="tr-pts">PTS</span></div>
 
-       <div class="tr-list" role="table" aria-label="${leagueBoard === "season" ? "Season table" : escapeHTML(`${roundLabel} table`)}">${leagueBoard === "season" ? seasonTableD(state) : weekTableD(round, code, period, state)}</div>`;
+       <div class="tr-list" role="table" aria-label="${leagueBoard === "season" ? (seasonOpen ? "Season table, as it stands. Arrows since the round began" : "Season table") : escapeHTML(`${roundLabel} table`)}">${leagueBoard === "season" ? seasonTableD(state) : weekTableD(round, code, period, state)}</div>`;
   // v1.10 E: a week with no full time yet says when its table starts, where the note sits.
   const pendingWeek = leagueBoard === "week" && weekTablePending(round, state, period);
   // 1.11 (build 47): the podium's door, under the week's table once that week has
@@ -10771,7 +10795,7 @@ function leagueSliceD(state) {
       ${matesBtn}
       ${isAdmin ? adminRoundControls(state) : ""}
       <div class="board-d">
-        <div class="board-pills">${pill("week", isSlotKey(current) ? "This round" : "This week")}${pill("season", "Season")}${pill("cabinet", "🏆 Trophy cabinet")}<button type="button" class="board-share" data-share-board="${leagueBoard}" aria-label="Share this table"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7"/></svg><span class="board-share-word">Share</span></button></div>
+        <div class="board-pills">${pill("week", isSlotKey(current) ? "This round" : "This week")}${pill("season", "Season")}${pill("cabinet", "🏆 Cabinet")}<button type="button" class="board-share" data-share-board="${leagueBoard}" aria-label="Share this table"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7"/></svg><span class="board-share-word">Share</span></button></div>
         ${nav}
         <div class="board-body">${body}
         ${lonely}

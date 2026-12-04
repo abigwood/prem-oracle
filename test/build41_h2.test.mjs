@@ -8,7 +8,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { sourceOf } from "./harness.mjs";
+import { sourceOf, APP } from "./harness.mjs";
 import { bootDevice } from "./boot_harness.mjs";
 import { world, fx } from "../worker/test/slots_harness.mjs";
 
@@ -162,15 +162,16 @@ test("1.11 · window B settles — the strip follows (+15 pts); the last game se
   d.close();
 });
 
-test("1.11 · the strip's numbers are the League tab's: the round's server table (shared ranks, '='), the season's server rank", () => {
+test("1.11 · the strip's numbers are the League tab's: the round's table and the season's, places on points (build 51), '=' where shared", () => {
   const src = sourceOf("yourWeekModel");
   assert.match(src, /const table = round\.table \|\| \[\];/);
   // Build 49: through the one place formatter — the week's shared ranks, the season's server rank.
   assert.match(src, /const weekPlace = weekPlaceOf\(table, me\);/);
   assert.match(src, /season: seasonPlaceOf\(state\.table, me\)\.text,/);
   assert.match(sourceOf("weekTableD"), /const ranks = weeklyRanks\(table\);/);
-  assert.match(sourceOf("seasonPlaceOf"), /const rank = rows\[i\]\.rank \|\| i \+ 1;/);
-  assert.match(sourceOf("seasonTableD"), /row\.rank \|\| index \+ 1/);
+  // Build 51 (Adam): season places on points only, the same rule as the week's.
+  assert.match(APP, /const seasonPlaceOf = \(table, who\) => placeIn\(table, who\);/);
+  assert.match(sourceOf("seasonTableD"), /const places = pointsPlaces\(table\);/);
   // Shown only once a game in the round in view has gone full time.
   assert.match(src, /matchweekRowState\(f\) === "settled"/);
   // The same height as the lock bar (7px + 24px circles + 7px), plum.

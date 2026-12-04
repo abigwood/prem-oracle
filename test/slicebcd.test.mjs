@@ -436,7 +436,8 @@ test("D6 · the cards carry names and settled points, never predictions", () => 
   // derived from settled points, carries no prediction, and is the same value
   // the on-screen row already shows to everyone who can see the table.
   assert.deepEqual(Object.keys({ ...model.rows[0] }).sort(),
-    ["exact", "honours", "movement", "nick", "pts", "rank"]);
+    // Build 51: `place` is the drawn position ("=1"), the same formatter as the screen.
+    ["exact", "honours", "movement", "nick", "place", "pts", "rank"]);
   // A plain delta, or null when no comparison exists — never an object that
   // could smuggle a rank history, a uid or anything else off the row.
   assert.ok(model.rows[0].movement === null || typeof model.rows[0].movement === "number",

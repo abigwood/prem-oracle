@@ -14,15 +14,15 @@ const lastRule = (sel) => {
   return all[all.length - 1][2];
 };
 
-test("50 · the top circles are 60pt, grouped, on the lock pill's row", () => {
+test("50 / 51 · the top circles are 80pt (build 51), grouped, beside the stacked lock pill", () => {
   const view = sourceOf("whosInView");
-  assert.match(view, /<div class="whos-match"><span class="whos-teams">\$\{crestD\(match\.player1, 60\)\}<span class="pk-v">v<\/span>\$\{crestD\(match\.player2, 60\)\}<\/span><span class="whos-lock" data-lock-pill=/);
-  assert.doesNotMatch(view, /crestD\(match\.player[12], 40\)/, "a 40pt circle survives");
+  assert.match(view, /<div class="whos-match"><span class="whos-teams">\$\{crestD\(match\.player1, 80\)\}<span class="pk-v">v<\/span>\$\{crestD\(match\.player2, 80\)\}<\/span>\$\{lockPillStackD\(lockAt\)\}<\/div>/);
+  assert.doesNotMatch(view, /crestD\(match\.player[12], (40|60)\)/, "a smaller circle survives");
 });
 
-test("50 · code 15pt, ring 4pt, 'v' 15pt; the row wraps on a narrow screen, the circles never split", () => {
-  assert.match(lastRule(".whos-teams .crest-d .team-crest"), /border-width: 4px; font-size: 15px;/);
-  assert.match(lastRule(".whos-teams .pk-v"), /font-size: 15px;/);
+test("50 / 51 · code 19pt, ring 5pt, 'v' 17pt (build 51); the row wraps on a narrow screen, the circles never split", () => {
+  assert.match(lastRule(".whos-teams .crest-d .team-crest"), /border-width: 5px; font-size: 19px;/);
+  assert.match(lastRule(".whos-teams .pk-v"), /font-size: 17px;/);
   assert.match(lastRule(".whos-match"), /flex-wrap: wrap;/);
   assert.match(lastRule(".whos-teams"), /display: inline-flex; flex: none;/);
   // The pill keeps its place at the right of the row when it fits.

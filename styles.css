@@ -3594,3 +3594,26 @@ main:has(.pk-list.has-detail) .yw-strip { display: none; }
 .whos-teams { display: inline-flex; flex: none; align-items: center; gap: 8px; }
 .whos-teams .crest-d .team-crest { border-width: 4px; font-size: 15px; }
 .whos-teams .pk-v { font-size: 15px; }
+
+/* ==========================================================================
+   Build 51 (Adam, 4 Dec).
+   ========================================================================== */
+/* League's one green button — "Week N is live ›" / "See mates' picks ›": 40pt high, 15pt text. */
+.league-d .cta-d.cta-one.admin-live-cta, .league-d .cta-d.cta-one.mates-cta-d { box-sizing: border-box; height: 40px; min-height: 40px; }
+.league-d .cta-d.cta-one.admin-live-cta .cta-d-main, .league-d .cta-d.cta-one.mates-cta-d .cta-d-main { font-size: 15px; }
+/* The board pills — This week · Season · 🏆 Cabinet · Share: 44pt high, 14pt text; all four fit at 375pt. */
+.board-pills { flex-wrap: wrap; gap: 6px 5px; padding: 8px 8px 4px; }
+.board-pill { box-sizing: border-box; height: 44px; min-height: 44px; padding: 0 10px; font-size: 14px; line-height: 1; }
+.board-pills .board-share { height: 44px; min-height: 44px; min-width: 44px; padding: 0 12px; font-size: 14px; line-height: 44px; }
+@container (max-width: 21.75rem) {
+  .board-pills .board-share { width: 44px; padding: 0; }
+}
+/* The past-week links are never clipped: they keep their height and the board scrolls to them. */
+.board-body > .past-week-links, .past-week-links > * { flex: none; }
+.board-body { padding-bottom: 10px; scroll-padding-bottom: 10px; }
+/* Who's in: 80pt circles — code 19pt, ring 5pt, "v" 17pt; the pill on two lines beside them. */
+.whos-teams .crest-d .team-crest { border-width: 5px; font-size: 19px; }
+.whos-teams .pk-v { font-size: 17px; }
+.whos-lock.is-stacked { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 6px 12px; border-radius: 16px; line-height: 1.15; text-align: center; }
+.whos-lock-k { font-size: .8125rem; font-weight: 900; }
+.whos-lock-v { font-size: .9375rem; font-weight: 900; font-variant-numeric: tabular-nums; }

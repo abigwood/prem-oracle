@@ -3574,3 +3574,17 @@ main:has(.pk-list.has-detail) .yw-strip { display: none; }
 .podium-link-d.is-board { width: 100%; margin: 10px 0 2px; }
 /* Build 48: Week complete's quiet "Share my week ›", directly under YOU FINISHED; Share the podium stays the button. */
 .link-d.podium-myweek { display: block; flex: none; align-self: center; margin: 2px auto 0; min-height: 36px; }
+/* Build 49: under a settled week's table — "🏆 Week N podium ›" and "Week N games ›", one row. */
+.past-week-links { display: flex; gap: 8px; margin: 10px 0 2px; }
+.past-week-links > * { flex: 1 1 0; min-width: 0; }
+.past-week-links .podium-link-d.is-board { width: auto; margin: 0; }
+.week-games-link {
+  display: flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 10px; overflow: hidden;
+  border: 1.5px solid #420A42; border-radius: 12px; background: #fff; color: #420A42; font-size: .8125rem; font-weight: 900; white-space: nowrap; text-overflow: ellipsis;
+}
+/* "Week N games": My Picks' played cards, read-only, at their own height. */
+.week-games-d { display: flex; flex-direction: column; }
+.week-games-d .pk-list.week-games-list { flex: none; overflow: visible; container-type: normal; }
+.week-games-d .pk-list.week-games-list .pk-face { height: 6.25rem; }
+/* Build 49: the Season table while a round is open — the gold AS IT STANDS tag (the week's own colours). */
+.season-standing-tag { display: inline-block; margin-right: 6px; padding: 1px 6px; border-radius: 6px; background: #F2C14E; color: #3D2A00; font-size: .5625rem; font-weight: 900; letter-spacing: .08em; vertical-align: middle; }

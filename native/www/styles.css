@@ -3609,7 +3609,7 @@ main:has(.pk-list.has-detail) .yw-strip { display: none; }
   .board-pills .board-share { width: 44px; padding: 0; }
 }
 /* The past-week links are never clipped: they keep their height and the board scrolls to them. */
-.board-body > .past-week-links, .past-week-links > * { flex: none; }
+.board-body > .past-week-links { flex: none; }
 .board-body { padding-bottom: 10px; scroll-padding-bottom: 10px; }
 /* Who's in: 80pt circles — code 19pt, ring 5pt, "v" 17pt; the pill on two lines beside them. */
 .whos-teams .crest-d .team-crest { border-width: 5px; font-size: 19px; }
@@ -3617,3 +3617,18 @@ main:has(.pk-list.has-detail) .yw-strip { display: none; }
 .whos-lock.is-stacked { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 6px 12px; border-radius: 16px; line-height: 1.15; text-align: center; }
 .whos-lock-k { font-size: .8125rem; font-weight: 900; }
 .whos-lock-v { font-size: .9375rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+
+/* ==========================================================================
+   Build 52 (Adam, 4 Dec): the past-week links fill the row edge to edge —
+   two equal pills (flex: 1 each), an 8pt gap, the table rows' 12pt side
+   padding, 44pt high, centred text. (Build 51's `flex: none` on the pills was
+   what left the dead space on the right.)
+   ========================================================================== */
+.board-body > .past-week-links { display: flex; gap: 8px; box-sizing: border-box; width: 100%; margin: 10px 0 4px; padding: 0 12px; }
+.past-week-links > .podium-link-d.is-board, .past-week-links > .week-games-link {
+  flex: 1 1 0; min-width: 0; box-sizing: border-box; height: 44px; min-height: 44px; margin: 0; padding: 0 6px;
+  display: flex; align-items: center; justify-content: center; text-align: center; overflow: hidden;
+  font-size: 12px; line-height: 1.15; white-space: normal;
+}
+/* Whole words, never cut with "…": one line from 375pt up, two centred lines on a narrower phone. */
+.past-week-links > * > span { overflow-wrap: normal; }

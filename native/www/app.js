@@ -1,6 +1,6 @@
 const SEASON_START = new Date("2026-08-21T20:00:00+01:00");
 const SEASON_START_DATE = "2026-08-21";
-const APP_BUILD = "20261204e";
+const APP_BUILD = "20261204f";
 // v1.10: the marketing version this build reports to the worker. The worker is
 // shared with 1.9 apps, which report none; every v1.10 alert (the 1-hour lock,
 // Round complete, the admin reminder) and the per-type alert preferences go
@@ -322,9 +322,17 @@ const bodyWithAppVersion = (body) => (body && typeof body === "object" && !Array
  * BACKGROUND refresh, when the phone's saved copy is already on screen; up to
  * 15s (API_FIRST_LOAD_MS), then one more try, when nothing is on screen yet.
  * A read is a first load unless its caller says otherwise.
+ *
+ * Build 52: 4s was too short for a background refresh too. Measured against
+ * production on 4 Dec, the season /state takes a median 3.2–3.8s alone and
+ * 4.4s when the League tab refreshes every league at once (60% over 4s, the
+ * slowest 7.9s), so both 4s tries often timed out and "Couldn't refresh ·
+ * Retry" showed on good Wi-Fi. A background refresh holds nothing up — the
+ * saved copy is on screen — so it now waits 12s (then one more try).
  */
-const API_TIMEOUT_MS = 4000;
+const API_TIMEOUT_MS = 12000;
 const API_FIRST_LOAD_MS = 15000;
+
 const API_WRITE_TIMEOUT_MS = 10000;
 async function fetchWithTimeout(url, options, ms) {
   const controller = typeof AbortController === "function" ? new AbortController() : null;

@@ -1,4 +1,4 @@
-# Build 47: 1.11.0, Results folded into My Picks
+# Builds 47 and 48: 1.11.0, Results folded into My Picks
 
 Branch `release/1.11`, made from `v1.10.0` (`60d088e`). Uploaded to App Store Connect at 17:04 GMT on 4 December 2026, with "TestFlight Internal Only" off. Nothing is merged, pushed or deployed, and the worker is unchanged.
 
@@ -6,6 +6,52 @@ Branch `release/1.11`, made from `v1.10.0` (`60d088e`). Uploaded to App Store Co
 |---|---|
 | `5df07e3` | All the changes below, plus their tests |
 | `4a7b1bb` | Freeze: 1.11.0 (47), `APP_VERSION` 1.11.0, cache tags `20261204a`, production native sync |
+
+## Build 48 (follow-up): Share my week's two doors
+
+Uploaded to App Store Connect at 17:35 GMT on 4 December as 1.11.0 (48), with "TestFlight Internal Only" off. It is the same branch, and still only local commits.
+
+| Commit | What |
+|---|---|
+| `034b005` | Both doors, plus their tests and screenshots |
+| `43e4790` | Freeze: 1.11.0 (48), cache tags `20261204b`, production native sync |
+
+1. **During the round: "YOUR WEEK +N pts" on the strip is a button. It shares the week as it stands.**
+   - **Why it needed work:** build 47 hadn't wired it, because the week card only existed for a settled week.
+   - **The card as it stands:**
+     - The header says "· as it stands" and the hero says "MY WEEK SO FAR", with the place "as it stands".
+     - Finished games show their score, your pick and the badge.
+     - A game not yet at full time shows "v" and "to play" or "in play", with no pick and no badge. A pick is never shown before its kick-off, and the card can go anywhere.
+   - **The share title** ends "so far".
+   - **The settled card** is unchanged.
+2. **Week complete:** a quiet green "Share my week ›" text link sits directly under the YOU FINISHED card and shares the full-time card. "Share the podium" stays the main button.
+
+**Tests:**
+- `test/build48.test.mjs` adds 4 tests:
+  - Mid-round, the strip's points share the card. It says "as it stands" and "to play", and never shows "you 1-1", the pick for the game still to play.
+  - The model gives an unfinished game no pick and no points.
+  - On the podium, the link is directly under YOU FINISHED, it is not a button-style CTA, and Share the podium is still the main button. It shares the full-time card.
+  - A check of the link's markup and CSS.
+- Four build 47 tests that asserted "no Share my week mid-round" now assert the door.
+- **Totals:** 1036 app (was 1032), 955 worker (no worker file changed), 274 Python, all passing.
+
+**Simulator:** both doors opened the iOS share sheet with `prem-oracle-week-AAAAAA-14.png`.
+
+**Screenshots (`docs/build48/`):**
+
+| File | Shows |
+|---|---|
+| `01-iphone17-strip-mid-weekend.png` | Mid-weekend, the strip |
+| `02-iphone17-strip-share-sheet.png` | After tapping "YOUR WEEK +6 pts": the share sheet with the week card |
+| `03-week-card-as-it-stands.png` | The card as it stands (rendered from `app.js`'s own drawing code): three finished games, then "v · in play" and "v · to play", no picks |
+| `04-iphone17-podium-share-my-week-link.png` | Week complete: "Share my week ›" under YOU FINISHED; Share the podium below |
+| `05-iphone17-podium-share-sheet.png` | After tapping the link: the share sheet |
+
+**Release checks:**
+- **Toolchain:** Xcode 27.2.
+- **Archive:** 1.11.0 / 48, `ITSAppUsesNonExemptEncryption` false, production API.
+- **Web files:** the root, `native/www` and the archive are byte-identical.
+- **Archive location:** copied to `~/Library/Developer/Xcode/Archives/2026-12-04/`.
 
 ## Pre-check
 
@@ -64,7 +110,7 @@ It was on the Results screen and went with it.
 
 ## Decisions for Adam
 
-1. **Share my week has no way in.**
+1. **Share my week has no way in.** *Resolved in build 48 (above): the strip's points mid-round, and "Share my week ›" on the podium.*
    - **Why:** its card is only for a settled week (it says "full time"), and a settled week's strip is now the podium's door, per your 4 Dec addition.
    - **What's left:** the card and its share are still in the code. The podium screen still has "Share the podium".
    - **Options:** put a "Share my week" button on the podium screen, or let YOUR WEEK share an "as it stands" week card mid-weekend.

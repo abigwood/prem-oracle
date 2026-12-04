@@ -3572,3 +3572,5 @@ main:has(.pk-list.has-detail) .yw-strip { display: none; }
 @media (max-width: 359px) { .yw-k { display: none; } }
 /* League: the podium's door under a settled week's table. */
 .podium-link-d.is-board { width: 100%; margin: 10px 0 2px; }
+/* Build 48: Week complete's quiet "Share my week ›", directly under YOU FINISHED; Share the podium stays the button. */
+.link-d.podium-myweek { display: block; flex: none; align-self: center; margin: 2px auto 0; min-height: 36px; }

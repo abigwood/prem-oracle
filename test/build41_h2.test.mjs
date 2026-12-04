@@ -99,8 +99,8 @@ test("1.11 · YOUR WEEK under the lock bar once a game is FT: +N pts, gold place
   assert.equal(strip.querySelector(".yw-place .yw-cap").textContent, "as it stands ›");
   assert.equal(strip.querySelector(".is-season .yw-white").textContent, "1st");
   assert.equal(strip.querySelector(".is-season .yw-cap").textContent, "season ›");
-  // Not settled yet: the points are words, not Share my week's door.
-  assert.equal(strip.querySelector("[data-share-my-week]"), null);
+  // Build 48: the points are Share my week's door, as it stands.
+  assert.equal(strip.querySelector(".yw-me").dataset.shareMyWeek, "23");
   // No "Next results after …" line anywhere (the lock bar covers it).
   assert.doesNotMatch(text(d.doc.getElementById("app")), /Next results after|settles after the last/);
   // "as it stands ›" opens League on this week; the numbers agree.

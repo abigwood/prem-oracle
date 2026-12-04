@@ -125,13 +125,14 @@ test("build 41 · 14: the week card — header, MY WEEK +N pts with week and sea
   assert.equal(marks.find((m) => m.text === "=2nd").fill, "#FFC94A", "the week place in gold");
 });
 
-test("build 41 · 14: Share my week is offered only once the week is settled; the tap draws the week card", async () => {
+test("build 41 · 14 / 48: Share my week — the settled week, or (build 48) the week as it stands once a game has finished", async () => {
   assert.match(sourceOf("shareMyWeekNow"), /weekCardModel\(leagueStateFor\(code\), period\)/);
-  assert.match(sourceOf("weekCardModel"), /if \(!state \|\| !roundSettled\(round\)\) return null;/);
-  // Build 47: a settled round's strip is the podium's door (Adam, 4 Dec), so Share my
-  // week has no door on My Picks; the card and its share are kept for when it gets one.
+  assert.match(sourceOf("weekCardModel"), /if \(!settled && !finishedOne\) return null;/);
+  // Build 47: a settled round's strip is the podium's door (Adam, 4 Dec); build 48: the
+  // round in play shares from "YOUR WEEK +N pts", and the podium has "Share my week ›".
   assert.match(sourceOf("yourWeekStripD"), /if \(m\.settled\) \{/);
-  assert.doesNotMatch(sourceOf("yourWeekStripD"), /data-share-my-week/);
+  assert.match(sourceOf("yourWeekStripD"), /<button type="button" class="yw-me" data-share-my-week=/);
+  assert.match(sourceOf("roundCompleteView"), /class="link-d podium-myweek" data-share-my-week=/);
 });
 
 // --- 17 · the League tab's Share pill -------------------------------------------------------

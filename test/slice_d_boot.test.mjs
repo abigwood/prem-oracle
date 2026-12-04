@@ -442,7 +442,8 @@ test("1.11 · as it stands: the strip's gold place while the round plays; Week c
   await d.settle();
   assert.equal(d.doc.querySelector(".yw-place .yw-cap").textContent, "as it stands ›");
   assert.equal(d.doc.querySelector("[data-round-complete]"), null, "no podium until it settles");
-  assert.equal(d.doc.querySelector(".yw-strip [data-share-my-week]"), null, "no Share my week until it settles");
+  // Build 48: YOUR WEEK +N pts shares the week as it stands.
+  assert.equal(d.doc.querySelector(".yw-strip .yw-me[data-share-my-week]").dataset.shareMyWeek, "23");
   d.close();
   const done22 = await bootDevice(await server(), { storage: DEVICE });
   await done22.tap('.bottom-nav button[data-view="league"]');

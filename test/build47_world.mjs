@@ -15,16 +15,17 @@ function find(from, test) {
   throw new Error("no slot found");
 }
 
-export async function twoRounds() {
+/** `settled`: build 48 — round 1's second game is played too (1-1), so round 1 is complete. */
+export async function twoRounds({ settled = false } = {}) {
   const now = Date.now();
   // Round 1: A kicked off 3h ago (2-1); B later in the SAME slot, still to play.
   const aAt = now - 3 * HOUR;
   const slot1 = slotIdForKickoff(aAt);
-  const bAt = find(now + 2 * HOUR, (id) => id === slot1);
+  const bAt = settled ? aAt + HOUR : find(now + 2 * HOUR, (id) => id === slot1);
   // Round 2: the next slot after round 1, two games.
-  const cAt = find(bAt + HOUR, (id) => id !== slot1);
+  const cAt = find(Math.max(bAt, now) + HOUR, (id) => id !== slot1);
   const slot2 = slotIdForKickoff(cAt);
-  const r1 = [done(fx("PL", 14, 1, iso(aAt)), [2, 1]), fx("PL", 14, 2, iso(bAt))];
+  const r1 = [done(fx("PL", 14, 1, iso(aAt)), [2, 1]), settled ? done(fx("PL", 14, 2, iso(bAt)), [1, 1]) : fx("PL", 14, 2, iso(bAt))];
   const r2 = [fx("PL", 15, 1, iso(cAt)), fx("PL", 15, 2, iso(cAt + HOUR))];
   // Sports Media Prem: Taff, Kav, Duey. Family Cup: Taff and Biggers — who
   // matched Taff's exact score, so there Taff is "=1st".

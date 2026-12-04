@@ -218,14 +218,16 @@ test("4 · the league switch updates it: Family Cup, where Biggers matched the e
   d.close();
 });
 
-test("4 · as it stands: points are words; settled: 'WEEK N COMPLETE · [place] [medal] · Podium ›' (Adam, 4 Dec) — never a pick", () => {
+test("4 · as it stands: the points share the week (build 48); settled: 'WEEK N COMPLETE · [place] [medal] · Podium ›' (Adam, 4 Dec) — never a pick", () => {
   const b = load(["yourWeekStripD", "escapeHTML"], {
     yourWeekModel: (state, period) => ({ period, pts: 7, settled: period.startsWith("done"), unit: "week", place: "=2nd", season: "5th",
       medal: period === "done-medal" ? "🥈" : "", label: "Week 14" }),
   });
   const live = new JSDOM(b.yourWeekStripD({}, "live", [])).window.document;
-  assert.equal(live.querySelector("[data-share-my-week], [data-round-complete]"), null);
-  assert.equal(live.querySelector(".yw-me").getAttribute("aria-label"), "Your week, plus 7 points so far");
+  // Build 48: the points are Share my week's door, as it stands.
+  assert.equal(live.querySelector("[data-round-complete]"), null);
+  assert.equal(live.querySelector("button.yw-me").dataset.shareMyWeek, "live");
+  assert.equal(live.querySelector(".yw-me").getAttribute("aria-label"), "Your week, plus 7 points so far. Share my week");
   assert.equal(text(live.querySelector(".yw-strip")), "YOUR WEEK+7 pts =2ndas it stands › 5thseason ›");
   const medal = new JSDOM(b.yourWeekStripD({}, "done-medal", [])).window.document.querySelector(".yw-strip");
   assert.equal(medal.tagName, "BUTTON");

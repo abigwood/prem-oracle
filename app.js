@@ -8739,21 +8739,31 @@ function drawRevealCard({ league, fixture }, rows = fixture.rows || []) {
 /* --- 14 · "Share my week" ------------------------------------------------------------ */
 
 /**
- * The settled round, as Results shows it: points, this week's place (shared
- * ranks, "=2nd"), the season place, and every game with its final score, your
- * pick and its points. Null until the round is settled — the card is only
- * offered then.
+ * The round's card: points, this week's place (shared ranks, "=2nd"), the
+ * season place, and every game with its final score, your pick and its points.
+ * Build 48: also AS IT STANDS, once a game in the round has finished (the
+ * strip's "YOUR WEEK +N pts"). Then a game not yet at full time is "v" with
+ * "to play" or "in play" — never your pick (a pick is never shown before its
+ * kick-off, and the card goes anywhere) and never a badge.
  */
 function weekCardModel(state, period, me = uid()) {
   const round = state ? cachedRoundState(state.code, period) : null;
-  if (!state || !roundSettled(round)) return null;
+  if (!state || !round || round.error) return null;
+  const settled = roundSettled(round);
+  const finishedOne = roundIds(round).some((id) => { const f = fixtureById(id); return f && matchweekRowState(f) === "settled"; });
+  if (!settled && !finishedOne) return null;
   const table = round.table || [];
   const mine = table.find((r) => r.uid === me);
   const rank = weeklyRanks(table).get(me);
   const tied = mine && table.filter((r) => Number(r.pts) === Number(mine.pts)).length > 1;
   const label = roundNameD(state, period).split(" · ")[0];
   const games = roundIds(round).map((id) => fixtureById(id)).filter(Boolean).map((match) => {
-    const voided = ["postponed", "void"].includes(matchweekRowState(match));
+    const rowState = matchweekRowState(match);
+    const voided = ["postponed", "void"].includes(rowState);
+    // Build 48: as it stands, a game not yet at full time carries no pick and no points.
+    if (!settled && !voided && rowState !== "settled") {
+      return { home: match.player1, away: match.player2, score: null, voided: false, pending: rowState === "in-progress" || rowState === "locked" ? "in play" : "to play", you: null, pts: 0, exact: false };
+    }
     const actual = voided ? null : finalScore(match);
     const pick = picks[String(match.id)];
     const none = !pick || pick.p1 == null || pick.p2 == null;
@@ -8764,7 +8774,7 @@ function weekCardModel(state, period, me = uid()) {
   const name = mine?.nick || playerName || "My";
   return {
     league: { name: state.name || leagueDisplayName(state.code), code: state.code },
-    tag: roundTag(label), who: name, label,
+    tag: roundTag(label), who: name, label, live: !settled,
     pts: mine ? Number(mine.pts) || 0 : 0,
     week: rank && mine ? `${tied ? "=" : ""}${ordinal(rank)}` : "–",
     season: seasonPlaceD(state).place,
@@ -8776,7 +8786,7 @@ function drawWeekCard(model) {
   const { canvas, ctx } = cardCanvas(CARD_H_PX, { background: RESULT_CARD.body });
   const n = model.games.length;
   drawCardSlimHead(ctx, model.league.name, model.tag, (y) => {
-    drawFitted(ctx, `${model.who}'s week · ${n} ${n === 1 ? "game" : "games"} · full time`, CARD_PAD, y + 10, CARD_W - CARD_PAD * 2,
+    drawFitted(ctx, `${model.who}'s week · ${n} ${n === 1 ? "game" : "games"} · ${model.live ? "as it stands" : "full time"}`, CARD_PAD, y + 10, CARD_W - CARD_PAD * 2,
       { weight: 800, max: 32, min: CARD_TYPE_FLOOR, colour: CARD.muted });
   });
   // MY WEEK +N pts, this week's and the season's place.
@@ -8787,7 +8797,7 @@ function drawWeekCard(model) {
   ctx.fill();
   ctx.fillStyle = CARD.muted;
   ctx.font = cardFont(900, 30);
-  ctx.fillText("MY WEEK", CARD_PAD + 40, heroY + 66);
+  ctx.fillText(model.live ? "MY WEEK SO FAR" : "MY WEEK", CARD_PAD + 40, heroY + 66);
   ctx.fillStyle = CARD.ink;
   ctx.font = cardFont(900, 96);
   ctx.fillText(`+${model.pts} pts`, CARD_PAD + 40, heroY + 168);
@@ -8801,7 +8811,7 @@ function drawWeekCard(model) {
     ctx.fillText(cap, cx, heroY + 156);
     ctx.textAlign = "left";
   };
-  place(CARD_W - CARD_PAD - 330, model.week, "this week", CARD.gold);
+  place(CARD_W - CARD_PAD - 330, model.week, model.live ? "as it stands" : "this week", CARD.gold);
   place(CARD_W - CARD_PAD - 110, model.season, "season", CARD.ink);
   // Every game: (HOME) score (AWAY) · you 2-1 · fixed-width badge.
   const top = heroY + heroH + CARD_GAP;
@@ -8818,15 +8828,15 @@ function drawWeekCard(model) {
     const mid = y + (rowH - 12) / 2;
     drawCardCrest(ctx, CARD_PAD + 32 + r, mid, r, g.home);
     ctx.textAlign = "center";
-    ctx.fillStyle = g.voided ? CARD.muted : CARD.ink;
+    ctx.fillStyle = g.voided || g.pending ? CARD.muted : CARD.ink;
     ctx.font = cardFont(900, Math.round(r * 1.25));
-    ctx.fillText(g.voided ? "P" : `${g.score[0]}-${g.score[1]}`, CARD_PAD + 32 + r * 2 + 80, mid + r * 0.44);
+    ctx.fillText(g.voided ? "P" : g.pending ? "v" : `${g.score[0]}-${g.score[1]}`, CARD_PAD + 32 + r * 2 + 80, mid + r * 0.44);
     ctx.textAlign = "left";
     drawCardCrest(ctx, CARD_PAD + 32 + r * 3 + 160, mid, r, g.away);
     const youX = CARD_PAD + 32 + r * 4 + 196;
-    drawFitted(ctx, g.voided ? "postponed" : g.you ? `you ${g.you}` : "no pick", youX, mid + 12, CARD_W - CARD_PAD - badgeW - 32 - youX,
+    drawFitted(ctx, g.voided ? "postponed" : g.pending ? g.pending : g.you ? `you ${g.you}` : "no pick", youX, mid + 12, CARD_W - CARD_PAD - badgeW - 32 - youX,
       { weight: 800, max: 36, min: CARD_TYPE_FLOOR, colour: CARD.muted });
-    if (!g.voided) drawCardBadge(ctx, CARD_W - CARD_PAD - badgeW - 24, mid - badgeH / 2, badgeW, badgeH, g.pts, g.exact);
+    if (!g.voided && !g.pending) drawCardBadge(ctx, CARD_W - CARD_PAD - badgeW - 24, mid - badgeH / 2, badgeW, badgeH, g.pts, g.exact);
   });
   drawSlimFooter(ctx, footY, { code: model.league.code, link: inviteLinkFor(model.league.code) }, "Think you can beat that next week?");
   return canvas;
@@ -9089,8 +9099,9 @@ function shareMyWeekNow(code, period) {
   const model = weekCardModel(leagueStateFor(code), period);
   if (!model) return false;
   const canvas = drawWeekCard(model);
-  const title = `${model.league.name} · ${model.who}'s ${model.label}`;
+  const title = `${model.league.name} · ${model.who}'s ${model.label}${model.live ? " so far" : ""}`;
   const text = `${title} — think you can beat that? Join league ${code}: ${inviteLinkFor(code)}`;
+
   shareCardFile([cardPng(canvas, `prem-oracle-week-${code}-${String(period).replace(/[^\w-]/g, "")}.png`)], { title, text });
   return true;
 }
@@ -10132,8 +10143,9 @@ function yourWeekStripD(state, period, ids) {
   const me = `<span class="yw-k" aria-hidden="true">YOUR ${m.unit.toUpperCase()}</span><span class="yw-pts" aria-hidden="true">+${m.pts} pts</span>`;
   const said = `Your ${m.unit}, plus ${m.pts} ${m.pts === 1 ? "point" : "points"}`;
   const cap = "as it stands";
+  // Build 48: "YOUR WEEK +N pts" is Share my week's door — the week as it stands.
   return `<div class="yw-strip" role="group" aria-label="${escapeHTML(`Your ${m.unit}`)}">
-    <span class="yw-me" role="text" aria-label="${escapeHTML(`${said} so far`)}">${me}</span>
+    <button type="button" class="yw-me" data-share-my-week="${escapeHTML(String(m.period))}" aria-label="${escapeHTML(`${said} so far. Share my ${m.unit}`)}">${me}</button>
     <span class="yw-fill" aria-hidden="true"></span>
 
     <button type="button" class="yw-place" data-open-table="week" data-open-table-period="${escapeHTML(String(m.period))}" aria-label="${escapeHTML(`${m.place === "–" ? "Not placed yet" : m.place} ${cap}. Open this ${m.unit}'s table`)}"><b class="yw-gold" aria-hidden="true">${escapeHTML(m.place)}</b><span class="yw-cap" aria-hidden="true">${escapeHTML(cap)} ›</span></button>
@@ -11077,7 +11089,9 @@ function roundCompleteView(state, period) {
     </section>
     ${list}
     ${you ? `<div class="you-finished${you.won ? " is-won" : ""}"><div class="yf-main"><div class="hero-k2">YOU FINISHED</div><div class="yf-place">${ordinal(you.rank)} <span>of ${you.of}</span></div><div class="yf-line">${escapeHTML(you.line)}</div></div>
-      <div class="yf-season"><div class="hero-k2">Season</div><div class="yf-season-place">${escapeHTML(season.place)}</div>${season.mv}</div></div>` : ""}
+      <div class="yf-season"><div class="hero-k2">Season</div><div class="yf-season-place">${escapeHTML(season.place)}</div>${season.mv}</div></div>
+    <button type="button" class="link-d podium-myweek" data-share-my-week="${escapeHTML(String(period))}">Share my ${unit} ›</button>` : ""}
+
     <div class="podium-actions">${shareable
       ? `<button type="button" class="cta-d podium-share-d" data-share-podium="${escapeHTML(state.code)}" data-share-podium-period="${escapeHTML(period)}"><span class="cta-d-main">Share the podium</span></button>` : ""}<button type="button" class="ghost-cta" data-open-table="week" data-open-table-period="${escapeHTML(period)}">Full table ›</button></div>`;
 }

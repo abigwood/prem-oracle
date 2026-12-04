@@ -126,7 +126,9 @@ test("51 · 1: League's green button 40pt high, 15pt text; the four pills 44pt, 
 });
 
 test("51 · 1: the past-week links keep their height inside the scrolling card — never clipped", () => {
-  assert.match(lastRule(".board-body > .past-week-links, .past-week-links > *"), /flex: none;/);
+  // Build 52: the row keeps its height (flex: none); the pills are 44pt, sharing the row equally.
+  assert.match(CSS, /\.board-body > \.past-week-links \{ flex: none; \}/);
+  assert.match(lastRule(".past-week-links > .podium-link-d.is-board, .past-week-links > .week-games-link"), /height: 44px; min-height: 44px;/);
   assert.match(lastRule(".board-body"), /padding-bottom: 10px;/);
   assert.match(CSS, /\.board-body \{ display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; overflow-y: auto; \}/);
 });

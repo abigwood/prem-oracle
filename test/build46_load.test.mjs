@@ -46,7 +46,8 @@ async function leagueTab(d) {
 test("build 46 · 32: 4s only for a background refresh with a saved copy on screen; 15s (+ one retry) when nothing is on screen", async () => {
   // The constants and where they apply.
   const src = readFileSync(new URL("../app.js", import.meta.url), "utf8");
-  assert.match(src, /const API_TIMEOUT_MS = 4000;\nconst API_FIRST_LOAD_MS = 15000;/);
+  // Build 52: a background refresh waits 12s (production season reads run 3–8s); a first load 15s.
+  assert.match(src, /const API_TIMEOUT_MS = 12000;\nconst API_FIRST_LOAD_MS = 15000;/);
   assert.match(sourceOf("api"), /if \(timeoutMs == null\) timeoutMs = background \|\| backgroundReads\.has\(path\) \? API_TIMEOUT_MS : API_FIRST_LOAD_MS;/);
   assert.match(sourceOf("fetchState"), /if \(background && typeof backgroundReads !== "undefined"\) backgroundReads\.add\(path\);\s*const flight = api\(path\)\.finally/);
   assert.match(sourceOf("loadLeagueState"), /fetchState\(seasonStatePath\(requested\), savedState \? \{ background: true \} : undefined\)/);

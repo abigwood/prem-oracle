@@ -4879,7 +4879,7 @@ function seasonTableHtml(state, isOwner) {
   // lives once, for the whole league, in the trophy cabinet above the table.
   return `<table class="table league-table"><thead><tr><th>Player</th><th></th><th>Pts</th><th class="col-exact">Exact</th>${isOwner ? "<th></th>" : ""}</tr></thead>
     <tbody>${(state.table || []).map((row, index) =>
-      `<tr><td class="player-cell"><span class="player-name">${placeText(pointsPlaces(state.table).get(row.uid)?.rank || index + 1, !!pointsPlaces(state.table).get(row.uid)?.tied, { short: true })}. ${escapeHTML(row.nick)}</span></td><td>${movementBadge(row)}</td><td>${row.pts}</td><td class="col-exact">${row.exact}</td>${isOwner ? `<td class="kick-cell">${row.uid && row.uid !== state.owner ? `<button class="kick-btn" type="button" data-kick-league="${state.code}" data-kick-uid="${escapeHTML(row.uid)}" aria-label="Remove ${escapeHTML(row.nick)}">×</button>` : ""}</td>` : ""}</tr>`
+      `<tr><td class="player-cell"><span class="player-name">${typeof pointsPlaces === "function" ? placeText(pointsPlaces(state.table).get(row.uid)?.rank || index + 1, !!pointsPlaces(state.table).get(row.uid)?.tied, { short: true }) : row.rank || index + 1}. ${escapeHTML(row.nick)}</span></td><td>${movementBadge(row)}</td><td>${row.pts}</td><td class="col-exact">${row.exact}</td>${isOwner ? `<td class="kick-cell">${row.uid && row.uid !== state.owner ? `<button class="kick-btn" type="button" data-kick-league="${state.code}" data-kick-uid="${escapeHTML(row.uid)}" aria-label="Remove ${escapeHTML(row.nick)}">×</button>` : ""}</td>` : ""}</tr>`
     ).join("")}</tbody></table>`;
 }
 
@@ -5818,10 +5818,12 @@ function seasonCardModel(state) {
   return {
     league: state.name,
     headline: `Season table · ${seasonShareFreshness(state)}`,
-    rows: (state.table || []).map((row) => ({
+    rows: (state.table || []).map((row, index) => ({
       // Build 51: the place on points only; `place` is how it's drawn ("=1"), through the one formatter.
-      rank: pointsPlaces(state.table).get(row.uid).rank,
-      place: placeText(pointsPlaces(state.table).get(row.uid).rank, pointsPlaces(state.table).get(row.uid).tied, { short: true }),
+      // (Guarded: the worker's suite lifts this function on its own.)
+      rank: typeof pointsPlaces === "function" ? pointsPlaces(state.table).get(row.uid).rank : row.rank || index + 1,
+      place: typeof pointsPlaces === "function" ? placeText(pointsPlaces(state.table).get(row.uid).rank, pointsPlaces(state.table).get(row.uid).tied, { short: true }) : String(row.rank || index + 1),
+
       nick: row.nick,
       pts: row.pts,
       exact: row.exact,

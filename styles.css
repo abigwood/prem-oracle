@@ -3588,3 +3588,9 @@ main:has(.pk-list.has-detail) .yw-strip { display: none; }
 .week-games-d .pk-list.week-games-list .pk-face { height: 6.25rem; }
 /* Build 49: the Season table while a round is open — the gold AS IT STANDS tag (the week's own colours). */
 .season-standing-tag { display: inline-block; margin-right: 6px; padding: 1px 6px; border-radius: 6px; background: #F2C14E; color: #3D2A00; font-size: .5625rem; font-weight: 900; letter-spacing: .08em; vertical-align: middle; }
+/* Build 50 (Adam, 4 Dec): Who's in's top circles 60pt — code 15pt, ring 4pt, "v" 15pt — on the lock pill's
+   row; on a narrow screen the pill wraps below, the circles stay together. The nudge card's are unchanged. */
+.whos-match { flex-wrap: wrap; row-gap: 8px; }
+.whos-teams { display: inline-flex; flex: none; align-items: center; gap: 8px; }
+.whos-teams .crest-d .team-crest { border-width: 4px; font-size: 15px; }
+.whos-teams .pk-v { font-size: 15px; }

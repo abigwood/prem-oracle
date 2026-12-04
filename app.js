@@ -10304,7 +10304,8 @@ function whosInView() {
   const chips = (list, tick) => list.map((r) => `<span class="whos-chip${tick ? " is-in" : " is-out"}${r.uid === uid() ? " is-you" : ""}">${tick ? '<span aria-hidden="true">✓&nbsp;</span>' : ""}${escapeHTML(r.nick)}</span>`).join("");
   return `<section class="whos-in-d" aria-labelledby="whosInTitle">
     <h2 id="whosInTitle" class="sr-only">Who's in, ${escapeHTML(leagueDisplayName(whosIn.code))}</h2>
-    <div class="whos-match">${crestD(match.player1, 40)}<span class="pk-v">v</span>${crestD(match.player2, 40)}<span class="whos-lock" data-lock-pill="${lockAt}">${escapeHTML(lockPillText(lockAt))}</span></div>
+    <div class="whos-match"><span class="whos-teams">${crestD(match.player1, 60)}<span class="pk-v">v</span>${crestD(match.player2, 60)}</span><span class="whos-lock" data-lock-pill="${lockAt}">${escapeHTML(lockPillText(lockAt))}</span></div>
+
     <div class="whos-count">
       <p class="whos-headline">${inn.length} of ${total} picked</p>
       <div class="whos-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${inn.length}" aria-label="${escapeHTML(`${inn.length} of ${total} picked`)}"><span style="width:${pct}%"></span></div>

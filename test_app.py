@@ -3014,14 +3014,16 @@ class MatesPicksTests(unittest.TestCase):
         section = self.app[self.app.index("// --- Mates' picks, on the fixture card"):self.app.index("function leagueRevealsHtml")]
         self.assertNotIn("setInterval", section)
 
-    def test_show_all_uncovers_rows_without_rebuilding_or_asking(self):
-        branch = self.app[self.app.index('const matesMore = event.target.closest("[data-mates-more]");'):]
-        branch = branch[:branch.index("return;\n  }") + len("return;\n  }")]
-        self.assertIn('rows.classList.add("is-all")', branch)
-        for banned in ("render()", "await", "api(", "fetch"):
-            self.assertNotIn(banned, branch, banned)
-        self.assertIn("MATES_ROWS_SHOWN = 8", self.app)
-        self.assertIn(".mates-rows:not(.is-all) .mates-row:nth-child(n+9)", self.css)
+    def test_every_member_is_listed_with_no_show_all(self):
+        # Build 54 (Adam, 5 Dec): the reveal always lists every member; "Show all N" is gone.
+        fn = self.app[self.app.index("function matesRowList(card)"):]
+        fn = fn[:fn.index("\n}")]
+        self.assertIn("card.rows.map((row) => matesRow(row, card))", fn)
+        for gone in ("Show all", "mates-more", "MATES_ROWS_SHOWN", "slice("):
+            self.assertNotIn(gone, fn, gone)
+        self.assertNotIn("data-mates-more", self.app)
+        self.assertNotIn("MATES_ROWS_SHOWN", self.app)
+        self.assertNotIn("nth-child(n+9)", self.css)
 
     def test_the_fixture_card_reveal_reads_only_what_is_already_loaded(self):
         fn = self.app[self.app.index("function fixtureRevealSection(match)"):]

@@ -4893,11 +4893,6 @@ function seasonTableHtml(state, isOwner) {
 
 // --- Mates' picks, on the fixture card that raises the question -----------
 
-/**
- * How many rows a fixture shows before it offers the rest. Spec §6: a league of
- * thirty must not turn one fixture into a page of scrolling.
- */
-const MATES_ROWS_SHOWN = 8;
 
 /**
  * The client's own read of a fixture's lock, in the SAME precedence the server
@@ -5012,16 +5007,15 @@ function matesRow(row, card) {
 }
 
 /**
- * The rows, with the tail hidden rather than dropped.
+ * Every league member, always (build 54, Adam 5 Dec: "Show all N" is gone).
  *
- * Everything here has already passed the server's gate, so holding the extra
- * rows in the DOM reveals nothing that is not already revealed — and it makes
- * "Show all" a class change instead of a rebuild.
+ * The server sends every eligible member once the gate has opened, and
+ * revealRows orders them: you first, then everyone with a pick, then the
+ * "No pick" players (greyed) at the bottom. The list is part of the page, so the
+ * whole screen scrolls; there is no inner scroll box and nothing held back.
  */
 function matesRowList(card) {
-  const extra = card.rows.length - MATES_ROWS_SHOWN;
-  return `<ul class="mates-rows" data-mates-rows>${card.rows.map((row) => matesRow(row, card)).join("")}</ul>
-    ${extra > 0 ? `<button class="mates-more" type="button" data-mates-more="${escapeHTML(card.id)}">Show all ${card.rows.length}</button>` : ""}`;
+  return `<ul class="mates-rows" data-mates-rows>${card.rows.map((row) => matesRow(row, card)).join("")}</ul>`;
 }
 
 function matesCardBody(card, viewerPicked) {
@@ -7478,8 +7472,10 @@ async function openNotificationTarget(route) {
   // genuinely not on this screen — a fallback, exactly as an unknown one is.
   const row = document.querySelector(`[data-pick-row="${cssEscape(fixtureId)}"]`);
   if (!row) return "fallback:not-on-screen";
+  // Build 54: the opened match is its own screen and starts at its top, "‹ All
+  // picks" included, as a tap opens it. (Centring the card here scrolled a long
+  // reveal list so far that the back link sat half under the header.)
   expandPick(fixtureId);
-  row.scrollIntoView({ block: "center", behavior: "smooth" });
   return "opened";
 }
 
@@ -12092,16 +12088,6 @@ document.addEventListener("click", async (event) => {
   const fold = event.target.closest("[data-season-toggle]");
   if (fold) {
     toggleSeasonSection(fold.dataset.seasonToggle);
-    return;
-  }
-  const matesMore = event.target.closest("[data-mates-more]");
-  if (matesMore) {
-    const card = matesMore.closest("[data-mates-fixture]");
-    const rows = card?.querySelector("[data-mates-rows]");
-    if (rows) {
-      rows.classList.add("is-all");
-      matesMore.remove();
-    }
     return;
   }
   const leagueCountStep = event.target.closest("[data-league-count-step]");

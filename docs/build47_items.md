@@ -7,6 +7,60 @@ Branch `release/1.11`, made from `v1.10.0` (`60d088e`). Uploaded to App Store Co
 | `5df07e3` | All the changes below, plus their tests |
 | `4a7b1bb` | Freeze: 1.11.0 (47), `APP_VERSION` 1.11.0, cache tags `20261204a`, production native sync |
 
+## Build 53 (follow-up): League's pills stay on one row at every width
+
+Uploaded to App Store Connect at 15:30 GMT on 5 December as 1.11.0 (53), with "TestFlight Internal Only" off ("Upload succeeded", "EXPORT SUCCEEDED").
+
+| Commit | What |
+|---|---|
+| `7538eca` | The change and its tests |
+| `d1edcde` | Freeze: 1.11.0 (53), cache tags `20261204g` |
+
+### Why builds 51 and 52 wrapped
+- **Adam's phone runs Display Zoom, so the web view is about 320pt wide.** Measured at 393pt, build 52's native app was one row; at 320pt the fourth pill dropped to a second line.
+- **The cause:** the row was `flex-wrap: wrap` with padded pills sized to their text. Four of them, plus Share's word, didn't fit in 286pt.
+- **Not the cause:** caching. The device loaded build 52's stylesheet.
+
+### The fix (Adam's spec)
+- **Three equal text pills:** This week · Season · 🏆 Cabinet, each `flex: 1 1 0`, 44pt high.
+- **Share:** a round green ⇧ icon button, 44×44pt, `aria-label "Share this table"`, at the end of the same row.
+- **Text:** 14pt, dropping to 13pt only at 340pt and below. It never wraps and is never cut off.
+  - **The row:** `flex-wrap: nowrap`, with a 6pt gap (4pt at 340pt and below).
+  - **Cabinet:** the cup sits in its own span with a 3pt gap (2pt at 340pt and below), so "🏆 Cabinet" keeps its space.
+- **Unchanged:** VoiceOver still reads "Cabinet", and the table, the ‹ Week › row and Share's behaviour are as before.
+
+### Proof on the simulator: archived build 53's own web files
+The files were byte-identical to the repo and the archive, with stylesheet `styles.css?v=20261204g`. A debug-only readout (never shipped) measured what WebKit laid out:
+
+| Width | Device | Text | This week | Season | 🏆 Cabinet | Share | One row |
+|---|---|---|---|---|---|---|---|
+| **320pt** | iPhone 16, Display Zoom (Larger Text) | 13pt | 66.1 of 70.0 | 48.3 of 70.0 | **68.4 of 70.0** | 44×44 | yes |
+| **375pt** | iPhone SE (3rd gen) | 14pt | 70.6 of 80.0 | 51.6 of 80.0 | **77.9 of 80.0** | 44×44 | yes |
+| **393pt** | iPhone 16 | 14pt | 70.6 of 86.0 | 51.6 of 86.0 | 77.9 of 86.0 | 44×44 | yes |
+| **430pt** | iPhone 15 Pro Max | 14pt | 70.6 of 98.0 | 51.6 of 98.0 | 77.9 of 98.0 | 44×44 | yes |
+
+- **How to read it:** "text of room" is the label's laid-out width against the pill's inner width. Every pill fits and every pill is 44pt high.
+- **Share:** ends at the row's right edge at every width.
+- **"lines 3" in the readouts:** this is the three text pieces of "🏆 Cabinet" (cup, gap, word) on one line, not three lines.
+
+### Tests
+- **`test/build53.test.mjs` adds 5 tests:** the row doesn't wrap, with its 6pt gap; the pills are equal; Share is 44pt, round, green, with its aria-label; the ≤340pt rule (13pt); and on boot, the order This week · Season · 🏆 Cabinet, then Share, on one row.
+- **Updated:** the build 41/51 test and the build 51 test that pinned the markup and rules this build replaced.
+- **Totals:** **1068** app, **962** worker (including the season snapshot, committed but not deployed), **274** Python, all passing.
+
+### Screenshots (`docs/build53/`)
+
+| File | Shows |
+|---|---|
+| `league-320pt.png` | 320pt (Display Zoom): one row, 13pt |
+| `league-375pt.png` | 375pt (iPhone SE) |
+| `league-393pt.png` | 393pt (iPhone 16) |
+| `league-430pt.png` | 430pt (iPhone 15 Pro Max) |
+| `readout-320pt.png` … `readout-430pt.png` | The same screens with the debug readout showing the measurements above |
+
+### Noticed, not changed
+At 320pt the header's gold "AS IT STANDS" badge is cut to "AS IT STAN…" next to a long league name. This was already there before build 53 and isn't part of this build's brief.
+
 ## Build 52 (follow-up): past-week links fill the row; "Couldn't refresh" on good Wi-Fi fixed
 
 Uploaded to App Store Connect at 18:55 GMT on 4 December as 1.11.0 (52), with "TestFlight Internal Only" off.

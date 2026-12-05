@@ -780,9 +780,6 @@ th.wins-col { font-size: .92rem; }
 .mates-empty { margin: 8px 0 0; color: var(--muted); font-size: .76rem; }
 .mates-count { margin: 4px 0 0; color: var(--ink); font-size: .76rem; font-weight: 800; }
 .mates-rows { margin: 9px 0 0; padding: 0; list-style: none; }
-/* The tail is present but hidden until asked for — it is all revealed data,
-   so nothing is being withheld from the page that the page may not show. */
-.mates-rows:not(.is-all) .mates-row:nth-child(n+9) { display: none; }
 .mates-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
@@ -825,17 +822,6 @@ th.wins-col { font-size: .92rem; }
   text-align: center;
 }
 .mates-pts.is-exact { color: var(--white); background: var(--green); }
-.mates-more {
-  margin: 8px 0 0;
-  padding: 7px 10px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  color: var(--purple);
-  background: var(--white);
-  font-size: .74rem;
-  font-weight: 800;
-  cursor: pointer;
-}
 /* The same reveal, riding under an expanded fixture card. */
 .fixture-reveal { margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--line); }
 .section-head .pick-progress { margin-top: 5px; color: var(--green); font-weight: 800; }
@@ -3664,3 +3650,27 @@ main:has(.pk-list.has-detail) .yw-strip { display: none; }
   .board-pills .board-pill { padding: 0 1px; gap: 2px; font-size: 13px; }
   .board-pills .pill-cup { font-size: .82em; }
 }
+
+/* ==========================================================================
+   Build 54 (Adam, 5 Dec).
+   ========================================================================== */
+/* 1 · An opened kicked-off match lists every member (no "Show all N"). The list
+   is part of the page: main is the one scroller, the bottom nav stays fixed. */
+.pk-list.has-detail .mates-rows { max-height: none; overflow: visible; }
+/* 2 · "‹ All picks": a full 44pt target, never squeezed (build 44's short-phone
+   24pt rule included), fully visible at the top of the opened match. */
+.pk-detail-back .link-d,
+main:has(.pk-list.has-detail .pk-detail) .pk-detail-back .link-d {
+  display: inline-flex; align-items: center; min-width: 44px; min-height: 44px;
+  padding: 0 12px 0 0; line-height: 1;
+}
+main:has(.pk-list.has-detail) .pk-detail-back { margin: 0; }
+/* 3 · The header's status badge (AS IT STANDS, SETTLED, 6 OF 6…) never
+   truncates: 10pt, full width. The title gives way first, with "…" (it grows to
+   its own width at most, from a 5.5em basis); when even 5.5em of title and the
+   badge cannot share the line, the badge drops to its own line under the title. */
+.tab-title-row { flex-wrap: wrap; row-gap: 3px; }
+.tab-title-row > .tab-title { flex: 1 1 5.5em; min-width: 0; max-width: max-content; }
+.tab-title-row > .status-pill { flex: none; min-width: auto; max-width: none; padding: 3px 8px; font-size: 10px; overflow: visible; text-overflow: clip; }
+.tab-title-row > .status-pill > span[aria-hidden] { overflow: visible; text-overflow: clip; }
+.tab-title-row.is-back { flex-wrap: nowrap; }

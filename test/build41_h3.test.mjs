@@ -216,7 +216,8 @@ test("build 41 · 17 / 51: '⇧ Share' at the end of This week / Season / 🏆 C
   assert.match(H3, /\.board-share \{[^}]*margin-left: auto;[^}]*background: #14E77C;/);
   assert.match(H3, /\.board-pill \{ box-sizing: border-box; height: 44px; min-height: 44px; padding: 0 10px; font-size: 14px; line-height: 1; \}/);
   assert.match(H3, /\.board-pills \.board-share \{ height: 44px; min-height: 44px; min-width: 44px; padding: 0 12px; font-size: 14px; line-height: 44px; \}/);
-  assert.match(sourceOf("leagueSliceD"), /pill\("cabinet", "🏆 Cabinet"\)\}<button type="button" class="board-share" data-share-board="\$\{leagueBoard\}"/);
+  // Build 53: the cup sits in its own span (so it can shrink at 320pt); Share follows on the same row.
+  assert.match(sourceOf("leagueSliceD"), /pill\("cabinet", '<span class="pill-cup">🏆<\/span> Cabinet'\)\}\s*<button type="button" class="board-share" data-share-board="\$\{leagueBoard\}"/);
 });
 
 /** A league with a settled Matchweek 22 and a published, unplayed 23. */

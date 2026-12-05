@@ -10805,7 +10805,8 @@ function leagueSliceD(state) {
       ${matesBtn}
       ${isAdmin ? adminRoundControls(state) : ""}
       <div class="board-d">
-        <div class="board-pills">${pill("week", isSlotKey(current) ? "This round" : "This week")}${pill("season", "Season")}${pill("cabinet", "🏆 Cabinet")}<button type="button" class="board-share" data-share-board="${leagueBoard}" aria-label="Share this table"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7"/></svg><span class="board-share-word">Share</span></button></div>
+        <div class="board-pills">${pill("week", isSlotKey(current) ? "This round" : "This week")}${pill("season", "Season")}${pill("cabinet", '<span class="pill-cup">🏆</span> Cabinet')}
+<button type="button" class="board-share" data-share-board="${leagueBoard}" aria-label="Share this table"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7"/></svg><span class="board-share-word">Share</span></button></div>
         ${nav}
         <div class="board-body">${body}
         ${lonely}

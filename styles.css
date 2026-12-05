@@ -3632,3 +3632,35 @@ main:has(.pk-list.has-detail) .yw-strip { display: none; }
 }
 /* Whole words, never cut with "…": one line from 375pt up, two centred lines on a narrower phone. */
 .past-week-links > * > span { overflow-wrap: normal; }
+
+/* ==========================================================================
+   Build 53 (Adam, 5 Dec): League's pill row — three equal text pills (This week ·
+   Season · 🏆 Cabinet) and Share as a round green ⇧ icon button, 44×44pt, at the
+   end of the same row. 14pt text (13pt only on the narrowest rows, ~320pt
+   screens); never wraps, never truncates.
+   Why builds 51–52 wrapped on Adam's phone: the row was allowed to wrap
+   (flex-wrap: wrap) and, at ~320pt (Display Zoom), four content-sized pills
+   (93 + 74 + 98 + 44pt + gaps) didn't fit, so Share dropped to row 2. In the iOS
+   Simulator at 393pt it was one row; the shipped styles.css was build 52's.
+   ========================================================================== */
+.board-pills { flex-wrap: nowrap; align-items: center; gap: 6px; container-type: inline-size; }
+.board-pills .board-pill {
+  display: flex; flex: 1 1 0; align-items: center; justify-content: center;
+  box-sizing: border-box; min-width: 0; height: 44px; min-height: 44px; margin: 0; padding: 0 3px; gap: 3px;
+  font-size: 14px; line-height: 1; text-align: center; white-space: nowrap; overflow: visible;
+}
+.board-pills .board-share {
+  display: flex; flex: none; align-items: center; justify-content: center;
+  box-sizing: border-box; width: 44px; min-width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0;
+  border-radius: 50%; line-height: 1; overflow: hidden;
+}
+.board-pills .board-share svg { flex: none; width: 16px; height: 16px; }
+.board-pills .board-share-word { display: none; }
+/* The narrowest screens (≤340pt — Display Zoom, SE 1st gen): 13pt, and a little less air
+   (4pt gaps, 4pt row padding, 1pt pill padding, a slightly smaller 🏆), so every label
+   stays whole on one line beside the 44pt Share. Measured in the iOS Simulator at 320pt. */
+@media (max-width: 340px) {
+  .board-pills { gap: 4px; padding-left: 4px; padding-right: 4px; }
+  .board-pills .board-pill { padding: 0 1px; gap: 2px; font-size: 13px; }
+  .board-pills .pill-cup { font-size: .82em; }
+}

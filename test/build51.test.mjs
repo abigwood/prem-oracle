@@ -118,11 +118,12 @@ test("51 · 1: League's green button 40pt high, 15pt text; the four pills 44pt, 
   assert.match(lastRule(".league-d .cta-d.cta-one.admin-live-cta, .league-d .cta-d.cta-one.mates-cta-d"), /height: 40px; min-height: 40px;/);
   assert.match(lastRule(".league-d .cta-d.cta-one.admin-live-cta .cta-d-main, .league-d .cta-d.cta-one.mates-cta-d .cta-d-main"), /font-size: 15px;/);
   assert.match(lastRule(".board-pill"), /height: 44px; min-height: 44px;[^}]*font-size: 14px;/);
-  assert.match(lastRule(".board-pills .board-share"), /height: 44px; min-height: 44px; min-width: 44px;[^}]*font-size: 14px;/);
-  assert.match(sourceOf("leagueSliceD"), /pill\("cabinet", "🏆 Cabinet"\)/);
+  // Build 53: Share became a round 44×44 icon button (see build53.test.mjs).
+  assert.match(lastRule(".board-pills .board-share"), /width: 44px; min-width: 44px; height: 44px; min-height: 44px;/);
+  assert.match(sourceOf("leagueSliceD"), /pill\("cabinet", '<span class="pill-cup">🏆<\/span> Cabinet'\)/);
   assert.doesNotMatch(sourceOf("leagueSliceD"), /🏆 Trophy cabinet/);
-  // A narrow row wraps rather than overflowing (measured: one row at 375pt and 393pt, two at 320pt).
-  assert.match(lastRule(".board-pills"), /flex-wrap: wrap;/);
+  // Build 53: one row at every width — it no longer wraps (it did at ~320pt, Adam's phone).
+  assert.match(lastRule(".board-pills"), /flex-wrap: nowrap;/);
 });
 
 test("51 · 1: the past-week links keep their height inside the scrolling card — never clipped", () => {

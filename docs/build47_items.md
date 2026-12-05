@@ -7,6 +7,66 @@ Branch `release/1.11`, made from `v1.10.0` (`60d088e`). Uploaded to App Store Co
 | `5df07e3` | All the changes below, plus their tests |
 | `4a7b1bb` | Freeze: 1.11.0 (47), `APP_VERSION` 1.11.0, cache tags `20261204a`, production native sync |
 
+## Build 54 (follow-up): the opened kicked-off match lists everyone; "‹ All picks" never under the header; the header badge never truncates
+
+Archived as 1.11.0 (54). **Not uploaded yet:** at 16:05 GMT on 5 December the export stopped with "Failed to Use Accounts" ("Invalid credentials in keychain … missing Xcode-Username"). The Mac was locked at the time; the same command uploaded build 53 at 15:30. The upload is one command, run once the Mac is unlocked, with "TestFlight Internal Only" off.
+
+| Commit | What |
+|---|---|
+| `9ce1d88` | The three changes and their tests |
+| `9993b41` | Freeze: 1.11.0 (54), cache tags `20261205a` |
+
+### 1. Every member, no "Show all N"
+- **Now:** KICKED OFF · PICKS REVEALED lists every league member.
+  - You come first, highlighted, then everyone with a pick, then the "No pick" players at the bottom, greyed.
+  - The server already sent every member in that order. The app hid everything past the eighth behind "Show all N", and that button is gone.
+- **Scrolling:** the list is part of the page. The page is the only scroller, there's no box inside a box, and the bottom nav stays fixed.
+- **Big leagues:** this works the same for 30 or more players. The tests cover 11 and 30.
+
+### 2. "‹ All picks" half under the header
+- **The cause:** when an alert, such as "picks revealed" at kick-off, opened the match, `openNotificationTarget` centred the card (`scrollIntoView`).
+  - With a long reveal list, that scrolled the page up under the header.
+  - Reproduced at 320×693: a 115pt scroll, with the link and the top of the card hidden. A smaller scroll leaves half the link showing, which is what Adam saw.
+- **The fix:** the match now opens at its top, as it does when tapped.
+- **The link:** a 44pt target, including on short phones, where build 44 had shrunk it to 24pt.
+- **On the archived build at 375pt, opened from the alert path:** the link sits at 113, below the header's bottom at 95, and is 44pt high. A tap at the link hits the link.
+
+### 3. The header badge (AS IT STANDS, SETTLED, 6 OF 6…)
+- **Never truncates:** 10pt, shown in full.
+- **What gives way instead:** the title and the league name, each ending in "…".
+- **Last resort:** when even 5.5em of title can't sit beside the badge, the badge drops to its own line under the title. With the current titles this isn't needed at 320pt.
+- **At a 320px layout with "Spreadsheet Phil's Mega League":** "My League" in full, "AS IT STANDS" in full at 10px beside it, and "Spreadsheet Phil's Mega …" on the line below.
+
+### Proof
+- **Native, the archived build's own files:** 393pt (iPhone 16) and 375pt (iPhone SE), against the local sim worker's s3r stage, with LIV v AVL kicked off two minutes earlier. The league has 15 members: 13 with a pick, plus Kav and Gaz with none.
+  - **393pt:** 15 of 15 rows; the back link is fully visible and 44pt; the only scroller is `main`; the nav is fixed.
+  - **375pt:** the same.
+  - **375pt, opened from the alert path:** the same.
+- **Header at 320pt:** the Mac's display was locked, so Display Zoom couldn't be switched on (it has to be clicked in Settings).
+  - Instead, the same native WebKit was given a 320px layout viewport through the viewport tag in a debug-only staging. That is the width Display Zoom gives the web view (`innerWidth` 320).
+  - The league name was set in the page for the screenshot. Neither change is in the shipped files.
+
+### Tests
+- **`test/build54.test.mjs` adds 7 tests:**
+  - **Leagues of 11 and 30:** every member listed, you first, picks then "No pick", no button, and no CSS hiding rows.
+  - **Scrolling:** no inner scroll box.
+  - **The alert path:** no centring.
+  - **The link:** 44pt.
+  - **On the real worker (s3r):** the in-play game opened from its alert, with every member, no button, and the page at its top.
+  - **The header badge:** the rules above.
+- **Updated to the new rule:** the Python test and the worker-side app tests (`worker/test/mates_view.test.mjs`, test file only, no worker code) that pinned "Show all", and the N3 deep-link test that pinned the centring.
+- **Totals:** **1075** app, **962** worker, **274** Python, all passing.
+
+### Screenshots (`docs/build54/`)
+
+| File | Shows |
+|---|---|
+| `match-393pt-top.png`, `match-375pt-top.png` | The opened in-play match: "‹ All picks", the card, the list starting with you |
+| `match-393pt-bottom-no-picks.png`, `match-375pt-bottom-no-picks.png` | Scrolled to the end: the rest of the list, "No pick" greyed at the bottom, the nav fixed |
+| `readout-393pt.png`, `readout-375pt.png`, `readout-375pt-opened-from-alert.png` | The same with the debug readout (the numbers above) |
+| `header-320pt-long-league-name.png`, `readout-header-320pt.png` | The League header at a 320px layout with a long league name |
+| `before-web-320-alert-open-back-link-hidden.png` | Before (build 53, web at 320×693): opened from an alert, the link is hidden under the header |
+
 ## Build 53 (follow-up): League's pills stay on one row at every width
 
 Uploaded to App Store Connect at 15:30 GMT on 5 December as 1.11.0 (53), with "TestFlight Internal Only" off ("Upload succeeded", "EXPORT SUCCEEDED").

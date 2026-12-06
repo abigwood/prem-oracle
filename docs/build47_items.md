@@ -9,7 +9,7 @@ Branch `release/1.11`, made from `v1.10.0` (`60d088e`). Uploaded to App Store Co
 
 ## Build 54 (follow-up): the opened kicked-off match lists everyone; "‹ All picks" never under the header; the header badge never truncates
 
-Archived as 1.11.0 (54). **Not uploaded yet:** at 16:05 GMT on 5 December the export stopped with "Failed to Use Accounts" ("Invalid credentials in keychain … missing Xcode-Username"). The Mac was locked at the time; the same command uploaded build 53 at 15:30. The upload is one command, run once the Mac is unlocked, with "TestFlight Internal Only" off.
+Archived as 1.11.0 (54). Uploaded to App Store Connect at 21:15 GMT on 6 December, with "TestFlight Internal Only" off ("Upload succeeded", "EXPORT SUCCEEDED"). The first try, at 16:05 GMT on 5 December, had stopped with "Failed to Use Accounts" while the Mac was locked; a retry at 20:49 on 6 December failed the same way until Adam signed back in to Xcode → Accounts.
 
 | Commit | What |
 |---|---|

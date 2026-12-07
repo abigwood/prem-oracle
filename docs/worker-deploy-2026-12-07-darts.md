@@ -85,3 +85,33 @@ npx wrangler rollback 1385d4a5-6c55-4389-bf8b-a94334fd23a5 --message "roll back 
   - The join attempt did create `user:simtaff` and its recovery lookup.
 - **Removed:** both keys were deleted through the worker's own `POST /account/delete` (`{"uid":"simtaff"}`). Both now read 404.
 - **Prevented:** staging now substitutes with `perl` and refuses to install unless the app points at `127.0.0.1`. The debug helper does nothing unless its API is local.
+
+### Head to head and the Oracle forecast (Adam's go), 21:22 and 21:24 UTC
+
+| | Version | Source |
+|---|---|---|
+| Before | `7f43519d-637b-4126-8e34-64abfccf2d65` | `248eacb` plus `DARTSAPI_KEY` |
+| Deployed | `534b9bc2-7918-48ff-a95e-509bed330883` | `5942d07`, 21:22 UTC |
+| **Live** | **`4e391174-1e65-41bc-8e3a-5022ec08dbc0`** | `6fb051c`, 21:24 UTC: reads the head-to-head `average` field exactly, as checked against the live answer |
+
+- **What it adds:** the darts day view gains `h2h` and `forecast` (with `basis`) on unplayed matches. Nothing else changes.
+- **Forecast inputs, in order:**
+  1. each player's average in their previous Worlds match, from Wikipedia's Schedule;
+  2. the averages across their meetings, from dartsapi's head-to-head;
+  3. neither: head to head only.
+- **dartsapi calls:** made from the `*/2` tick only, while `DARTSAPI_KEY` is set.
+  - At most 12 a tick and 400 a UTC day, under the free key's 60/min and 500/day.
+  - A pair is refreshed at most daily, a player id at most weekly.
+  - A 429 ends the tick; a 402 stops all calls for that day.
+  - Everything is cached in `dstats:v1:<ev>:<year>`. One raw answer is kept for a week (`dapi:sample:h2h`) to check its shape.
+- **Parity on the exact build**, against the live 1.11 source:
+  - flags off: 137 of 137 identical;
+  - darts on: the same 17 darts-only differences as before, and KV differences only in darts keys.
+- **Football:** 36 of 36 live spot checks identical after each deploy (`before-stats.json`, `after-stats.json`, `after-stats2.json`).
+- **First live fetch, 21:23 UTC:** 8 players found, 4 head-to-heads read, 12 calls.
+  - The answer's real shape is `data.players[]` with `wins` and `average`, plus `meetings` and `matches`.
+  - A read-only run of `enrichDay` over live KV gave:
+    - Hopp v Ritchie: 79% · 3–0 ("Based on averages in their meetings");
+    - Littler v Kist: 88% · 3–0;
+    - two first meetings: head to head only, forecast hidden.
+- **Rollback:** unchanged. Drop the `*/2` trigger, then `npx wrangler rollback 1385d4a5-6c55-4389-bf8b-a94334fd23a5`. To go back only to darts without stats, roll back to `7f43519d-637b-4126-8e34-64abfccf2d65` (keep the trigger). The `dstats:` and `dapi:` keys can stay.

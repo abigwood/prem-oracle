@@ -3745,7 +3745,11 @@ body.view-home { background: #F4F5F8; }
 .home-head { display: flex; flex-direction: column; min-width: 0; }
 .home-hi { color: #9AA3B5; font-size: .8125rem; font-weight: 700; }
 .home-title { color: #fff; font-size: 1.5rem; font-weight: 900; line-height: 1.15; }
-.home-d { display: flex; flex-direction: column; min-height: calc(100dvh - 240px); padding: 0; box-sizing: border-box; }
+/* Home fills main down to the tab bar, like football's full-height views, and
+   ends one card-gap (12px) above it — never under it. */
+main:has(.home-d) { display: flex; flex-direction: column; padding-bottom: calc(var(--nav-total-height) + 12px); }
+main:has(.home-d) > :not(.home-d) { flex: none; }
+.home-d { flex: 1 0 auto; display: flex; flex-direction: column; padding: 0; box-sizing: border-box; }
 .sport-cards { flex: 1; display: flex; flex-direction: column; gap: 12px; }
 .sport-card {
   flex: 1 1 0; min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
@@ -3820,11 +3824,14 @@ body.sport-darts { background: #F5F3EE; }
 .dk-notice.is-wait p { color: #6B6760; }
 
 /* Sessions and match cards */
-.dk-sess { display: flex; justify-content: space-between; align-items: center; padding: 6px 2px 0; }
+.dk-sess { display: flex; justify-content: space-between; align-items: center; padding: 6px 0 0 2px; }
+/* Centred over the score boxes: the box's width at the card's right inset (1px border + 12px padding). */
+.dk-sess .dk-sets { flex: none; width: 32px; margin-right: 13px; text-align: center; letter-spacing: .06em; }
+.dk-match { position: relative; }
 .dk-match { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 1px solid #E2DED5; border-radius: 14px; background: #fff; color: #17150F; font: inherit; text-align: left; cursor: pointer; }
 .dk-when { flex: none; width: 58px; display: flex; flex-direction: column; line-height: 1.25; }
 .dk-first { font-size: .625rem; font-weight: 800; color: #B34700; }
-.dk-time { font-size: .9375rem; font-weight: 900; }
+.dk-time { font-size: .9375rem; font-weight: 900; white-space: nowrap; }
 .dk-bo { font-size: .656rem; font-weight: 700; color: #6B6760; white-space: nowrap; }
 .dk-players { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .dk-prow, .dk-mrow { display: flex; align-items: center; gap: 8px; }
@@ -3836,10 +3843,6 @@ body.sport-darts { background: #F5F3EE; }
 .dk-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .dk-result { font-size: .8125rem; font-weight: 900; color: #16181D; }
 .dk-live { font-size: .625rem; font-weight: 900; letter-spacing: .08em; color: #E2231A; }
-.dk-pts { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 8px; font-size: .75rem; font-weight: 900; background: #EFEBE3; color: #6B6760; white-space: nowrap; }
-.dk-pts.is-win { background: #E6F3EB; color: #1A8F4A; }
-.dk-pts.is-exact { background: #1A8F4A; color: #fff; }
-.dk-pts.is-void { background: #EFEBE3; color: #6B6760; }
 
 /* The match */
 .dk-back { align-self: flex-start; border: 0; background: none; color: #16181D; font: inherit; font-size: 1rem; font-weight: 800; padding: 4px 0; cursor: pointer; }
@@ -3880,14 +3883,13 @@ body.sport-darts { background: #F5F3EE; }
 .dk-podrow { display: flex; align-items: center; gap: 8px; min-height: 32px; font-weight: 800; }
 .dk-prow-day { display: block; width: 100%; min-height: 40px; padding: 0 12px; border: 0; border-top: 1px solid #EFEBE3; background: none; font: inherit; font-weight: 800; text-align: left; color: #16181D; }
 .dk-board .invite-row-d { padding: 8px 10px 10px; }
-.dk-invite { background: #1A8F4A; }
 
 /* Rules */
 .dk-rules p { margin: 6px 0 0; font-size: .875rem; line-height: 1.45; color: #3B372F; }
 .dk-big { font-size: 1rem !important; font-weight: 600; }
 .dk-rule { display: grid; grid-template-columns: 64px 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid #EFEBE3; }
-.dk-rule b { grid-row: 1 / 3; justify-self: start; }
-.dk-rule span { font-weight: 800; font-size: .875rem; }
+.dk-rule .score-badge { grid-row: 1 / 3; justify-self: start; }
+.dk-rule > span:not(.pts-badge) { font-weight: 800; font-size: .875rem; }
 .dk-rule small { color: #6B6760; font-size: .75rem; font-weight: 600; }
 .dk-credit { text-align: center; }
 
@@ -3917,13 +3919,20 @@ body.dk-layered { overflow: hidden; }
 .dk-pcount { display: flex; justify-content: space-between; align-items: center; font-size: .8125rem; font-weight: 800; }
 .dk-reset { border: 0; background: none; color: #E2231A; font: inherit; font-weight: 800; font-size: .8125rem; cursor: pointer; padding: 6px 0; }
 
-/* Sheets */
-.dk-sheet { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; justify-content: flex-end; }
-.dk-scrim { position: absolute; inset: 0; background: rgba(22, 24, 29, .45); }
-.dk-sheet-panel { position: relative; display: flex; flex-direction: column; gap: 8px; max-height: 85vh; overflow-y: auto; padding: 16px 16px calc(18px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; background: #F5F3EE; color: #17150F; }
-.dk-sheet-panel h2 { margin: 0 0 4px; font-size: 1.25rem; font-weight: 900; }
-.dk-sheet-panel p { margin: 0; color: #6B6760; font-size: .875rem; font-weight: 600; }
-.dk-sheet-done { align-self: flex-end; border: 0; background: none; color: #E2231A; font: inherit; font-weight: 800; cursor: pointer; }
+/* Sheets: football's <dialog> (see dartsSyncDialog), in darts colours. */
+#dartsDialog { color: #17150F; }
+#dartsDialog::backdrop { background: rgba(22, 24, 29, .55); }
+#dartsDialog:focus { outline: none; }
+#dartsDialog input { margin-bottom: 12px; font-size: 1rem; }
+#dartsDialog input:focus { border-color: #16181D; box-shadow: 0 0 0 3px rgba(226, 35, 26, .18); }
+#dartsDialog .primary { background: #E2231A; box-shadow: 0 3px 0 #A3140F; min-height: 48px; }
+#dartsDialog .primary:disabled { opacity: .6; }
+#dartsDialog .sheet-done { color: #E2231A; }
+#dartsDialog .dk-switch { margin-bottom: 4px; }
+#dartsDialog .dk-error { margin: 12px 0 0; }
+/* Football's points badges, sized for the darts rows (colours are football's own). */
+.pts-badge.dk-badge { padding: 2px 8px; font-size: .75rem; }
+.dk-sheet-list { display: flex; flex-direction: column; gap: 8px; }
 .dk-field { display: flex; flex-direction: column; gap: 4px; font-size: .75rem; font-weight: 800; color: #6B6760; }
 .dk-field input { min-height: 44px; padding: 0 12px; border: 1.5px solid #CFC9BE; border-radius: 12px; background: #fff; font: inherit; font-size: 1rem; color: #17150F; }
 .dk-lrow { display: flex; flex-direction: column; align-items: flex-start; width: 100%; min-height: 52px; padding: 8px 12px; border: 1px solid #E2DED5; border-radius: 12px; background: #fff; font: inherit; text-align: left; cursor: pointer; }
@@ -3931,6 +3940,7 @@ body.dk-layered { overflow: hidden; }
 .dk-lrow span { font-size: .75rem; color: #6B6760; font-weight: 700; }
 .dk-lrow.is-on { border-color: #16181D; box-shadow: inset 0 0 0 1px #16181D; }
 @media (max-width: 360px) {
+  .dk-strip-extra { display: none; }
   .dk-night-tour { display: none; }
   .dk-night { gap: 6px; }
   .dk-tabs { gap: 4px; padding: 8px 8px 6px; }
@@ -3938,3 +3948,32 @@ body.dk-layered { overflow: hidden; }
   .dk-tab.is-share { flex: 0 0 40px; }
   .dk-share-word { display: none; }
 }
+
+/* My Picks: the lock bar and YOUR NIGHT stay; only the list scrolls (football's .pk-list). */
+main:has(.dk-picks) { display: flex; flex-direction: column; padding-bottom: calc(var(--nav-total-height) + 8px); }
+main:has(.dk-picks) > :not(.dk-picks) { flex: none; }
+.dk-page.dk-picks { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: 12px; }
+/* "＋ New league" in darts black, not football purple. */
+.invite-row-d .ghost-pill.dk-ghost { border-color: #16181D; color: #16181D; }
+/* Football's "Pick saved" on a darts card: beside the score boxes, not over them. */
+.dk-match .pk-saved { top: 50%; right: 52px; transform: translateY(-50%); padding: 2px 6px; border-radius: 6px; background: #fff; }
+/* The darts create / join / add dialogs open near the top, not centred, so every
+   field clears the software keyboard even on a small (320pt) screen. */
+#dartsDialog:not(.sheet) { margin-top: calc(env(safe-area-inset-top, 0px) + 12px); margin-bottom: auto; max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 24px); overflow-y: auto; }
+
+/* Head to head and the Oracle forecast (the prototype's DMatch panels). */
+.dk-h2h, .dk-fc { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; }
+.dk-h2h-row { display: flex; align-items: center; }
+.dk-h2h-name { flex: 1; min-width: 0; font-size: 1rem; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dk-h2h-n { width: 34px; text-align: center; font-size: 1.375rem; font-weight: 900; color: #6B6760; }
+.dk-h2h-n.is-top { color: #E2231A; }
+.dk-h2h-line { margin: 0; font-size: .75rem; font-weight: 700; color: #6B6760; }
+.dk-bar { display: flex; gap: 3px; }
+.dk-bar span { height: 7px; background: #BDB7AC; }
+.dk-bar span:first-child { border-radius: 4px 0 0 4px; }
+.dk-bar span:last-child { border-radius: 0 4px 4px 0; }
+.dk-bar span.is-a { background: #E2231A; }
+.dk-fc-row { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: .875rem; font-weight: 800; color: #6B6760; }
+.dk-fc-row .is-top { color: #E2231A; }
+.dk-fc-likely { font-size: .75rem; text-align: center; }
+@media (max-width: 360px) { .dk-fc-row { font-size: .8125rem; } .dk-fc-likely { font-size: .6875rem; } }

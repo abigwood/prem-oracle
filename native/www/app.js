@@ -1,6 +1,6 @@
 const SEASON_START = new Date("2026-08-21T20:00:00+01:00");
 const SEASON_START_DATE = "2026-08-21";
-const APP_BUILD = "20261207b";
+const APP_BUILD = "20261207c";
 // v1.10: the marketing version this build reports to the worker. The worker is
 // shared with 1.9 apps, which report none; every v1.10 alert (the 1-hour lock,
 // Round complete, the admin reminder) and the per-type alert preferences go
@@ -8279,6 +8279,8 @@ function resultsCard(state, round, period, me) {
     weekRank: sharedRankByUid(round.table).get(me),
     // Build 49: the places as shown, "=" where shared (the season's is the table's own rank).
     weekPlace: weekPlaceOf(round.table, me).text,
+    // Build 56: the week-finish emoji (the Cabinet's set) from the same place.
+    weekMedal: resultsMedal(weekPlaceOf(round.table, me).rank),
     seasonPlace: seasonPlaceOf(season, me).text,
     winner: (round.winners || []).includes(me),
     seasonRank,
@@ -8304,6 +8306,11 @@ function resultsMoveBadge(move) {
   return `<span class="movement movement-${mark.dir}">${mark.glyph}${mark.magnitude ? mark.magnitude : ""}</span>`;
 }
 
+/** Build 56: 1st/=1st 🏆, 2nd/=2nd 🥈, 3rd/=3rd 🥉, else none — the Cabinet's emoji. */
+function resultsMedal(rank) {
+  return ({ 1: PLACE_EMOJI.gold, 2: PLACE_EMOJI.silver, 3: PLACE_EMOJI.bronze })[rank] || "";
+}
+
 function yourResultsBlock(cards, { heading = false } = {}) {
   if (!cards.length) return "";
   const s = resultsSummary(cards);
@@ -8323,6 +8330,7 @@ function yourResultsBlock(cards, { heading = false } = {}) {
       <span class="results-league-line" aria-hidden="true">This week ${escapeHTML(card.weekPlace)} · +${card.weekPts}</span>
       <span class="results-league-line" aria-hidden="true">Season ${escapeHTML(card.seasonPlace)} ${resultsMoveBadge(card.seasonMove || 0)}</span>
 
+      <span class="results-medal" aria-hidden="true">${card.weekMedal || ""}</span>
       <span class="results-go" aria-hidden="true">›</span>
     </button>`).join("")}
   </section>`;

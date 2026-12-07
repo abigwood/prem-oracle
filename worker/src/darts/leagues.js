@@ -1,0 +1,119 @@
+// v1.12 darts leagues: the shared league engine (../sports/engine.js) with the
+// darts DESCRIPTION — the Worlds, per-session locks and reveals, a league's
+// matches-a-day (4 or 6), the top-seeds Oracle, sets-to-win by round, and
+// walkovers void (never replaced). Every route sits behind DARTS_ENABLED.
+//
+// KV: dleague:, dlink:, dsel:, dday:, dcron:, dtrace:, dev:, dpicks:,
+// dintent:account:, user:<uid>.dartsLeagues — see the engine's header.
+import * as engine from "../sports/engine.js";
+import { sportEnv, SPORT_VIEWS } from "../tennis/kvview.js";
+import { DARTS_EVENTS, DARTS_SKIN, NEED_SETS, ROUND_LABELS, currentOrNextEvent } from "./config.js";
+import { dsnapKey, dlocksKey, eventYear } from "./ingest.js";
+import { DEFAULT_PER_DAY, PER_DAY_CHOICES, validatePick, pickError, score, dayRule, autoPick, cutOff, known, sessionLock, isWalkover } from "./logic.js";
+
+function target(body, nowMs) {
+  if (body.event != null || body.year != null) {
+    const e = eventYear(String(body.event || ""), Number(body.year));
+    return e ? { key: e.key, year: e.year } : null;
+  }
+  const c = currentOrNextEvent(nowMs);
+  return c ? { key: c.key, year: c.year } : null;
+}
+
+/** The league's matches-a-day: 4 or 6 (4 by default at creation; required when changed). */
+function leagueExtras(body, existing) {
+  if (body.perDay == null) return existing ? { error: "perDay must be 4 or 6" } : { perDay: DEFAULT_PER_DAY };
+  const n = Number(body.perDay);
+  return PER_DAY_CHOICES.includes(n) ? { perDay: n } : { error: "perDay must be 4 or 6" };
+}
+
+const sessionLabel = (name, start) => `${String(name || "").toUpperCase()} · ${start}`;
+
+export const DARTS = {
+  id: "darts", p: "d", path: "/darts", userField: "dartsLeagues",
+  view: (env, mode) => sportEnv(env, SPORT_VIEWS.darts, mode),
+  metadata: (league) => SPORT_VIEWS.darts.metadata(league),
+  metaMatches: (meta, ev, year) => meta?.event === ev && Number(meta?.year) === year,
+  metaLeague: (meta, ev, year) => ({ event: ev, year, perDay: meta?.perDay ?? DEFAULT_PER_DAY }),
+  ev: (league) => ({ key: league.event, year: league.year }),
+  evFields: (e) => ({ event: e.key, year: e.year }),
+  snapshotKey: dsnapKey, locksKey: dlocksKey,
+  groupOf: (m) => m.session,
+  groupLock: (ms) => sessionLock(ms),
+  rule: (ms, league) => dayRule(ms, league?.perDay ?? DEFAULT_PER_DAY),
+  autoPick: (ms, league, rule) => autoPick(ms, (rule || dayRule(ms, league?.perDay)).count),
+  cutOff: (ms, lockUtc) => cutOff(ms, lockUtc),
+  walkovers: null, // a walkover or withdrawal is void, never replaced
+  validatePick, pickError, score,
+  isWalkover, isVoid: isWalkover,
+  known,
+  target,
+  current: (nowMs) => currentOrNextEvent(nowMs),
+  currentPublic: (c) => ({ event: c.key, year: c.year, name: c.name, app: c.app, first: c.first, last: c.last, phase: c.phase }),
+  meCurrentField: "event", meCanAddField: "canAddDarts",
+  defaultName: () => "Darts Oracle",
+  skin: () => ({ ...DARTS_SKIN }),
+  leagueExtras,
+  publicExtras: (league) => ({ perDay: league.perDay ?? DEFAULT_PER_DAY }),
+  perMatchLock: true,
+  daySummary: (groups, nowMs) => ({
+    sessions: groups.map((g) => ({
+      session: g.group, name: g.ms[0]?.sessionName ?? null, start: g.ms[0]?.sessionStart ?? null,
+      label: sessionLabel(g.ms[0]?.sessionName, g.ms[0]?.sessionStart), lockUtc: g.lockUtc, locked: nowMs >= Date.parse(g.lockUtc),
+    })),
+  }),
+  revealEvent: (d, g) => ({ type: "session_revealed", data: { session: g.group } }),
+  msg: {
+    noEvent: "the Worlds isn't scheduled", onlyAdminAdd: "only the league's admin can add darts",
+    onlyAdminChoose: "only the league's admin can choose the matches", locked: "picks are locked for this session",
+  },
+};
+
+const K = engine.keysFor(DARTS);
+export const dleagueKey = K.league;
+export const dlinkKey = K.link;
+export const dselKey = K.sel;
+export const ddayKey = K.day;
+export const dcronKey = K.cron;
+export const dtraceKey = K.trace;
+export const deventPrefix = K.events;
+export const dpicksKey = K.picks;
+export const listDartsEvents = (env, code) => engine.listEvents(DARTS, env, code);
+export const dartsLeaguesTick = (env, ev, year, nowMs, deps, options) => engine.leaguesTick(DARTS, env, ev, year, nowMs, deps, options);
+export async function dartsAccountDelete(env, body, deps, nowMs = Date.now()) {
+  const r = await engine.accountDelete(DARTS, env, body, deps, nowMs);
+  return r.response ? r : { darts: r.result };
+}
+
+/** GET /darts/event — the Worlds as the app shows it: dates, phase, sets per round, skin, credit. */
+function eventInfo(nowMs) {
+  const c = currentOrNextEvent(nowMs);
+  return {
+    event: c ? DARTS.currentPublic(c) : { event: "worlds", year: null, name: DARTS_EVENTS.worlds.name, app: DARTS_EVENTS.worlds.app, phase: "coming_soon" },
+    rounds: Object.entries(NEED_SETS).map(([r, need]) => ({ round: Number(r), label: ROUND_LABELS[r], needSets: need, bestOf: 2 * need - 1 })),
+    perDayChoices: PER_DAY_CHOICES, perDayDefault: DEFAULT_PER_DAY,
+    skin: { ...DARTS_SKIN },
+    credit: { text: "Draw & results: Wikipedia (CC BY-SA)", url: "https://www.wikipedia.org" },
+  };
+}
+
+/** The darts routes: the league engine's, plus /darts/event. Null when the path is not one of them. */
+export async function dartsRoute(env, method, path, url, body, deps, nowMs = Date.now()) {
+  if (method === "GET" && path === "/darts/event") return deps.json(eventInfo(nowMs), 200, env);
+  return engine.leagueRoute(DARTS, env, method, path, url, body, deps, nowMs);
+}
+
+/**
+ * GET /sports — the Home tab's cards. Football always; darts with DARTS_ENABLED;
+ * tennis only with TENNIS_ENABLED and TENNIS_VISIBLE (hidden in 1.12). New sports
+ * appear here without an app change.
+ */
+export function sportsList(env, nowMs, { darts, tennis }) {
+  const sports = [{ id: "football", name: "Football", emoji: "⚽", skin: { header: "#420A42", underline: "#0a7f58" } }];
+  if (darts) {
+    const c = currentOrNextEvent(nowMs);
+    sports.push({ id: "darts", name: "Darts", emoji: "🎯", title: DARTS_EVENTS.worlds.app, event: c ? DARTS.currentPublic(c) : null, skin: { ...DARTS_SKIN } });
+  }
+  if (tennis && ["on", "true", "1"].includes(String(env.TENNIS_VISIBLE ?? "").toLowerCase())) sports.push({ id: "tennis", name: "Tennis", emoji: "🎾" });
+  return { sports };
+}

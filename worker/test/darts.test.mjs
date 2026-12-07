@@ -1,0 +1,432 @@
+// v1.12 darts ("the Worlds"): the parser on every page layout seen, the rules,
+// the 10-minute hold, and a full replay of last year's event (2025/26) through
+// the real worker — Wikipedia answered from the time-sliced page.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { parseSchedule, parseDraw, nameKey } from "../src/darts/parse.js";
+import { validateParse, normalise, parsePage } from "../src/darts/ingest.js";
+import { eventYears, currentOrNextEvent, ukToUtc, NEED_SETS } from "../src/darts/config.js";
+import { validatePick, score, dayRule, autoPick } from "../src/darts/logic.js";
+import { dselKey, ddayKey, dpicksKey, dleagueKey } from "../src/darts/leagues.js";
+import { FINAL_2026, PAGE_2027, INPROGRESS_2026, MATCHES, DAYS, byNo, SEEDS, MIN, HOUR, DRAW_LAG_MS, makeWorld } from "./darts_harness.mjs";
+
+const E26 = eventYears().find((e) => e.year === 2026);
+const E27 = eventYears().find((e) => e.year === 2027);
+
+// ── parser ───────────────────────────────────────────────────────────────
+
+test("parser: last year's settled page — 127 matches on the Schedule and the Draw, all agreeing", () => {
+  const p = parsePage(FINAL_2026, E26);
+  assert.deepEqual(validateParse(p, E26), []);
+  assert.equal(p.schedule.length, 127);
+  assert.equal(p.draw.length, 127);
+  const wo = p.schedule.filter((r) => r.walkover);
+  assert.deepEqual(wo.map((r) => [r.no, r.p1.name, r.p2.name, r.winner]), [[72, "Jonny Clayton", "Dom Taylor", 1]]);
+  // Every played match: legal, and the Draw agrees.
+  const draw = new Map(p.draw.map((d) => [`${d.round}|${[nameKey(d.p1), nameKey(d.p2)].sort().join("|")}`, d]));
+  let agree = 0;
+  for (const r of p.schedule.filter((x) => !x.walkover)) {
+    const round = { 1: 1, 2: 2, 3: 3, 4: 4, QF: 5, SF: 6, F: 7 }[r.round];
+    assert.equal(Math.max(r.s1, r.s2), NEED_SETS[round], `#${r.no}`);
+    const d = draw.get(`${round}|${[nameKey(r.p1.name), nameKey(r.p2.name)].sort().join("|")}`);
+    const [d1, d2] = nameKey(d.p1) === nameKey(r.p1.name) ? [d.s1, d.s2] : [d.s2, d.s1];
+    if (d1 === r.s1 && d2 === r.s2) agree += 1;
+  }
+  assert.equal(agree, 126);
+  // Sessions and times (UK = GMT in winter).
+  const r1 = p.schedule.find((r) => r.no === 1);
+  assert.deepEqual([r1.date, r1.session, r1.start], ["2025-12-11", "Evening", "19:00"]);
+  assert.equal(new Date(ukToUtc("2025-12-11", "19:00")).toISOString(), "2025-12-11T19:00:00.000Z");
+});
+
+test("parser: the page as edited mid-event (templates in the Schedule, 32-team brackets, a commented-out final) and this year's page", () => {
+  const mid = parsePage(INPROGRESS_2026, E26);
+  assert.deepEqual(validateParse(mid, E26), []);
+  const r13 = mid.schedule.find((r) => r.no === 13);
+  assert.deepEqual([r13.p1.name, r13.p2.name, r13.s1, r13.sets], ["Mario Vandenbogaerde", "David Davies", null, [{ a: 2, b: 3 }]]);
+  const now = parsePage(PAGE_2027, E27);
+  assert.deepEqual(validateParse(now, E27), []);
+  assert.equal(now.schedule.length, 127);
+  assert.equal(now.schedule.filter((r) => r.p1 && r.p2).length, 64);
+  assert.deepEqual(now.schedule.slice(0, 1).map((r) => [r.date, r.session, r.start, r.tz]), [["2026-12-11", "Evening", "19:00", "GMT"]]);
+  // A {{PDCFlag|txt=…}} entry and an accent both match.
+  assert.ok(now.draw.some((d) => d.p1 === "Dawid Herberg" || d.p2 === "Dawid Herberg"));
+  assert.equal(nameKey("Dominik Grüllich"), nameKey("Dominik Gruellich"));
+  assert.equal(nameKey("Mensur Suljović"), nameKey("Mensur Suljovic"));
+});
+
+test("parser: a broken page fails validation (and would never be used)", () => {
+  const broken = FINAL_2026.replace(/^\| 05 \|\|.*$/m, "");
+  const p = parsePage(broken, E26);
+  const problems = validateParse(p, E26);
+  assert.ok(problems.some((x) => /schedule has 126 matches/.test(x)));
+  assert.ok(problems.some((x) => /match numbers/.test(x)));
+});
+
+// ── rules ────────────────────────────────────────────────────────────────
+
+test("rules: picks are the winner on the round's number and the loser below it; 5 / 2 / 0; walkovers void", () => {
+  const m = (need, s1, s2, status = "final") => ({ needSets: need, s1, s2, status, winner: s1 > s2 ? 1 : 2 });
+  for (const need of [3, 4, 5, 6, 7]) {
+    for (let l = 0; l < need; l++) {
+      assert.equal(validatePick({ a: need, b: l }, m(need)), true);
+      assert.equal(validatePick({ a: l, b: need }, m(need)), true);
+    }
+    assert.equal(validatePick({ a: need, b: need }, m(need)), false);
+    assert.equal(validatePick({ a: need + 1, b: 0 }, m(need)), false);
+    assert.equal(validatePick({ a: need - 1, b: 0 }, m(need)), false);
+  }
+  assert.deepEqual(score({ a: 3, b: 1 }, m(3, 3, 1)), { points: 5, exact: true });
+  assert.deepEqual(score({ a: 3, b: 2 }, m(3, 3, 1)), { points: 2 });
+  assert.deepEqual(score({ a: 1, b: 3 }, m(3, 3, 1)), { points: 0 });
+  assert.deepEqual(score({ a: 3, b: 0 }, { ...m(3), status: "walkover" }), { points: 0, void: true });
+  assert.deepEqual(score({ a: 3, b: 0 }, m(3, null, null, "live")), { points: null, pending: true });
+});
+
+test("rules: matches a day (4 or 6), every match when the day has no more than that or any fourth-round-on match; the Oracle's top seeds", () => {
+  const ms = (n, round = 1) => Array.from({ length: n }, (_, i) => ({ id: `x${i}`, no: i + 1, round, status: "scheduled", startUtc: `2025-12-1${i < 4 ? 2 : 3}T12:00:00Z`, p1: { name: `A${i}`, seed: i % 3 === 0 ? i + 1 : null }, p2: { name: `B${i}`, seed: null } }));
+  assert.deepEqual(dayRule(ms(8), 4), { mode: "admin", count: 4 });
+  assert.deepEqual(dayRule(ms(8), 6), { mode: "admin", count: 6 });
+  assert.deepEqual(dayRule(ms(4), 4), { mode: "all", count: 4 });
+  assert.deepEqual(dayRule(ms(6, 3), 6), { mode: "all", count: 6 });
+  assert.deepEqual(dayRule(ms(6, 3), 4), { mode: "admin", count: 4 });
+  assert.deepEqual(dayRule([...ms(4, 3), ...ms(2, 4)], 4), { mode: "all", count: 6 }); // the mixed R3/R4 day
+  assert.deepEqual(dayRule(ms(8), 5), { mode: "admin", count: 4 }); // only 4 or 6
+  // Top seeds: seeded matches by best seed, then unseeded by session and order.
+  assert.deepEqual(autoPick(ms(8), 4).map((m) => m.p1.name), ["A0", "A3", "A6", "A1"]);
+});
+
+// ── the hold ─────────────────────────────────────────────────────────────
+
+test("hold: a result settles only when legal, on both Schedule and Draw, and unchanged for 10 minutes", () => {
+  const m = byNo.get(13); // Vandenbogaerde 0-3 Davies, 13 Dec
+  const { pageAt } = { pageAt: null };
+  const parsedAt = async (t) => parsePage((await import("./darts_harness.mjs")).pageAt(t), E26);
+  return (async () => {
+    const t1 = m.end + MIN; // Schedule final, Draw not yet
+    let r = normalise(await parsedAt(t1), E26, {}, {}, t1);
+    const a = r.matches.find((x) => x.no === 13);
+    assert.deepEqual([a.status, a.held, a.heldReason], ["live", true, "schedule and draw disagree"]);
+    const t2 = m.end + DRAW_LAG_MS + MIN; // both agree: held
+    r = normalise(await parsedAt(t2), E26, r.obs, {}, t2);
+    const b = r.matches.find((x) => x.no === 13);
+    assert.deepEqual([b.status, b.held, b.holdUntil], ["live", true, new Date(t2 + 10 * MIN).toISOString()]);
+    const t3 = t2 + 9 * MIN;
+    r = normalise(await parsedAt(t3), E26, r.obs, {}, t3);
+    assert.equal(r.matches.find((x) => x.no === 13).status, "live");
+    const t4 = t2 + 10 * MIN;
+    r = normalise(await parsedAt(t4), E26, r.obs, {}, t4);
+    const c = r.matches.find((x) => x.no === 13);
+    assert.deepEqual([c.status, c.s1, c.s2, c.winner, c.held], ["final", 0, 3, 2, undefined]);
+    // In progress (half its sets): never settled.
+    const t0 = m.start + 20 * MIN;
+    const live = normalise(await parsedAt(t0), E26, {}, {}, t0 + HOUR).matches.find((x) => x.no === 13);
+    assert.deepEqual([live.status, live.held, live.sets.length > 0], ["live", undefined, true]);
+  })();
+});
+
+// ── the replay ───────────────────────────────────────────────────────────
+
+const PERFECT = "pX";
+const L4_MEMBERS = [["a1", "Ash"], ["a2", "Bex"], ["a3", "Cal"], [PERFECT, "Pip"]];
+const L6_MEMBERS = [["b1", "Dot"], ["b2", "Eve"], [PERFECT, "Pip"]];
+const pickFor = (uid, m) => {
+  const f = byNo.get(m.no);
+  const need = m.needSets;
+  if (uid === PERFECT) return f.walkover ? { a: need, b: 0 } : { a: f.s1, b: f.s2 };
+  const s1 = SEEDS.get(nameKey(m.p1?.name)) ?? 999, s2 = SEEDS.get(nameKey(m.p2?.name)) ?? 999;
+  const fav1 = s1 <= s2;
+  if (uid === "a1" || uid === "b1") return fav1 ? { a: need, b: 0 } : { a: 0, b: need };
+  if (uid === "a2" || uid === "b2") return fav1 ? { a: need, b: need - 1 } : { a: need - 1, b: need };
+  return fav1 ? { a: need - 1, b: need } : { a: need, b: need - 1 }; // a3: the underdog in a decider
+};
+const ADMIN_DAYS = { L4: ["2025-12-12", "2025-12-20"], L6: ["2025-12-13"] };
+
+let REPLAY;
+async function replay() {
+  if (REPLAY) return REPLAY;
+  const vandal = { no: 101, from: byNo.get(101).end, s1: 9, s2: 0 }; // an illegal score that never gets fixed
+  const w = makeWorld({ vandal });
+  const log = { sessionChecks: [], rejected: [], published: {}, hold: [], overrides: [] };
+  const L = {};
+  for (const [name, members, perDay] of [["L4", L4_MEMBERS, undefined], ["L6", L6_MEMBERS, 6]]) {
+    const [owner, ...rest] = members;
+    const c = await w.post("/darts/league", { uid: owner[0], nickname: owner[1], name, event: "worlds", year: 2026, ...(perDay ? { perDay } : {}) });
+    assert.equal(c.status, 200, JSON.stringify(c.body));
+    L[name] = c.body.code;
+    for (const [uid, nick] of rest) assert.equal((await w.post("/darts/join", { uid, code: c.body.code, nick, nickname: nick })).status, 200);
+  }
+  // A timeline of ticks and actions, run in time order.
+  const steps = [];
+  const at = (t, fn) => steps.push({ t, fn });
+  at(Date.parse("2025-12-09T12:00:00Z"), () => w.tick(Date.parse("2025-12-09T12:00:00Z")));
+  for (const d of DAYS) {
+    const cut = d.first - 2 * HOUR;
+    at(cut - 60 * MIN, () => w.tick(cut - 60 * MIN));
+    for (const [name, days] of Object.entries(ADMIN_DAYS)) {
+      if (!days.includes(d.date)) continue;
+      at(cut - 50 * MIN, async () => {
+        const uid = name === "L4" ? "a1" : "b1";
+        const opts = await w.get(`/darts/league/${L[name]}/day/${d.day}/options?uid=${uid}`);
+        assert.equal(opts.status, 200, JSON.stringify(opts.body));
+        let ids = opts.body.preTicked;
+        // On 20 Dec the L4 admin picks the Clayton–Taylor match (which becomes a walkover).
+        if (d.date === "2025-12-20" && name === "L4" && !ids.includes("worlds-2026-072")) ids = [...ids.slice(0, ids.length - 1), "worlds-2026-072"];
+        const pub = await w.post("/darts/league/publish", { uid, code: L[name], day: d.day, matchIds: ids });
+        assert.equal(pub.status, 200, JSON.stringify(pub.body));
+        log.published[`${name}:${d.day}`] = ids;
+      });
+    }
+    at(cut + MIN, () => w.tick(cut + MIN));
+    at(cut + 30 * MIN, async () => {
+      for (const [name, members] of [["L4", L4_MEMBERS], ["L6", L6_MEMBERS]]) {
+        const view = await w.get(`/darts/league/${L[name]}/day/${d.day}?uid=${members[0][0]}`);
+        assert.equal(view.status, 200, JSON.stringify(view.body));
+        for (const [uid] of members) {
+          // On the mixed day, Bex leaves her evening picks until after the afternoon locks.
+          for (const m of view.body.matches) {
+            if (uid === "a2" && d.date === "2025-12-29" && m.sessionName === "Evening") continue;
+            const r = await w.post("/darts/pick", { uid, code: L[name], matchId: m.id, ...pickFor(uid, m) });
+            assert.equal(r.status, 200, `${uid} #${m.no}: ${JSON.stringify(r.body)}`);
+          }
+        }
+      }
+    });
+    for (const s of d.sessions) {
+      at(s + MIN, () => w.tick(s + MIN));
+      // Per-session lock and reveal, checked on the mixed day.
+      if (d.date === "2025-12-29" && s === d.sessions[0]) {
+        at(s + 5 * MIN, async () => {
+          const view = await w.get(`/darts/league/${L.L4}/day/${d.day}?uid=a3`);
+          const aft = view.body.matches.filter((m) => m.sessionName === "Afternoon");
+          const eve = view.body.matches.filter((m) => m.sessionName === "Evening");
+          log.sessionChecks.push({ view: view.body, aft, eve });
+          for (const m of eve) log.rejected.push({ kind: "evening-before-lock", ...(await w.post("/darts/pick", { uid: "a2", code: L.L4, matchId: m.id, ...pickFor("a2", m) })) });
+          log.rejected.push({ kind: "afternoon-after-lock", ...(await w.post("/darts/pick", { uid: "a2", code: L.L4, matchId: aft[0].id, ...pickFor("a2", aft[0]) })) });
+        });
+      }
+    }
+    for (const m of d.matches) {
+      at(m.end + DRAW_LAG_MS + MIN, () => w.tick(m.end + DRAW_LAG_MS + MIN));
+      at(m.end + DRAW_LAG_MS + 2 * MIN, async () => log.hold.push({ no: m.no, phase: "held", match: w.match(m.no) }));
+      at(m.end + DRAW_LAG_MS + 12 * MIN, () => w.tick(m.end + DRAW_LAG_MS + 12 * MIN));
+      at(m.end + DRAW_LAG_MS + 13 * MIN, async () => log.hold.push({ no: m.no, phase: "after", match: w.match(m.no) }));
+    }
+    // The vandal's match: the operator sets the right score.
+    if (d.matches.some((m) => m.no === vandal.no)) {
+      const t = byNo.get(vandal.no).end + 40 * MIN;
+      at(t, async () => {
+        const f = byNo.get(vandal.no);
+        log.overrides.push({ before: w.match(vandal.no) });
+        const nope = await w.post("/admin/darts/api/override", { event: "worlds", year: 2026, no: vandal.no, action: "result", s1: f.s1, s2: f.s2 });
+        const bad = await w.post("/admin/darts/api/override", { event: "worlds", year: 2026, no: vandal.no, action: "result", s1: 9, s2: 0 }, { authorization: "Bearer test-admin-token-0123456789" });
+        const ok = await w.post("/admin/darts/api/override", { event: "worlds", year: 2026, no: vandal.no, action: "result", s1: f.s1, s2: f.s2 }, { authorization: "Bearer test-admin-token-0123456789" });
+        log.overrides.push({ nope, bad, ok, after: w.match(vandal.no) });
+      });
+    }
+    const end = Math.max(...d.matches.map((m) => m.end)) + 30 * MIN;
+    at(end, () => w.tick(end));
+  }
+  steps.sort((a, b) => a.t - b.t);
+  for (const s of steps) { w.clock = Math.max(w.clock, s.t); await s.fn(); }
+  REPLAY = { w, L, log, vandal };
+  return REPLAY;
+}
+
+test("replay: 20 days settle in both leagues; 4 vs 6 a day; admin, Oracle at the cut-off, and all-match days", async () => {
+  const { w, L, log } = await replay();
+  for (const d of DAYS) {
+    for (const [name, perDay] of [["L4", 4], ["L6", 6]]) {
+      const sel = w.kvJson(dselKey(L[name], d.day));
+      assert.ok(sel, `${name} day ${d.day} published`);
+      const rule = dayRule(d.matches.map((m) => ({ ...m })), perDay);
+      const expectedSource = rule.mode === "all" ? "auto" : (ADMIN_DAYS[name].includes(d.date) ? "admin" : "oracle");
+      assert.equal(sel.source, expectedSource, `${name} day ${d.day} (${d.date}) source`);
+      assert.equal(sel.matchIds.length, rule.count, `${name} day ${d.day} count`);
+      assert.ok(w.kvJson(ddayKey(L[name], d.day)), `${name} day ${d.day} settled`);
+      if (sel.source === "oracle") assert.ok(Date.parse(sel.publishedAt) >= d.first - 2 * HOUR && Date.parse(sel.publishedAt) < d.first, `${name} day ${d.day} Oracle at the cut-off`);
+    }
+  }
+  // L4 plays 4 on a 4-match night and 4 of 8; L6 every match on the 6-match R3 nights.
+  assert.equal(w.kvJson(dselKey(L.L4, DAYS.find((x) => x.date === "2025-12-27").day)).matchIds.length, 4);
+  assert.equal(w.kvJson(dselKey(L.L6, DAYS.find((x) => x.date === "2025-12-27").day)).source, "auto");
+  // The Oracle's choice is the top seeds.
+  const d2 = DAYS.find((x) => x.date === "2025-12-13");
+  const oracle = w.kvJson(dselKey(L.L4, d2.day)).matchIds.map((id) => byNo.get(Number(id.slice(-3))));
+  const seedsOf = (m) => [SEEDS.get(nameKey(m.p1.name)), SEEDS.get(nameKey(m.p2.name))].filter((s) => s != null);
+  const best = (m) => Math.min(999, ...seedsOf(m));
+  const allBest = d2.matches.map(best).sort((a, b) => a - b).slice(0, 4);
+  assert.deepEqual(oracle.map(best).sort((a, b) => a - b), allBest);
+  assert.ok(log.published["L4:2"]);
+});
+
+test("replay: per-session locks and reveals on the mixed R3/R4 night (29 Dec)", async () => {
+  const { log } = await replay();
+  const [c] = log.sessionChecks;
+  assert.ok(c.aft.length && c.eve.length);
+  assert.deepEqual([...new Set(c.view.matches.map((m) => m.roundLabel))].sort(), ["R3", "R4"]);
+  assert.ok(c.view.matches.every((m) => m.needSets === 4));
+  assert.deepEqual(c.view.sessions.map((s) => [s.label, s.locked]), [["AFTERNOON · 12:30", true], ["EVENING · 19:00", false]]);
+  for (const m of c.aft) { assert.equal(m.locked, true); assert.ok(Array.isArray(c.view.mates[m.id])); }
+  for (const m of c.eve) { assert.equal(m.locked, false); assert.deepEqual(Object.keys(c.view.mates[m.id]), ["count"]); }
+  const evening = log.rejected.filter((r) => r.kind === "evening-before-lock");
+  assert.ok(evening.length > 0 && evening.every((r) => r.status === 200));
+  const afternoon = log.rejected.find((r) => r.kind === "afternoon-after-lock");
+  assert.deepEqual([afternoon.status, afternoon.body.error], [403, "picks are locked for this session"]);
+});
+
+test("replay: results are held while in doubt and settle after 10 unchanged minutes", async () => {
+  const { log, vandal } = await replay();
+  const held = log.hold.filter((h) => h.phase === "held" && h.no !== vandal.no);
+  const after = log.hold.filter((h) => h.phase === "after" && h.no !== vandal.no);
+  assert.equal(held.length, 126);
+  for (const h of held) assert.deepEqual([h.match.status, h.match.held], ["live", true], `#${h.no} held`);
+  for (const h of after) {
+    const f = byNo.get(h.no);
+    if (f.walkover) assert.equal(h.match.status, "walkover");
+    else assert.deepEqual([h.match.status, h.match.s1, h.match.s2], ["final", f.s1, f.s2], `#${h.no} settled`);
+  }
+});
+
+test("replay: the Clayton walkover is void — in the league that played it, 0 for everyone", async () => {
+  const { w, L } = await replay();
+  const d = DAYS.find((x) => x.date === "2025-12-20");
+  const sel = w.kvJson(dselKey(L.L4, d.day));
+  assert.ok(sel.matchIds.includes("worlds-2026-072"));
+  assert.deepEqual(w.kvJson(ddayKey(L.L4, d.day)).voided, ["worlds-2026-072"]);
+  const view = await w.get(`/darts/league/${L.L4}/day/${d.day}?uid=a1`);
+  const m = view.body.matches.find((x) => x.id === "worlds-2026-072");
+  assert.deepEqual([m.status, m.void], ["walkover", true]);
+  assert.deepEqual([view.body.myPicks[m.id].points, view.body.myPicks[m.id].void], [0, true]);
+  for (const r of view.body.mates[m.id]) assert.equal(r.points, 0);
+  const events = (await w.get(`/darts/league/${L.L4}/events?uid=a1`)).body.events;
+  assert.deepEqual(events.filter((e) => e.type === "walkover_void").map((e) => e.matchIds), [["worlds-2026-072"]]);
+});
+
+test("replay: a vandal's illegal score is held, never settled; the operator's override wins and is logged", async () => {
+  const { w, log, vandal } = await replay();
+  const before = log.overrides[0].before;
+  assert.deepEqual([before.status, before.held, before.heldReason], ["live", true, "illegal score"]);
+  assert.ok(w.logs.some((l) => l.event === "darts.result.illegal" && l.no === vandal.no));
+  const { nope, bad, ok, after } = log.overrides[1];
+  assert.equal(nope.status, 404); // no token, no page
+  assert.equal(bad.status, 400);  // an illegal override is refused too
+  assert.equal(ok.status, 200);
+  const f = byNo.get(vandal.no);
+  assert.deepEqual([after.status, after.s1, after.s2, after.overridden], ["final", f.s1, f.s2, true]);
+  const logged = [...w.kv.store.keys()].filter((k) => k.startsWith("dadmin:worlds:2026:"));
+  assert.equal(logged.length, 1);
+  assert.deepEqual(w.kvJson(logged[0]).after.result, { s1: f.s1, s2: f.s2 });
+  assert.ok(w.logs.some((l) => l.event === "darts.override" && l.no === vandal.no));
+});
+
+test("replay: Tonight and Tournament tables, nightly podiums and the champion", async () => {
+  const { w, L } = await replay();
+  for (const [name, members] of [["L4", L4_MEMBERS], ["L6", L6_MEMBERS]]) {
+    let prevTotals = null;
+    for (const d of DAYS) {
+      const t = await w.get(`/darts/league/${L[name]}/table?uid=${members[0][0]}&day=${d.day}`);
+      assert.equal(t.status, 200);
+      assert.equal(t.body.settled, true, `${name} day ${d.day}`);
+      // Pip knows every result: 5 for each played (non-void) match.
+      const sel = w.kvJson(dselKey(L[name], d.day));
+      const played = sel.matchIds.filter((id) => !byNo.get(Number(id.slice(-3))).walkover).length;
+      assert.equal(t.body.today.rows.find((r) => r.uid === PERFECT).points, 5 * played, `${name} day ${d.day} Pip`);
+      assert.ok(t.body.podium.some((r) => r.uid === PERFECT && r.place === 1));
+      // Running totals add up.
+      const totals = Object.fromEntries(t.body.tournament.rows.map((r) => [r.uid, r.total]));
+      if (prevTotals) for (const r of t.body.today.rows) assert.equal(totals[r.uid], prevTotals[r.uid] + r.points);
+      prevTotals = totals;
+    }
+    const fin = await w.get(`/darts/league/${L[name]}/table?uid=${members[0][0]}`);
+    assert.deepEqual(fin.body.champion.map((c) => c.nick), ["Pip"]);
+    const events = (await w.get(`/darts/league/${L[name]}/events?uid=${members[0][0]}`)).body.events;
+    assert.equal(events.filter((e) => e.type === "champion").length, 1);
+    assert.equal(events.filter((e) => e.type === "day_settled").length, DAYS.length);
+    assert.equal(events.filter((e) => e.type === "session_revealed").length, DAYS.reduce((s, d) => s + d.sessions.length, 0));
+  }
+});
+
+test("replay: Wikipedia — the revision checked first, the page re-parsed only when it changed, our User-Agent", async () => {
+  const { w } = await replay();
+  assert.ok(w.calls.revisions > w.calls.parse);
+  assert.ok(w.calls.parse > 100);
+  assert.equal(w.calls.other, 0);
+  assert.deepEqual([...w.uaSeen], ["PremOracle/1.12 (https://abigwood.github.io/prem-oracle/support.html)"]);
+});
+
+// ── leagues, flags, settings ─────────────────────────────────────────────
+
+test("leagues: matches a day is 4 or 6 (4 by default), changed by the admin, effective from the next unpublished day", async () => {
+  const w = makeWorld();
+  w.clock = Date.parse("2025-12-09T12:00:00Z");
+  await w.tick(w.clock);
+  const c = await w.post("/darts/league", { uid: "s1", nickname: "Sam", event: "worlds", year: 2026 });
+  assert.deepEqual([c.status, c.body.perDay, c.body.sport, c.body.event], [200, 4, "darts", "worlds"]);
+  assert.equal((await w.post("/darts/league", { uid: "s2", nickname: "Sue", perDay: 5 })).status, 400);
+  assert.equal((await w.post("/darts/league/settings", { uid: "nobody", code: c.body.code, perDay: 6 })).status, 403);
+  const s = await w.post("/darts/league/settings", { uid: "s1", code: c.body.code, perDay: 6 });
+  assert.deepEqual([s.status, s.body.perDay], [200, 6]);
+  const opts = await w.get(`/darts/league/${c.body.code}/day/2/options?uid=s1`);
+  assert.deepEqual(opts.body.rule, { mode: "admin", count: 6 });
+  assert.equal(opts.body.preTicked.length, 6);
+  const meta = w.kv.meta.get(dleagueKey(c.body.code));
+  assert.deepEqual(meta, { event: "worlds", year: 2026, perDay: 6 });
+});
+
+test("Add darts to a football league: admin only, same members and nicknames; /darts/me offers it", async () => {
+  const w = makeWorld();
+  w.clock = Date.parse("2026-12-08T12:00:00Z");
+  const fb = await w.post("/league", { uid: "f1", nickname: "Gus", name: "Sunday Lot", competitions: ["PL"] });
+  for (const [uid, nick] of [["f2", "Hal"], ["f3", "Ivy"]]) await w.post("/join", { uid, code: fb.body.code, nick, nickname: nick });
+  assert.deepEqual((await w.get("/darts/me?uid=f1")).body.canAddDarts, [{ code: fb.body.code, name: "Sunday Lot", members: 3 }]);
+  assert.equal((await w.post("/darts/league/link", { uid: "f2", code: fb.body.code })).status, 403);
+  const link = await w.post("/darts/league/link", { uid: "f1", code: fb.body.code, perDay: 6 });
+  assert.deepEqual([link.status, link.body.event, link.body.year, link.body.perDay, link.body.members], [200, "worlds", 2027, 6, 3]);
+  const sum = await w.get(`/darts/league/${link.body.code}?uid=f3`);
+  assert.deepEqual(sum.body.members.map((m) => m.nick).sort(), ["Gus", "Hal", "Ivy"]);
+  assert.deepEqual(sum.body.skin, { header: "#16181D", accent: "#E2231A", accentDeep: "#A3140F", underline: "#A3140F", green: "#1A8F4A", background: "#F5F3EE" });
+  const me = (await w.get("/darts/me?uid=f2")).body;
+  assert.deepEqual([me.leagues[0].code, me.leagues[0].perDay, me.event.name, me.canAddDarts], [link.body.code, 6, "the Worlds", []]);
+  // Football untouched; the code space is shared and each join refuses the other sport's code.
+  assert.deepEqual(w.kvJson("user:f2").leagues, [fb.body.code]);
+  assert.deepEqual((await w.post("/join", { uid: "z1", code: link.body.code, nick: "Zed" })).status, 404);
+  assert.deepEqual((await w.post("/darts/join", { uid: "z1", code: fb.body.code, nick: "Zed" })).body.sport, "football");
+});
+
+test("/sports and /darts/event: what the app shows (no 'PDC', no venue), the credit, and 404s with the flag off", async () => {
+  const w = makeWorld();
+  w.clock = Date.parse("2026-12-08T12:00:00Z");
+  const sports = (await w.get("/sports")).body.sports;
+  assert.deepEqual(sports.map((s) => s.id), ["football", "darts"]);
+  assert.deepEqual([sports[1].emoji, sports[1].title, sports[1].event.name, sports[1].event.first], ["🎯", "Darts Oracle", "the Worlds", "2026-12-11"]);
+  const ev = (await w.get("/darts/event")).body;
+  assert.deepEqual(ev.credit, { text: "Draw & results: Wikipedia (CC BY-SA)", url: "https://www.wikipedia.org" });
+  assert.deepEqual(ev.rounds.map((r) => r.needSets), [3, 3, 4, 4, 5, 6, 7]);
+  const text = JSON.stringify([sports, ev]);
+  for (const banned of ["PDC", "Paddy", "Alexandra", "Ally Pally", "wikipedia.org/wiki"]) assert.ok(!text.includes(banned), banned);
+  assert.equal(currentOrNextEvent(Date.parse("2026-12-08T12:00:00Z")).year, 2027);
+  // Flag off: the ordinary 404 everywhere.
+  w.env.DARTS_ENABLED = undefined;
+  const plain = await w.get("/no-such-path");
+  for (const p of ["/sports", "/darts/event", "/darts/me?uid=x", "/admin/darts", "/admin/darts/api/matches"]) assert.deepEqual(await w.get(p), plain, p);
+  for (const p of ["/darts/league", "/darts/pick", "/admin/darts/api/override"]) assert.deepEqual(await w.post(p, {}), plain, p);
+});
+
+test("darts cron: flag off does nothing; outside the window never polls; in the window 30 minutes idle, 2 in a session", async () => {
+  const w = makeWorld();
+  w.env.DARTS_ENABLED = undefined;
+  await w.tick(Date.parse("2025-12-11T19:01:00Z"));
+  assert.deepEqual(w.calls, { revisions: 0, parse: 0, other: 0 });
+  w.env.DARTS_ENABLED = "on";
+  await w.tick(Date.parse("2025-11-20T12:00:00Z")); // before last year's window (and this year's)
+  assert.equal(w.calls.revisions, 0);
+  await w.tick(Date.parse("2025-12-09T12:00:00Z"));
+  await w.tick(Date.parse("2025-12-09T12:10:00Z")); // idle: not due
+  assert.equal(w.calls.revisions, 1);
+  await w.tick(Date.parse("2025-12-09T12:31:00Z"));
+  assert.equal(w.calls.revisions, 2);
+  await w.tick(Date.parse("2025-12-11T19:01:00Z"));
+  await w.tick(Date.parse("2025-12-11T19:03:00Z")); // in a session: every 2 minutes
+  assert.equal(w.calls.revisions, 4);
+});

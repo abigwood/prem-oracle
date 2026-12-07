@@ -46,7 +46,7 @@ async function build(modules) {
     fixtures: [...last, ...thisWeek, ...next], cutoff: null, client: "1.10", modules,
     leagues: ["AAAAAA", "BBBBBB", "CCCCCC"].map((code) => ({ code, competitions: ["PL", "ELC"], members, rule: { method: "manual", competitionScope: "mixed", count: 6 } })),
   });
-  if (flag !== undefined) s.env.TENNIS_ENABLED = flag;
+  if (flag !== undefined) { s.env.TENNIS_ENABLED = flag; s.env.DARTS_ENABLED = flag; }
   await s.refresh();
   s.kv.store.set(`user:${ME}`, JSON.stringify({ uid: ME, nickname: "Tester", leagues: ["AAAAAA", "BBBBBB", "CCCCCC"], recovery: "test-test-test" }));
   for (const code of ["AAAAAA", "BBBBBB", "CCCCCC"]) s.kv.store.set(`member:${code}:${ME}`, JSON.stringify({ nick: "Tester", since: 0 }));
@@ -89,6 +89,9 @@ async function run(modules) {
       // Phase 2a tennis league reads.
       `/tennis/me?uid=${ME}`, `/tennis/league/AAAAAA?uid=${ME}`, `/tennis/league/AAAAAA/table?uid=${ME}`,
       `/tennis/league/AAAAAA/day/1?uid=${ME}`, `/tennis/league/AAAAAA/day/1/options?uid=${ME}`, `/tennis/league/AAAAAA/events?uid=${ME}`,
+      // v1.12 darts and the Home tab.
+      "/sports", "/darts/event", `/darts/me?uid=${ME}`, `/darts/league/AAAAAA?uid=${ME}`, `/darts/league/AAAAAA/table?uid=${ME}`,
+      `/darts/league/AAAAAA/day/1?uid=${ME}`, `/darts/league/AAAAAA/day/1/options?uid=${ME}`, "/admin/darts", "/admin/darts/api/matches",
     ]) gets.push([`${ver} ${p.split("?")[0]}`, q(p, v)]);
   }
   for (const [name, path] of gets) out.push([`GET ${name}`, await raw(s, modules, "GET", path)]);
@@ -110,6 +113,14 @@ async function run(modules) {
     ["/tennis/pick", { uid: ME, code: "AAAAAA", matchId: "1", a: 3, b: 0 }],
     // Phase 2a fixes: tennis league delete, and the football routes they extend.
     ["/tennis/league/delete", { uid: "m1", code: "AAAAAA" }],
+    ["/darts/league", { uid: ME, nickname: "Tester", perDay: 6 }],
+    ["/darts/league/link", { uid: "m1", code: "AAAAAA" }],
+    ["/darts/join", { uid: ME, code: "AAAAAA", nick: "Tester" }],
+    ["/darts/league/settings", { uid: "m1", code: "AAAAAA", perDay: 4 }],
+    ["/darts/league/publish", { uid: "m1", code: "AAAAAA", day: 1, matchIds: [] }],
+    ["/darts/pick", { uid: ME, code: "AAAAAA", matchId: "worlds-2027-001", a: 3, b: 0 }],
+    ["/darts/league/delete", { uid: "m1", code: "AAAAAA" }],
+    ["/admin/darts/api/override", { no: 1, action: "confirm" }],
     ["/admin/recovery-reset", { requestId: "0f8fad5b-d9cb-469f-a165-70867728950e", leagueCode: "AAAAAA", memberUid: "m2" }],
     ["/account/delete", { uid: "m4" }],
   ];

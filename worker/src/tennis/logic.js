@@ -34,18 +34,20 @@ export const CUTOFF_BEFORE_LOCK_MS = 2 * HOUR_MS;
  * day's dayLock is recorded. Returns { locks, changed }. Days absent from the
  * feed keep their record.
  */
-export function advanceLocks(prev, matches, nowMs, { log = () => {} } = {}) {
+export function advanceLocks(prev, matches, nowMs, { log = () => {}, groupOf = (m) => m.day, lockOf = dayLock } = {}) {
+  // Grouped by day for tennis; darts passes its session as the group.
   const byDay = new Map();
   for (const m of matches) {
-    if (m.day == null) continue;
-    if (!byDay.has(m.day)) byDay.set(m.day, []);
-    byDay.get(m.day).push(m);
+    const g = groupOf(m);
+    if (g == null) continue;
+    if (!byDay.has(g)) byDay.set(g, []);
+    byDay.get(g).push(m);
   }
   const locks = { ...(prev || {}) };
   let changed = false;
   const at = new Date(nowMs).toISOString();
   for (const [day, ms] of byDay) {
-    const computed = dayLock(ms);
+    const computed = lockOf(ms);
     const rec = locks[day];
     if (!computed) continue;
     if (!rec) {

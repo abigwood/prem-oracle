@@ -1,0 +1,1775 @@
+<!-- Trimmed from Wikipedia (CC BY-SA 4.0): the Schedule and Draw sections only, references removed. Public match data, for the parser and replay tests. -->
+==Schedule==
+The tournament is scheduled to be played over 36 sessions across 20 days, from 11 December 2026 to the final on 3 January 2027. All times are given in [[Greenwich Mean Time|GMT]]. The figures beside players' names indicate their [[three-dart average]] in the match, and match winners are shown in bold.
+
+{{hidden begin|expanded=no|titlestyle=text-align:center; padding:0.45em 0.65em; border:4px solid #CE1126;|title=Friday, 11 December 2026}}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="10" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Evening session (19:00 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="5" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+|-
+| '''01''' || rowspan="4" | 1 || [[Joe Cullen (darts player)|Joe Cullen]] ||  || [[Tommy Morris]]  ||  ||  ||  ||  || 
+|-
+| '''02''' || [[Max Hopp]] ||  || Greg Ritchie ||  ||  ||  ||  || 
+|-
+| '''03''' || [[Luke Littler]] ||  || [[Christian Kist]] ||  ||  ||  ||  || 
+|-
+| '''04''' || [[Jeffrey de Graaf]] ||  || David Fidler ||  ||  ||  ||  || 
+|}
+{{hidden end}}
+
+{{hidden begin|expanded=no|titlestyle=text-align:center; padding:0.45em 0.65em; border:4px solid #CE1126;|title=Saturday, 12 December 2026}}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="10" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Afternoon session (12:30 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="5" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+|-
+| '''05''' || rowspan="4" | 1 || [[Scott Williams (darts player)|Scott Williams]] ||  || [[Jeffrey de Zwaan]] ||  ||  ||  ||  || 
+|-
+| '''06''' || [[Cameron Menzies]] ||  || Jack Drayton ||  ||  ||  ||  || 
+|-
+| '''07''' || [[Callan Rydz]] ||  || [[Kaya Baysal]] ||  ||  ||  ||  || 
+|-
+| '''08''' || [[Wessel Nijman]] ||  || [[Jamai van den Herik]] ||  ||  ||  ||  || 
+|}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="10" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Evening session (19:00 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="5" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+|-
+| '''09''' || rowspan="4" | 1 || [[Maik Kuivenhoven]] ||  || [[Adam Sevada]] ||  ||  ||  ||  || 
+|-
+| '''10''' || [[Niels Zonneveld]] ||  || [[Gary Mawson]] ||  ||  ||  ||  || 
+|-
+| '''11''' || [[James Wade]] ||  || [[Beau Greaves]] ||  ||  ||  ||  || 
+|-
+| '''12''' || [[Gabriel Clemens]] ||  || [[Mal Cuming]] ||  ||  ||  ||  || 
+|}
+{{hidden end}}
+
+{{hidden begin|expanded=no|titlestyle=text-align:center; padding:0.45em 0.65em; border:4px solid #CE1126;|title=Sunday, 13 December 2026}}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="10" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Afternoon session (12:30 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="5" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+|-
+| '''13''' || rowspan="4" | 1 || [[Ian White (darts player)|Ian White]] ||  || Kam Weng Cheng ||  ||  ||  ||  ||
+|-
+| '''14''' || [[Connor Scutt]] ||  || Carl Wilson ||  ||  ||  ||  ||
+|-
+| '''15''' || [[Andrew Gilding]] ||  || Lok Yin Lee ||  ||  ||  ||  ||
+|-
+| '''16''' || [[Chris Dobey]] ||  || [[Cor Dekker]] ||  ||  ||  ||  ||
+|}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="10" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Evening session (19:00 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="5" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+|-
+| '''17''' || rowspan="4" | 1 || [[Madars Razma]] ||  || [[Paolo Nebrida]] ||  ||  ||  ||  ||
+|-
+| '''18''' || [[Lukas Wenig]] ||  || [[Vicky Pruim]] ||  ||  ||  ||  ||
+|-
+| '''19''' || [[Gian van Veen]] ||  || Fred Krueger ||  ||  ||  ||  ||
+|-
+| '''20''' || [[Gary Anderson (darts player)|Gary Anderson]] ||  || [[Jurjen van der Velde]] ||  ||  ||  ||  ||
+|}
+{{hidden end}}
+
+{{hidden begin|expanded=no|titlestyle=text-align:center; padding:0.45em 0.65em; border:4px solid #CE1126;|title=Monday, 14 December 2026}}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="10" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Evening session (19:00 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="5" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+|-
+| '''21''' || rowspan="4" | 1 || [[Kim Huybrechts]] ||  || [[Haruki Muramatsu]] ||  ||  ||  ||  ||
+|-
+| '''22''' || [[Rob Cross]] ||  || Derek Coulson ||  ||  ||  ||  ||
+|-
+| '''23''' || [[Ross Smith (darts player)|Ross Smith]] ||  || [[Rusty-Jake Rodriguez]] ||  ||  ||  ||  ||
+|-
+| '''24''' || [[Michael Smith (darts player)|Michael Smith]] ||  || Brody Klinge ||  ||  ||  ||  ||
+|}
+{{hidden end}}
+
+{{hidden begin|expanded=no|titlestyle=text-align:center; padding:0.45em 0.65em; border:4px solid #CE1126;|title=Tuesday, 15 December 2026}}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="10" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Afternoon session (12:30 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="5" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+|-
+| '''25''' || rowspan="4" | 1 || [[Justin Hood (darts player)|Justin Hood]] ||  || [[Daniel Larsson (darts player)|Daniel Larsson]] ||  ||  ||  ||  ||
+|-
+| '''26''' || [[Daryl Gurney]] ||  || András Borbély ||  ||  ||  ||  ||
+|-
+| '''27''' || [[Alan Soutar]] ||  || [[Alexander Merkx]] ||  ||  ||  ||  ||
+|-
+| '''28''' || [[Ryan Searle (darts player)|Ryan Searle]] ||  || [[Tom Sykes (darts player)|Tom Sykes]] ||  ||  ||  ||  ||
+|}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="10" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Evening session (19:00 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="5" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+|-
+| '''29''' || rowspan="4" | 1 || [[Cristo Reyes]] ||  || Archie Self ||  ||  ||  ||  ||
+|-
+| '''30''' || [[James Hurrell]] ||  || [[Charlie Manby]] ||  ||  ||  ||  ||
+|-
+| '''31''' || [[Jonny Clayton]] ||  || Joe Hunt ||  ||  ||  ||  ||
+|-
+| '''32''' || [[Damon Heta]] ||  || Anton Ostlund ||  ||  ||  ||  ||
+|}
+{{hidden end}}
+
+{{hidden begin|expanded=no|titlestyle=text-align:center; padding:0.45em 0.65em; border:4px solid #CE1126;|title=Wednesday, 16 December 2026}}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="10" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Afternoon session (12:30 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="5" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+|-
+| '''33''' || rowspan="4" | 1 || [[Sebastian Białecki]] ||  || [[Christian Perez (darts player)|Christian Perez]] ||  ||  ||  ||  ||
+|-
+| '''34''' || [[Rob Owen (darts player)|Rob Owen]] ||  || [[David Cameron (darts player)|David Cameron]] ||  ||  ||  ||  ||
+|-
+| '''35''' || [[Kevin Doets]] ||  || Dawid Herberg ||  ||  ||  ||  ||
+|-
+| '''36''' || [[Josh Rock]] ||  || [[Adam Gawlas]] ||  ||  ||  ||  ||
+|}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="10" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Evening session (19:00 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="5" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+|-
+| '''37''' || rowspan="4" | 1 || [[Karel Sedláček]] ||  || [[David Munyua]] ||  ||  ||  ||  ||
+|-
+| '''38''' || [[Raymond van Barneveld]] ||  || [[Gemma Hayter (darts player)|Gemma Hayter]] ||  ||  ||  ||  ||
+|-
+| '''39''' || [[Luke Humphries]] ||  || [[Owen Bates]] ||  ||  ||  ||  ||
+|-
+| '''40''' || [[Niko Springer]] ||  || Tom Bissell ||  ||  ||  ||  ||
+|}
+{{hidden end}}
+
+{{hidden begin|expanded=no|titlestyle=text-align:center; padding:0.45em 0.65em; border:4px solid #CE1126;|title=Thursday, 17 December 2026}}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="10" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Afternoon session (12:30 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="5" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+|-
+| '''41''' || rowspan="4" | 1 || [[Mensur Suljović]] ||  || Stef Kosters ||  ||  ||  ||  || 
+|-
+| '''42''' || [[Ritchie Edhouse]] ||  || [[Darius Labanauskas]] ||  ||  ||  ||  || 
+|-
+| '''43''' || [[Dirk van Duijvenbode]] ||  || Rudie van Staden ||  ||  ||  ||  || 
+|-
+| '''44''' || [[Stephen Bunting]] ||  || [[Motomu Sakai]] ||  ||  ||  ||  || 
+|}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="10" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Evening session (19:00 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="5" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+|-
+| '''45''' || rowspan="4" | 1 || [[Bradley Brooks]] ||  || Paul Krohne ||  ||  ||  ||  || 
+|-
+| '''46''' || [[Jermaine Wattimena]] ||  || Jesús Salate ||  ||  ||  ||  || 
+|-
+| '''47''' || [[Gerwyn Price]] ||  || [[Raymond Smith (darts player)|Raymond Smith]] ||  ||  ||  ||  || 
+|-
+| '''48''' || [[Ricky Evans (darts player)|Ricky Evans]] ||  || [[Darryl Pilgrim]] ||  ||  ||  ||  || 
+|}
+{{hidden end}}
+
+{{hidden begin|expanded=no|titlestyle=text-align:center; padding:0.45em 0.65em; border:4px solid #CE1126;|title=Friday, 18 December 2026}}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="10" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Afternoon session (12:30 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="5" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+|-
+| '''49''' || rowspan="4" | 1 || [[Brendan Dolan]] ||  || Ryuta Arihara ||  ||  ||  ||  ||
+|-
+| '''50''' || [[Ryan Joyce]] ||  || Leon Weber ||  ||  ||  ||  ||
+|-
+| '''51''' || [[Peter Wright (darts player)|Peter Wright]] ||  || [[Henry Coates]] ||  ||  ||  ||  ||
+|-
+| '''52''' || [[Martin Schindler]] ||  || [[Mario Vandenbogaerde]] ||  ||  ||  ||  ||
+|}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="10" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Evening session (19:00 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="5" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+|-
+| '''53''' || rowspan="4" | 1 || [[Mickey Mansell]] ||  || [[Cam Crabtree]] ||  ||  ||  ||  ||
+|-
+| '''54''' || [[Keane Barry]] ||  || [[Fallon Sherrock]] ||  ||  ||  ||  ||
+|-
+| '''55''' || [[Michael van Gerwen]] ||  || José Marques ||  ||  ||  ||  ||
+|-
+| '''56''' || [[William O'Connor (darts player)|William O’Connor]] ||  || Lihao Wen ||  ||  ||  ||  ||
+|}
+{{hidden end}}
+
+{{hidden begin|expanded=no|titlestyle=text-align:center; padding:0.45em 0.65em; border:4px solid #CE1126;|title=Saturday, 19 December 2026}}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="10" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Afternoon session (12:30 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="5" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+|-
+| '''57''' || rowspan="4" | 1 || [[Richard Veenstra]] ||  || [[Man Lok Leung]] ||  ||  ||  ||  ||
+|-
+| '''58''' || [[Dave Chisnall]] ||  || [[Lisa Ashton]] ||  ||  ||  ||  ||
+|-
+| '''59''' || [[Krzysztof Ratajski]] ||  || [[Jim Long (darts player)|Jim Long]] ||  ||  ||  ||  ||
+|-
+| '''60''' || [[Danny Noppert]] ||  || Brayden Hall ||  ||  ||  ||  ||
+|}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="10" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Evening session (19:00 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="5" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+|-
+| '''61''' || rowspan="4" | 1 || [[Mike De Decker]] ||  || [[Nitin Kumar]] ||  ||  ||  ||  ||
+|-
+| '''62''' || [[Ricardo Pietreczko]] ||  || [[Daniel Klose]] ||  ||  ||  ||  ||
+|-
+| '''63''' || [[Nathan Aspinall]] ||  || [[Jimmy van Schie]] ||  ||  ||  ||  ||
+|-
+| '''64''' || [[Luke Woodhouse]] ||  || [[Ben Robb]] ||  ||  ||  ||  ||
+|}
+{{hidden end}}
+
+{{hidden begin|expanded=no|titlestyle=text-align:center; padding:0.45em 0.65em; border:4px solid #CE1126;|title=Sunday, 20 December 2026}}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="10" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Afternoon session (12:30 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="5" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+|-
+| '''65''' || rowspan="4" | 2 || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  || 
+|-
+| '''66''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  || 
+|-
+| '''67''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  || 
+|-
+| '''68''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  || 
+|}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="10" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Evening session (19:00 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="5" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+|-
+| '''69''' || rowspan="4" | 2 || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  || 
+|-
+| '''70''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  || 
+|-
+| '''71''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  || 
+|-
+| '''72''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  || 
+|}
+{{hidden end}}
+
+{{hidden begin|expanded=no|titlestyle=text-align:center; padding:0.45em 0.65em; border:4px solid #CE1126;|title=Monday, 21 December 2026}}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="10" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Afternoon session (12:30 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="5" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+|-
+| '''73''' || rowspan="4" | 2 || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  || 
+|-
+| '''74''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  || 
+|-
+| '''75''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  || 
+|-
+| '''76''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  || 
+|}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="10" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Evening session (19:00 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="5" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+|-
+| '''77''' || rowspan="4" | 2 || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  || 
+|-
+| '''78''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  || 
+|-
+| '''79''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  || 
+|-
+| '''80''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  || 
+|}
+{{hidden end}}
+
+{{hidden begin|expanded=no|titlestyle=text-align:center; padding:0.45em 0.65em; border:4px solid #CE1126;|title=Tuesday, 22 December 2026}}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="10" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Afternoon session (12:30 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="5" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+|-
+| '''81''' || rowspan="4" | 2 || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  || 
+|-
+| '''82''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  || 
+|-
+| '''83''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  || 
+|-
+| '''84''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  || 
+|}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="10" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Evening session (19:00 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="5" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+|-
+| '''85''' || rowspan="4" | 2 || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  || 
+|-
+| '''86''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  || 
+|-
+| '''87''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  || 
+|-
+| '''88''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  || 
+|}
+{{hidden end}}
+
+{{hidden begin|expanded=no|titlestyle=text-align:center; padding:0.45em 0.65em; border:4px solid #CE1126;|title=Wednesday, 23 December 2026}}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="10" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Afternoon session (12:30 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="5" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+|-
+| '''89''' || rowspan="4" | 2 || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  || 
+|-
+| '''90''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  || 
+|-
+| '''91''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  || 
+|-
+| '''92''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  || 
+|}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="10" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Evening session (19:00 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="5" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+|-
+| '''93''' || rowspan="4" | 2 || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  || 
+|-
+| '''94''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  || 
+|-
+| '''95''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  || 
+|-
+| '''96''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  || 
+|}
+{{hidden end}}
+
+{{hidden begin|expanded=no|titlestyle=text-align:center; padding:0.45em 0.65em; border:4px solid #CE1126;|title=Sunday, 27 December 2026}}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="12" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Afternoon session (12:30 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="7" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+! scope="col" style="white-space:nowrap;" | 6
+! scope="col" style="white-space:nowrap;" | 7
+|-
+| '''97''' || rowspan="3" | 3 || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  ||  ||  || 
+|-
+| '''98''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  ||  ||  || 
+|-
+| '''99''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  ||  ||  || 
+|}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="12" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Evening session (19:00 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="7" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+! scope="col" style="white-space:nowrap;" | 6
+! scope="col" style="white-space:nowrap;" | 7
+|-
+| '''100''' || rowspan="3" | 3 || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  ||  ||  || 
+|-
+| '''101''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  ||  ||  || 
+|-
+| '''102''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  ||  ||  || 
+|}
+{{hidden end}}
+
+{{hidden begin|expanded=no|titlestyle=text-align:center; padding:0.45em 0.65em; border:4px solid #CE1126;|title=Monday, 28 December 2026}}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="12" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Afternoon session (12:30 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="7" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+! scope="col" style="white-space:nowrap;" | 6
+! scope="col" style="white-space:nowrap;" | 7
+|-
+| '''103''' || rowspan="3" | 3 || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  ||  ||  || 
+|-
+| '''104''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  ||  ||  || 
+|-
+| '''105''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  ||  ||  || 
+|}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="12" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Evening session (19:00 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="7" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+! scope="col" style="white-space:nowrap;" | 6
+! scope="col" style="white-space:nowrap;" | 7
+|-
+| '''106''' || rowspan="3" | 3 || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  ||  ||  || 
+|-
+| '''107''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  ||  ||  || 
+|-
+| '''108''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  ||  ||  || 
+|}
+{{hidden end}}
+
+{{hidden begin|expanded=no|titlestyle=text-align:center; padding:0.45em 0.65em; border:4px solid #CE1126;|title=Tuesday, 29 December 2026}}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="12" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Afternoon session (12:30 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="7" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+! scope="col" style="white-space:nowrap;" | 6
+! scope="col" style="white-space:nowrap;" | 7
+|-
+| '''109''' || rowspan="3" | 3 || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  ||  ||  || 
+|-
+| '''110''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  ||  ||  || 
+|-
+| '''111''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  ||  ||  || 
+|}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="12" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Evening session (19:00 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="7" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+! scope="col" style="white-space:nowrap;" | 6
+! scope="col" style="white-space:nowrap;" | 7
+|-
+| '''112''' || 3 || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  ||  ||  || 
+|- style="border-top:2px solid #a2a9b1;"
+| '''113''' || rowspan="2" | 4 || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  ||  ||  || 
+|-
+| '''114''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  ||  ||  || 
+|}
+{{hidden end}}
+
+{{hidden begin|expanded=no|titlestyle=text-align:center; padding:0.45em 0.65em; border:4px solid #CE1126;|title=Wednesday, 30 December 2026}}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="12" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Afternoon session (12:30 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="7" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+! scope="col" style="white-space:nowrap;" | 6
+! scope="col" style="white-space:nowrap;" | 7
+|-
+| '''115''' || rowspan="3" | 4 || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  ||  ||  || 
+|-
+| '''116''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  ||  ||  || 
+|-
+| '''117''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  ||  ||  || 
+|}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="12" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Evening session (19:00 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="7" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+! scope="col" style="white-space:nowrap;" | 6
+! scope="col" style="white-space:nowrap;" | 7
+|-
+| '''118''' || rowspan="3" | 4 || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  ||  ||  || 
+|-
+| '''119''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  ||  ||  || 
+|-
+| '''120''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  ||  ||  || 
+|}
+{{hidden end}}
+
+{{hidden begin|expanded=no|titlestyle=text-align:center; padding:0.45em 0.65em; border:4px solid #CE1126;|title=Friday, 1 January 2027}}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="14" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Afternoon session (12:30 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="9" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+! scope="col" style="white-space:nowrap;" | 6
+! scope="col" style="white-space:nowrap;" | 7
+! scope="col" style="white-space:nowrap;" | 8
+! scope="col" style="white-space:nowrap;" | 9
+|-
+| '''121''' || rowspan="2" | QF || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  ||  ||  ||  ||  || 
+|-
+| '''122''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  ||  ||  ||  ||  || 
+|}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="14" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Evening session (19:00 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="9" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+! scope="col" style="white-space:nowrap;" | 6
+! scope="col" style="white-space:nowrap;" | 7
+! scope="col" style="white-space:nowrap;" | 8
+! scope="col" style="white-space:nowrap;" | 9
+|-
+| '''123''' || rowspan="2" | QF || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  ||  ||  ||  ||  || 
+|-
+| '''124''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  ||  ||  ||  ||  || 
+|}
+{{hidden end}}
+
+{{hidden begin|expanded=no|titlestyle=text-align:center; padding:0.45em 0.65em; border:4px solid #CE1126;|title=Saturday, 2 January 2027}}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="16" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Evening session (19:30 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="11" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+! scope="col" style="white-space:nowrap;" | 6
+! scope="col" style="white-space:nowrap;" | 7
+! scope="col" style="white-space:nowrap;" | 8
+! scope="col" style="white-space:nowrap;" | 9
+! scope="col" style="white-space:nowrap;" | 10
+! scope="col" style="white-space:nowrap;" | 11
+|-
+| '''125''' || rowspan="2" | SF || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  ||  ||  ||  ||  ||  ||  || 
+|-
+| '''126''' || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  ||  ||  ||  ||  ||  ||  || 
+|}
+{{hidden end}}
+
+{{hidden begin|expanded=no|titlestyle=text-align:center; padding:0.45em 0.65em; border:4px solid #CE1126;|title=Sunday, 3 January 2027}}
+{| class="wikitable" style="width:100%; margin:0.4em auto 0.85em; text-align:center; font-size:90%;"
+! scope="colgroup" colspan="18" style="text-align:center; padding:0.55em 0.65em; border-bottom:2px solid #CE1126; font-weight:bold; color:#202122;" | Evening session (20:00 GMT)
+|-
+! scope="col" rowspan="2" style="width:4%; white-space:nowrap;" | Match
+! scope="col" rowspan="2" style="width:5%;" | Round
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 1
+! scope="col" rowspan="2" style="width:6%;" | Score
+! scope="col" rowspan="2" style="width:23%; text-align:center;" | Player 2
+! scope="colgroup" colspan="13" | Sets
+|-
+! scope="col" style="white-space:nowrap;" | 1
+! scope="col" style="white-space:nowrap;" | 2
+! scope="col" style="white-space:nowrap;" | 3
+! scope="col" style="white-space:nowrap;" | 4
+! scope="col" style="white-space:nowrap;" | 5
+! scope="col" style="white-space:nowrap;" | 6
+! scope="col" style="white-space:nowrap;" | 7
+! scope="col" style="white-space:nowrap;" | 8
+! scope="col" style="white-space:nowrap;" | 9
+! scope="col" style="white-space:nowrap;" | 10
+! scope="col" style="white-space:nowrap;" | 11
+! scope="col" style="white-space:nowrap;" | 12
+! scope="col" style="white-space:nowrap;" | 13
+|-
+| '''127''' || F || style="text-align:center;" |  ||  || style="text-align:center;" |  ||  ||  ||  ||  ||  ||  ||  ||  ||  ||  ||  ||  || 
+|}
+{{hidden end}}
+
+==Draw==
+The draw for the tournament will be held ahead of the championship. Of the 128 qualifiers, the top 40 players on the [[PDC Order of Merit]] will qualify automatically, alongside the next 40 highest-ranked eligible players on the [[PDC Pro Tour]] Order of Merit and 48 international qualifiers. The top 32 players on the PDC Order of Merit will be seeded in standard [[Seeding (sport)|seeding]] positions in the first round. The next 32 highest-ranked qualifiers on the PDC Order of Merit will be randomly drawn into the seeded side of the draw. These 64 players will be matched against the remaining 64 qualifiers, who will also be drawn at random.
+
+Numbers to the left of a player's name indicate the 32 seeded players for the tournament. The 48 international qualifiers are indicated by 'Q'. The figures to the right of a player's name show their [[three-dart average]] in a match. Players in bold denote match winners.
+
+===First quarter===
+
+====Section 1====
+{{#invoke:bracket|16TeamBracket
+| RD1={{nowrap|1='''First round'''<br />''(best of 5 sets)''<br />11–19 December}}
+| RD2={{nowrap|1='''Second round'''<br />''(best of 5 sets)''<br />20–23 December}}
+| RD3={{nowrap|1='''Third round'''<br />''(best of 7 sets)''<br />27–29 December}}
+| RD4={{nowrap|1='''Fourth round'''<br />''(best of 7 sets)''<br />29–30 December}}
+| team-width = 240
+| boldwinner = high
+
+| RD1-seed01 = 1
+| RD1-team01 = {{PDCFlag|Luke Littler|avg=}}
+| RD1-score01=
+| RD1-seed02 = &nbsp;
+| RD1-team02 = {{PDCFlag|Christian Kist|avg=}}
+| RD1-score02=
+| RD1-seed03 = &nbsp;
+| RD1-team03 = {{PDCFlag|Maik Kuivenhoven|avg=}}
+| RD1-score03=
+| RD1-seed04 = Q
+| RD1-team04 = {{PDCFlag|Adam Sevada|avg=}}
+| RD1-score04=
+| RD1-seed05 = 32
+| RD1-team05 = {{PDCFlag|Joe Cullen|avg=}}
+| RD1-score05=
+| RD1-seed06 = &nbsp;
+| RD1-team06 = {{PDCFlag|Tommy Morris|avg=}}
+| RD1-score06=
+| RD1-seed07 = &nbsp;
+| RD1-team07 = {{PDCFlag|Scott Williams|avg=}}
+| RD1-score07=
+| RD1-seed08 = Q
+| RD1-team08 = {{PDCFlag|Jeffrey de Zwaan|avg=}}
+| RD1-score08=
+| RD1-seed09 = 16
+| RD1-team09 = {{PDCFlag|Chris Dobey|avg=}}
+| RD1-score09=
+| RD1-seed10 = Q
+| RD1-team10 = {{PDCFlag|Cor Dekker|avg=}}
+| RD1-score10=
+| RD1-seed11 = &nbsp;
+| RD1-team11 = {{PDCFlag|Ian White|avg=}}
+| RD1-score11=
+| RD1-seed12 = Q
+| RD1-team12 = {{PDCFlag|Kam Weng Cheng|avg=}}
+| RD1-score12=
+| RD1-seed13 = 17
+| RD1-team13 = {{PDCFlag|Kevin Doets|avg=}}
+| RD1-score13=
+| RD1-seed14 = Q
+| RD1-team14 = {{PDCFlag|txt=Dawid Herberg|flag=POL|avg=}}
+| RD1-score14=
+| RD1-seed15 = &nbsp;
+| RD1-team15 = {{PDCFlag|Connor Scutt|avg=}}
+| RD1-score15=
+| RD1-seed16 = Q
+| RD1-team16 = {{PDCFlag|Carl Wilson|avg=}}
+| RD1-score16=
+
+| RD2-seed01 =
+| RD2-team01 = {{PDCFlag||avg=}}
+| RD2-score01=
+| RD2-seed02 =
+| RD2-team02 = {{PDCFlag||avg=}}
+| RD2-score02=
+| RD2-seed03 =
+| RD2-team03 = {{PDCFlag|flag=ENG|avg=}}
+| RD2-score03=
+| RD2-seed04 =
+| RD2-team04 = {{PDCFlag||avg=}}
+| RD2-score04=
+| RD2-seed05 =
+| RD2-team05 = {{PDCFlag||avg=}}
+| RD2-score05=
+| RD2-seed06 =
+| RD2-team06 = {{PDCFlag||avg=}}
+| RD2-score06=
+| RD2-seed07 =
+| RD2-team07 = {{PDCFlag||avg=}}
+| RD2-score07=
+| RD2-seed08 =
+| RD2-team08 = {{PDCFlag|flag=ENG|avg=}}
+| RD2-score08=
+
+| RD3-seed01 =
+| RD3-team01 = {{PDCFlag||avg=}}
+| RD3-score01=
+| RD3-seed02 =
+| RD3-team02 = {{PDCFlag||avg=}}
+| RD3-score02=
+| RD3-seed03 =
+| RD3-team03 = {{PDCFlag||avg=}}
+| RD3-score03=
+| RD3-seed04 =
+| RD3-team04 = {{PDCFlag||avg=}}
+| RD3-score04=
+
+| RD4-seed01 =
+| RD4-team01 = {{PDCFlag||avg=}}
+| RD4-score01=
+| RD4-seed02 =
+| RD4-team02 = {{PDCFlag||avg=}}
+| RD4-score02=
+}}
+
+====Section 2====
+{{#invoke:bracket|16TeamBracket
+| RD1={{nowrap|1='''First round'''<br />''(best of 5 sets)''<br />11–19 December}}
+| RD2={{nowrap|1='''Second round'''<br />''(best of 5 sets)''<br />20–23 December}}
+| RD3={{nowrap|1='''Third round'''<br />''(best of 7 sets)''<br />27–29 December}}
+| RD4={{nowrap|1='''Fourth round'''<br />''(best of 7 sets)''<br />29–30 December}}
+| team-width = 240
+| boldwinner = high
+
+| RD1-seed01 = 8
+| RD1-team01 = {{PDCFlag|James Wade|avg=}}
+| RD1-score01=
+| RD1-seed02 = &nbsp;
+| RD1-team02 = {{PDCFlag|Beau Greaves|avg=}}
+| RD1-score02=
+| RD1-seed03 = &nbsp;
+| RD1-team03 = {{PDCFlag|Gabriel Clemens|avg=}}
+| RD1-score03=
+| RD1-seed04 = Q
+| RD1-team04 = {{PDCFlag|Mal Cuming|avg=}}
+| RD1-score04=
+| RD1-seed05 = 25
+| RD1-team05 = {{PDCFlag|Cameron Menzies|avg=}}
+| RD1-score05=
+| RD1-seed06 = Q
+| RD1-team06 = {{PDCFlag|Jack Drayton|avg=}}
+| RD1-score06=
+| RD1-seed07 = &nbsp;
+| RD1-team07 = {{PDCFlag|Jeffrey de Graaf|avg=}}
+| RD1-score07=
+| RD1-seed08 = Q
+| RD1-team08 = {{PDCFlag|David Fidler|avg=}}
+| RD1-score08=
+| RD1-seed09 = 9
+| RD1-team09 = {{PDCFlag|Nathan Aspinall|avg=}}
+| RD1-score09=
+| RD1-seed10 = &nbsp;
+| RD1-team10 = {{PDCFlag|Jimmy van Schie|avg=}}
+| RD1-score10=
+| RD1-seed11 = &nbsp;
+| RD1-team11 = {{PDCFlag|Callan Rydz|avg=}}
+| RD1-score11=
+| RD1-seed12 = Q
+| RD1-team12 = {{PDCFlag|Kaya Baysal|avg=}}
+| RD1-score12=
+| RD1-seed13 = 24
+| RD1-team13 = {{PDCFlag|Rob Cross|avg=}}
+| RD1-score13=
+| RD1-seed14 = Q
+| RD1-team14 = {{PDCFlag|Derek Coulson|avg=}}
+| RD1-score14=
+| RD1-seed15 = &nbsp;
+| RD1-team15 = {{PDCFlag|Ricardo Pietreczko|avg=}}
+| RD1-score15=
+| RD1-seed16 = Q
+| RD1-team16 = {{PDCFlag|Daniel Klose|avg=}}
+| RD1-score16=
+
+| RD2-seed01 =
+| RD2-team01 = {{PDCFlag|flag=ENG|avg=}}
+| RD2-score01=
+| RD2-seed02 =
+| RD2-team02 = {{PDCFlag||avg=}}
+| RD2-score02=
+| RD2-seed03 =
+| RD2-team03 = {{PDCFlag||avg=}}
+| RD2-score03=
+| RD2-seed04 =
+| RD2-team04 = {{PDCFlag||avg=}}
+| RD2-score04=
+| RD2-seed05 =
+| RD2-team05 = {{PDCFlag||avg=}}
+| RD2-score05=
+| RD2-seed06 =
+| RD2-team06 = {{PDCFlag||avg=}}
+| RD2-score06=
+| RD2-seed07 =
+| RD2-team07 = {{PDCFlag||avg=}}
+| RD2-score07=
+| RD2-seed08 =
+| RD2-team08 = {{PDCFlag|flag=GER|avg=}}
+| RD2-score08=
+
+| RD3-seed01 =
+| RD3-team01 = {{PDCFlag||avg=}}
+| RD3-score01=
+| RD3-seed02 =
+| RD3-team02 = {{PDCFlag||avg=}}
+| RD3-score02=
+| RD3-seed03 =
+| RD3-team03 = {{PDCFlag||avg=}}
+| RD3-score03=
+| RD3-seed04 =
+| RD3-team04 = {{PDCFlag||avg=}}
+| RD3-score04=
+
+| RD4-seed01 =
+| RD4-team01 = {{PDCFlag||avg=}}
+| RD4-score01=
+| RD4-seed02 =
+| RD4-team02 = {{PDCFlag||avg=}}
+| RD4-score02=
+}}
+
+===Second quarter===
+
+====Section 3====
+{{#invoke:bracket|16TeamBracket
+| RD1={{nowrap|1='''First round'''<br />''(best of 5 sets)''<br />11–19 December}}
+| RD2={{nowrap|1='''Second round'''<br />''(best of 5 sets)''<br />20–23 December}}
+| RD3={{nowrap|1='''Third round'''<br />''(best of 7 sets)''<br />27–29 December}}
+| RD4={{nowrap|1='''Fourth round'''<br />''(best of 7 sets)''<br />29–30 December}}
+| team-width = 240
+| boldwinner = high
+
+| RD1-seed01 = 4
+| RD1-team01 = {{PDCFlag|Luke Humphries|avg=}}
+| RD1-score01=
+| RD1-seed02 = &nbsp;
+| RD1-team02 = {{PDCFlag|Owen Bates|avg=}}
+| RD1-score02=
+| RD1-seed03 = &nbsp;
+| RD1-team03 = {{PDCFlag|Bradley Brooks|avg=}}
+| RD1-score03=
+| RD1-seed04 = Q
+| RD1-team04 = {{PDCFlag|Paul Krohne|avg=}}
+| RD1-score04=
+| RD1-seed05 = 29
+| RD1-team05 = {{PDCFlag|William O’Connor|avg=}}
+| RD1-score05=
+| RD1-seed06 = Q
+| RD1-team06 = {{PDCFlag|Lihao Wen|avg=}}
+| RD1-score06=
+| RD1-seed07 = &nbsp;
+| RD1-team07 = {{PDCFlag|Ritchie Edhouse|avg=}}
+| RD1-score07=
+| RD1-seed08 = &nbsp;
+| RD1-team08 = {{PDCFlag|Darius Labanauskas|avg=}}
+| RD1-score08= 
+| RD1-seed09 = 13
+| RD1-team09 = {{PDCFlag|Josh Rock|avg=}}
+| RD1-score09=
+| RD1-seed10 = &nbsp;
+| RD1-team10 = {{PDCFlag|Adam Gawlas|avg=}}
+| RD1-score10=
+| RD1-seed11 = &nbsp;
+| RD1-team11 = {{PDCFlag|James Hurrell|avg=}}
+| RD1-score11=
+| RD1-seed12 = &nbsp;
+| RD1-team12 = {{PDCFlag|Charlie Manby|avg=}}
+| RD1-score12=
+| RD1-seed13 = 20
+| RD1-team13 = {{PDCFlag|Jermaine Wattimena|avg=}}
+| RD1-score13=
+| RD1-seed14 = Q
+| RD1-team14 = {{PDCFlag|Jesus Salate|avg=}}
+| RD1-score14=
+| RD1-seed15 = Q
+| RD1-team15 = {{PDCFlag|Ricky Evans|avg=}}
+| RD1-score15=
+| RD1-seed16 = &nbsp;
+| RD1-team16 = {{PDCFlag|Darryl Pilgrim|avg=}}
+| RD1-score16=
+
+| RD2-seed01 =
+| RD2-team01 = {{PDCFlag|flag=ENG|avg=}}
+| RD2-score01=
+| RD2-seed02 =
+| RD2-team02 = {{PDCFlag||avg=}}
+| RD2-score02=
+| RD2-seed03 =
+| RD2-team03 = {{PDCFlag||avg=}}
+| RD2-score03=
+| RD2-seed04 =
+| RD2-team04 = {{PDCFlag||avg=}}
+| RD2-score04=
+| RD2-seed05 =
+| RD2-team05 = {{PDCFlag||avg=}}
+| RD2-score05=
+| RD2-seed06 =
+| RD2-team06 = {{PDCFlag|flag=ENG|avg=}}
+| RD2-score06=
+| RD2-seed07 =
+| RD2-team07 = {{PDCFlag||avg=}}
+| RD2-score07=
+| RD2-seed08 =
+| RD2-team08 = {{PDCFlag|flag=ENG|avg=}}
+| RD2-score08=
+
+| RD3-seed01 =
+| RD3-team01 = {{PDCFlag||avg=}}
+| RD3-score01=
+| RD3-seed02 =
+| RD3-team02 = {{PDCFlag||avg=}}
+| RD3-score02=
+| RD3-seed03 =
+| RD3-team03 = {{PDCFlag||avg=}}
+| RD3-score03=
+| RD3-seed04 =
+| RD3-team04 = {{PDCFlag||avg=}}
+| RD3-score04=
+
+| RD4-seed01 =
+| RD4-team01 = {{PDCFlag||avg=}}
+| RD4-score01=
+| RD4-seed02 =
+| RD4-team02 = {{PDCFlag||avg=}}
+| RD4-score02=
+}}
+
+====Section 4====
+{{#invoke:bracket|16TeamBracket
+| RD1={{nowrap|1='''First round'''<br />''(best of 5 sets)''<br />11–19 December}}
+| RD2={{nowrap|1='''Second round'''<br />''(best of 5 sets)''<br />20–23 December}}
+| RD3={{nowrap|1='''Third round'''<br />''(best of 7 sets)''<br />27–29 December}}
+| RD4={{nowrap|1='''Fourth round'''<br />''(best of 7 sets)''<br />29–30 December}}
+| team-width = 240
+| boldwinner = high
+
+| RD1-seed01 = 5
+| RD1-team01 = {{PDCFlag|Jonny Clayton|avg=}}
+| RD1-score01=
+| RD1-seed02 = &nbsp;
+| RD1-team02 = {{PDCFlag|Joe Hunt|avg=}}
+| RD1-score02=
+| RD1-seed03 = &nbsp;
+| RD1-team03 = {{PDCFlag|Cristo Reyes|avg=}}
+| RD1-score03=
+| RD1-seed04 = Q
+| RD1-team04 = {{PDCFlag|Archie Self|avg=}}
+| RD1-score04=
+| RD1-seed05 = 28
+| RD1-team05 = {{PDCFlag|Andrew Gilding|avg=}}
+| RD1-score05=
+| RD1-seed06 = Q
+| RD1-team06 = {{PDCFlag|Lok Yin Lee|avg=}}
+| RD1-score06=
+| RD1-seed07 = &nbsp;
+| RD1-team07 = {{PDCFlag|Kim Huybrechts|avg=}}
+| RD1-score07=
+| RD1-seed08 = Q
+| RD1-team08 = {{PDCFlag|Haruki Muramatsu|avg=}}
+| RD1-score08=
+| RD1-seed09 = 12
+| RD1-team09 = {{PDCFlag|Martin Schindler|avg=}}
+| RD1-score09=
+| RD1-seed10 = &nbsp;
+| RD1-team10 = {{PDCFlag|Mario Vandenbogaerde|avg=}}
+| RD1-score10=
+| RD1-seed11 = &nbsp;
+| RD1-team11 = {{PDCFlag|Karel Sedlacek|avg=}}
+| RD1-score11=
+| RD1-seed12 = Q
+| RD1-team12 = {{PDCFlag|David Munyua|avg=}}
+| RD1-score12=
+| RD1-seed13 = 21
+| RD1-team13 = {{PDCFlag|Krzysztof Ratajski|avg=}}
+| RD1-score13=
+| RD1-seed14 = &nbsp;
+| RD1-team14 = {{PDCFlag|Jim Long|avg=}}
+| RD1-score14=
+| RD1-seed15 = &nbsp;
+| RD1-team15 = {{PDCFlag|Sebastian Bialecki|avg=}}
+| RD1-score15=
+| RD1-seed16 = Q
+| RD1-team16 = {{PDCFlag|Christian Perez|avg=}}
+| RD1-score16=
+
+| RD2-seed01 =
+| RD2-team01 = {{PDCFlag||avg=}}
+| RD2-score01=
+| RD2-seed02 =
+| RD2-team02 = {{PDCFlag||avg=}}
+| RD2-score02=
+| RD2-seed03 =
+| RD2-team03 = {{PDCFlag||avg=}}
+| RD2-score03=
+| RD2-seed04 =
+| RD2-team04 = {{PDCFlag||avg=}}
+| RD2-score04=
+| RD2-seed05 =
+| RD2-team05 = {{PDCFlag||avg=}}
+| RD2-score05=
+| RD2-seed06 =
+| RD2-team06 = {{PDCFlag||avg=}}
+| RD2-score06=
+| RD2-seed07 =
+| RD2-team07 = {{PDCFlag||avg=}}
+| RD2-score07=
+| RD2-seed08 =
+| RD2-team08 = {{PDCFlag||avg=}}
+| RD2-score08=
+
+| RD3-seed01 =
+| RD3-team01 = {{PDCFlag||avg=}}
+| RD3-score01=
+| RD3-seed02 =
+| RD3-team02 = {{PDCFlag||avg=}}
+| RD3-score02=
+| RD3-seed03 =
+| RD3-team03 = {{PDCFlag||avg=}}
+| RD3-score03=
+| RD3-seed04 =
+| RD3-team04 = {{PDCFlag||avg=}}
+| RD3-score04=
+
+| RD4-seed01 =
+| RD4-team01 = {{PDCFlag||avg=}}
+| RD4-score01=
+| RD4-seed02 =
+| RD4-team02 = {{PDCFlag||avg=}}
+| RD4-score02=
+}}
+
+===Third quarter===
+
+====Section 5====
+{{#invoke:bracket|16TeamBracket
+| RD1={{nowrap|1='''First round'''<br />''(best of 5 sets)''<br />11–19 December}}
+| RD2={{nowrap|1='''Second round'''<br />''(best of 5 sets)''<br />20–23 December}}
+| RD3={{nowrap|1='''Third round'''<br />''(best of 7 sets)''<br />27–29 December}}
+| RD4={{nowrap|1='''Fourth round'''<br />''(best of 7 sets)''<br />29–30 December}}
+| team-width = 240
+| boldwinner = high
+
+| RD1-seed01 = 2
+| RD1-team01 = {{PDCFlag|Gian van Veen|avg=}}
+| RD1-score01=
+| RD1-seed02 = Q
+| RD1-team02 = {{PDCFlag|Fred Krueger|avg=}}
+| RD1-score02=
+| RD1-seed03 = &nbsp;
+| RD1-team03 = {{PDCFlag|Peter Wright|avg=}}
+| RD1-score03=
+| RD1-seed04 = &nbsp;
+| RD1-team04 = {{PDCFlag|Henry Coates|avg=}}
+| RD1-score04=
+| RD1-seed05 = 31
+| RD1-team05 = {{PDCFlag|Daryl Gurney|avg=}}
+| RD1-score05=
+| RD1-seed06 = Q
+| RD1-team06 = {{PDCFlag|Andras Borbely|avg=}}
+| RD1-score06=
+| RD1-seed07 = &nbsp;
+| RD1-team07 = {{PDCFlag|Mensur Suljovic|avg=}}
+| RD1-score07=
+| RD1-seed08 = Q
+| RD1-team08 = {{PDCFlag|Stef Kosters|avg=}}
+| RD1-score08=
+| RD1-seed09 = 15
+| RD1-team09 = {{PDCFlag|Danny Noppert|avg=}}
+| RD1-score09=
+| RD1-seed10 = Q
+| RD1-team10 = {{PDCFlag|Brayden Hall|avg=}}
+| RD1-score10=
+| RD1-seed11 = &nbsp;
+| RD1-team11 = {{PDCFlag|Justin Hood|avg=}}
+| RD1-score11=
+| RD1-seed12 = Q
+| RD1-team12 = {{PDCFlag|Daniel Larsson|avg=}}
+| RD1-score12=
+| RD1-seed13 = 18
+| RD1-team13 = {{PDCFlag|Gary Anderson|avg=}}
+| RD1-score13=
+| RD1-seed14 = &nbsp;
+| RD1-team14 = {{PDCFlag|Jurjen van der Velde|avg=}}
+| RD1-score14=
+| RD1-seed15 = &nbsp;
+| RD1-team15 = {{PDCFlag|Michael Smith|avg=}}
+| RD1-score15=
+| RD1-seed16 = Q
+| RD1-team16 = {{PDCFlag|Brody Klinge|avg=}}
+| RD1-score16=
+
+| RD2-seed01 =
+| RD2-team01 = {{PDCFlag||avg=}}
+| RD2-score01=
+| RD2-seed02 =
+| RD2-team02 = {{PDCFlag||avg=}}
+| RD2-score02=
+| RD2-seed03 =
+| RD2-team03 = {{PDCFlag||avg=}}
+| RD2-score03=
+| RD2-seed04 =
+| RD2-team04 = {{PDCFlag||avg=}}
+| RD2-score04=
+| RD2-seed05 =
+| RD2-team05 = {{PDCFlag||avg=}}
+| RD2-score05=
+| RD2-seed06 =
+| RD2-team06 = {{PDCFlag||avg=}}
+| RD2-score06=
+| RD2-seed07 =
+| RD2-team07 = {{PDCFlag||avg=}}
+| RD2-score07=
+| RD2-seed08 =
+| RD2-team08 = {{PDCFlag||avg=}}
+| RD2-score08=
+
+| RD3-seed01 =
+| RD3-team01 = {{PDCFlag||avg=}}
+| RD3-score01=
+| RD3-seed02 =
+| RD3-team02 = {{PDCFlag||avg=}}
+| RD3-score02=
+| RD3-seed03 =
+| RD3-team03 = {{PDCFlag||avg=}}
+| RD3-score03=
+| RD3-seed04 =
+| RD3-team04 = {{PDCFlag||avg=}}
+| RD3-score04=
+
+| RD4-seed01 =
+| RD4-team01 = {{PDCFlag||avg=}}
+| RD4-score01=
+| RD4-seed02 =
+| RD4-team02 = {{PDCFlag||avg=}}
+| RD4-score02=
+}}
+
+====Section 6====
+{{#invoke:bracket|16TeamBracket
+| RD1={{nowrap|1='''First round'''<br />''(best of 5 sets)''<br />11–19 December}}
+| RD2={{nowrap|1='''Second round'''<br />''(best of 5 sets)''<br />20–23 December}}
+| RD3={{nowrap|1='''Third round'''<br />''(best of 7 sets)''<br />27–29 December}}
+| RD4={{nowrap|1='''Fourth round'''<br />''(best of 7 sets)''<br />29–30 December}}
+| team-width = 240
+| boldwinner = high
+
+| RD1-seed01 = 7
+| RD1-team01 = {{PDCFlag|Ross Smith|avg=}}
+| RD1-score01=
+| RD1-seed02 = Q
+| RD1-team02 = {{PDCFlag|Rusty-Jake Rodriguez|avg=}}
+| RD1-score02=
+| RD1-seed03 = &nbsp;
+| RD1-team03 = {{PDCFlag|Rob Owen|avg=}}
+| RD1-score03=
+| RD1-seed04 = Q
+| RD1-team04 = {{PDCFlag|David Cameron|avg=}}
+| RD1-score04=
+| RD1-seed05 = 26
+| RD1-team05 = {{PDCFlag|Niels Zonneveld|avg=}}
+| RD1-score05=
+| RD1-seed06 = Q
+| RD1-team06 = {{PDCFlag|Gary Mawson|avg=}}
+| RD1-score06=
+| RD1-seed07 = &nbsp;
+| RD1-team07 = {{PDCFlag|Madars Razma|avg=}}
+| RD1-score07=
+| RD1-seed08 = Q
+| RD1-team08 = {{PDCFlag|Paolo Nebrida|avg=}}
+| RD1-score08=
+| RD1-seed09 = 10
+| RD1-team09 = {{PDCFlag|Stephen Bunting|avg=}}
+| RD1-score09=
+| RD1-seed10 = Q
+| RD1-team10 = {{PDCFlag|Motomu Sakai|avg=}}
+| RD1-score10=
+| RD1-seed11 = &nbsp;
+| RD1-team11 = {{PDCFlag|Lukas Wenig|avg=}}
+| RD1-score11=
+| RD1-seed12 = Q
+| RD1-team12 = {{PDCFlag|Vicky Pruim|avg=}}
+| RD1-score12=
+| RD1-seed13 = 23
+| RD1-team13 = {{PDCFlag|Dirk van Duijvenbode|avg=}}
+| RD1-score13=
+| RD1-seed14 = Q
+| RD1-team14 = {{PDCFlag|Rudie van Staden|avg=}}
+| RD1-score14=
+| RD1-seed15 = &nbsp;
+| RD1-team15 = {{PDCFlag|Raymond van Barneveld|avg=}}
+| RD1-score15=
+| RD1-seed16 = Q
+| RD1-team16 = {{PDCFlag|Gemma Hayter|avg=}}
+| RD1-score16=
+
+| RD2-seed01 =
+| RD2-team01 = {{PDCFlag||avg=}}
+| RD2-score01=
+| RD2-seed02 =
+| RD2-team02 = {{PDCFlag||avg=}}
+| RD2-score02=
+| RD2-seed03 =
+| RD2-team03 = {{PDCFlag||avg=}}
+| RD2-score03=
+| RD2-seed04 =
+| RD2-team04 = {{PDCFlag||avg=}}
+| RD2-score04=
+| RD2-seed05 =
+| RD2-team05 = {{PDCFlag||avg=}}
+| RD2-score05=
+| RD2-seed06 =
+| RD2-team06 = {{PDCFlag||avg=}}
+| RD2-score06=
+| RD2-seed07 =
+| RD2-team07 = {{PDCFlag||avg=}}
+| RD2-score07=
+| RD2-seed08 =
+| RD2-team08 = {{PDCFlag||avg=}}
+| RD2-score08=
+
+| RD3-seed01 =
+| RD3-team01 = {{PDCFlag||avg=}}
+| RD3-score01=
+| RD3-seed02 =
+| RD3-team02 = {{PDCFlag||avg=}}
+| RD3-score02=
+| RD3-seed03 =
+| RD3-team03 = {{PDCFlag||avg=}}
+| RD3-score03=
+| RD3-seed04 =
+| RD3-team04 = {{PDCFlag||avg=}}
+| RD3-score04=
+
+| RD4-seed01 =
+| RD4-team01 = {{PDCFlag||avg=}}
+| RD4-score01=
+| RD4-seed02 =
+| RD4-team02 = {{PDCFlag||avg=}}
+| RD4-score02=
+}}
+
+===Fourth quarter===
+
+====Section 7====
+{{#invoke:bracket|16TeamBracket
+| RD1={{nowrap|1='''First round'''<br />''(best of 5 sets)''<br />11–19 December}}
+| RD2={{nowrap|1='''Second round'''<br />''(best of 5 sets)''<br />20–23 December}}
+| RD3={{nowrap|1='''Third round'''<br />''(best of 7 sets)''<br />27–29 December}}
+| RD4={{nowrap|1='''Fourth round'''<br />''(best of 7 sets)''<br />29–30 December}}
+| team-width = 240
+| boldwinner = high
+
+| RD1-seed01 = 3
+| RD1-team01 = {{PDCFlag|Gerwyn Price|avg=}}
+| RD1-score01=
+| RD1-seed02 = Q
+| RD1-team02 = {{PDCFlag|Raymond Smith|avg=}}
+| RD1-score02=
+| RD1-seed03 = &nbsp;
+| RD1-team03 = {{PDCFlag|Alan Soutar|avg=}}
+| RD1-score03=
+| RD1-seed04 = &nbsp;
+| RD1-team04 = {{PDCFlag|Alexander Merkx|avg=}}
+| RD1-score04=
+| RD1-seed05 = 30
+| RD1-team05 = {{PDCFlag|Niko Springer|avg=}}
+| RD1-score05=
+| RD1-seed06 = &nbsp;
+| RD1-team06 = {{PDCFlag|Tom Bissell|avg=}}
+| RD1-score06=
+| RD1-seed07 = &nbsp;
+|RD1-team07 = {{flagicon|IRL}} [[Brendan Dolan]]| RD1-score07=
+| RD1-seed08 = Q
+| RD1-team08 = {{PDCFlag|Ryuta Arihara|avg=}}
+| RD1-score08=
+| RD1-seed09 = 14
+| RD1-team09 = {{PDCFlag|Ryan Searle|avg=}}
+| RD1-score09=
+| RD1-seed10 = &nbsp;
+| RD1-team10 = {{PDCFlag|Tom Sykes|avg=}}
+| RD1-score10=
+| RD1-seed11 = &nbsp;
+| RD1-team11 = {{PDCFlag|Mickey Mansell|flag=IRL|avg=}}
+| RD1-score11=
+| RD1-seed12 = Q
+| RD1-team12 = {{PDCFlag|Cam Crabtree|avg=}}
+| RD1-score12=
+| RD1-seed13 = 19
+| RD1-team13 = {{PDCFlag|Luke Woodhouse|avg=}}
+| RD1-score13=
+| RD1-seed14 = Q
+| RD1-team14 = {{PDCFlag|Ben Robb|avg=}}
+| RD1-score14=
+| RD1-seed15 = &nbsp;
+| RD1-team15 = {{PDCFlag|Richard Veenstra|avg=}}
+| RD1-score15=
+| RD1-seed16 = Q
+| RD1-team16 = {{PDCFlag|Man Lok Leung|avg=}}
+| RD1-score16=
+
+| RD2-seed01 =
+| RD2-team01 = {{PDCFlag||avg=}}
+| RD2-score01=
+| RD2-seed02 =
+| RD2-team02 = {{PDCFlag||avg=}}
+| RD2-score02=
+| RD2-seed03 =
+| RD2-team03 = {{PDCFlag||avg=}}
+| RD2-score03=
+| RD2-seed04 =
+| RD2-team04 = {{PDCFlag||avg=}}
+| RD2-score04=
+| RD2-seed05 =
+| RD2-team05 = {{PDCFlag|flag=ENG|avg=}}
+| RD2-score05=
+| RD2-seed06 =
+| RD2-team06 = {{PDCFlag||avg=}}
+| RD2-score06=
+| RD2-seed07 =
+| RD2-team07 = {{PDCFlag||avg=}}
+| RD2-score07=
+| RD2-seed08 =
+| RD2-team08 = {{PDCFlag||avg=}}
+| RD2-score08=
+
+| RD3-seed01 =
+| RD3-team01 = {{PDCFlag||avg=}}
+| RD3-score01=
+| RD3-seed02 =
+| RD3-team02 = {{PDCFlag||avg=}}
+| RD3-score02=
+| RD3-seed03 =
+| RD3-team03 = {{PDCFlag||avg=}}
+| RD3-score03=
+| RD3-seed04 =
+| RD3-team04 = {{PDCFlag||avg=}}
+| RD3-score04=
+
+| RD4-seed01 =
+| RD4-team01 = {{PDCFlag||avg=}}
+| RD4-score01=
+| RD4-seed02 =
+| RD4-team02 = {{PDCFlag||avg=}}
+| RD4-score02=
+}}
+
+====Section 8====
+{{#invoke:bracket|16TeamBracket
+| RD1={{nowrap|1='''First round'''<br />''(best of 5 sets)''<br />11–19 December}}
+| RD2={{nowrap|1='''Second round'''<br />''(best of 5 sets)''<br />20–23 December}}
+| RD3={{nowrap|1='''Third round'''<br />''(best of 7 sets)''<br />27–29 December}}
+| RD4={{nowrap|1='''Fourth round'''<br />''(best of 7 sets)''<br />29–30 December}}
+| team-width = 240
+| boldwinner = high
+
+| RD1-seed01 = 6
+| RD1-team01 = {{PDCFlag|Michael van Gerwen|avg=}}
+| RD1-score01=
+| RD1-seed02 = Q
+| RD1-team02 = {{PDCFlag|Jose Marques|avg=}}
+| RD1-score02=
+| RD1-seed03 = &nbsp;
+| RD1-team03 = {{PDCFlag|Keane Barry|avg=}}
+| RD1-score03=
+| RD1-seed04 = Q
+| RD1-team04 = {{PDCFlag|Fallon Sherrock|avg=}}
+| RD1-score04=
+| RD1-seed05 = 27
+| RD1-team05 = {{PDCFlag|Ryan Joyce|avg=}}
+| RD1-score05=
+| RD1-seed06 = Q
+| RD1-team06 = {{PDCFlag|Leon Weber|avg=}}
+| RD1-score06=
+| RD1-seed07 = &nbsp;
+| RD1-team07 = {{PDCFlag|Mike De Decker|avg=}}
+| RD1-score07=
+| RD1-seed08 = Q
+| RD1-team08 = {{PDCFlag|Nitin Kumar|avg=}}
+| RD1-score08=
+| RD1-seed09 = 11
+| RD1-team09 = {{PDCFlag|Wessel Nijman|avg=}}
+| RD1-score09=
+| RD1-seed10 = Q
+| RD1-team10 = {{PDCFlag|Jamai van den Herik|avg=}}
+| RD1-score10=
+| RD1-seed11 = &nbsp;
+| RD1-team11 = {{PDCFlag|Max Hopp|avg=}}
+| RD1-score11=
+| RD1-seed12 = Q
+| RD1-team12 = {{PDCFlag|Greg Ritchie|avg=}}
+| RD1-score12=
+| RD1-seed13 = 22
+| RD1-team13 = {{PDCFlag|Damon Heta|avg=}}
+| RD1-score13=
+| RD1-seed14 = Q
+| RD1-team14 = {{PDCFlag|Anton Ostlund|avg=}}
+| RD1-score14=
+| RD1-seed15 = &nbsp;
+| RD1-team15 = {{PDCFlag|Dave Chisnall|avg=}}
+| RD1-score15=
+| RD1-seed16 = Q
+| RD1-team16 = {{PDCFlag|Lisa Ashton|avg=}}
+| RD1-score16=
+
+| RD2-seed01 =
+| RD2-team01 = {{PDCFlag||avg=}}
+| RD2-score01=
+| RD2-seed02 =
+| RD2-team02 = {{PDCFlag||avg=}}
+| RD2-score02=
+| RD2-seed03 =
+| RD2-team03 = {{PDCFlag||avg=}}
+| RD2-score03=
+| RD2-seed04 =
+| RD2-team04 = {{PDCFlag||avg=}}
+| RD2-score04=
+| RD2-seed05 =
+| RD2-team05 = {{PDCFlag|flag=NED|avg=}}
+| RD2-score05=
+| RD2-seed06 =
+| RD2-team06 = {{PDCFlag||avg=}}
+| RD2-score06=
+| RD2-seed07 =
+| RD2-team07 = {{PDCFlag||avg=}}
+| RD2-score07=
+| RD2-seed08 =
+| RD2-team08 = {{PDCFlag|flag=ENG|avg=}}
+| RD2-score08=
+
+| RD3-seed01 =
+| RD3-team01 = {{PDCFlag||avg=}}
+| RD3-score01=
+| RD3-seed02 =
+| RD3-team02 = {{PDCFlag||avg=}}
+| RD3-score02=
+| RD3-seed03 =
+| RD3-team03 = {{PDCFlag||avg=}}
+| RD3-score03=
+| RD3-seed04 =
+| RD3-team04 = {{PDCFlag||avg=}}
+| RD3-score04=
+
+| RD4-seed01 =
+| RD4-team01 = {{PDCFlag||avg=}}
+| RD4-score01=
+| RD4-seed02 =
+| RD4-team02 = {{PDCFlag||avg=}}
+| RD4-score02=
+}}

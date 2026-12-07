@@ -1,0 +1,280 @@
+// v1.12 darts: the Worlds from Wikipedia (MediaWiki API) — polled on the darts
+// cron, behind DARTS_ENABLED.
+//
+// Each due poll asks for the page's revision id first and re-parses only when
+// it changed (two requests at most, a second apart). A parse that fails its
+// count checks is never used: the last good one is kept, darts.parse.bad is
+// logged, and nothing settles. A result SETTLES only when it is a legal final
+// for that match's round, the Schedule and the Draw agree on it, and it has
+// stood unchanged for 10 minutes; until then it is held. Once settled a result
+// stays settled (a later edit is flagged as disputed for the operator); an
+// operator override (/admin/darts) always wins.
+//
+// KV, per event-year (e.g. worlds:2027):
+//   dsnap:<ev>:<year>      { event, year, revid, updatedAt, matches }   the engine reads this
+//   dlocks:<ev>:<year>     { days: { <session>: { lockUtc, setAt } } }  one-way session locks
+//   dparse:<ev>:<year>     { revid, parsedAt, schedule, draw }          the last GOOD parse
+//   dpoll:<ev>:<year>      { revid, lastPollAt, obs, bad, logged }      poll + hold state
+//   dovr:<ev>:<year>       { <no>: override }                           operator overrides
+//   dadmin:<ev>:<year>:<iso>                                            the override log
+import { parseSchedule, parseDraw, nameKey } from "./parse.js";
+import { advanceLocks } from "../tennis/logic.js";
+import { sessionLock } from "./logic.js";
+import {
+  NEED_SETS, ROUND_LABELS, ROUND_FROM_LABEL, ROUND_COUNTS, WIKI_API, USER_AGENT, HOLD_MS,
+  SESSION_POLL_MS, IDLE_POLL_MS, SESSION_BEFORE_MS, SESSION_AFTER_MS, eventYears, inWindow, ukToUtc, dayNumber,
+} from "./config.js";
+
+/** The darts poll's own cron (every 2 minutes). */
+export const DARTS_CRON = "*/2 * * * *";
+
+/** Default OFF: only "on", "true" or "1" turns it on. */
+export function dartsEnabled(env) {
+  return ["on", "true", "1"].includes(String(env?.DARTS_ENABLED ?? "").trim().toLowerCase());
+}
+
+export const dsnapKey = (ev, year) => `dsnap:${ev}:${year}`;
+export const dlocksKey = (ev, year) => `dlocks:${ev}:${year}`;
+export const dparseKey = (ev, year) => `dparse:${ev}:${year}`;
+export const dpollKey = (ev, year) => `dpoll:${ev}:${year}`;
+export const dovrKey = (ev, year) => `dovr:${ev}:${year}`;
+export const dadminPrefix = (ev, year) => `dadmin:${ev}:${year}:`;
+
+const getJ = (env, key) => env.KV.get(key, "json");
+const putJ = (env, key, value, options) => env.KV.put(key, JSON.stringify(value), options);
+const pad3 = (n) => String(n).padStart(3, "0");
+const defaultLog = (e) => console.log(JSON.stringify(e));
+
+// ── fetch ────────────────────────────────────────────────────────────────
+
+async function wiki(params) {
+  const url = `${WIKI_API}?${new URLSearchParams({ format: "json", formatversion: "2", ...params })}`;
+  const res = await fetch(url, { headers: { "user-agent": USER_AGENT, "api-user-agent": USER_AGENT, accept: "application/json" } });
+  if (!res.ok) throw new Error(`wikipedia ${res.status}`);
+  return res.json();
+}
+async function latestRevision(title) {
+  const d = await wiki({ action: "query", prop: "revisions", rvprop: "ids", titles: title });
+  return d?.query?.pages?.[0]?.revisions?.[0]?.revid ?? null;
+}
+async function pageWikitext(title) {
+  const d = await wiki({ action: "parse", prop: "wikitext|revid", page: title });
+  return { revid: d?.parse?.revid ?? null, wikitext: d?.parse?.wikitext ?? "" };
+}
+
+// ── validation ───────────────────────────────────────────────────────────
+
+/** Count checks on every parse. Returns the problems (none = good). */
+export function validateParse(parsed, e) {
+  const problems = [];
+  const { schedule, draw } = parsed;
+  if (schedule.length !== e.matches) problems.push(`schedule has ${schedule.length} matches, expected ${e.matches}`);
+  const nos = schedule.map((r) => r.no).sort((a, b) => a - b);
+  if (nos.some((n, i) => n !== i + 1)) problems.push("match numbers are not 1..N");
+  const per = {};
+  for (const r of schedule) per[ROUND_FROM_LABEL[r.round] ?? "?"] = (per[ROUND_FROM_LABEL[r.round] ?? "?"] || 0) + 1;
+  for (const [round, n] of Object.entries(ROUND_COUNTS)) if ((per[round] || 0) !== n) problems.push(`round ${ROUND_LABELS[round]} has ${per[round] || 0} matches, expected ${n}`);
+  if (per["?"]) problems.push(`${per["?"]} matches with no round`);
+  if (schedule.some((r) => !r.date || !r.session || !r.start)) problems.push("a match has no date, session or start time");
+  const r1 = schedule.filter((r) => r.round === "1" && r.p1 && r.p2);
+  if (r1.length) {
+    const drawR1 = draw.filter((m) => m.round === 1 && m.p1 && m.p2);
+    if (drawR1.length !== ROUND_COUNTS[1]) problems.push(`draw round 1 has ${drawR1.length} matches, expected ${ROUND_COUNTS[1]}`);
+    const keys = new Set(drawR1.map((m) => [nameKey(m.p1), nameKey(m.p2)].sort().join("|")));
+    const agree = r1.filter((r) => keys.has([nameKey(r.p1.name), nameKey(r.p2.name)].sort().join("|"))).length;
+    if (agree < r1.length - 4) problems.push(`round 1: only ${agree} of ${r1.length} schedule pairs are in the draw`);
+    const players = r1.flatMap((r) => [nameKey(r.p1.name), nameKey(r.p2.name)]);
+    if (new Set(players).size !== players.length) problems.push("a player appears twice in round 1");
+  }
+  return problems;
+}
+
+export function parsePage(wikitext, e) {
+  return { schedule: parseSchedule(wikitext, e.first), draw: parseDraw(wikitext) };
+}
+
+// ── normalisation and the hold ───────────────────────────────────────────
+
+const legal = (s1, s2, need) => Number.isInteger(s1) && Number.isInteger(s2) && Math.max(s1, s2) === need && Math.min(s1, s2) >= 0 && Math.min(s1, s2) < need;
+const pairKey = (round, a, b) => `${round}|${[nameKey(a), nameKey(b)].sort().join("|")}`;
+
+/**
+ * Normalised matches from the last good parse, the hold state and the
+ * overrides, at `nowMs`. Returns { matches, obs, logs } (obs is the next hold state).
+ */
+export function normalise(parsed, e, prevObs = {}, overrides = {}, nowMs = Date.now()) {
+  const { schedule, draw } = parsed;
+  const drawBy = new Map();
+  const seeds = new Map();
+  for (const m of draw) {
+    if (m.p1 && m.p2) drawBy.set(pairKey(m.round, m.p1, m.p2), m);
+    if (m.round === 1) for (const [p, s] of [[m.p1, m.seed1], [m.p2, m.seed2]]) if (p) seeds.set(nameKey(p), s);
+  }
+  const obs = {};
+  const logs = [];
+  const bySession = new Map();
+  const matches = schedule.map((r) => {
+    const ov = overrides[r.no] || {};
+    const fx = ov.fixture || {};
+    const round = ROUND_FROM_LABEL[r.round];
+    const need = NEED_SETS[round];
+    const date = fx.date || r.date;
+    const sessionName = fx.session || r.session;
+    const start = fx.start || r.start;
+    const startUtc = new Date(ukToUtc(date, start)).toISOString();
+    const session = `${date}-${sessionName[0]}`;
+    const player = (p, name) => {
+      const n = name ?? p?.name;
+      if (!n) return null;
+      const seed = seeds.get(nameKey(n));
+      return { name: n, key: p?.target && !name ? `w:${p.target}` : `n:${nameKey(n)}`, seed: seed && /^\d+$/.test(seed) ? Number(seed) : null, qualifier: seed === "Q" };
+    };
+    const p1 = player(r.p1, fx.p1), p2 = player(r.p2, fx.p2);
+    // The candidate result: the Schedule's, confirmed by the Draw.
+    const dm = p1 && p2 ? drawBy.get(pairKey(round, p1.name, p2.name)) : null;
+    const flip = dm && nameKey(dm.p1) !== nameKey(p1.name);
+    const [d1, d2] = dm ? (flip ? [dm.s2, dm.s1] : [dm.s1, dm.s2]) : [null, null];
+    let cand = null;
+    if (r.walkover && dm?.walkover) cand = { kind: "walkover", winner: r.winner };
+    else if (legal(r.s1, r.s2, need) && dm && d1 === r.s1 && d2 === r.s2) cand = { kind: "final", s1: r.s1, s2: r.s2 };
+    const sig = cand ? JSON.stringify(cand) : null;
+    const was = prevObs[r.no] || {};
+    const o = { sig, since: sig === was.sig ? was.since : nowMs, ...(was.settled ? { settled: was.settled, settledAt: was.settledAt } : {}), ...(was.loggedIllegal ? { loggedIllegal: was.loggedIllegal } : {}), ...(was.loggedChanged ? { loggedChanged: was.loggedChanged } : {}) };
+    const illegal = r.s1 != null && r.s2 != null && !legal(r.s1, r.s2, need) && Math.max(r.s1, r.s2) >= need;
+    if (illegal && o.loggedIllegal !== `${r.s1}-${r.s2}`) { logs.push({ event: "darts.result.illegal", no: r.no, score: `${r.s1}-${r.s2}`, need }); o.loggedIllegal = `${r.s1}-${r.s2}`; }
+    let status = "scheduled", result = null, extra = {};
+    if (ov.result) {
+      result = ov.result.walkover ? { kind: "walkover", winner: ov.result.walkover } : { kind: "final", s1: ov.result.s1, s2: ov.result.s2 };
+      extra.overridden = true;
+    } else if (o.settled) {
+      result = o.settled;
+      if (sig !== JSON.stringify(o.settled) && (sig || r.s1 != null)) {
+        extra.disputed = true;
+        const now = sig || `${r.s1}-${r.s2}`;
+        if (o.loggedChanged !== now) { logs.push({ event: "darts.result.changed", no: r.no, settled: o.settled, now }); o.loggedChanged = now; }
+      }
+    } else if (ov.confirm && (cand || legal(r.s1, r.s2, need) || r.walkover)) {
+      result = cand || (r.walkover ? { kind: "walkover", winner: r.winner } : { kind: "final", s1: r.s1, s2: r.s2 });
+      o.settled = result; o.settledAt = nowMs; extra.confirmed = true;
+    } else if (cand && nowMs - o.since >= HOLD_MS) {
+      result = cand; o.settled = cand; o.settledAt = nowMs;
+    }
+    if (result) {
+      status = result.kind === "walkover" ? "walkover" : "final";
+    } else if (cand || r.s1 != null || r.sets.length || r.walkover) {
+      status = "live";
+      if (cand) extra = { ...extra, held: true, holdUntil: new Date(o.since + HOLD_MS).toISOString() };
+      else if (illegal) extra = { ...extra, held: true, heldReason: "illegal score" };
+      else if (r.walkover || legal(r.s1, r.s2, need)) extra = { ...extra, held: true, heldReason: "schedule and draw disagree" };
+    }
+    obs[r.no] = o;
+    const s1 = result?.kind === "final" ? result.s1 : (result ? null : r.s1);
+    const s2 = result?.kind === "final" ? result.s2 : (result ? null : r.s2);
+    const winner = result?.kind === "walkover" ? result.winner : result ? (result.s1 > result.s2 ? 1 : 2) : null;
+    const m = {
+      id: `${e.key}-${e.year}-${pad3(r.no)}`, no: r.no, event: e.key, year: e.year,
+      round, roundLabel: ROUND_LABELS[round], needSets: need, bestOf: 2 * need - 1,
+      tournamentDay: date, day: dayNumber(e.first, date), session, sessionName, sessionStart: start, startUtc,
+      p1, p2, status, s1: s1 ?? null, s2: s2 ?? null, sets: result?.kind === "walkover" ? [] : r.sets, winner, ...extra,
+    };
+    if (!bySession.has(session)) bySession.set(session, []);
+    bySession.get(session).push(m);
+    return m;
+  });
+  for (const ms of bySession.values()) ms.sort((a, b) => a.no - b.no).forEach((m, i) => { m.order = i + 1; });
+  return { matches, obs, logs };
+}
+
+// ── polling ──────────────────────────────────────────────────────────────
+
+/** Is a session on (30 minutes before a session's start to 6 hours after it)? */
+function inSession(parsed, nowMs) {
+  for (const r of parsed?.schedule || []) {
+    if (!r.date || !r.start) continue;
+    const t = ukToUtc(r.date, r.start);
+    if (nowMs >= t - SESSION_BEFORE_MS && nowMs <= t + SESSION_AFTER_MS) return true;
+  }
+  return false;
+}
+
+async function hashOf(value) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(value)));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Rebuild the snapshot and the session locks from the last good parse, the hold state and the overrides. */
+export async function rebuild(env, e, nowMs, { log = defaultLog } = {}) {
+  const [parsed, poll, overrides, snap, locks] = await Promise.all([
+    getJ(env, dparseKey(e.key, e.year)), getJ(env, dpollKey(e.key, e.year)), getJ(env, dovrKey(e.key, e.year)),
+    getJ(env, dsnapKey(e.key, e.year)), getJ(env, dlocksKey(e.key, e.year)),
+  ]);
+  if (!parsed) return { status: "no-parse" };
+  const state = poll || {};
+  const { matches, obs, logs } = normalise(parsed, e, state.obs || {}, overrides || {}, nowMs);
+  for (const l of logs) log({ ...l, event_key: e.key, year: e.year });
+  const hash = await hashOf(matches);
+  const out = { status: "unchanged", matches: matches.length };
+  if (snap?.hash !== hash) {
+    await putJ(env, dsnapKey(e.key, e.year), { event: e.key, year: e.year, revid: parsed.revid, hash, updatedAt: new Date(nowMs).toISOString(), matches });
+    out.status = "written";
+  }
+  const next = advanceLocks(locks?.days, matches, nowMs, { groupOf: (m) => m.session, lockOf: sessionLock, log: (l) => log({ ...l, event: l.event.replace("tennis.", "darts."), event_key: e.key, year: e.year }) });
+  if (next.changed) await putJ(env, dlocksKey(e.key, e.year), { event: e.key, year: e.year, days: next.locks });
+  await putJ(env, dpollKey(e.key, e.year), { ...state, obs });
+  return out;
+}
+
+/**
+ * One poll of one event-year, if due: 2 minutes in a session, 30 otherwise.
+ * Returns { status: "not-due" | "unchanged" | "written" | "bad" | "error", … }.
+ */
+export async function pollEvent(env, e, nowMs, { log = defaultLog, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), force = false } = {}) {
+  const pk = dpollKey(e.key, e.year);
+  const poll = (await getJ(env, pk)) || {};
+  const parsed0 = await getJ(env, dparseKey(e.key, e.year));
+  const interval = inSession(parsed0, nowMs) ? SESSION_POLL_MS : IDLE_POLL_MS;
+  if (!force && poll.lastPollAt && nowMs - poll.lastPollAt < interval - 30_000) return { status: "not-due" };
+  try {
+    const revid = await latestRevision(e.wikiTitle);
+    let bad = null;
+    if (revid && revid !== poll.revid) {
+      await sleep(1100); // at most one request a second
+      const page = await pageWikitext(e.wikiTitle);
+      const parsed = parsePage(page.wikitext, e);
+      const problems = validateParse(parsed, e);
+      if (problems.length) {
+        bad = problems;
+        log({ event: "darts.parse.bad", event_key: e.key, year: e.year, revid: page.revid ?? revid, problems });
+      } else {
+        await putJ(env, dparseKey(e.key, e.year), { revid: page.revid ?? revid, parsedAt: new Date(nowMs).toISOString(), ...parsed });
+      }
+    }
+    // A bad page: keep the last good snapshot, settle nothing, try again next poll.
+    const state = { ...poll, revid: bad ? poll.revid : (revid ?? poll.revid), lastPollAt: nowMs, ...(bad ? { bad: { at: nowMs, revid, problems: bad } } : { bad: null }) };
+    await putJ(env, pk, state);
+    if (bad || (poll.bad && revid === poll.bad?.revid)) return { status: "bad", problems: bad || poll.bad.problems };
+    const r = await rebuild(env, e, nowMs, { log });
+    return { ...r, revid };
+  } catch (error) {
+    log({ event: "darts.poll.error", event_key: e.key, year: e.year, error: String(error?.message || error) });
+    await putJ(env, pk, { ...poll, lastPollAt: nowMs });
+    return { status: "error" };
+  }
+}
+
+/** The darts cron tick: every event-year in its window — poll if due, then the leagues pass. */
+export async function dartsTick(env, nowMs, options = {}) {
+  const out = [];
+  for (const e of eventYears()) {
+    if (!inWindow(e, nowMs)) continue;
+    const row = { event: e.key, year: e.year, ...(await pollEvent(env, e, nowMs, options)) };
+    if (options.leagues) {
+      try { row.leagues = await options.leagues(e.key, e.year); } catch (error) { (options.log || defaultLog)({ event: "darts.leagues.error", error: String(error?.message || error) }); }
+    }
+    out.push(row);
+  }
+  return out;
+}
+
+/** The event-year record for a key and year (or null). */
+export const eventYear = (key, year) => eventYears().find((e) => e.key === key && e.year === Number(year)) || null;

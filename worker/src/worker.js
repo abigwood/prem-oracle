@@ -126,7 +126,11 @@ import { nextSnapshot, picksnapKey, seasonPicks, usableSnapshot } from "./season
 // v1.12 tennis. Reached only with TENNIS_ENABLED on; off, nothing below calls in.
 import { TENNIS_CRON, tennisEnabled, tennisTick, tennisRead } from "./tennis/ingest.js";
 import { tennisLeagueRoute, leaguesTick, tleagueKey, tennisAccountDelete } from "./tennis/leagues.js";
-import { tennisEnv } from "./tennis/kvview.js";
+import { tennisEnv, sportEnv, SPORT_VIEWS } from "./tennis/kvview.js";
+// v1.12 darts. Reached only with DARTS_ENABLED on; off, nothing below calls in.
+import { DARTS_CRON, dartsEnabled, dartsTick } from "./darts/ingest.js";
+import { dartsRoute, dartsLeaguesTick, dartsAccountDelete, dleagueKey, sportsList } from "./darts/leagues.js";
+import { dartsAdminRoute } from "./darts/admin.js";
 
 
 // Fixtures, results and intel are cached per competition. Everything that used
@@ -825,7 +829,8 @@ async function createLeague(env, body) {
   do code = makeCode(randomBytes);
   while ((await kvGet(env, `league:${code}`)) || (await kvGet(env, leagueIntentKey(code)))
     // v1.12: one invite-code space across sports. Only read with tennis on.
-    || (tennisEnabled(env) && (await kvGet(env, tleagueKey(code)))));
+    || (tennisEnabled(env) && (await kvGet(env, tleagueKey(code))))
+    || (dartsEnabled(env) && (await kvGet(env, dleagueKey(code)))));
   const name = String(body.name || "Saturday Super 6").trim().slice(0, 40);
   const setup = readLeagueSetup(env, body);
   if (setup.error) return json({ error: setup.error }, 400, env);
@@ -4781,6 +4786,11 @@ export default {
     const nowMs = event?.scheduledTime ?? Date.now();
     // v1.12 tennis rides its own 5-minute cron and does nothing else; with the
     // flag off that tick is a no-op. Every other cron runs exactly as before.
+    // v1.12 darts rides its own 2-minute cron; with the flag off that tick is a no-op.
+    if (event?.cron === DARTS_CRON) {
+      if (dartsEnabled(env)) ctx.waitUntil(dartsTick(env, nowMs, { leagues: (ev, year) => dartsLeaguesTick(env, ev, year, nowMs, tennisDeps()) }));
+      return;
+    }
     if (event?.cron === TENNIS_CRON) {
       if (tennisEnabled(env)) ctx.waitUntil(tennisTick(env, nowMs, { leagues: (slam, year) => leaguesTick(env, slam, year, nowMs, tennisDeps()) }));
       return;
@@ -4862,20 +4872,31 @@ function tennisDeps() {
  * gets it with a `tennis: { closed, succession }` field added.
  */
 async function deleteAccountRoute(env, body) {
-  if (!tennisEnabled(env)) return deleteAccount(env, body);
-  const t = await tennisAccountDelete(env, body, tennisDeps());
-  if (t.response) return t.response;
+  if (!tennisEnabled(env) && !dartsEnabled(env)) return deleteAccount(env, body);
+  const extra = {};
+  if (tennisEnabled(env)) {
+    const t = await tennisAccountDelete(env, body, tennisDeps());
+    if (t.response) return t.response;
+    if (t.tennis) extra.tennis = t.tennis;
+  }
+  if (dartsEnabled(env)) {
+    const d = await dartsAccountDelete(env, body, tennisDeps());
+    if (d.response) return d.response;
+    if (d.darts) extra.darts = d.darts;
+  }
   const res = await deleteAccount(env, body);
-  if (!t.tennis || res.status !== 200) return res;
-  return json({ ...(await res.json()), tennis: t.tennis }, 200, env);
+  if (!Object.keys(extra).length || res.status !== 200) return res;
+  return json({ ...(await res.json()), ...extra }, 200, env);
 }
 
 /** /admin/recovery-reset: located through a tennis league (tennis on), it runs on the tennis view — the same account and recovery code. */
 async function recoveryResetEnv(env, body) {
-  if (!tennisEnabled(env)) return env;
+  if (!tennisEnabled(env) && !dartsEnabled(env)) return env;
   const code = String(body?.leagueCode || "").trim().toUpperCase();
-  if (!code || !(await env.KV.get(tleagueKey(code)))) return env;
-  return tennisEnv(env, "reset");
+  if (!code) return env;
+  if (tennisEnabled(env) && (await env.KV.get(tleagueKey(code)))) return tennisEnv(env, "reset");
+  if (dartsEnabled(env) && (await env.KV.get(dleagueKey(code)))) return sportEnv(env, SPORT_VIEWS.darts, "reset");
+  return env;
 }
 
 async function route(request, env) {
@@ -4896,6 +4917,16 @@ async function route(request, env) {
       // v1.10 F: the invite link preview (Open Graph). Not yet the shared link.
       if (path.startsWith("/join/")) return await invitePreview(env, path, (code) => kvGet(env, `league:${code}`));
       // v1.12 tennis reads. Flag off: falls through to the ordinary 404 below.
+      // v1.12: the Home tab's sports, darts reads and the darts operator page. Flags off: the ordinary 404.
+      if (path === "/sports" && (dartsEnabled(env) || tennisEnabled(env))) return json(sportsList(env, Date.now(), { darts: dartsEnabled(env), tennis: tennisEnabled(env) }), 200, env);
+      if (path.startsWith("/darts/") && dartsEnabled(env)) {
+        const darts = await dartsRoute(env, "GET", path, url, null, tennisDeps());
+        if (darts) return darts;
+      }
+      if (path.startsWith("/admin/darts") && dartsEnabled(env)) {
+        const admin = await dartsAdminRoute(env, request, path, url, null, json);
+        if (admin) return admin;
+      }
       if (path.startsWith("/tennis/") && tennisEnabled(env)) {
         const league = await tennisLeagueRoute(env, "GET", path, url, null, tennisDeps());
         if (league) return league;
@@ -4931,6 +4962,14 @@ async function route(request, env) {
       if (path.startsWith("/tennis/") && tennisEnabled(env)) {
         const tennis = await tennisLeagueRoute(env, "POST", path, url, body, tennisDeps());
         if (tennis) return tennis;
+      }
+      if (path.startsWith("/darts/") && dartsEnabled(env)) {
+        const darts = await dartsRoute(env, "POST", path, url, body, tennisDeps());
+        if (darts) return darts;
+      }
+      if (path.startsWith("/admin/darts") && dartsEnabled(env)) {
+        const admin = await dartsAdminRoute(env, request, path, url, body, json);
+        if (admin) return admin;
       }
     }
     return json({ error: "not found" }, 404, env);

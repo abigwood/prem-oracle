@@ -91,7 +91,8 @@ export class PickStore {
     try {
       const { op, ...args } = await request.json();
       if (op === "tennisSet") {
-        if (!String(args.kvKey || "").startsWith("tpicks:") || !args.uid) return new Response(JSON.stringify({ error: "bad request" }), { status: 400 });
+        // Tennis (tpicks:) and, from 1.12, darts (dpicks:) — never a football picks: key.
+        if (!/^[td]picks:/.test(String(args.kvKey || "")) || !args.uid) return new Response(JSON.stringify({ error: "bad request" }), { status: 400 });
         return new Response(JSON.stringify(await this.tennisSet(args)), { headers: { "content-type": "application/json" } });
       }
       if (op !== "set" || !args.fixtureId || !args.uid) return new Response(JSON.stringify({ error: "bad request" }), { status: 400 });

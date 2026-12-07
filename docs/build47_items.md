@@ -7,6 +7,45 @@ Branch `release/1.11`, made from `v1.10.0` (`60d088e`). Uploaded to App Store Co
 | `5df07e3` | All the changes below, plus their tests |
 | `4a7b1bb` | Freeze: 1.11.0 (47), `APP_VERSION` 1.11.0, cache tags `20261204a`, production native sync |
 
+## Build 59 (follow-up): the two "Set the games" buttons always match
+
+Uploaded to App Store Connect as 1.11.0 (59) at 14:52 GMT on 7 December, with "TestFlight Internal Only" off ("Upload succeeded", "EXPORT SUCCEEDED"; the package is processing).
+
+| Commit | What |
+|---|---|
+| `c77b0c1` | The shared rule and its tests |
+| `deed806` | Freeze: 1.11.0 (59), cache tags `20261207f` |
+
+### Why 58 differed
+- **At 320pt in build 58:** League showed the full label at 13.5pt, and My Picks showed the short label at 15pt.
+- **The cause:** each button was fitted to its own width. My Picks' button sits inside the host card, which is 16pt narrower on each side (15pt padding plus a 1pt border). The same text could fit League's button but not My Picks'.
+
+### The rule (build 59)
+- **One decision for both:** every "Set the games" button is fitted to the room My Picks' button has inside the card. League's button subtracts the card's inset before fitting, since both span the same column.
+- **The result:** the same label at the same size on both tabs at any width. The full label is used if it fits at 13pt or more in both; otherwise the short label is used in both.
+- **One source for the inset:** a single CSS variable, `--pick-games-card-inset: 16px`. The card's padding is built from it and the fitter reads it, so the two can't drift apart.
+
+### Proof (simulator, the archived build 59's own web files, local sim worker)
+
+| Width | League | My Picks |
+|---|---|---|
+| **320pt** (iPhone 16, Display Zoom) | "Set Week 15 games · 8–14 Dec", **15pt**, one line, centred | the same, **15pt**, one line, centred |
+| **393pt** (iPhone 16) | "Set the games for Week 15 · 8–14 Dec", **16pt**, one line | the same, **16pt**, one line |
+
+The simulator was set back to Default Display Zoom afterwards.
+
+### Tests
+- **`test/build59.test.mjs` adds 3 tests:**
+  - **Every column width from 220 to 420:** League and My Picks produce the same label at the same size, always between 13 and 16pt.
+  - **The thresholds:** the full label while it fits at 13pt or more in the card's room, and the short label in both just below that.
+  - **The CSS:** the card's padding comes from the one inset variable.
+- **Updated:** the build 55 fitter test now measures the button's own room inside the card.
+- **Totals:** **1088** app, **962** worker, **274** Python, all passing.
+
+### Screenshots (`docs/build59/`)
+- `320-league-and-picks-side-by-side.png`, `393-league-and-picks-side-by-side.png`: League (left) and My Picks (right) at each width, with the readout.
+- `320-league.png`, `320-picks.png`, `393-league.png`, `393-picks.png`: the four on their own.
+
 ## Build 58 (follow-up, text only): "Set the games for Week N · dates"
 
 Uploaded to App Store Connect as 1.11.0 (58) at 14:14 GMT on 7 December, with "TestFlight Internal Only" off ("Upload succeeded", "EXPORT SUCCEEDED"; the package is processing).

@@ -121,7 +121,7 @@ const PICKS_NAMES = [
   "leagueStateFor", "roundIds", "roundSettled", "slateIdsOf", "pointsPill", "pointsWords", "matchdayRow", "matchdayRowList",
   "matchdayScreenView", "revealPairs", "revealScreenView", "revealScreenBody", "refreshFailedLineD", "revealCardView",
   "scorecardLeagues", "scorecardModel", "scorecardScreenView", "dayTableRow", "dayTableMore", "scorecardMatch", "weekCompleteBanner",
-  "resultsSnapshot", "resultsCard", "resultsSummary", "resultsMoveBadge", "movementMark", "yourResultsBlock",
+  "resultsSnapshot", "resultsCard", "resultsMedal", "PLACE_EMOJI", "resultsSummary", "resultsMoveBadge", "movementMark", "yourResultsBlock",
   "resultsModeFor", "resultsRoundFlights", "requestResultsRound", "resultsLinkSeenAt", "resultsSlimLink",
   "dayFullySettled", "usableRound",
   "ordinal", "ORDINALS", "alertOffer", "ALERT_OFFER_COPY", "byKickoffAsc", "sharedRankByUid",

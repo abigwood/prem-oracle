@@ -3706,3 +3706,14 @@ main:has(.pk-list.has-detail) .pk-detail-back { margin: 0; }
    settled week's list (.pick-list, not .pk-list) it stayed — a 16pt cream band
    stuck under the header, across the top card. Empty means no box at all. */
 .matchweek-context:empty { display: none; }
+
+/* ==========================================================================
+   Build 56 (Adam, 7 Dec).
+   ========================================================================== */
+/* My Picks · Your results: the week-finish emoji (🏆 🥈 🥉, the Cabinet's), 28pt,
+   right of each card before the ›. 4th and below: the same 36pt column, empty,
+   so every › lines up. */
+.results-league { grid-template-columns: minmax(0, 1fr) 36px auto; }
+.results-league > span:not(.results-go):not(.results-medal) { grid-column: 1; }
+.results-medal { grid-column: 2; grid-row: 1 / span 3; align-self: center; width: 36px; font-size: 28px; line-height: 1; text-align: center; }
+.results-go { grid-column: 3; }

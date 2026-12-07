@@ -8279,6 +8279,8 @@ function resultsCard(state, round, period, me) {
     weekRank: sharedRankByUid(round.table).get(me),
     // Build 49: the places as shown, "=" where shared (the season's is the table's own rank).
     weekPlace: weekPlaceOf(round.table, me).text,
+    // Build 56: the week-finish emoji (the Cabinet's set) from the same place.
+    weekMedal: resultsMedal(weekPlaceOf(round.table, me).rank),
     seasonPlace: seasonPlaceOf(season, me).text,
     winner: (round.winners || []).includes(me),
     seasonRank,
@@ -8304,6 +8306,11 @@ function resultsMoveBadge(move) {
   return `<span class="movement movement-${mark.dir}">${mark.glyph}${mark.magnitude ? mark.magnitude : ""}</span>`;
 }
 
+/** Build 56: 1st/=1st 🏆, 2nd/=2nd 🥈, 3rd/=3rd 🥉, else none — the Cabinet's emoji. */
+function resultsMedal(rank) {
+  return ({ 1: PLACE_EMOJI.gold, 2: PLACE_EMOJI.silver, 3: PLACE_EMOJI.bronze })[rank] || "";
+}
+
 function yourResultsBlock(cards, { heading = false } = {}) {
   if (!cards.length) return "";
   const s = resultsSummary(cards);
@@ -8323,6 +8330,7 @@ function yourResultsBlock(cards, { heading = false } = {}) {
       <span class="results-league-line" aria-hidden="true">This week ${escapeHTML(card.weekPlace)} · +${card.weekPts}</span>
       <span class="results-league-line" aria-hidden="true">Season ${escapeHTML(card.seasonPlace)} ${resultsMoveBadge(card.seasonMove || 0)}</span>
 
+      <span class="results-medal" aria-hidden="true">${card.weekMedal || ""}</span>
       <span class="results-go" aria-hidden="true">›</span>
     </button>`).join("")}
   </section>`;

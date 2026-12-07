@@ -516,7 +516,8 @@ function forecastPanel(m) {
     ? `Most likely: ${L.a > L.b ? n1 : n2} ${Math.max(L.a, L.b)}–${Math.min(L.a, L.b)}` : "";
   return `<div class="dk-card dk-fc" aria-label="${dEsc(`Oracle forecast: ${n1} ${a} percent, ${n2} ${b} percent. ${likely}`)}"><span class="dk-lb">ORACLE FORECAST</span>
     <div class="dk-bar" aria-hidden="true"><span${a >= b ? ` class="is-a"` : ""} style="flex:${a}"></span><span${b > a ? ` class="is-a"` : ""} style="flex:${b}"></span></div>
-    <div class="dk-fc-row" aria-hidden="true"><span${a >= b ? ` class="is-top"` : ""}>${dEsc(n1)} ${a}%</span><span class="dk-fc-likely">${dEsc(likely)}</span><span${b > a ? ` class="is-top"` : ""}>${dEsc(n2)} ${b}%</span></div></div>`;
+    <div class="dk-fc-row" aria-hidden="true"><span${a >= b ? ` class="is-top"` : ""}>${dEsc(n1)} ${a}%</span><span class="dk-fc-likely">${dEsc(likely)}</span><span${b > a ? ` class="is-top"` : ""}>${dEsc(n2)} ${b}%</span></div>
+    ${typeof f.basis === "string" && f.basis ? `<p class="dk-fc-basis">${dEsc(f.basis.slice(0, 60))}</p>` : ""}</div>`;
 }
 
 /** A match's place within its own session (0 = first on), as the My Picks list counts it. */

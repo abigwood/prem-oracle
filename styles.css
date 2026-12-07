@@ -3977,3 +3977,4 @@ main:has(.dk-picks) > :not(.dk-picks) { flex: none; }
 .dk-fc-row .is-top { color: #E2231A; }
 .dk-fc-likely { font-size: .75rem; text-align: center; }
 @media (max-width: 360px) { .dk-fc-row { font-size: .8125rem; } .dk-fc-likely { font-size: .6875rem; } }
+.dk-fc-basis { margin: 0; font-size: .6875rem; font-weight: 700; color: #8A857C; }

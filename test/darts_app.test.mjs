@@ -301,6 +301,8 @@ test("head to head and Oracle forecast: in football's MatchCard order, and hidde
   const at = (re) => html.search(re);
   assert.ok(at(/dk-mhead/) < at(/HEAD TO HEAD/) && at(/HEAD TO HEAD/) < at(/ORACLE FORECAST/) && at(/ORACLE FORECAST/) < at(/dk-tapline/)
     && at(/dk-tapline/) < at(/dk-chips/) && at(/dk-chips/) < at(/data-darts-lock/), "match card → h2h → forecast → chips → Lock it in");
+  m.forecast.basis = "Based on averages this week";
+  assert.match(d.dartsMatchView(), /<p class="dk-fc-basis">Based on averages this week<\/p>/);
   m.h2h = { meetings: 0 };
   assert.match(d.dartsMatchView(), /First meeting/);
   m.h2h = { meetings: 3, p1Wins: "x" };

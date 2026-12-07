@@ -283,6 +283,9 @@ export async function dartsTick(env, nowMs, options = {}) {
   for (const e of eventYears()) {
     if (!inWindow(e, nowMs)) continue;
     const row = { event: e.key, year: e.year, ...(await pollEvent(env, e, nowMs, options)) };
+    if (options.stats) {
+      try { row.stats = await options.stats(e); } catch (error) { (options.log || defaultLog)({ event: "darts.stats.error", error: String(error?.message || error) }); }
+    }
     if (options.leagues) {
       try { row.leagues = await options.leagues(e.key, e.year); } catch (error) { (options.log || defaultLog)({ event: "darts.leagues.error", error: String(error?.message || error) }); }
     }

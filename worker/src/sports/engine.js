@@ -913,6 +913,13 @@ export async function leagueRoute(S, env, method, path, url, body, deps, nowMs =
   if (m[2] === "table") return out(deps, env, await tables(S, env, league, url.searchParams.get("day"), deps));
   if (m[2] === "events") return deps.json({ code: league.code, events: await listEvents(S, env, league.code) }, 200, env);
   if (m[3] && m[4]) return out(deps, env, await dayOptions(S, env, league, Number(m[3]), uid, nowMs));
-  if (m[3]) return out(deps, env, await dayView(S, env, league, Number(m[3]), uid, deps, nowMs));
+  if (m[3]) {
+    const r = await dayView(S, env, league, Number(m[3]), uid, deps, nowMs);
+    // A sport may add read-only extras to a day (darts: head to head, the Oracle forecast).
+    if (r.status === 200 && S.enrichDay) {
+      try { r.body = await S.enrichDay(env, league, r.body, nowMs); } catch (error) { console.log(JSON.stringify({ event: `${S.id}.enrich.error`, error: String(error?.message || error) })); }
+    }
+    return out(deps, env, r);
+  }
   return deps.json(await leagueSummary(S, env, league, uid, deps, nowMs), 200, env);
 }

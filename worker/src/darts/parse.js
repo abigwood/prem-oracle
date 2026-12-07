@@ -34,6 +34,19 @@ export function playerOf(cell) {
   return text ? { name: text, target: null } : null;
 }
 
+/**
+ * A player's 3-dart average in a match: the figure after the name in a Schedule
+ * cell (bold link, then "101.54"), or a template's avg= ; null when there is none.
+ */
+export function avgOf(cell) {
+  const c = String(cell || "");
+  const t = /\bavg=\s*(\d{2,3}(?:\.\d{1,2})?)/.exec(c);
+  const plain = c.replace(/\{\{[^}]*\}\}/g, " ").replace(/\[\[[^\]]*\]\]/g, " ");
+  const m = t || /(?:^|[\s'])(\d{2,3}\.\d{1,2})(?=[\s']*$)/.exec(plain);
+  const v = m ? Number(m[1]) : null;
+  return v != null && v >= 40 && v <= 130 ? v : null;
+}
+
 /** A Draw team cell's display name. */
 export function drawName(team) {
   const t = String(team || "");
@@ -150,6 +163,7 @@ export function parseSchedule(raw, firstDate) {
         rows.push({
           no, round, date, session, start, tz,
           p1: playerOf(c1), p2: playerOf(c2),
+          a1: avgOf(c1), a2: avgOf(c2),   // 3-dart averages, once played
           winner: /'{3}/.test(c1 || "") ? 1 : /'{3}/.test(c2 || "") ? 2 : null,
           s1: sc ? Number(sc[1]) : null, s2: sc ? Number(sc[2]) : null, sets,
           walkover: /walkover|w\/o/i.test(score || ""),

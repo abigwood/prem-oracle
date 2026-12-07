@@ -129,6 +129,7 @@ import { tennisLeagueRoute, leaguesTick, tleagueKey, tennisAccountDelete } from 
 import { tennisEnv, sportEnv, SPORT_VIEWS } from "./tennis/kvview.js";
 // v1.12 darts. Reached only with DARTS_ENABLED on; off, nothing below calls in.
 import { DARTS_CRON, dartsEnabled, dartsTick } from "./darts/ingest.js";
+import { statsTick as dartsStatsTick } from "./darts/stats.js";
 import { dartsRoute, dartsLeaguesTick, dartsAccountDelete, dleagueKey, sportsList } from "./darts/leagues.js";
 import { dartsAdminRoute } from "./darts/admin.js";
 
@@ -4788,7 +4789,7 @@ export default {
     // flag off that tick is a no-op. Every other cron runs exactly as before.
     // v1.12 darts rides its own 2-minute cron; with the flag off that tick is a no-op.
     if (event?.cron === DARTS_CRON) {
-      if (dartsEnabled(env)) ctx.waitUntil(dartsTick(env, nowMs, { leagues: (ev, year) => dartsLeaguesTick(env, ev, year, nowMs, tennisDeps()) }));
+      if (dartsEnabled(env)) ctx.waitUntil(dartsTick(env, nowMs, { stats: (e) => dartsStatsTick(env, e, nowMs), leagues: (ev, year) => dartsLeaguesTick(env, ev, year, nowMs, tennisDeps()) }));
       return;
     }
     if (event?.cron === TENNIS_CRON) {

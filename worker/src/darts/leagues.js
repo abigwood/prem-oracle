@@ -9,6 +9,7 @@ import * as engine from "../sports/engine.js";
 import { sportEnv, SPORT_VIEWS } from "../tennis/kvview.js";
 import { DARTS_EVENTS, DARTS_SKIN, NEED_SETS, ROUND_LABELS, currentOrNextEvent } from "./config.js";
 import { dsnapKey, dlocksKey, eventYear } from "./ingest.js";
+import { enrichDay as statsEnrichDay } from "./stats.js";
 import { DEFAULT_PER_DAY, PER_DAY_CHOICES, validatePick, pickError, score, dayRule, autoPick, cutOff, known, sessionLock, isWalkover } from "./logic.js";
 
 function target(body, nowMs) {
@@ -52,6 +53,8 @@ export const DARTS = {
   current: (nowMs) => currentOrNextEvent(nowMs),
   currentPublic: (c) => ({ event: c.key, year: c.year, name: c.name, app: c.app, first: c.first, last: c.last, phase: c.phase }),
   meCurrentField: "event", meCanAddField: "canAddDarts",
+  // Head to head and the Oracle forecast on the day view (read-only; hidden in the app when absent).
+  enrichDay: (env, league, body) => { const { key, year } = DARTS.ev(league); return statsEnrichDay(env, key, year, body); },
   defaultName: () => "Darts Oracle",
   skin: () => ({ ...DARTS_SKIN }),
   leagueExtras,

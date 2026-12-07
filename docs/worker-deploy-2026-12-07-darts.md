@@ -1,0 +1,66 @@
+# Worker deploy, 7 December 2026: darts on (`248eacb`)
+
+Adam gave the go to deploy the **worker only**, with darts on and tennis off. Nothing was pushed or merged, and GitHub Pages is untouched (the web goes live Friday on a separate go).
+
+## Versions
+
+| | Version | Source |
+|---|---|---|
+| **Old (rollback)** | `1385d4a5-6c55-4389-bf8b-a94334fd23a5` | `release/1.11` (season picks snapshot `8441425`), deployed 2026-12-06 20:58 UTC |
+| **Deployed** | `79ee1c7b-7a99-4442-be2d-46f5a0f43038` | `release/1.12` at `248eacb`, 2026-12-07 19:52:48 UTC, message "v1.12 darts on 248eacb (release/1.12)" |
+| **Live (100%)** | `ea16ec9f-69d7-4ace-885a-06702c35d966` | the same code plus the `ADMIN_TOKEN` secret, 2026-12-07 19:53:19 UTC |
+
+- **Configuration:** `DARTS_ENABLED = "on"`; `TENNIS_ENABLED` unset (off). Crons are `*/15 * * * *` (football, unchanged) and `*/2 * * * *` (darts only).
+- **Bindings:** the same 5 Durable Objects, KV and queue as before. There are no new Durable Object migrations.
+- **Tool:** wrangler 4.171.0.
+
+## Before deploying
+
+- **Live version:** `1385d4a5` at 100%, from `8441425`. That commit is in `release/1.12`. `worker/src` only adds code on top of it; its 5 removed lines are account delete and recovery reset moving into the routes that cover every sport.
+- **Parity:** the exact build against the live source (`git archive 8441425`), using `scripts/tennis_flag_parity.mjs`.
+  - **Flags unset, or "off":** 137 of 137 responses identical, and KV, the queue and APNs identical.
+  - **The deploy's configuration (`darts-only`):** 120 of 137 identical. The 17 that differ:
+    - **16 are darts routes** (`/sports`, `/darts/*`). 1.9–1.11 apps never call them.
+    - **`POST /account/delete`** gains a `darts: {closed, succession}` field next to the unchanged football fields. No app reads that reply.
+  - **KV differences** come only from the darts writes in the test world: `dleague:`/`dlink:`/`dtrace:` keys, `member:` rows under darts codes, and `dartsLeagues` on the user record.
+- **Live "before" snapshot:** saved at 19:52 (`worker-deploy-2026-12-07-darts/before.json`).
+
+## After deploying
+
+1. **Football is unchanged for 1.9, 1.10 and 1.11 apps.**
+   - **What was compared:** 12 reads per app version, 36 in all: `/`, `/health`, `/fixtures`, `/me`, `/picks`, `/notification-prefs`, `/state`, `/join`, `/apple-app-site-association`, an unknown path, `/tennis/slams` and `/stats`.
+   - **How:** each read was made as a 1.9 app (no `appVersion`), as 1.10 and as 1.11. Status, length and a SHA-256 of the body were compared with the 19:52 snapshot.
+   - **Result:** 36 of 36 identical, both after the deploy (`after.json`) and after the secret (`after2.json`).
+   - **Limit:** these use no real player, because the uid the 6 December check used isn't recorded. Run `docs/worker-deploy-2026-12-06/measure.mjs` with `PREM_UID` for the per-league `/state` comparison.
+2. **`/sports`** lists Football (⚽, `#420A42` / `#14E77C`) and Darts (🎯 "Darts Oracle", "the Worlds", 11 Dec – 3 Jan, phase `upcoming`).
+3. **The first live Wikipedia parse** ran at 20:00:41 UTC, revision 1390144405, with no problems flagged.
+   - **Schedule:** 127 matches (64 / 32 / 16 / 8 / 4 / 2 / 1).
+   - **Draw:** 120 bracket rows, and all 64 first-round matches have both players.
+   - **Snapshot:** 127 matches over 20 days, all `scheduled`. The first is 11 Dec, evening, 19:00.
+   - **Timing:** the first darts tick came about 8 minutes after the trigger was registered.
+4. **`/admin/darts`:**
+   - **The page** loads (200).
+   - **The API** returns 200 with the token, and the ordinary 404 with no token or a wrong one.
+   - **Propagation:** the page returned 404 for a few seconds right after the secret was set, until the new version reached the edge.
+5. **IP:** the public darts replies name no organiser, sponsor or venue. The only outside name is the credit "Draw & results: Wikipedia (CC BY-SA)" linking to `https://www.wikipedia.org`. The page title stays in server config.
+
+**The token:** a 56-character random value, generated in the shell and piped straight into `wrangler secret put ADMIN_TOKEN`. Adam saw it once, in a macOS dialog, and it was put on his clipboard. It was not printed, logged, committed or written to a file. To replace it: `cd worker && npx wrangler secret put ADMIN_TOKEN`.
+
+## Rollback
+
+Cron triggers are not part of a version, and the 1.11 code runs the whole football sweep on **every** cron event. So drop the `*/2` trigger **first**, then roll back:
+
+```
+cd worker
+# 1. Football's trigger only (darts stops polling; harmless while the new code is still live)
+sed -i '' 's|crons = \["\*/15 \* \* \* \*", "\*/2 \* \* \* \*"\]|crons = ["*/15 * * * *"]|' wrangler.toml
+npx wrangler triggers deploy
+# 2. Back to 1.11
+npx wrangler rollback 1385d4a5-6c55-4389-bf8b-a94334fd23a5 --message "roll back darts on"
+```
+
+**What a rollback leaves behind:**
+- **The darts KV keys** (`dpoll`/`dparse`/`dsnap`/`dlocks`, and any `dleague:` keys) and the `ADMIN_TOKEN` secret can stay: the 1.11 code never reads them.
+- **The 1.12 app** then sees `/sports` as a 404 and shows Football alone.
+
+**To switch darts off without rolling back:** set `DARTS_ENABLED` to anything but `"on"` (or remove it) and redeploy this commit. `/sports`, `/darts/*` and `/admin/darts` then return the ordinary 404, and the `*/2` tick does nothing.

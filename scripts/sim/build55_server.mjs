@@ -40,13 +40,18 @@ const last = [mk("PL", 14, 1, at(lastTue, 4, 12, 30), T[0], [2, 1]), mk("PL", 14
 // This week: two played (Saturday, and 3h ago), one to come on Monday night
 // (run the sim before Monday 20:00 UK so it is still to play).
 const thisWeek = [mk("PL", 15, 1, Math.min(now - 5 * HOUR, at(tue, 4, 15)), T[5], [1, 0]), mk("PL", 15, 2, now - 3 * HOUR, T[6], [2, 2]),
-  STAGE === "mid" ? mk("PL", 15, 3, at(tue, 6, 20), T[7], null) : mk("PL", 15, 3, now - 2 * HOUR, T[7], [3, 1])];
+  STAGE === "mid" ? mk("PL", 15, 3, at(tue, 6, 20), T[7], null) : mk("PL", 15, 3, now - 2 * HOUR, T[7], [3, 1]),
+  // Three more, played at the weekend, so the settled list is long enough to scroll.
+  mk("ELC", 20, 1, at(tue, 1, 19, 45), T[1], [0, 2]), mk("PL", 15, 4, at(tue, 4, 17, 30), T[2], [2, 0]), mk("PL", 15, 5, at(tue, 5, 14), T[3], [1, 1])];
 // Next week: Tue 19:45 onwards, PL and Championship.
 const next = [mk("ELC", 21, 1, at(nextTue, 0, 19, 45), T[1], null), mk("PL", 16, 1, at(nextTue, 4, 12, 30), T[0], null),
   mk("PL", 16, 2, at(nextTue, 4, 15), T[2], null), mk("PL", 16, 3, at(nextTue, 4, 15), T[3], null), mk("PL", 16, 4, at(nextTue, 4, 17, 30), T[4], null),
   mk("PL", 16, 5, at(nextTue, 5, 14), T[5], null), mk("PL", 16, 6, at(nextTue, 5, 16, 30), T[6], null), mk("ELC", 21, 2, at(nextTue, 6, 20), T[7], null)];
+// The season so far: one played game in each earlier week, so the weeks count
+// as they do on the phone (this week is Week 14, next week Week 15).
+const earlier = Array.from({ length: 12 }, (_, k) => mk("PL", 13 - k, 9, at(lastTue - (k + 1) * 7 * 24 * HOUR, 4, 15), T[k % T.length], [1, 0]));
 const s = world({
-  fixtures: [...last, ...thisWeek, ...next], cutoff: null, client: "1.10",
+  fixtures: [...earlier, ...last, ...thisWeek, ...next], cutoff: null, client: "1.10",
   leagues: ["AAAAAA", "BBBBBB", "CCCCCC"].map((code) => ({ code, competitions: ["PL", "ELC"], members: mates,
     rule: { method: "manual", competitionScope: "mixed", count: 6 } })),
 });
@@ -80,7 +85,7 @@ async function enrol(uid) {
   for (const code of Object.keys(NAMES)) s.kv.store.set(`member:${code}:${uid}`, JSON.stringify({ nick: "Taff", since: 0 }));
   setLeague("BBBBBB", { owner: uid });
   [[2, 1], [1, 1], [2, 0], [0, 1]].forEach((p, k) => put(last[k], uid, p));
-  [[1, 0], [1, 2], [2, 1]].forEach((p, k) => put(thisWeek[k], uid, p));
+  [[1, 0], [1, 2], [2, 1], [0, 2], [1, 0], [2, 2]].forEach((p, k) => thisWeek[k] && put(thisWeek[k], uid, p));
   flush();
   await s.loop(Date.now());
 }

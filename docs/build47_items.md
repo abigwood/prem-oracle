@@ -7,6 +7,108 @@ Branch `release/1.11`, made from `v1.10.0` (`60d088e`). Uploaded to App Store Co
 | `5df07e3` | All the changes below, plus their tests |
 | `4a7b1bb` | Freeze: 1.11.0 (47), `APP_VERSION` 1.11.0, cache tags `20261204a`, production native sync |
 
+## Build 55 (follow-up): the admin's "Pick the games" button; League without the purple bar; the invite pill; My Picks' settled week tidied
+
+Archived as 1.11.0 (55), cache tags `20261207a`. Uploaded to App Store Connect at 12:51 GMT on 7 December, with "TestFlight Internal Only" off ("Upload succeeded", "EXPORT SUCCEEDED"; the package is processing).
+
+| Commit | What |
+|---|---|
+| `9136971` | All the changes below, plus their tests |
+| `e69cca6` | Freeze: 1.11.0 (55), cache tags `20261207a`, production native sync |
+
+### 1–3. The admin's "Pick the games" button (week not set)
+- **League:** "Set matches for Week 15" is now **"Pick the games for Week 15 · 8–14 Dec"**, still green. The "Not picked by Mon 19:45? We'll pick a random 6 for you." line stays under it.
+- **My Picks:** the card keeps its heading "Set this week's fixtures for <league>". Its old purple "Pick fixtures for …" button is now the same green button as League's: the same style, height (44pt), text and picker.
+  - When last week's results are showing (results mode), an admin now gets this card above them as well.
+- **Always one centred line, never "…":** `white-space: nowrap; text-align: center`, 16pt by default.
+  - On a narrower button it shrinks to fit, down to 13pt at the least.
+  - If it still doesn't fit at 13pt, it switches to the short label **"Pick Week 15 games · 8–14 Dec"**.
+  - It refits on rotation and resize. VoiceOver always reads the full label.
+- **A matchweek league** (not split into weeks) names its days the same way, e.g. "Pick the games for Matchweek 24 · 13–14 Dec".
+- **A league that has never published a round** keeps "Set your first matches".
+- **Admins:** "Waiting on your host to publish this week's fixtures" is gone. Players still see it.
+
+| Width | League | My Picks (inside the card, so narrower) |
+|---|---|---|
+| **320pt** (Display Zoom) | full label, **13pt**, one line, 258/258 text in a 288pt button | **short label**, 14.5pt, one line, in a 256pt button |
+| **375pt** | full label, 16pt, one line | full label, 14.5pt, one line |
+| **393pt** | full label, 16pt, one line | full label, 15.5pt, one line |
+
+### League: no purple position bar, in any state
+- **Removed:** the bar with place, last result, "you X-X", points and "Season Nth", including:
+  - the "YOUR WEEK · 6 of 6 picked · Season Nth" version;
+  - the between-weeks version;
+  - the "opens when … picks the games" note.
+- **What moves up:** the header, the green button (Pick the games / See mates' picks / Week N is live), the pills and the table.
+- **Where your place shows now:** your highlighted row in the table.
+- **Not affected:** the YOUR WEEK strip on My Picks.
+- **The other variants you named:** I couldn't find the "Week N final / won the week" text or an admin "WEEK N SETTLED · You won it" card anywhere in the League code. All of League's bar variants came from the one function, which is now deleted. The header's own SETTLED / AS IT STANDS badge stays.
+
+### League: the invite row
+- **Left:** one green pill, **"⇧ Invite · CODE"**: #E8F8EE fill, #9FE3BD border, 44pt high, 14pt text (13pt at 340pt and below).
+  - **Tap:** the same share sheet "Share link" opened, with the invite link and code.
+  - **Touch and hold (0.5s):** copies the code and shows "Invite code BBBBBB copied". The hold doesn't also open the share sheet.
+- **Right:** "＋ New league", unchanged, pushed to the far right by a spacer.
+- **Gone:** the separate "Invite · CODE" text and "Share link ›".
+- **One row at every width:**
+
+| Width | Pill | "＋ New league" |
+|---|---|---|
+| **320pt** | 149×44 at 13pt | at 194–297 of 303 |
+| **375pt** | 165×44 at 14pt | at 243–346 of 358 |
+| **393pt** | 164×44 at 14pt | at 262–364 of 376 |
+
+### My Picks: settled week
+- **Gone, in every state:** the "WEEK N COMPLETE · place · Podium ›" strip. The "WEEK N · SETTLED / Your results" card and its league rows are unchanged.
+- **Gone:** the "Wednesday's / Saturday's … scorecard ›" links at the bottom, and the background fetch they triggered.
+  - The day scorecard screen itself is kept. The Matchday results alert and the `?view=scorecard&d=…` link route exactly as before, and their tests still pass.
+- **A league row** (e.g. "Sports Media Prem · This week 8th") opens League for that league, per your later instruction, which replaces "opens the podium":
+  - on "This week";
+  - stepped back to the week the row refers to (Week 14), even after Week 15 is published;
+  - with "🏆 Week 14 podium ›" and "Week 14 games ›" below the table;
+  - with "‹ My Picks" at the top to go back.
+- **The podium is still reachable** from the Round complete alert, League's "🏆 Week N podium ›", and the Week 14 view these rows open.
+- **The white band when scrolling:**
+  - **The cause:** the old sticky context bar, which is always empty now, was still taking up a 16pt cream box at the top of the settled list. As you scrolled, the top card slid under it. It was hidden only on the open-week list.
+  - **The fix:** an empty bar takes up no space anywhere. Cards now scroll cleanly under the header.
+  - `before-b54-393-picks-settled-mid.png` shows the band on build 54's own files. The 55 shots at the same scroll show no band.
+
+### Proof (simulator, the archived build 55's own web files)
+- **Sim worker:** the local sim worker in `scripts/sim/build55_server.mjs`, never production. Its leagues are split into weeks (PL + Championship), so the button reads "Week 15 · 8–14 Dec" as it does on your phone.
+- **The debug readout (never shipped)** measured: font size, number of lines, text width against room, alignment, the invite row's positions, the sticky bar's height (0), and that the bar is absent (`bar 0`).
+- **Phones:**
+  - **320pt:** iPhone 16 with Display Zoom set to Larger Text, switched on through Settings by a UI test (`innerWidth 320`).
+  - **375pt:** iPhone SE (3rd gen).
+  - **393pt:** iPhone 16.
+
+### Tests
+- **`test/build55.test.mjs` adds 8 tests:**
+  - the labels;
+  - the one-line CSS and the fitter (16pt → shrink → short label);
+  - League and My Picks for an admin with the week not set: the same button and destination, and no "Waiting on your host";
+  - My Picks' host card;
+  - no bar on League in any state;
+  - the invite pill (tap shares, hold copies without sharing);
+  - the settled week with no strip, no scorecard links and no sticky band;
+  - **a row tap** goes to the right league, the "This week" pill, and the Week 14 settled table with its podium and games links, even with Week 15 published. Back returns to My Picks.
+- **Updated to the new rules:** tests that pinned the bar, "Set matches for", the COMPLETE strip, the scorecard links and prefetch, "Share link ›", and the purple host button, across 11 test files including the Python test.
+- **Totals:** **1082** app, **962** worker, **274** Python, all passing.
+
+### Screenshots (`docs/build55/`)
+
+| File | Shows |
+|---|---|
+| `320-` / `375-` / `393-league-admin-week-not-set.png` | League, admin, week not set: the green button, the auto-pick line, no bar |
+| `320-` / `375-` / `393-picks-admin-week-not-set.png` | My Picks, admin: "Set this week's fixtures for Burtons Premier" and the same button (short label at 320) |
+| `*-readout-*.png` | The same, with the readout |
+| `320-` / `375-` / `393-league-invite-row.png` | The invite row on one line |
+| `393-league-mid-round-player.png`, `320-league-mid-round-player.png` | League mid-round (player): "See mates' picks ›", the pills and the table at the top |
+| `393-league-settled-player.png` | League, settled week, player: no bar |
+| `393-picks-player-waiting.png` | My Picks, player: "Waiting on your host…" (unchanged) |
+| `393-picks-settled-top.png`, `393-picks-settled-mid.png`, `320-picks-settled-mid.png` | The settled list: no COMPLETE strip, scrolls cleanly, no scorecard links |
+| `393-` / `320-results-row-opens-league-week14.png` | A Your results row opens League on Week 14 · settled, with "‹ My Picks", the podium and games links |
+| `before-b54-393-picks-settled-mid.png` | Before (build 54): the band across the top card, and the scorecard links |
+
 ## Build 54 (follow-up): the opened kicked-off match lists everyone; "‹ All picks" never under the header; the header badge never truncates
 
 Archived as 1.11.0 (54). Uploaded to App Store Connect at 21:15 GMT on 6 December, with "TestFlight Internal Only" off ("Upload succeeded", "EXPORT SUCCEEDED"). The first try, at 16:05 GMT on 5 December, had stopped with "Failed to Use Accounts" while the Mac was locked; a retry at 20:49 on 6 December failed the same way until Adam signed back in to Xcode → Accounts.

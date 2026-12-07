@@ -78,9 +78,16 @@ export async function pollSlam(env, slamKey, year, nowMs, { log = (e) => console
 }
 
 /** The tennis cron tick: poll whichever slam-year is due (live 5 min, opening week hourly). */
-export async function tennisTick(env, nowMs, options) {
+export async function tennisTick(env, nowMs, options = {}) {
   const out = [];
-  for (const { slam, year, phase } of dueSlams(nowMs)) out.push({ slam, year, phase, ...(await pollSlam(env, slam, year, nowMs, options)) });
+  for (const { slam, year, phase } of dueSlams(nowMs)) {
+    const row = { slam, year, phase, ...(await pollSlam(env, slam, year, nowMs, options)) };
+    // Phase 2a: then the leagues of that slam (selection, reveal, settlement).
+    if (options.leagues) {
+      try { row.leagues = await options.leagues(slam, year); } catch (error) { (options.log || console.log)(JSON.stringify({ event: "tennis.leagues.error", slam, year, error: String(error?.message || error) })); }
+    }
+    out.push(row);
+  }
   return out;
 }
 
@@ -96,7 +103,13 @@ export async function tennisRead(env, path, nowMs = Date.now()) {
       slam: s.key, name: s.name, timeZone: s.timeZone, skin: { ...s.skin },
       years: Object.entries(s.mainDraw).map(([year, md]) => ({ year: Number(year), start: md.start, end: md.end, confirmed: md.confirmed })),
     }));
-    return { status: 200, body: { current: currentOrNextSlam(nowMs), slams } };
+    const next = currentOrNextSlam(nowMs);
+    // Nothing configured ahead: the Oz skin and a "dates coming soon" state.
+    const current = next ? { ...next, drawAbout: addDays(next.start, -3) } : {
+      slam: "ao", year: null, name: SLAMS.ao.name, eventId: null, phase: "coming_soon",
+      start: null, end: null, datesConfirmed: false, timeZone: SLAMS.ao.timeZone, skin: { ...SLAMS.ao.skin }, drawAbout: null,
+    };
+    return { status: 200, body: { current, slams } };
   }
   const m = /^\/tennis\/([a-z]+)\/(\d{4})\/(?:(days)|day\/(\d{1,2}))$/.exec(path);
   if (!m || !SLAMS[m[1]]) return { status: 404, body: { error: "not found" } };

@@ -8,7 +8,9 @@
 // pattern, set against the feed's 2027 event windows) and must be confirmed.
 //
 // `showCourts` orders unseeded matches in autoPick (first listed = first).
-// `skin` is the slam's colours (header / accent; RG adds a deeper clay), as in
+// `skin` is the slam's colours (header, accent for buttons and the Home card,
+// underline for the header rule; RG adds a deeper clay; Oz's underline is its
+// lighter blue #5BC2E7, its accent #0092D3), as in
 // the 1.12 prototype (TOz*, TRg*, T* = SW19, TUs*). The app reads them from
 // here, never hard-coded: the Home Tennis card wears the current/next slam's.
 // `dayRolloverHour` (optional, default DEFAULT_DAY_ROLLOVER_HOUR): a match whose
@@ -22,7 +24,7 @@ export const SLAMS = {
   ao: {
     key: "ao", name: "Australian Open", espnId: 154, timeZone: "Australia/Melbourne",
     showCourts: ["Rod Laver Arena", "Margaret Court Arena", "John Cain Arena"],
-    skin: { header: "#0B2A4A", accent: "#0092D3" },
+    skin: { header: "#0B2A4A", accent: "#0092D3", underline: "#5BC2E7" },
     mainDraw: {
       2026: { start: "2026-01-18", end: "2026-02-01", confirmed: true },
       2027: { start: "2027-01-17", end: "2027-01-31", confirmed: true },
@@ -31,7 +33,7 @@ export const SLAMS = {
   rg: {
     key: "rg", name: "Roland Garros", espnId: 172, timeZone: "Europe/Paris",
     showCourts: ["Court Philippe-Chatrier", "Court Suzanne-Lenglen", "Court Simonne-Mathieu"],
-    skin: { header: "#00503C", accent: "#F4A574", accentDeep: "#C1502E" },
+    skin: { header: "#00503C", accent: "#F4A574", accentDeep: "#C1502E", underline: "#F4A574" },
     mainDraw: {
       2026: { start: "2026-05-24", end: "2026-06-07", confirmed: true },
       2027: { start: "2027-05-23", end: "2027-06-06", confirmed: false },
@@ -40,7 +42,7 @@ export const SLAMS = {
   wimbledon: {
     key: "wimbledon", name: "Wimbledon", espnId: 188, timeZone: "Europe/London",
     showCourts: ["Centre Court", "No. 1 Court", "No. 2 Court"],
-    skin: { header: "#143D2B", accent: "#C6DF5C" },
+    skin: { header: "#143D2B", accent: "#C6DF5C", underline: "#C6DF5C" },
     mainDraw: {
       2026: { start: "2026-06-29", end: "2026-07-12", confirmed: true },
       2027: { start: "2027-06-28", end: "2027-07-11", confirmed: false },
@@ -49,7 +51,7 @@ export const SLAMS = {
   uso: {
     key: "uso", name: "US Open", espnId: 189, timeZone: "America/New_York",
     showCourts: ["Arthur Ashe Stadium", "Louis Armstrong Stadium", "Grandstand"],
-    skin: { header: "#001D67", accent: "#FFD400" },
+    skin: { header: "#001D67", accent: "#FFD400", underline: "#FFD400" },
     mainDraw: {
       2026: { start: "2026-08-30", end: "2026-09-13", confirmed: true },
       2027: { start: "2027-08-29", end: "2027-09-12", confirmed: false },

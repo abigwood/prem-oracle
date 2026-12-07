@@ -85,7 +85,11 @@ async function run(modules) {
     }
     for (const p of ["/", "/health", `/me?uid=${ME}`, "/fixtures?competition=PL", "/fixtures?competition=ELC", `/notification-prefs?uid=${ME}`,
       `/stats?code=AAAAAA&uid=${ME}`, `/reveal-slot?uid=${ME}`, `/ics/${thisWeek[2].id}.ics`, "/join/AAAAAA", "/apple-app-site-association",
-      "/no-such-path", "/tennis/ao/2026/days", "/tennis/ao/2027/day/1", "/tennis/slams"]) gets.push([`${ver} ${p.split("?")[0]}`, q(p, v)]);
+      "/no-such-path", "/tennis/ao/2026/days", "/tennis/ao/2027/day/1", "/tennis/slams",
+      // Phase 2a tennis league reads.
+      `/tennis/me?uid=${ME}`, `/tennis/league/AAAAAA?uid=${ME}`, `/tennis/league/AAAAAA/table?uid=${ME}`,
+      `/tennis/league/AAAAAA/day/1?uid=${ME}`, `/tennis/league/AAAAAA/day/1/options?uid=${ME}`, `/tennis/league/AAAAAA/events?uid=${ME}`,
+    ]) gets.push([`${ver} ${p.split("?")[0]}`, q(p, v)]);
   }
   for (const [name, path] of gets) out.push([`GET ${name}`, await raw(s, modules, "GET", path)]);
   const posts = [
@@ -95,6 +99,15 @@ async function run(modules) {
     ["/profile", { uid: ME, nickname: "Tester2", appVersion: "1.10.0" }],
     ["/league/nick", { uid: ME, code: "BBBBBB", nick: "T2" }],
     ["/tennis/ao/2026/days", {}],
+    // Phase 2a tennis league writes.
+    ["/tennis/league", { uid: ME, nickname: "Tester", name: "T" }],
+    ["/tennis/league/link", { uid: "m1", code: "AAAAAA" }],
+    ["/tennis/join", { uid: ME, code: "AAAAAA", nick: "Tester" }],
+    ["/tennis/league/leave", { uid: ME, code: "AAAAAA" }],
+    ["/tennis/league/nick", { uid: ME, code: "AAAAAA", nick: "T3" }],
+    ["/tennis/league/kick", { uid: "m1", code: "AAAAAA", memberUid: ME }],
+    ["/tennis/league/publish", { uid: "m1", code: "AAAAAA", day: 1, matchIds: [] }],
+    ["/tennis/pick", { uid: ME, code: "AAAAAA", matchId: "1", a: 3, b: 0 }],
   ];
   for (const [p, b] of posts) out.push([`POST ${p}`, await raw(s, modules, "POST", p, b)]);
   out.push(["GET after writes /picks", await raw(s, modules, "GET", q(`/picks?uid=${ME}`, "1.11.0"))]);

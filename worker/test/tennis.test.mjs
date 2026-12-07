@@ -643,10 +643,11 @@ test("lock stage 2: between the cut-off and the lock, earlier moves it; later is
 // ── slam skins and the Home Tennis card ──────────────────────────────────
 
 test("slams: skins (header / accent) from the 1.12 prototype live in the config", () => {
-  assert.deepEqual(SLAMS.ao.skin, { header: "#0B2A4A", accent: "#0092D3" });
-  assert.deepEqual(SLAMS.rg.skin, { header: "#00503C", accent: "#F4A574", accentDeep: "#C1502E" });
-  assert.deepEqual(SLAMS.wimbledon.skin, { header: "#143D2B", accent: "#C6DF5C" });
-  assert.deepEqual(SLAMS.uso.skin, { header: "#001D67", accent: "#FFD400" });
+  // Oz has two blues: #0092D3 for buttons and the Home card, #5BC2E7 for the header underline.
+  assert.deepEqual(SLAMS.ao.skin, { header: "#0B2A4A", accent: "#0092D3", underline: "#5BC2E7" });
+  assert.deepEqual(SLAMS.rg.skin, { header: "#00503C", accent: "#F4A574", accentDeep: "#C1502E", underline: "#F4A574" });
+  assert.deepEqual(SLAMS.wimbledon.skin, { header: "#143D2B", accent: "#C6DF5C", underline: "#C6DF5C" });
+  assert.deepEqual(SLAMS.uso.skin, { header: "#001D67", accent: "#FFD400", underline: "#FFD400" });
 });
 
 test("currentOrNextSlam: the slam being played, else the next in calendar order; one at a time", () => {
@@ -674,6 +675,11 @@ test("GET /tennis/slams (flag on): the calendar, skins and the Home card's slam;
   assert.deepEqual(on.body.slams.map((x) => x.slam), ["ao", "rg", "wimbledon", "uso"]);
   assert.deepEqual(on.body.slams[1].skin, SLAMS.rg.skin);
   assert.deepEqual(on.body.slams[0].years.find((y) => y.year === 2027), { year: 2027, start: "2027-01-17", end: "2027-01-31", confirmed: true });
+  assert.equal(on.body.current.drawAbout, "2027-01-14"); // TOzPre: "picks open when the draw is out, about Thu 14 Jan"
+  // Nothing configured ahead: Oz colours and "dates coming soon".
+  const none = await tennisRead({ KV: kvShim() }, "/tennis/slams", Date.parse("2027-10-01T12:00:00Z"));
+  assert.deepEqual([none.body.current.slam, none.body.current.phase, none.body.current.start, none.body.current.year], ["ao", "coming_soon", null, null]);
+  assert.deepEqual(none.body.current.skin, SLAMS.ao.skin);
   const kv = kvShim();
   const live = await get({ KV: kv, TENNIS_ENABLED: "on" }, "/tennis/slams");
   assert.equal(live.status, 200);

@@ -64,3 +64,24 @@ npx wrangler rollback 1385d4a5-6c55-4389-bf8b-a94334fd23a5 --message "roll back 
 - **The 1.12 app** then sees `/sports` as a 404 and shows Football alone.
 
 **To switch darts off without rolling back:** set `DARTS_ENABLED` to anything but `"on"` (or remove it) and redeploy this commit. `/sports`, `/darts/*` and `/admin/darts` then return the ordinary 404, and the `*/2` tick does nothing.
+
+## Later the same evening
+
+### `DARTSAPI_KEY` set (Adam's request), 20:34 UTC
+
+- **How it was set:** Adam pasted the dartsapi.com free key into a hidden macOS dialog, which piped it straight into `wrangler secret put DARTSAPI_KEY`. It was never printed, logged or saved.
+- **Shape check:** it starts with `da_live_` and is 40 characters long.
+- **Version:** the secret produced **`7f43519d-637b-4126-8e34-64abfccf2d65`** (100%), the same code as `ea16ec9f`.
+- **Football unchanged:** 36 of 36 live spot checks still identical.
+- **Code use:** no live code reads the key yet.
+
+**Rollback** is unchanged. Drop the `*/2` trigger first, then roll back to `1385d4a5`.
+
+### A test account briefly on production, removed (20:22–20:28 UTC)
+
+- **What happened:** a simulator staging script failed to point the app at the local sim server. A `#` in a step selector broke its `sed` command, so one test run talked to production as the made-up uid `simtaff`.
+  - The app opened in football and typed "Oche N" into the join-a-league code box.
+  - The join failed with "league not found", so no league was touched.
+  - The join attempt did create `user:simtaff` and its recovery lookup.
+- **Removed:** both keys were deleted through the worker's own `POST /account/delete` (`{"uid":"simtaff"}`). Both now read 404.
+- **Prevented:** staging now substitutes with `perl` and refuses to install unless the app points at `127.0.0.1`. The debug helper does nothing unless its API is local.

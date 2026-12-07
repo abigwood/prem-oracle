@@ -4,7 +4,7 @@
 // in the same grouping, doubles and mixed are their own groupings). Scores come
 // from linescores plus status ONLY — the notes text is never parsed (Phase 0:
 // it is truncated or drops the unfinished set on retirements).
-import { SLAMS, espnEventId, localDate, dayNumber } from "./slams.js";
+import { SLAMS, espnEventId, tournamentDate, dayNumber } from "./slams.js";
 import { dayLock, picksForDay } from "./logic.js";
 
 const DRAWS = { "mens-singles": "M", "womens-singles": "W" };
@@ -62,7 +62,8 @@ export function normaliseMatch(c, draw, ctx) {
   }
   const startMs = Date.parse(c.date || c.startDate || "");
   const startUtc = Number.isFinite(startMs) ? new Date(startMs).toISOString() : null;
-  const tournamentDay = startUtc ? localDate(startMs, ctx.timeZone) : null;
+  // Slam-local date, with the rollover: a start before 05:00 is the previous day's.
+  const tournamentDay = startUtc ? tournamentDate(startMs, ctx.slam) : null;
   const done = status === "final" || status === "retired" || status === "walkover";
   return {
     id: String(c.id), slam: ctx.slam, year: ctx.year, draw, round, bestOf: BEST_OF[draw],

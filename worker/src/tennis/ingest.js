@@ -2,12 +2,15 @@
 // reached only when TENNIS_ENABLED is on; with it off the worker never calls in.
 //
 // KV (one snapshot per slam-year, plus a small per-day index; both written
-// ONLY when the normalised content's hash changes):
+// ONLY when the normalised content's hash changes), and the one-way day locks:
 //   tennis:v1:<slam>:<year>        { slam, year, eventId, name, hash, updatedAt, matches }
-//   tennis:v1:<slam>:<year>:days   { slam, year, hash, updatedAt, days }
+//   tennis:v1:<slam>:<year>:days   { slam, year, hash, updatedAt, days }   (days[].lockUtc = the persisted lock)
+//   tennis:v1:<slam>:<year>:locks  { slam, year, days: { [day]: { lockUtc, setAt } } }
+// The locks change only when the matches do (a lock moves only on a feed
+// change), so they are read and written only on a hash change too.
 import { SLAMS, ESPN_SCOREBOARD, dueSlams, addDays, localDate, dayNumber } from "./slams.js";
 import { normaliseScoreboard, dayIndex } from "./normalise.js";
-import { autoPick, cutOff } from "./logic.js";
+import { autoPick, cutOff, advanceLocks } from "./logic.js";
 
 /** The separate cron the tennis poll rides on (every 5 minutes). */
 export const TENNIS_CRON = "*/5 * * * *";
@@ -19,6 +22,7 @@ export function tennisEnabled(env) {
 
 export const snapshotKey = (slam, year) => `tennis:v1:${slam}:${year}`;
 export const daysKey = (slam, year) => `tennis:v1:${slam}:${year}:days`;
+export const locksKey = (slam, year) => `tennis:v1:${slam}:${year}:locks`;
 
 async function sha256(text) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
@@ -54,7 +58,11 @@ export async function pollSlam(env, slamKey, year, nowMs, { log = (e) => console
     const prev = await env.KV.get(daysKey(slamKey, year), "json");
     if (prev?.hash === hash) return { status: "unchanged", hash, matches: norm.matches.length };
     const updatedAt = new Date(nowMs).toISOString();
-    const days = dayIndex(norm.matches);
+    // The one-way lock: recorded once, only ever moved earlier, frozen once passed.
+    const stored = await env.KV.get(locksKey(slamKey, year), "json");
+    const { locks, changed: locksChanged } = advanceLocks(stored?.days, norm.matches, nowMs, { log: (e) => log({ ...e, slam: slamKey, year }) });
+    if (locksChanged) await env.KV.put(locksKey(slamKey, year), JSON.stringify({ slam: slamKey, year, days: locks }));
+    const days = dayIndex(norm.matches).map((d) => ({ ...d, lockUtc: locks[d.day]?.lockUtc ?? d.lockUtc }));
     // Matches dated outside the configured main draw (provisional dates): say so.
     const lastDay = dayNumber(slamKey, year, SLAMS[slamKey].mainDraw[year].end);
     const outside = norm.matches.filter((m) => m.day != null && (m.day < 1 || m.day > lastDay)).length;
@@ -101,7 +109,7 @@ export async function tennisRead(env, path) {
     body: {
       slam: slamKey, year, day, date: matches[0].tournamentDay, updatedAt: snap.updatedAt,
       lockUtc: row?.lockUtc ?? null, rule: row?.rule ?? null,
-      cutOff: cutOff(matches), autoPick: autoPick(matches, { showCourts }).map((x) => x.id),
+      cutOff: row?.lockUtc ? cutOff(matches, { lockUtc: row.lockUtc }) : null, autoPick: autoPick(matches, { showCourts }).map((x) => x.id),
       matches,
     },
   };

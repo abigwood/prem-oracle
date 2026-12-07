@@ -21,6 +21,46 @@ export function dayLock(dayMatches) {
 }
 
 /**
+ * The lock is one-way. `prev` is the persisted { [day]: { lockUtc, setAt } };
+ * `matches` the slam-year's matches now. Per day:
+ *   no record yet           → record today's dayLock
+ *   now ≥ recorded lock      → it has passed: never recomputed (a rain delay to
+ *                              the first match moves nothing)
+ *   before it, feed earlier  → move EARLIER                  (tennis.lock.earlier)
+ *   before it, feed later    → keep it; never move later      (tennis.lock.later_ignored)
+ * Returns { locks, changed }. Days absent from the feed keep their record.
+ */
+export function advanceLocks(prev, matches, nowMs, { log = () => {} } = {}) {
+  const byDay = new Map();
+  for (const m of matches) {
+    if (m.day == null) continue;
+    if (!byDay.has(m.day)) byDay.set(m.day, []);
+    byDay.get(m.day).push(m);
+  }
+  const locks = { ...(prev || {}) };
+  let changed = false;
+  const at = new Date(nowMs).toISOString();
+  for (const [day, ms] of byDay) {
+    const computed = dayLock(ms);
+    const rec = locks[day];
+    if (!computed) continue;
+    if (!rec) {
+      locks[day] = { lockUtc: computed, setAt: at };
+      changed = true;
+    } else if (nowMs >= Date.parse(rec.lockUtc)) {
+      // Passed: persisted, never recomputed.
+    } else if (computed < rec.lockUtc) {
+      log({ event: "tennis.lock.earlier", day, from: rec.lockUtc, to: computed });
+      locks[day] = { lockUtc: computed, setAt: at };
+      changed = true;
+    } else if (computed > rec.lockUtc) {
+      log({ event: "tennis.lock.later_ignored", day, lockUtc: rec.lockUtc, feed: computed });
+    }
+  }
+  return { locks, changed };
+}
+
+/**
  * (b) How many matches the day carries, decided by ROUND, not day number:
  *   every match R1–R3            → the admin picks 6   { mode: "admin", count: 6 }
  *   R16 (round 4) and later only → all of them          { mode: "all", count: n }  (R16: 8; QF: 4; …)
@@ -89,10 +129,11 @@ export function orderOfPlayKnown(dayMatches) {
  * (d) The admin's cut-off: dayLock − 2h. If the order of play is not known at
  * that cut-off, it moves to dayLock − 1h, and the fallback is logged.
  * `orderOfPlayKnown` is the caller's view AT the −2h cut-off; omitted, it is
- * read from the matches given.
+ * read from the matches given. `lockUtc` is the day's persisted lock (see
+ * advanceLocks); omitted, it is read from the matches.
  */
-export function cutOff(dayMatches, { orderOfPlayKnown: known, log = () => {} } = {}) {
-  const lock = dayLock(dayMatches);
+export function cutOff(dayMatches, { orderOfPlayKnown: known, lockUtc, log = () => {} } = {}) {
+  const lock = lockUtc ?? dayLock(dayMatches);
   if (!lock) return null;
   const lockMs = Date.parse(lock);
   const isKnown = known ?? orderOfPlayKnown(dayMatches);
@@ -109,10 +150,12 @@ export function cutOff(dayMatches, { orderOfPlayKnown: known, log = () => {} } =
  *                    first, then the other), and the admin is to be told;
  *   at/after lock  → void (scored 0 for everyone, shown as void).
  * Returns { selected, replaced: [{ out, in }], voided, notifyAdmin }.
+ * `lockUtc` is the day's persisted lock (see advanceLocks); omitted, it is read
+ * from the matches given.
  */
-export function applyWalkovers(selectedIds, dayMatches, nowMs, { showCourts = [] } = {}) {
+export function applyWalkovers(selectedIds, dayMatches, nowMs, { showCourts = [], lockUtc } = {}) {
   const byId = new Map(dayMatches.map((m) => [m.id, m]));
-  const lock = dayLock(dayMatches);
+  const lock = lockUtc ?? dayLock(dayMatches);
   const beforeLock = lock ? nowMs < Date.parse(lock) : true;
   const ranked = rankMatches(dayMatches, { showCourts });
   const selected = [...selectedIds];

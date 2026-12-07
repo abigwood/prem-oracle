@@ -8,6 +8,12 @@
 // pattern, set against the feed's 2027 event windows) and must be confirmed.
 //
 // `showCourts` orders unseeded matches in autoPick (first listed = first).
+// `dayRolloverHour` (optional, default DEFAULT_DAY_ROLLOVER_HOUR): a match whose
+// slam-local start is before this hour belongs to the PREVIOUS tournament day —
+// a night session running past midnight (US Open 2026: an R1 match began at
+// 00:10 New York time) stays on the day whose order of play it was part of.
+
+export const DEFAULT_DAY_ROLLOVER_HOUR = 5;
 
 export const SLAMS = {
   ao: {
@@ -62,6 +68,24 @@ export function localDate(ms, timeZone) {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(ms));
   const get = (t) => parts.find((p) => p.type === t).value;
   return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+/** The slam-local date and hour of an instant. */
+function localParts(ms, timeZone) {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date(ms));
+  const get = (t) => parts.find((p) => p.type === t).value;
+  return { date: `${get("year")}-${get("month")}-${get("day")}`, hour: Number(get("hour")) };
+}
+
+/**
+ * The tournament day (a slam-local date) a match starting at `ms` belongs to:
+ * its local date, or the day before when it starts before the rollover hour.
+ */
+export function tournamentDate(ms, slamKey) {
+  const slam = SLAMS[slamKey];
+  const rollover = slam?.dayRolloverHour ?? DEFAULT_DAY_ROLLOVER_HOUR;
+  const { date, hour } = localParts(ms, slam.timeZone);
+  return hour < rollover ? addDays(date, -1) : date;
 }
 
 /** Day number within the main draw (day 1 = first main-draw date). */

@@ -5,9 +5,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { normaliseScoreboard, normaliseStatus, countryFromFlag, dayIndex } from "../src/tennis/normalise.js";
-import { dayLock, picksForDay, autoPick, rankMatches, cutOff, orderOfPlayKnown, applyWalkovers, validatePick, setWinner, setsWon, score } from "../src/tennis/logic.js";
-import { SLAMS, espnEventId, pollPhase, dueSlams, localDate, dayNumber } from "../src/tennis/slams.js";
-import { pollSlam, tennisTick, tennisEnabled, tennisRead, snapshotKey, daysKey, TENNIS_CRON } from "../src/tennis/ingest.js";
+import { dayLock, advanceLocks, picksForDay, autoPick, rankMatches, cutOff, orderOfPlayKnown, applyWalkovers, validatePick, setWinner, setsWon, score } from "../src/tennis/logic.js";
+import { SLAMS, espnEventId, pollPhase, dueSlams, localDate, tournamentDate, dayNumber, DEFAULT_DAY_ROLLOVER_HOUR } from "../src/tennis/slams.js";
+import { pollSlam, tennisTick, tennisEnabled, tennisRead, snapshotKey, daysKey, locksKey, TENNIS_CRON } from "../src/tennis/ingest.js";
 import worker from "../src/worker.js";
 import { kvShim } from "./notify_harness.mjs";
 
@@ -359,14 +359,16 @@ test("ingest: writes one snapshot + one day index only when the content hash cha
   const now = Date.parse("2026-01-20T03:00:00Z");
   const first = await withFetch(fn, () => pollSlam(env, "ao", 2026, now, quiet));
   assert.equal(first.status, "written");
-  assert.equal(kv.counts.put, 2);
-  assert.deepEqual([...kv.store.keys()].sort(), [snapshotKey("ao", 2026), daysKey("ao", 2026)].sort());
+  assert.equal(kv.counts.put, 3); // snapshot + day index + the first day locks
+  assert.deepEqual([...kv.store.keys()].sort(), [snapshotKey("ao", 2026), daysKey("ao", 2026), locksKey("ao", 2026)].sort());
+  const gets = kv.counts.get;
   const second = await withFetch(fn, () => pollSlam(env, "ao", 2026, now + 300_000, quiet));
   assert.equal(second.status, "unchanged");
-  assert.equal(kv.counts.put, 2); // no writes
+  assert.equal(kv.counts.put, 3); // no writes
+  assert.equal(kv.counts.get, gets + 1); // and only the hash read: locks are untouched
   const third = await withFetch(fn, () => pollSlam(env, "ao", 2026, now + 600_000, quiet));
   assert.equal(third.status, "written");
-  assert.equal(kv.counts.put, 4);
+  assert.equal(kv.counts.put, 5); // a court change: snapshot + index; the locks did not move
   assert.match(calls[0], /^https:\/\/site\.api\.espn\.com\/apis\/site\/v2\/sports\/tennis\/atp\/scoreboard\?dates=20260120$/);
   const snap = JSON.parse(kv.store.get(snapshotKey("ao", 2026)));
   assert.equal(snap.matches.length, 254);
@@ -449,7 +451,7 @@ test("flag on: the tennis tick ingests and touches nothing else; the 15-minute c
   });
   assert.equal(jobs.length, 1);
   assert.equal(calls.length, 1);
-  assert.deepEqual([...kv.store.keys()].sort(), [daysKey("ao", 2026), snapshotKey("ao", 2026)].sort());
+  assert.deepEqual([...kv.store.keys()].sort(), [daysKey("ao", 2026), locksKey("ao", 2026), snapshotKey("ao", 2026)].sort());
   // The ordinary cron with the flag on: no ESPN call (its own work fails closed without feeds here).
   const espn = [];
   const jobs2 = [];
@@ -479,4 +481,135 @@ test("flag on: GET /tennis/{slam}/{year}/days and /day/{n}", async () => {
   }
   // Direct, for the read's own contract.
   assert.equal((await tennisRead(env, "/tennis/ao/2026/day/1")).body.matches.length, 32);
+});
+
+// ── follow-up 1: day rollover ────────────────────────────────────────────
+
+const USO = normaliseScoreboard(JSON.parse(readFileSync(new URL("./fixtures/tennis/uso2026_days1-2_trimmed.json", import.meta.url), "utf8")), "uso", 2026);
+
+test("rollover: a slam-local start before 05:00 belongs to the previous tournament day (all four slams)", () => {
+  assert.equal(DEFAULT_DAY_ROLLOVER_HOUR, 5);
+  for (const k of ["ao", "rg", "wimbledon", "uso"]) assert.equal(SLAMS[k].dayRolloverHour ?? DEFAULT_DAY_ROLLOVER_HOUR, 5, k);
+  assert.equal(tournamentDate(Date.parse("2026-08-31T04:10:00Z"), "uso"), "2026-08-30"); // 00:10 New York
+  assert.equal(tournamentDate(Date.parse("2026-08-31T08:59:00Z"), "uso"), "2026-08-30"); // 04:59
+  assert.equal(tournamentDate(Date.parse("2026-08-31T09:00:00Z"), "uso"), "2026-08-31"); // 05:00
+  assert.equal(tournamentDate(Date.parse("2026-01-25T17:30:00Z"), "ao"), "2026-01-25");  // 04:30 Melbourne, 26 Jan
+  assert.equal(tournamentDate(Date.parse("2026-01-25T18:00:00Z"), "ao"), "2026-01-26");  // 05:00 Melbourne
+  assert.equal(tournamentDate(Date.parse("2026-07-03T00:30:00Z"), "wimbledon"), "2026-07-02"); // 01:30 London (BST)
+  assert.equal(tournamentDate(Date.parse("2026-05-30T23:30:00Z"), "rg"), "2026-05-30");  // 01:30 Paris (CEST), 31 May
+});
+
+test("rollover: US Open 2026 — the 00:10 night match is day 1's; day 2 locks at its real first morning match", () => {
+  const night = USO.matches.find((m) => [m.p1.name, m.p2.name].includes("Venus Williams"));
+  assert.equal(night.startUtc, "2026-08-31T04:10:00.000Z");     // 00:10 on 31 Aug, New York
+  assert.equal(night.tournamentDay, "2026-08-30");
+  assert.equal(night.day, 1);
+  const d1 = USO.matches.filter((m) => m.day === 1);
+  const d2 = USO.matches.filter((m) => m.day === 2);
+  assert.deepEqual([d1.length, d2.length], [33, 55]);
+  assert.equal(dayLock(d1), "2026-08-30T15:05:00.000Z");        // 11:05 on 30 Aug
+  assert.equal(dayLock(d2), "2026-08-31T15:05:00.000Z");        // 11:05 on 31 Aug — not 00:10
+  assert.ok(d2.every((m) => m.startUtc >= "2026-08-31T15:05:00.000Z"));
+  // The hour is per-slam config: at 0 the night match would fall to day 2 and
+  // pull day 2's lock back to 00:10.
+  SLAMS.uso.dayRolloverHour = 0;
+  try {
+    const raw = normaliseScoreboard(JSON.parse(readFileSync(new URL("./fixtures/tennis/uso2026_days1-2_trimmed.json", import.meta.url), "utf8")), "uso", 2026);
+    assert.equal(dayLock(raw.matches.filter((m) => m.day === 2)), "2026-08-31T04:10:00.000Z");
+  } finally { delete SLAMS.uso.dayRolloverHour; }
+});
+
+// ── follow-up 2: the lock is one-way ─────────────────────────────────────
+
+test("advanceLocks: recorded once; only moves earlier before it passes; frozen after", () => {
+  const ms = (day, startUtc) => ({ day, draw: "M", round: 1, startUtc });
+  const T = "2026-01-26T00:40:00.000Z";
+  const L = Date.parse(T);
+  const logs = [];
+  const log = (e) => logs.push(e.event);
+  const first = advanceLocks(undefined, [ms(9, T), ms(9, "2026-01-26T03:00:00.000Z")], L - 5 * HOUR, { log });
+  assert.equal(first.changed, true);
+  assert.equal(first.locks[9].lockUtc, T);
+  const same = advanceLocks(first.locks, [ms(9, T)], L - 4 * HOUR, { log });
+  assert.deepEqual([same.changed, same.locks], [false, first.locks]);
+  const later = advanceLocks(first.locks, [ms(9, "2026-01-26T01:40:00.000Z")], L - 4 * HOUR, { log });
+  assert.deepEqual([later.changed, later.locks[9].lockUtc], [false, T]);
+  const earlier = advanceLocks(first.locks, [ms(9, "2026-01-25T23:40:00.000Z")], L - 4 * HOUR, { log });
+  assert.deepEqual([earlier.changed, earlier.locks[9].lockUtc], [true, "2026-01-25T23:40:00.000Z"]);
+  for (const t of [L, L + HOUR]) {
+    const passed = advanceLocks(first.locks, [ms(9, "2026-01-26T02:40:00.000Z")], t, { log });
+    assert.deepEqual([passed.changed, passed.locks[9].lockUtc], [false, T]);
+    const passedEarlier = advanceLocks(first.locks, [ms(9, "2026-01-25T20:00:00.000Z")], t, { log });
+    assert.deepEqual([passedEarlier.changed, passedEarlier.locks[9].lockUtc], [false, T]); // not even earlier, once passed
+  }
+  assert.deepEqual(logs, ["tennis.lock.later_ignored", "tennis.lock.earlier"]);
+  // A day missing from a later feed keeps its record.
+  assert.deepEqual(advanceLocks(first.locks, [], L).locks, first.locks);
+});
+
+// Through the real ingest, on AO 2026 day 9 (first match 11:40 Melbourne = 00:40 UTC).
+const D9 = dayLock(day(9));
+const D9MS = Date.parse(D9);
+const espnDate = (ms) => new Date(ms).toISOString().replace(":00.000Z", "Z");
+/** The feed with every main-draw match that starts at `fromMs` moved to `toMs`. */
+function feedMoving(fromMs, toMs) {
+  const f = JSON.parse(RAW);
+  let moved = 0;
+  for (const g of f.events[0].groupings) for (const c of g.competitions) {
+    if (Number(c.round.id) <= 7 && c.date === espnDate(fromMs)) { c.date = espnDate(toMs); moved++; }
+  }
+  assert.ok(moved >= 1);
+  return JSON.stringify(f);
+}
+async function lockRun(polls) {
+  const kv = kvShim();
+  const env = { KV: kv, TENNIS_ENABLED: "on" };
+  const logs = [];
+  for (const [body, at] of polls) await withFetch(async () => new Response(body), () => pollSlam(env, "ao", 2026, at, { log: (e) => logs.push(e) }));
+  const locks = JSON.parse(kv.store.get(locksKey("ao", 2026))).days;
+  const index = JSON.parse(kv.store.get(daysKey("ao", 2026))).days.find((d) => d.day === 9);
+  const read = await (await get(env, "/tennis/ao/2026/day/9")).json();
+  return { locks, index, read, logs, snap: JSON.parse(kv.store.get(snapshotKey("ao", 2026))) };
+}
+
+test("lock (a): the first match is delayed by rain after the lock — the lock stays put", async () => {
+  const rain = feedMoving(D9MS, D9MS + 2 * HOUR);
+  const r = await lockRun([[RAW, D9MS - 3 * HOUR], [rain, D9MS + 30 * 60_000]]);
+  // The feed now says the day starts two hours later…
+  assert.equal(dayLock(r.snap.matches.filter((m) => m.day === 9)) > D9, true);
+  // …but the lock had passed: persisted and never recomputed.
+  assert.equal(r.locks[9].lockUtc, D9);
+  assert.equal(r.index.lockUtc, D9);
+  assert.equal(r.read.lockUtc, D9);
+  assert.equal(r.read.cutOff.cutOffUtc, new Date(D9MS - 2 * HOUR).toISOString());
+  assert.deepEqual(r.logs.map((e) => e.event), []);
+});
+
+test("lock (b): before the lock, the feed makes the first match earlier — the lock moves earlier", async () => {
+  const early = D9MS - HOUR;
+  const r = await lockRun([[RAW, D9MS - 5 * HOUR], [feedMoving(D9MS, early), D9MS - 4 * HOUR]]);
+  const want = new Date(early).toISOString();
+  assert.equal(r.locks[9].lockUtc, want);
+  assert.equal(r.index.lockUtc, want);
+  assert.equal(r.read.lockUtc, want);
+  assert.deepEqual(r.logs.map((e) => [e.event, e.day, e.from, e.to]), [["tennis.lock.earlier", 9, D9, want]]);
+});
+
+test("lock (c): before the lock, the feed makes it later — the lock does NOT move later (logged)", async () => {
+  const late = D9MS + HOUR;
+  const r = await lockRun([[RAW, D9MS - 5 * HOUR], [feedMoving(D9MS, late), D9MS - 4 * HOUR]]);
+  assert.equal(dayLock(r.snap.matches.filter((m) => m.day === 9)) > D9, true);
+  assert.equal(r.locks[9].lockUtc, D9);
+  assert.equal(r.index.lockUtc, D9);
+  assert.equal(r.read.lockUtc, D9);
+  const ignored = r.logs.filter((e) => e.event === "tennis.lock.later_ignored");
+  assert.equal(ignored.length, 1);
+  assert.deepEqual([ignored[0].slam, ignored[0].year, ignored[0].day, ignored[0].lockUtc], ["ao", 2026, 9, D9]);
+  assert.ok(ignored[0].feed > D9);
+  // The walkover rule reads the persisted lock too: an hour after the feed's
+  // (later) first match is still after the real lock.
+  const ms9 = r.snap.matches.filter((m) => m.day === 9);
+  const sel = autoPick(preDay(ms9), { showCourts: SHOW }).map((m) => m.id);
+  const wo = ms9.map((m) => (m.id === sel[1] ? { ...m, status: "walkover" } : m));
+  assert.deepEqual(applyWalkovers(sel, wo, D9MS + 30 * 60_000, { lockUtc: r.locks[9].lockUtc }).voided, [sel[1]]);
 });

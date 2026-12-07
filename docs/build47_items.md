@@ -7,6 +7,41 @@ Branch `release/1.11`, made from `v1.10.0` (`60d088e`). Uploaded to App Store Co
 | `5df07e3` | All the changes below, plus their tests |
 | `4a7b1bb` | Freeze: 1.11.0 (47), `APP_VERSION` 1.11.0, cache tags `20261204a`, production native sync |
 
+## Build 58 (follow-up, text only): "Set the games for Week N · dates"
+
+Uploaded to App Store Connect as 1.11.0 (58) at 14:14 GMT on 7 December, with "TestFlight Internal Only" off ("Upload succeeded", "EXPORT SUCCEEDED"; the package is processing).
+
+| Commit | What |
+|---|---|
+| `3546560` | The wording and its tests |
+| `50687ee` | Freeze: 1.11.0 (58), cache tags `20261207e` |
+
+### The change
+- **The admin's green button, on League and My Picks:** "Pick the games for Week 15 · 8–14 Dec" is now **"Set the games for Week 15 · 8–14 Dec"**.
+- **The short label:** "Set Week 15 games · 8–14 Dec".
+- **Unchanged rules:** one centred line, 16pt shrinking to 13pt at the least, then the short label, never "…".
+- **Also changed, for the same action:** the grey secondary admin button shown in round-based leagues for other rounds still waiting for their games. It now says "Set the games for <round>".
+- **Untouched:** My Picks' card heading, "Set this week's fixtures for <league>".
+
+### Proof (simulator, the archived build 58's own web files, local sim worker)
+
+| Width | League | My Picks (inside the card, so narrower) |
+|---|---|---|
+| **320pt** (iPhone 16, Display Zoom) | "Set the games for Week 15 · 8–14 Dec", **13.5pt**, one line, 260/260 text | short label "Set Week 15 games · 8–14 Dec", 15pt, one line |
+| **393pt** (iPhone 16) | full label, **16pt**, one line, 301/301 | full label, 16pt, one line |
+
+The text is centred in every case. The simulator was set back to Default Display Zoom afterwards.
+
+### Tests
+- **`test/build58.test.mjs` adds 1 test:** the two labels, and no "Pick the games" left in the app.
+- **Updated to the new wording:** the build 55, build 41 · 10 and P1 tests, and the Python surface list.
+- **The fitter test's expected sizes went up half a point** (15pt and 15.5pt). "Set" is one letter shorter than "Pick", so the same width fits a slightly larger size.
+- **Totals:** **1085** app, **962** worker, **274** Python, all passing.
+
+### Screenshots (`docs/build58/`)
+- `320-` / `393-league-admin.png`, `320-` / `393-picks-admin.png`: an admin with the week not set, on League and on My Picks.
+- `*-readout-*.png`: the same, with the debug readout (font size, lines, text width against room, alignment).
+
 ## Builds 56 and 57 (follow-up): League has no "‹ My Picks" back button; Your results shows the week's medal
 
 **Build 57 is the one to test.** Both were uploaded to App Store Connect with "TestFlight Internal Only" off ("Upload succeeded", "EXPORT SUCCEEDED"):

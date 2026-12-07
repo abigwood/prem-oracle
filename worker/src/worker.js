@@ -123,6 +123,8 @@ import {
 } from "./alerts.js";
 import { teamCode } from "./team_codes.js";
 import { nextSnapshot, picksnapKey, seasonPicks, usableSnapshot } from "./season_snapshot.js";
+// v1.12 tennis. Reached only with TENNIS_ENABLED on; off, nothing below calls in.
+import { TENNIS_CRON, tennisEnabled, tennisTick, tennisRead } from "./tennis/ingest.js";
 
 
 // Fixtures, results and intel are cached per competition. Everything that used
@@ -4773,6 +4775,12 @@ export default {
     // Cron events carry the moment they were meant to fire. Using it rather than
     // the wall clock keeps a delayed sweep judging the week it was scheduled for.
     const nowMs = event?.scheduledTime ?? Date.now();
+    // v1.12 tennis rides its own 5-minute cron and does nothing else; with the
+    // flag off that tick is a no-op. Every other cron runs exactly as before.
+    if (event?.cron === TENNIS_CRON) {
+      if (tennisEnabled(env)) ctx.waitUntil(tennisTick(env, nowMs));
+      return;
+    }
     // One or the other, never both: the D2 planner replaces the broadcast the
     // moment its infrastructure exists, and nothing changes until it does.
     // v1.10: the per-player 1-hour lock alert replaces the kick-off reminder
@@ -4850,6 +4858,11 @@ async function route(request, env) {
       if (path.startsWith("/ics/")) return await fixtureIcs(env, url, path);
       // v1.10 F: the invite link preview (Open Graph). Not yet the shared link.
       if (path.startsWith("/join/")) return await invitePreview(env, path, (code) => kvGet(env, `league:${code}`));
+      // v1.12 tennis reads. Flag off: falls through to the ordinary 404 below.
+      if (path.startsWith("/tennis/") && tennisEnabled(env)) {
+        const r = await tennisRead(env, path);
+        return json(r.body, r.status, env);
+      }
     }
     if (request.method === "POST") {
       const body = await request.json().catch(() => ({}));

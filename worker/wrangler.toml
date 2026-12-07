@@ -4,6 +4,11 @@ compatibility_date = "2026-06-25"
 
 [triggers]
 crons = ["*/15 * * * *"]
+# v1.12 tennis (feature/1.12-tennis): turning it on is TWO changes, made
+# together — set TENNIS_ENABLED = "on" in [vars] below, and add the tennis
+# poll's own trigger here:  crons = ["*/15 * * * *", "*/5 * * * *"]
+# The */5 tick only polls ESPN (5 min while a slam is live, hourly in its
+# opening week, otherwise nothing); it never runs the */15 work.
 
 [vars]
 FIXTURES_URL = "https://abigwood.github.io/prem-oracle/data/fixtures.json"
@@ -17,6 +22,9 @@ ALLOWED_ORIGIN = "https://abigwood.github.io"
 # whole feed and refuses (slots stay off) if it would split either. Check a
 # candidate first: POST /admin/round-slots { action: "report", cutoff }.
 # ROUND_SLOTS_FROM = "2026-12-22T00:00:00Z"
+# v1.12 tennis. Default OFF (unset): the worker behaves exactly as 1.11 and
+# /tennis/* is the ordinary 404. "on" enables the ESPN ingest and the reads.
+# TENNIS_ENABLED = "on"
 
 [[kv_namespaces]]
 binding = "KV"

@@ -1,0 +1,209 @@
+// v1.12 — Home and Darts Oracle in the app (darts.js), run in a sandbox with
+// app.js's globals stubbed: the launch's sport, the Home cards from /sports,
+// set chips from the round, the darts screens, the admin picker's 4 / 6 switch,
+// and the IP rule (only "Darts Oracle" and "the Worlds").
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+import { JSDOM } from "jsdom";
+
+const SRC = readFileSync(new URL("../darts.js", import.meta.url), "utf8");
+const HTML = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const CSS = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+
+function sandbox({ storage = {}, view = "home", name = "Adam", codes = [], api = async () => ({}) } = {}) {
+  const dom = new JSDOM("<!doctype html><body><main id=app></main></body>", { url: "https://abigwood.github.io/prem-oracle/" });
+  const store = new Map(Object.entries(storage));
+  const localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+  const calls = [];
+  const ctx = {
+    window: dom.window, document: dom.window.document, location: dom.window.location, localStorage, URL, Intl, Date, Math, JSON, Promise, Set, Map, Number, String, Array, Object, console,
+    setInterval: () => 0, setTimeout,
+    currentView: view, playerName: name, leagueCodes: codes, launchRouted: false, inviteCopiedAt: 0, API: "https://api.test",
+    STORAGE: { recovery: "prem_oracle_recovery", name: "prem_oracle_name" },
+    normaliseView: (v) => v, escapeHTML: (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])),
+    uid: () => "me", render: () => {}, flash: () => "", setFlash: () => {}, shareNow: (x) => calls.push(["share", x]), navigateToView: (v) => calls.push(["nav", v]),
+    isNativeApp: () => false, WEB_BASE: "https://abigwood.github.io/prem-oracle/",
+    api: async (path, body) => { calls.push([body ? "POST" : "GET", path, body]); return api(path, body); },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(`${SRC}\n;globalThis.__d = { darts, currentSport, setSport, sportOnLaunch, dartsOwns, sportHomeView, homeHeaderHtml, dartsTabHeaderHtml, dartsView, setChips, dartsRulesView, dartsPickerView, dartsLinkFromUrl, pickTonight, dartsPicksView, dartsLeagueView, dartsMatchView };`, ctx);
+  return { d: ctx.__d, ctx, store, calls, dom };
+}
+
+test("launch: a remembered sport stands; an existing football player updating opens on Football; a new install on Home", () => {
+  assert.equal(sandbox({ storage: { prem_oracle_sport: "darts" } }).d.sportOnLaunch(), "darts");
+  const updating = sandbox({ storage: { prem_oracle_uid: "u1", prem_oracle_leagues: '["AAAAAA"]' }, codes: ["AAAAAA"] });
+  assert.equal(updating.d.sportOnLaunch(), "football");
+  assert.equal(updating.store.get("prem_oracle_sport"), "football");
+  const fresh = sandbox({ name: "" });
+  assert.equal(fresh.d.sportOnLaunch(), "");
+  assert.equal(fresh.store.has("prem_oracle_sport"), false);
+});
+
+test("Home: 'Hi <nickname>' / 'Choose your sport', big cards from /sports — tennis hidden unless listed; Football alone when nothing else is on", () => {
+  const { d } = sandbox();
+  assert.match(d.homeHeaderHtml(), /Hi Adam 👋.*Choose your sport/s);
+  // Nothing from the server yet (or /sports is off): Football alone.
+  let html = d.sportHomeView();
+  assert.deepEqual([...html.matchAll(/data-sport="(\w+)"/g)].map((m) => m[1]), ["football"]);
+  d.darts.sports = [
+    { id: "football", name: "Football", emoji: "⚽", skin: { header: "#420A42" } },
+    { id: "darts", name: "Darts", emoji: "🎯", skin: { header: "#16181D", accent: "#E2231A" } },
+  ];
+  html = d.sportHomeView();
+  assert.deepEqual([...html.matchAll(/data-sport="(\w+)"/g)].map((m) => m[1]), ["football", "darts"]);
+  assert.match(html, /--card-bg:#420A42;--card-line:#14E77C/);
+  assert.match(html, /--card-bg:#16181D;--card-line:#E2231A/);
+  assert.match(html, /🎯<\/span><span class="sport-name">Darts/);
+  // A later server can add tennis without an app change.
+  d.darts.sports.push({ id: "tennis", name: "Tennis", emoji: "🎾", skin: { header: "#0B2A4A", accent: "#0092D3" } });
+  assert.match(d.sportHomeView(), /data-sport="tennis"/);
+});
+
+test("the sport owns League / My Picks / Rules only in darts; Home is always its own", () => {
+  const { d } = sandbox();
+  assert.equal(d.dartsOwns("home"), true);
+  for (const v of ["picks", "league", "rules"]) assert.equal(d.dartsOwns(v), false);
+  d.setSport("darts");
+  for (const v of ["picks", "league", "rules"]) assert.equal(d.dartsOwns(v), true);
+  d.setSport("football");
+  assert.equal(d.dartsOwns("picks"), false);
+});
+
+test("set chips come from the round: first to 3 → six chips, first to 7 (the final) → fourteen", () => {
+  const { d } = sandbox();
+  const m = (need) => ({ needSets: need, p1: { name: "Luke Littler" }, p2: { name: "Gian van Veen" } });
+  const plain = (x) => JSON.parse(JSON.stringify(x));
+  assert.deepEqual(plain(d.setChips(m(3)).map((c) => c.label)), ["Littler 3–0", "Littler 3–1", "Littler 3–2", "van Veen 3–0", "van Veen 3–1", "van Veen 3–2"]);
+  assert.deepEqual(plain(d.setChips(m(3)).map((c) => [c.a, c.b])), [[3, 0], [3, 1], [3, 2], [0, 3], [1, 3], [2, 3]]);
+  assert.equal(d.setChips(m(7)).length, 14);
+  assert.deepEqual(plain(d.setChips(m(4)).at(-1)), { a: 3, b: 4, label: "van Veen 4–3" });
+});
+
+const day = (over = {}) => ({
+  code: "DDDDDD", event: "worlds", year: 2027, day: 2, date: "2026-12-12", rule: { mode: "admin", count: 4 },
+  lockUtc: "2099-12-12T12:30:00.000Z", cutOffUtc: "2099-12-12T10:30:00.000Z", locked: false,
+  sessions: [{ session: "2026-12-12-A", name: "Afternoon", start: "12:30", label: "AFTERNOON · 12:30", lockUtc: "2099-12-12T12:30:00.000Z", locked: false },
+    { session: "2026-12-12-E", name: "Evening", start: "19:00", label: "EVENING · 19:00", lockUtc: "2099-12-12T19:00:00.000Z", locked: false }],
+  selection: { matchIds: ["worlds-2027-005", "worlds-2027-009"], source: "admin", version: 1, voided: [] },
+  matches: [
+    { id: "worlds-2027-005", no: 5, round: 1, needSets: 3, bestOf: 5, session: "2026-12-12-A", sessionName: "Afternoon", sessionStart: "12:30", order: 1, tournamentDay: "2026-12-12", status: "scheduled", p1: { name: "Ian White", seed: null }, p2: { name: "Kam Weng Cheng", seed: null }, locked: false, void: false },
+    { id: "worlds-2027-009", no: 9, round: 1, needSets: 3, bestOf: 5, session: "2026-12-12-E", sessionName: "Evening", sessionStart: "19:00", order: 1, tournamentDay: "2026-12-12", status: "scheduled", p1: { name: "Luke Littler", seed: 1 }, p2: { name: "Christian Kist", seed: null }, locked: false, void: false },
+  ],
+  myPicks: { "worlds-2027-009": { a: 3, b: 1 } }, mates: { "worlds-2027-005": { count: 2 }, "worlds-2027-009": { count: 3 } },
+  ...over,
+});
+function seeded(d, dv = day(), league = { code: "DDDDDD", name: "Oche Club", perDay: 4, isAdmin: false, owner: "o1" }) {
+  d.setSport("darts");
+  d.darts.me = { leagues: [league], canAddDarts: [], event: { name: "the Worlds" } };
+  d.darts.summary.DDDDDD = { days: [{ day: 1, date: "2026-12-11", settled: false, published: true, rule: { mode: "all" } }, { day: 2, date: "2026-12-12", settled: false, published: true, rule: { mode: "admin", count: 4 } }], members: [{ uid: "me" }, { uid: "o1" }, { uid: "x" }] };
+  d.darts.selDay = 2;
+  d.darts.day["DDDDDD:2"] = dv;
+}
+
+test("My Picks: session headers, a card per match with its set boxes, the day set notice, 'Pick N more'", () => {
+  const { d } = sandbox({ view: "picks" });
+  seeded(d);
+  const html = d.dartsPicksView();
+  assert.match(html, /AFTERNOON · 12:30/);
+  assert.match(html, /EVENING · 19:00/);
+  assert.ok(html.indexOf("AFTERNOON") < html.indexOf("EVENING"));
+  assert.match(html, /Ian White/);
+  assert.match(html, /Luke Littler <span class="dk-seed">\[1\]<\/span><\/span><span class="dk-bx">3<\/span>/);
+  assert.match(html, /✓ Tonight is set/);
+  assert.match(html, /Pick 1 more/);
+  assert.match(html, /Picks lock 12:30 · afternoon session/);
+  assert.match(d.dartsTabHeaderHtml("picks"), /My Picks.*1 OF 2.*Oche Club/s);
+});
+
+test("the opened match: chips from the round, '‹ All picks', mates' count before the lock, 'Back to my picks'", () => {
+  const { d } = sandbox({ view: "picks" });
+  seeded(d);
+  d.darts.matchOpen = "worlds-2027-009";
+  const html = d.dartsMatchView();
+  assert.match(html, /‹ All picks/);
+  assert.match(html, /First to 3 sets · Each set first to 3 legs/);
+  assert.equal((html.match(/data-darts-pick=/g) || []).length, 6);
+  assert.match(html, /class="dk-chip is-on"[^>]*data-a="3" data-b="1"/);
+  assert.match(html, /3 of 3 picked/);
+  assert.match(html, /Back to my picks/);
+});
+
+test("admin: 'Set tonight's matches' on League and My Picks alike before the cut-off; the picker has the 4 / 6 switch and Oracle's pre-ticks", () => {
+  const { d } = sandbox({ view: "picks" });
+  seeded(d, day({ selection: null }), { code: "DDDDDD", name: "Oche Club", perDay: 4, isAdmin: true, owner: "me" });
+  const btn = /<button type="button" class="dk-admin-cta" data-darts-picker="2"><span class="dk-admin-main">Set tonight's matches<\/span>/;
+  assert.match(d.dartsPicksView(), btn);
+  assert.match(d.dartsLeagueView(), btn);
+  d.darts.picker = { day: 2, perDay: 4, selection: new Set(["worlds-2027-005"]), preTicked: ["worlds-2027-005"], loading: false,
+    options: { day: 2, date: "2026-12-12", rule: { mode: "admin", count: 4 }, cutOffUtc: "2099-12-12T10:30:00.000Z", lockUtc: "2099-12-12T12:30:00.000Z", matches: day().matches } };
+  const p = d.dartsPickerView();
+  assert.match(p, /Set the matches/);
+  assert.match(p, /<button type="button" role="radio" aria-checked="true" class="dk-sw is-on" data-darts-perday="4">4 a day<\/button>/);
+  assert.match(p, /data-darts-perday="6">6 a day/);
+  assert.match(p, /1 of 4/);
+  assert.match(p, /Reset to Oracle's 4/);
+  assert.match(p, /Tick 3 more to publish/);
+  // A player (not the admin) waits — never the admin button.
+  const { d: d2 } = sandbox({ view: "picks" });
+  seeded(d2, day({ selection: null }));
+  assert.doesNotMatch(d2.dartsPicksView(), /Set tonight's matches/);
+  assert.match(d2.dartsPicksView(), /Waiting on your admin/);
+});
+
+test("Oracle's notice: 'Oracle picked tonight's N'", () => {
+  const { d } = sandbox({ view: "picks" });
+  seeded(d, day({ selection: { matchIds: ["worlds-2027-005", "worlds-2027-009"], source: "oracle", version: 1, voided: [] } }));
+  assert.match(d.dartsPicksView(), /🔮 Oracle picked tonight's 2/);
+});
+
+test("League: Tonight · Tournament · Podiums · Share, and the football invite row", () => {
+  const { d } = sandbox({ view: "league" });
+  seeded(d);
+  d.darts.table["DDDDDD:latest"] = { tournament: { rows: [{ uid: "o1", nick: "Biggers", total: 12, place: 1, placeLabel: "1", move: "up", moveBy: 1 }, { uid: "me", nick: "Adam", total: 7, place: 2, placeLabel: "2", move: "down", moveBy: -1 }] } };
+  d.darts.tableTab = "tournament";
+  const html = d.dartsLeagueView();
+  assert.match(html, />Tonight<.*>Tournament<.*>Podiums<.*⇧ Share/s);
+  assert.match(html, /Biggers.*▲1.*12/s);
+  assert.match(html, /Adam \(you\).*▼1/s);
+  assert.match(html, /Invite · <b>DDDDDD<\/b>/);
+  assert.match(html, /data-invite-copy="DDDDDD"/);
+  assert.match(html, /＋ New league/);
+});
+
+test("Rules: per-session locks, sets to win per round, and the credit 'Draw & results: Wikipedia (CC BY-SA)'", () => {
+  const { d } = sandbox({ view: "rules" });
+  const html = d.dartsRulesView();
+  assert.match(html, /Picks lock when each session starts/);
+  assert.match(html, /Rounds 1–2: 3 · Rounds 3–4: 4 · Quarter-finals: 5 · Semi-finals: 6 · Final: 7/);
+  assert.match(html, /Draw &amp; results: <a href="https:\/\/www\.wikipedia\.org"[^>]*>Wikipedia \(CC BY-SA\)<\/a>/);
+});
+
+test("IP: the app says only 'Darts Oracle' and 'the Worlds' — no organiser, sponsor, venue or its nickname anywhere in the darts code or shell", () => {
+  for (const text of [SRC, HTML]) {
+    for (const banned of [/\bPDC\b/, /Professional Darts/i, /Paddy Power/i, /Alexandra Palace/i, /Ally Pally/i, /World Darts Championship/i]) {
+      assert.doesNotMatch(text, banned, String(banned));
+    }
+  }
+  assert.match(SRC, /Darts Oracle/);
+  assert.match(SRC, /the Worlds/);
+});
+
+test("links: ?darts=CODE is a darts invite; the Home tab is first in the bar; darts.js loads before app.js", () => {
+  const { d } = sandbox();
+  assert.equal(d.dartsLinkFromUrl("https://abigwood.github.io/prem-oracle/?darts=abc123"), "ABC123");
+  assert.equal(d.dartsLinkFromUrl("https://abigwood.github.io/prem-oracle/?league=AAAAAA"), "");
+  assert.ok(HTML.indexOf('src="darts.js') < HTML.indexOf('src="app.js'));
+  const nav = HTML.slice(HTML.indexOf('<nav class="bottom-nav"'), HTML.indexOf("</nav>"));
+  assert.ok(nav.indexOf('data-view="home"') < nav.indexOf('data-view="league"'));
+  assert.match(CSS, /body\.sport-darts \.tab-header \{ background: #16181D; border-bottom-color: #E2231A; \}/);
+});
+
+test("Tonight is today's play while it is still to settle, else the next day with play", () => {
+  const { d } = sandbox();
+  const days = [{ day: 1, date: "2000-01-01", settled: true }, { day: 2, date: "2099-01-01", settled: false }, { day: 3, date: "2099-01-02", settled: false }];
+  assert.equal(d.pickTonight(days), 2);
+  assert.equal(d.pickTonight([{ day: 1, date: "2000-01-01", settled: true }]), 1);
+});

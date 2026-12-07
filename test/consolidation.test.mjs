@@ -16,23 +16,23 @@ const CSS = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
 
 // --- 1 · the four-item navigation ------------------------------------------
 
-test("N1 · the bar is League, My Picks, Rules — in that order (1.11: Results folded into My Picks)", () => {
+test("N1 · the bar is Home, League, My Picks, Rules — in that order (1.11: Results folded into My Picks; 1.12: Home on the left)", () => {
   const dom = new JSDOM(HTML);
   const buttons = [...dom.window.document.querySelectorAll(".bottom-nav button")];
-  assert.deepEqual(buttons.map((b) => b.dataset.view), ["league", "picks", "rules"]);
+  assert.deepEqual(buttons.map((b) => b.dataset.view), ["home", "league", "picks", "rules"]);
   assert.deepEqual(buttons.map((b) => b.textContent.replace(/[^A-Za-z ]/g, "").trim()),
-    ["League", "My Picks", "Rules"]);
+    ["Home", "League", "My Picks", "Rules"]);
   assert.ok(!HTML.includes('data-view="results"'), "the Results tab survives in the bar");
   // The shell ships with My Picks marked; the opening-screen rule moves it.
-  assert.equal(buttons[1].className, "active");
+  assert.equal(buttons[2].className, "active");
   assert.ok(!HTML.includes('data-view="today"'), "the Next tab survives in the bar");
 });
 
-test("N1 · the three items divide the bar evenly", () => {
+test("N1 · the four items divide the bar evenly (1.12)", () => {
   // The last word on the bar's columns (v1.10 C1 overrides the base rule).
   const rules = [...CSS.matchAll(/\.bottom-nav \{([^}]*)\}/g)].map((m) => m[1]).filter((r) => r.includes("grid-template-columns"));
-  assert.match(rules[rules.length - 1], /grid-template-columns: repeat\(3, 1fr\);/,
-    "the bar does not divide evenly in three");
+  assert.match(rules[rules.length - 1], /grid-template-columns: repeat\(4, 1fr\);/,
+    "the bar does not divide evenly in four");
   // Every item is a real target, and the active one is marked.
   assert.match(CSS, /\.bottom-nav button \{[^}]*height: 52px/);
   assert.match(CSS, /\.bottom-nav button\.active \{/);
@@ -70,7 +70,8 @@ test("N3 · every door translates the legacy view id", () => {
   // The three places a stored or sent legacy id can arrive.
   assert.match(sourceOf("navigateToView"), /const view = normaliseView\(requested\);/);
   // v1.10 D: Who's in stands over the tab it was opened from; otherwise the view.
-  assert.match(APP, /const html = whosIn \? whosInView\(\) : \(views\[normaliseView\(currentView\)\] \|\| picksView\)\(\);/);
+  // 1.12: Home and the darts tabs are darts.js's; otherwise as before.
+  assert.match(APP, /const html = sportOwned \? dartsView\(normaliseView\(currentView\)\) : whosIn \? whosInView\(\) : \(views\[normaliseView\(currentView\)\] \|\| picksView\)\(\);/);
   assert.match(sourceOf("markActiveTab"), /const active = normaliseView\(currentView\);/);
 });
 

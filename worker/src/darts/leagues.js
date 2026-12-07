@@ -110,7 +110,7 @@ export async function dartsRoute(env, method, path, url, body, deps, nowMs = Dat
  * appear here without an app change.
  */
 export function sportsList(env, nowMs, { darts, tennis }) {
-  const sports = [{ id: "football", name: "Football", emoji: "⚽", skin: { header: "#420A42", underline: "#0a7f58" } }];
+  const sports = [{ id: "football", name: "Football", emoji: "⚽", skin: { header: "#420A42", underline: "#14E77C" } }];
   if (darts) {
     const c = currentOrNextEvent(nowMs);
     sports.push({ id: "darts", name: "Darts", emoji: "🎯", title: DARTS_EVENTS.worlds.app, event: c ? DARTS.currentPublic(c) : null, skin: { ...DARTS_SKIN } });

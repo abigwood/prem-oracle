@@ -46,13 +46,13 @@ const STATES = {
 
 // --- 1 · the tab bar ---------------------------------------------------------------
 
-test("C1 · three tabs (1.11), League · My Picks · Rules, each a labelled button with a line icon", () => {
+test("C1 · four tabs (1.12), Home · League · My Picks · Rules, each a labelled button with a line icon", () => {
   const { document } = new JSDOM(HTML).window;
   const nav = document.querySelector("nav.bottom-nav");
   assert.equal(nav.getAttribute("aria-label"), "Main navigation");
   const buttons = [...nav.querySelectorAll("button")];
   assert.deepEqual(buttons.map((b) => [b.dataset.view, b.textContent.trim()]),
-    [["league", "League"], ["picks", "My Picks"], ["rules", "Rules"]]);
+    [["home", "Home"], ["league", "League"], ["picks", "My Picks"], ["rules", "Rules"]]);
   for (const b of buttons) assert.equal(b.querySelector("svg").getAttribute("aria-hidden"), "true");
   // 1.11 (build 47): Results folded into My Picks; ?view=results is a legacy id for My Picks.
   assert.match(APP, /const views = \{ picks: picksView, league: leagueView, rules: rulesView \};/);

@@ -11,7 +11,7 @@ const doc = () => new JSDOM(HTML).window.document;
 
 test("§7 · navigation uses one consistent line-icon language, not emoji", () => {
   const buttons = [...doc().querySelectorAll(".bottom-nav button")];
-  assert.equal(buttons.length, 3, "exactly three tabs (1.11)");
+  assert.equal(buttons.length, 4, "exactly four tabs (1.12: Home on the left)");
   for (const b of buttons) {
     const svg = b.querySelector("svg.nav-icon");
     assert.ok(svg, "each tab carries an inline line icon");
@@ -26,9 +26,9 @@ test("§7 · navigation uses one consistent line-icon language, not emoji", () =
 
 test("§7 · navigation labels, order and default tab are preserved", () => {
   const buttons = [...doc().querySelectorAll(".bottom-nav button")];
-  assert.deepEqual(buttons.map((b) => b.dataset.view), ["league", "picks", "rules"]);
+  assert.deepEqual(buttons.map((b) => b.dataset.view), ["home", "league", "picks", "rules"]);
   assert.deepEqual(buttons.map((b) => b.textContent.replace(/[^A-Za-z ]/g, "").trim()),
-    ["League", "My Picks", "Rules"]);
+    ["Home", "League", "My Picks", "Rules"]);
   const active = doc().querySelector(".bottom-nav button.active");
   assert.equal(active.dataset.view, "picks");
   assert.equal(active.getAttribute("aria-current"), "page", "the active tab exposes a non-colour cue");

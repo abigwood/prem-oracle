@@ -15,13 +15,13 @@ const CSS = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
 
 // --- 1 · the bar, and where the app opens ---------------------------------
 
-test("T1 · the navigation is exactly League, My Picks, Rules (1.11: Results folded into My Picks)", () => {
+test("T1 · the navigation is exactly Home, League, My Picks, Rules (1.11: Results folded into My Picks; 1.12: Home)", () => {
   const { document } = new JSDOM(HTML).window;
   const buttons = [...document.querySelectorAll(".bottom-nav button")];
-  assert.equal(buttons.length, 3, "the bar is not three items");
-  assert.deepEqual(buttons.map((b) => b.dataset.view), ["league", "picks", "rules"]);
+  assert.equal(buttons.length, 4, "the bar is not four items");
+  assert.deepEqual(buttons.map((b) => b.dataset.view), ["home", "league", "picks", "rules"]);
   assert.deepEqual(buttons.map((b) => b.textContent.replace(/[^A-Za-z ]/g, "").trim()),
-    ["League", "My Picks", "Rules"]);
+    ["Home", "League", "My Picks", "Rules"]);
   // Nothing in the shipped document offers a removed tab.
   for (const gone of ['data-view="today"', ">Next<", ">Matchweek<", ">Schedule<", 'data-view="results"']) {
     assert.ok(!HTML.includes(gone), `${gone} survives in the shell`);
@@ -68,7 +68,7 @@ test("T2 · every removed route resolves to My Picks, never to nothing", () => {
   // An unknown id is not silently mapped; the renderer's fallback catches it.
   assert.equal(box.normaliseView("nonsense"), "nonsense");
   // v1.10 D: Who's in stands over the tab it was opened from; otherwise the view.
-  assert.match(APP, /const html = whosIn \? whosInView\(\) : \(views\[normaliseView\(currentView\)\] \|\| picksView\)\(\);/);
+  assert.match(APP, /const html = sportOwned \? dartsView\(normaliseView\(currentView\)\) : whosIn \? whosInView\(\) : \(views\[normaliseView\(currentView\)\] \|\| picksView\)\(\);/);
 });
 
 test("T2 · the three doors a stored or sent route can arrive through", () => {

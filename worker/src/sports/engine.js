@@ -502,6 +502,8 @@ async function dayView(S, env, league, day, uid, deps, nowMs) {
   return { status: 200, body: {
     code: league.code, ...S.evFields({ key: ev, year }), day, date: ms[0].tournamentDay, rule: S.rule(ms, league),
     lockUtc, cutOffUtc: co?.cutOffUtc ?? null, locked, revealed: locked,
+    // The admin can still set this day: an admin day, unpublished, before its cut-off (the server's clock).
+    canPublish: league.owner === uid && S.rule(ms, league).mode === "admin" && !sel && !!co && nowMs < Date.parse(co.cutOffUtc),
     ...(S.daySummary ? S.daySummary(groupsOf(S, data, day), nowMs) : {}),
     selection: sel ? { matchIds: sel.matchIds, source: sel.source, version: sel.version, voided: sel.voided || [], replaced: sel.replaced || [] } : null,
     matches: out, myPicks: my, mates,

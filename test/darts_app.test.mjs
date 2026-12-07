@@ -127,7 +127,7 @@ test("the opened match: chips from the round, '‹ All picks', mates' count befo
   assert.match(html, /First to 3 sets · Each set first to 3 legs/);
   assert.equal((html.match(/data-darts-pick=/g) || []).length, 6);
   assert.match(html, /class="dk-chip is-on"[^>]*data-a="3" data-b="1"/);
-  assert.match(html, /3 of 3 picked/);
+  assert.match(html, /3 of 3 mates picked/);
   assert.match(html, /Back to my picks/);
 });
 
@@ -165,7 +165,7 @@ test("League: Tonight · Tournament · Podiums · Share, and the football invite
   d.darts.table["DDDDDD:latest"] = { tournament: { rows: [{ uid: "o1", nick: "Biggers", total: 12, place: 1, placeLabel: "1", move: "up", moveBy: 1 }, { uid: "me", nick: "Adam", total: 7, place: 2, placeLabel: "2", move: "down", moveBy: -1 }] } };
   d.darts.tableTab = "tournament";
   const html = d.dartsLeagueView();
-  assert.match(html, />Tonight<.*>Tournament<.*>Podiums<.*⇧ Share/s);
+  assert.match(html, />Tonight<.*>Tournament<.*>Podiums<.*⇧<span class="dk-share-word"> Share<\/span>/s);
   assert.match(html, /Biggers.*▲1.*12/s);
   assert.match(html, /Adam \(you\).*▼1/s);
   assert.match(html, /Invite · <b>DDDDDD<\/b>/);
@@ -206,4 +206,12 @@ test("Tonight is today's play while it is still to settle, else the next day wit
   const days = [{ day: 1, date: "2000-01-01", settled: true }, { day: 2, date: "2099-01-01", settled: false }, { day: 3, date: "2099-01-02", settled: false }];
   assert.equal(d.pickTonight(days), 2);
   assert.equal(d.pickTonight([{ day: 1, date: "2000-01-01", settled: true }]), 1);
+});
+
+test("darts.js and app.js share one global scope: no top-level name may be declared in both", () => {
+  const APP = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const names = (src) => new Set([...src.matchAll(/^(?:async\s+)?function\s+([A-Za-z_$][\w$]*)|^(?:const|let|var|class)\s+([A-Za-z_$][\w$]*)/gm)].map((m) => m[1] || m[2]));
+  const app = names(APP);
+  const clash = [...names(SRC)].filter((n) => app.has(n));
+  assert.deepEqual(clash, [], `declared in both: ${clash.join(", ")}`);
 });

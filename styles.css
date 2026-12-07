@@ -3741,11 +3741,11 @@ main:has(.pk-list.has-detail) .pk-detail-back { margin: 0; }
 body.view-home .tab-header { background: #141A26; border-bottom-color: #141A26; }
 body.view-home .tab-header .brand-mark { display: none; }
 body.view-home .bottom-nav button.active { color: #141A26; }
-body.view-home #app { background: #F4F5F8; }
+body.view-home { background: #F4F5F8; }
 .home-head { display: flex; flex-direction: column; min-width: 0; }
 .home-hi { color: #9AA3B5; font-size: .8125rem; font-weight: 700; }
 .home-title { color: #fff; font-size: 1.5rem; font-weight: 900; line-height: 1.15; }
-.home-d { display: flex; flex-direction: column; min-height: calc(100dvh - 210px); padding: 16px; box-sizing: border-box; }
+.home-d { display: flex; flex-direction: column; min-height: calc(100dvh - 240px); padding: 0; box-sizing: border-box; }
 .sport-cards { flex: 1; display: flex; flex-direction: column; gap: 12px; }
 .sport-card {
   flex: 1 1 0; min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
@@ -3761,19 +3761,19 @@ body.sport-darts .tab-header .brand-mark::after { content: "🎯"; font-size: 20
 body.sport-darts .tab-league { color: #FF8A84; }
 body.sport-darts .tab-header .profile-button { color: #16181D; }
 body.sport-darts .bottom-nav button.active { color: #16181D; }
-body.sport-darts #app { background: #F5F3EE; }
+body.sport-darts { background: #F5F3EE; }
 .dk-pill { flex: none; background: #fff; color: #16181D; border-radius: 999px; padding: 3px 9px; font-size: .6875rem; font-weight: 900; white-space: nowrap; }
 
 /* Strips under the header */
-.dk-strip { display: flex; align-items: center; gap: 6px; padding: 9px 16px; background: #ECE8E0; color: #3B372F; font-size: .78rem; font-weight: 800; white-space: nowrap; }
+.dk-strip { display: flex; align-items: center; gap: 6px; margin: -8px 0 8px; padding: 8px 12px; border-radius: 12px; background: #ECE8E0; color: #3B372F; font-size: .78rem; font-weight: 800; white-space: nowrap; }
 .dk-strip-main { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.dk-night { display: flex; align-items: center; gap: 8px; width: 100%; height: 37px; padding: 0 16px; border: 0; border-top: 1px solid rgba(255,255,255,.12); background: #16181D; color: #fff; font: inherit; font-size: .8125rem; font-weight: 800; white-space: nowrap; text-align: left; }
+.dk-night { display: flex; align-items: center; gap: 8px; width: 100%; height: 37px; margin: 0 0 4px; padding: 0 12px; border: 0; border-radius: 12px; background: #16181D; color: #fff; font: inherit; font-size: .8125rem; font-weight: 800; white-space: nowrap; text-align: left; }
 .dk-night-lb { font-size: .625rem; letter-spacing: .1em; color: #BDB7AC; }
 .dk-night-place { color: #FF8A84; }
 .dk-grow { flex: 1; }
 
 /* Page */
-.dk-page { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px 24px; color: #17150F; }
+.dk-page { display: flex; flex-direction: column; gap: 8px; padding: 6px 0 24px; color: #17150F; }
 .dk-card { background: #fff; border: 1px solid #E2DED5; border-radius: 14px; padding: 10px 12px; }
 .dk-lb { font-size: .656rem; font-weight: 900; letter-spacing: .12em; color: #6B6760; }
 .dk-sub { margin: 0; font-size: .75rem; font-weight: 700; color: #6B6760; }
@@ -3892,6 +3892,8 @@ body.sport-darts #app { background: #F5F3EE; }
 .dk-credit { text-align: center; }
 
 /* The admin picker (the Oz picker, in darts colours) */
+#dartsLayer { position: relative; z-index: 80; }
+body.dk-layered { overflow: hidden; }
 .dk-picker { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: #F5F3EE; color: #17150F; }
 .dk-phead { display: flex; align-items: center; gap: 10px; padding: calc(14px + env(safe-area-inset-top)) 18px 14px; background: #16181D; color: #fff; border-bottom: 3px solid #E2231A; }
 .dk-pback { flex: none; border: 0; background: none; color: #fff; font: inherit; font-size: 1rem; font-weight: 800; cursor: pointer; }
@@ -3928,3 +3930,11 @@ body.sport-darts #app { background: #F5F3EE; }
 .dk-lrow b { font-weight: 900; }
 .dk-lrow span { font-size: .75rem; color: #6B6760; font-weight: 700; }
 .dk-lrow.is-on { border-color: #16181D; box-shadow: inset 0 0 0 1px #16181D; }
+@media (max-width: 360px) {
+  .dk-night-tour { display: none; }
+  .dk-night { gap: 6px; }
+  .dk-tabs { gap: 4px; padding: 8px 8px 6px; }
+  .dk-tab { font-size: .625rem; padding: 0 2px; }
+  .dk-tab.is-share { flex: 0 0 40px; }
+  .dk-share-word { display: none; }
+}

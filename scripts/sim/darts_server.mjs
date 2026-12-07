@@ -1,0 +1,92 @@
+// v1.12 Simulator API for Darts Oracle: the REAL worker, in-process, over HTTP on
+// 127.0.0.1 — never production. Last year's Worlds (2025/26) replayed from the
+// trial's page, its clock then frozen at STAGE:
+//   admin   Sat 20 Dec 2025 09:30 UK — nights 11–19 settled, round 2 tonight,
+//           the admin (the app's player, "Taff") has not set it (cut-off 10:30)
+//   set     the same morning, tonight set by Taff
+//   live    Sat 20 Dec 2025 19:20 UK — the afternoon settled, the evening in play
+//
+//   node scripts/sim/darts_server.mjs [admin|set|live] [port] [perDay]
+// Demo data only: player names are last year's public results; the league and its
+// members (Biggers, Kav, Duey …) are made up.
+import http from "node:http";
+import worker from "../../worker/src/worker.js";
+import { makeWorld, DAYS, byNo, SEEDS, MIN, HOUR, DRAW_LAG_MS } from "../../worker/test/darts_harness.mjs";
+import { nameKey } from "../../worker/src/darts/parse.js";
+
+const STAGE = process.argv[2] || "admin";
+const PORT = Number(process.argv[3] || 8787);
+const PER_DAY = Number(process.argv[4] || 4);
+const MATES = ["Biggers", "Kav", "Duey", "Hoops", "Sully", "Rich", "Big Jim", "Gaz"];
+const FROZEN = { admin: "2025-12-20T09:30:00Z", set: "2025-12-20T09:40:00Z", live: "2025-12-20T19:20:00Z" }[STAGE];
+
+const w = makeWorld();
+w.env.FIXTURES_URL = undefined;
+let code = null;
+let ready = null;
+
+const pickFor = (i, m) => {
+  const f = byNo.get(m.no);
+  const need = m.needSets;
+  const s1 = SEEDS.get(nameKey(m.p1?.name)) ?? 999, s2 = SEEDS.get(nameKey(m.p2?.name)) ?? 999;
+  const fav1 = s1 <= s2;
+  const v = (i * 7 + m.no) % 5;
+  if (v === 0 && !f.walkover) return { a: f.s1, b: f.s2 };                      // spot on
+  if (v === 1) return fav1 ? { a: need, b: 0 } : { a: 0, b: need };
+  if (v === 2) return fav1 ? { a: need, b: need - 1 } : { a: need - 1, b: need };
+  if (v === 3) return fav1 ? { a: need - 1, b: need } : { a: need, b: need - 1 };
+  return fav1 ? { a: need, b: 1 } : { a: 1, b: need };
+};
+
+async function enrol(uid) {
+  w.clock = Date.parse("2025-12-09T12:00:00Z");
+  const c = await w.post("/darts/league", { uid, nickname: "Taff", name: "Oche Club", event: "worlds", year: 2026, perDay: PER_DAY });
+  code = c.body.code;
+  const members = [[uid, "Taff"], ...MATES.map((n, i) => [`m${i}`, n])];
+  for (const [mid, nick] of members.slice(1)) await w.post("/darts/join", { uid: mid, code, nick, nickname: nick });
+  const until = Date.parse(FROZEN);
+  for (const d of DAYS) {
+    if (d.first - 2 * HOUR > until) break;
+    await w.tick(d.first - 3 * HOUR);
+    const pickAt = d.first - 90 * MIN;
+    if (pickAt > until) break;
+    await w.tick(d.first - 2 * HOUR + MIN);
+    w.clock = pickAt;
+    const view = await w.get(`/darts/league/${code}/day/${d.day}?uid=${uid}`);
+    for (const [i, [mid]] of members.entries()) {
+      if (mid === uid && d.date === "2025-12-20") continue; // tonight: Taff still to pick
+      for (const m of view.body.matches || []) if (!(i === 3 && d.day % 3 === 0)) await w.post("/darts/pick", { uid: mid, code, matchId: m.id, ...pickFor(i, m) });
+    }
+    for (const s of d.sessions) if (s + MIN <= until) await w.tick(s + MIN);
+    for (const m of d.matches) {
+      for (const t of [m.end + DRAW_LAG_MS + MIN, m.end + DRAW_LAG_MS + 12 * MIN]) if (t <= until) await w.tick(t);
+    }
+    const end = Math.max(...d.matches.map((m) => m.end)) + 30 * MIN;
+    if (end <= until) await w.tick(end);
+  }
+  w.clock = until;
+  await w.tick(until);
+  if (STAGE === "set") {
+    const o = await w.get(`/darts/league/${code}/day/10/options?uid=${uid}`);
+    await w.post("/darts/league/publish", { uid, code, day: 10, matchIds: o.body.preTicked });
+  }
+  console.log(`enrolled ${uid} as Taff in ${code} (${PER_DAY} a day), clock ${new Date(w.clock).toISOString()}`);
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
+  const body = await new Promise((r) => { let b = ""; req.on("data", (c) => { b += c; }); req.on("end", () => r(b)); });
+  const uid = url.searchParams.get("uid") || (() => { try { return JSON.parse(body || "{}").uid; } catch { return null; } })();
+  if (uid === "simtaff" && !code) { ready ||= enrol(uid); }
+  if (ready) await ready;
+  const headers = {};
+  for (const [k, v] of Object.entries(req.headers)) if (typeof v === "string") headers[k] = v;
+  const response = await w.run(() => worker.fetch(new Request(`https://api.local${url.pathname}${url.search}`, {
+    method: req.method, headers, body: ["POST", "PUT"].includes(req.method) ? body : undefined,
+  }), w.env));
+  const out = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type" };
+  response.headers.forEach((v, k) => { out[k] = v; });
+  res.writeHead(response.status, out);
+  res.end(Buffer.from(await response.arrayBuffer()));
+});
+server.listen(PORT, "127.0.0.1", () => console.log(`darts sim API (${STAGE}) on http://127.0.0.1:${PORT}`));

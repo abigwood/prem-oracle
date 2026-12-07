@@ -7,7 +7,7 @@
 // then every KV key, queued job and APNs send.
 //
 //   git archive release/1.11 worker | tar -x -C <dir>
-//   node scripts/tennis_flag_parity.mjs <dir>/worker [TENNIS_ENABLED value]
+//   node scripts/tennis_flag_parity.mjs <dir>/worker [TENNIS_ENABLED value | darts-only]
 import { createHash } from "node:crypto";
 import { world, fx, HOUR } from "../worker/test/slots_harness.mjs";
 import * as current from "../worker/src/worker.js";
@@ -46,7 +46,8 @@ async function build(modules) {
     fixtures: [...last, ...thisWeek, ...next], cutoff: null, client: "1.10", modules,
     leagues: ["AAAAAA", "BBBBBB", "CCCCCC"].map((code) => ({ code, competitions: ["PL", "ELC"], members, rule: { method: "manual", competitionScope: "mixed", count: 6 } })),
   });
-  if (flag !== undefined) { s.env.TENNIS_ENABLED = flag; s.env.DARTS_ENABLED = flag; }
+  if (flag === "darts-only") s.env.DARTS_ENABLED = "on"; // the 7 Dec deploy: darts on, tennis off
+  else if (flag !== undefined) { s.env.TENNIS_ENABLED = flag; s.env.DARTS_ENABLED = flag; }
   await s.refresh();
   s.kv.store.set(`user:${ME}`, JSON.stringify({ uid: ME, nickname: "Tester", leagues: ["AAAAAA", "BBBBBB", "CCCCCC"], recovery: "test-test-test" }));
   for (const code of ["AAAAAA", "BBBBBB", "CCCCCC"]) s.kv.store.set(`member:${code}:${ME}`, JSON.stringify({ nick: "Tester", since: 0 }));
@@ -145,6 +146,17 @@ for (let i = 0; i < a.out.length; i++) {
   console.log(`${eq ? "same" : "DIFF"}  ${String(ra.status).padEnd(3)} ${String(ra.body.length).padStart(6)}B ${h(ra)}  ${name}`);
 }
 const kvSame = JSON.stringify(a.kv) === JSON.stringify(b.kv);
+if (process.env.PARITY_DETAIL) {
+  for (let i = 0; i < a.out.length; i++) {
+    const [name, ra] = a.out[i]; const [, rb] = b.out[i];
+    if (JSON.stringify(ra) !== JSON.stringify(rb)) console.log(`  ${name}\n    old ${ra.status} ${ra.body}\n    new ${rb.status} ${rb.body}`);
+  }
+  const ka = new Map(a.kv), kb = new Map(b.kv);
+  for (const k of new Set([...ka.keys(), ...kb.keys()])) {
+    const va = JSON.stringify(ka.get(k)), vb = JSON.stringify(kb.get(k));
+    if (va !== vb) console.log(`  KV ${!ka.has(k) ? "added  " : !kb.has(k) ? "removed" : "changed"} ${k}${ka.has(k) && kb.has(k) ? `\n    old ${va.slice(0, 300)}\n    new ${vb.slice(0, 300)}` : ""}`);
+  }
+}
 console.log(`\nresponses: ${same} identical, ${diff} different (of ${a.out.length})`);
 console.log(`KV after writes + cron: ${a.kv.length} keys, ${kvSame ? "identical" : "DIFFERENT"} (${h(a.kv)} vs ${h(b.kv)})`);
 console.log(`KV ops: old ${JSON.stringify(a.counts)} new ${JSON.stringify(b.counts)}`);

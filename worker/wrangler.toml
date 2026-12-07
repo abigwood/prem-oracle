@@ -3,7 +3,7 @@ main = "src/worker.js"
 compatibility_date = "2026-06-25"
 
 [triggers]
-crons = ["*/15 * * * *"]
+crons = ["*/15 * * * *", "*/2 * * * *"]
 # v1.12 tennis (feature/1.12-tennis): turning it on is TWO changes, made
 # together — set TENNIS_ENABLED = "on" in [vars] below, and add the tennis
 # poll's own trigger here:  crons = ["*/15 * * * *", "*/5 * * * *"]
@@ -33,7 +33,8 @@ ALLOWED_ORIGIN = "https://abigwood.github.io"
 # TENNIS_ENABLED = "on"
 # v1.12 darts. Default OFF (unset): /sports, /darts/* and /admin/darts are the
 # ordinary 404 and the */2 tick does nothing. "on" enables the Worlds.
-# DARTS_ENABLED = "on"
+# Switched on 7 Dec 2026 (Adam's go) with the */2 trigger above.
+DARTS_ENABLED = "on"
 
 [[kv_namespaces]]
 binding = "KV"

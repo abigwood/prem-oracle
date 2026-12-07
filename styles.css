@@ -3940,6 +3940,7 @@ body.dk-layered { overflow: hidden; }
 .dk-lrow span { font-size: .75rem; color: #6B6760; font-weight: 700; }
 .dk-lrow.is-on { border-color: #16181D; box-shadow: inset 0 0 0 1px #16181D; }
 @media (max-width: 360px) {
+  .dk-strip-extra { display: none; }
   .dk-night-tour { display: none; }
   .dk-night { gap: 6px; }
   .dk-tabs { gap: 4px; padding: 8px 8px 6px; }
@@ -3954,3 +3955,8 @@ main:has(.dk-picks) > :not(.dk-picks) { flex: none; }
 .dk-page.dk-picks { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: 12px; }
 /* "＋ New league" in darts black, not football purple. */
 .invite-row-d .ghost-pill.dk-ghost { border-color: #16181D; color: #16181D; }
+/* Football's "Pick saved" on a darts card: beside the score boxes, not over them. */
+.dk-match .pk-saved { top: 50%; right: 52px; transform: translateY(-50%); padding: 2px 6px; border-radius: 6px; background: #fff; }
+/* The darts create / join / add dialogs open near the top, not centred, so every
+   field clears the software keyboard even on a small (320pt) screen. */
+#dartsDialog:not(.sheet) { margin-top: calc(env(safe-area-inset-top, 0px) + 12px); margin-bottom: auto; max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 24px); overflow-y: auto; }

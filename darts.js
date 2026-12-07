@@ -263,7 +263,7 @@ function dartsLockStrip(view) {
   }
   const n = (view.matches || []).filter((m) => m.session === s.session).length;
   const many = (view.sessions || []).filter((x) => !x.locked).length > 1;
-  return `<div class="dk-strip">${lockIcon}<span class="dk-strip-main">Picks lock ${view.date && view.date !== ukToday() ? `${dEsc(dWeekday(view.date))} ` : ""}${dEsc(s.start)}${many ? ` · ${dEsc(s.name).toLowerCase()} session` : n ? ` · all ${n} at once` : ""}</span><span>${dEsc(countdown(s.lockUtc))}</span></div>`;
+  return `<div class="dk-strip">${lockIcon}<span class="dk-strip-main">Picks lock ${view.date && view.date !== ukToday() ? `${dEsc(dWeekday(view.date))} ` : ""}${dEsc(s.start)}<span class="dk-strip-extra">${many ? ` · ${dEsc(s.name).toLowerCase()} session` : n ? ` · all ${n} at once` : ""}</span></span><span>${dEsc(countdown(s.lockUtc))}</span></div>`;
 }
 
 function picksMade(view) {
@@ -483,6 +483,11 @@ function setChips(m) {
 /** A chip's name: everything after the first name ("Gian van Veen" → "van Veen"). */
 const lastName = (name) => { const parts = String(name || "").trim().split(/\s+/); return parts.length > 1 ? parts.slice(1).join(" ") : parts[0] || ""; };
 
+/** A match's place within its own session (0 = first on), as the My Picks list counts it. */
+function sessionIndex(view, m) {
+  return (view?.matches || []).filter((x) => x.session === m.session).sort((a, b) => a.order - b.order).findIndex((x) => x.id === m.id);
+}
+
 function dartsMatchView() {
   const view = currentDayView();
   const m = (view?.matches || []).find((x) => x.id === darts.matchOpen);
@@ -510,7 +515,7 @@ function dartsMatchView() {
   return `${dartsLockStrip(view)}${dartsFlash()}<div class="dk-page dk-matchpage">
     <button type="button" class="dk-back" data-darts-back>‹ All picks</button>
     <div class="dk-card dk-mhead">
-      <span class="dk-mwhen">${m.order === 1 ? "First on" : `Match ${m.order} of the session`} · ${dEsc(ukDayLabel(m.tournamentDay))} · ${dEsc(sess?.start || m.sessionStart)}</span>
+      <span class="dk-mwhen">${sessionIndex(view, m) === 0 ? "First on" : `${ordinalD(sessionIndex(view, m) + 1)} match`} · ${dEsc(ukDayLabel(m.tournamentDay))} · ${dEsc(sess?.start || m.sessionStart)}</span>
       <div class="dk-mrow"><span class="dk-pname">${dEsc(m.p1?.name || "To be decided")}${seedTag(m.p1)}</span>${setBox(shown ? shown.a : null, "dk-bx is-big")}</div>
       <div class="dk-mrow"><span class="dk-pname">${dEsc(m.p2?.name || "To be decided")}${seedTag(m.p2)}</span>${setBox(shown ? shown.b : null, "dk-bx is-big")}</div>
       <span class="dk-mrule">${dEsc(ROUND_NAMES[m.round] || "")} · First to ${m.needSets} sets · Each set first to 3 legs</span>

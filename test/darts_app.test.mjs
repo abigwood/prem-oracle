@@ -121,7 +121,7 @@ test("My Picks: session headers, a card per match with its set boxes, the day se
   assert.match(html, /Luke Littler <span class="dk-seed">\[1\]<\/span><\/span><span class="dk-bx">3<\/span>/);
   assert.match(html, /✓ Tonight is set/);
   assert.match(html, /Pick 1 more/);
-  assert.match(html, /Picks lock 12:30 · afternoon session/);
+  assert.match(html, /Picks lock 12:30<span class="dk-strip-extra"> · afternoon session<\/span>/);
   assert.match(d.dartsTabHeaderHtml("picks"), /My Picks.*1 OF 2.*Oche Club/s);
 });
 
@@ -263,7 +263,7 @@ test("day labels: 'Tonight' only on the day, 'Tomorrow' the day before, else 'Fr
   const { d: d2 } = sandbox({ view: "picks" });
   seeded(d2);
   assert.match(d2.dartsPicksView(), /<b>Tonight<\/b><span>Sat 12 Dec<\/span>/);
-  assert.match(d2.dartsPicksView(), /Picks lock 12:30 ·/);
+  assert.match(d2.dartsPicksView(), /Picks lock 12:30<span class="dk-strip-extra"> ·/);
 });
 
 test("League before any result lists every member on 0, all equal; football's invite chip; '＋ New league' in darts black; cards say '2nd', not 'Match 2'", () => {

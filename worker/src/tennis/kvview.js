@@ -34,27 +34,36 @@
 //   "reset"   /admin/recovery-reset located through a tennis league: recovery
 //             codes are rotated exactly as football does.
 
-const mapKey = (key) => (key.startsWith("league:") ? `tleague:${key.slice(7)}`
-  : key.startsWith("intent:account:") ? `t${key}` : key);
-const unmapKey = (key) => (key.startsWith("tleague:") ? `league:${key.slice(8)}`
-  : key.startsWith("tintent:account:") ? key.slice(1) : key);
+// v1.12 darts: the same view serves darts with prefix "d" (dleague:, dintent:)
+// and the account's dartsLeagues; `sportKv(kv, SPORT_VIEWS.darts, mode)`.
+export const SPORT_VIEWS = {
+  tennis: { p: "t", userField: "tennisLeagues", metadata: (v) => (v && v.slam ? { slam: v.slam, year: v.year } : undefined) },
+  darts: { p: "d", userField: "dartsLeagues", metadata: (v) => (v && v.event ? { event: v.event, year: v.year, perDay: v.perDay } : undefined) },
+};
+
 const isUser = (key) => key.startsWith("user:");
 
-function toView(record) {
-  if (!record || typeof record !== "object") return record;
-  const { tennisLeagues, ...rest } = record;
-  return { ...rest, leagues: tennisLeagues || [] };
-}
-
 /** KV metadata for a tennis league record: lets the cron list a slam's leagues. */
-export function leagueMetadata(value) {
+export function leagueMetadata(value, view = SPORT_VIEWS.tennis) {
   try {
     const v = typeof value === "string" ? JSON.parse(value) : value;
-    return v && v.slam ? { slam: v.slam, year: v.year } : undefined;
+    return view.metadata(v);
   } catch { return undefined; }
 }
 
-export function tennisKv(kv, mode = "flows") {
+export function tennisKv(kv, mode = "flows") { return sportKv(kv, SPORT_VIEWS.tennis, mode); }
+
+export function sportKv(kv, view, mode = "flows") {
+  const { p, userField } = view;
+  const mapKey = (key) => (key.startsWith("league:") ? `${p}league:${key.slice(7)}`
+    : key.startsWith("intent:account:") ? `${p}${key}` : key);
+  const unmapKey = (key) => (key.startsWith(`${p}league:`) ? `league:${key.slice(p.length + 7)}`
+    : key.startsWith(`${p}intent:account:`) ? key.slice(p.length) : key);
+  const toView = (record) => {
+    if (!record || typeof record !== "object") return record;
+    const { [userField]: own, ...rest } = record;
+    return { ...rest, leagues: own || [] };
+  };
   const readReal = async (key) => {
     const raw = await kv.get(key);
     if (raw == null) return null;
@@ -75,12 +84,12 @@ export function tennisKv(kv, mode = "flows") {
         const view = typeof value === "string" ? JSON.parse(value) : value;
         const real = (await readReal(key)) || {};
         const { leagues, ...rest } = view || {};
-        const next = { ...real, ...rest, leagues: real.leagues || [], tennisLeagues: leagues || [] };
+        const next = { ...real, ...rest, leagues: real.leagues || [], [userField]: leagues || [] };
         return kv.put(key, JSON.stringify(next), options);
       }
       const mapped = mapKey(key);
-      if (mapped.startsWith("tleague:")) {
-        const metadata = leagueMetadata(value);
+      if (mapped.startsWith(`${p}league:`)) {
+        const metadata = leagueMetadata(value, view);
         return kv.put(mapped, value, metadata ? { ...(options || {}), metadata } : options);
       }
       return kv.put(mapped, value, options);
@@ -88,9 +97,11 @@ export function tennisKv(kv, mode = "flows") {
     async delete(key) {
       if (isUser(key)) {
         const real = await readReal(key);
-        if (mode === "account" || real?.leagues?.length) {
-          // Still an account football (or the football pass) owns: only its tennis list goes.
-          return real ? kv.put(key, JSON.stringify({ ...real, tennisLeagues: [] })) : undefined;
+        const elsewhere = [real?.leagues, ...Object.values(SPORT_VIEWS).filter((v) => v.userField !== userField).map((v) => real?.[v.userField])]
+          .some((list) => Array.isArray(list) && list.length);
+        if (mode === "account" || elsewhere) {
+          // Still an account another sport (or the football pass) owns: only this sport's list goes.
+          return real ? kv.put(key, JSON.stringify({ ...real, [userField]: [] })) : undefined;
         }
         return kv.delete(key);
       }
@@ -112,8 +123,9 @@ export function tennisKv(kv, mode = "flows") {
   };
 }
 
-/** The env a football flow runs in for tennis: the tennis KV view, no pushes (and, deleting an account, no prefs store). */
-export function tennisEnv(env, mode = "flows") {
+/** The env a football flow runs in for a sport: its KV view, no pushes (and, deleting an account, no prefs store). */
+export function sportEnv(env, view, mode = "flows") {
   const { APNS_KEY, APNS_KEY_ID, APNS_TEAM_ID, NOTIFY_QUEUE, PREFS_STORE, ...rest } = env;
-  return { ...rest, ...(mode === "account" ? {} : { PREFS_STORE }), KV: tennisKv(env.KV, mode) };
+  return { ...rest, ...(mode === "account" ? {} : { PREFS_STORE }), KV: sportKv(env.KV, view, mode) };
 }
+export const tennisEnv = (env, mode = "flows") => sportEnv(env, SPORT_VIEWS.tennis, mode);

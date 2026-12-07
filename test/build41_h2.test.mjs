@@ -291,8 +291,8 @@ test("build 41 · 10: 'Set matches for Matchweek 24' (a league that has played) 
   await s2.loop(Date.now());
   const d = await league(s2);
   const cta = d.doc.querySelector(".admin-pick-d");
-  // Build 55: "Pick the games for Matchweek 24 · <days>".
-  assert.match(text(cta), /^Pick the games for Matchweek 24 · \d{1,2}(–\d{1,2})? [A-Z][a-z]{2}$/);
+  // Build 55/58: "Set the games for Matchweek 24 · <days>".
+  assert.match(text(cta), /^Set the games for Matchweek 24 · \d{1,2}(–\d{1,2})? [A-Z][a-z]{2}$/);
   assert.ok(cta.classList.contains("cta-one"));
   assert.equal(cta.querySelector(".cta-d-sub"), null);
   assert.match(d.doc.querySelector(".admin-deadline-d").textContent, /^Not picked by .+\? We'll pick a random 2 for you\.$/);

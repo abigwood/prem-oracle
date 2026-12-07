@@ -1,5 +1,5 @@
 // Build 55 (1.11.0, Adam 7 Dec):
-//   1–3 · the admin's "Pick the games for Week 15 · 8–14 Dec" on League and My
+//   1–3 · the admin's "Set the games for Week 15 · 8–14 Dec" (build 58 wording; was "Pick the games") on League and My
 //         Picks (one centred line; 16pt → 13pt → short label); no "Waiting on your
 //         host" for the admin.
 //   ·    League: no purple your-week bar in any state.
@@ -83,7 +83,7 @@ async function results(s) {
 
 const WIN = ["pickGamesLabels", "compactDayRange", "weekDateRange", "weekBounds", "MONTHS_SHORT", "isWindowKey", "isSlotKey"];
 
-test("55 · 1–2: the admin's button — 'Pick the games for Week 15 · 8–14 Dec', short 'Pick Week 15 games · 8–14 Dec'", () => {
+test("55 · 1–2: the admin's button — 'Set the games for Week 15 · 8–14 Dec', short 'Set Week 15 games · 8–14 Dec'", () => {
   const b = load(["pickGamesLabels", "compactDayRange"], {
     roundNameD: (state, p) => (p === "w2026-12-08" ? "Week 15" : "Matchweek 24"),
     isWindowKey: (p) => /^w\d{4}-\d\d-\d\d$/.test(p),
@@ -91,10 +91,10 @@ test("55 · 1–2: the admin's button — 'Pick the games for Week 15 · 8–14 
     dayDate: (ms) => new Date(ms).toUTCString().replace(/^(\w+), 0?(\d+) (\w+).*$/, "$1 $2 $3"),
     adminPickModel: () => null,
   });
-  assert.deepEqual({ ...b.pickGamesLabels({}, "w2026-12-08", null) }, { full: "Pick the games for Week 15 · 8–14 Dec", short: "Pick Week 15 games · 8–14 Dec" });
+  assert.deepEqual({ ...b.pickGamesLabels({}, "w2026-12-08", null) }, { full: "Set the games for Week 15 · 8–14 Dec", short: "Set Week 15 games · 8–14 Dec" });
   // A matchweek league names the days its games are on.
   const m = { firstKick: Date.parse("2026-12-13T12:30:00Z"), lastKick: Date.parse("2026-12-14T20:00:00Z") };
-  assert.equal(b.pickGamesLabels({}, "24", m).full, "Pick the games for Matchweek 24 · 13–14 Dec");
+  assert.equal(b.pickGamesLabels({}, "24", m).full, "Set the games for Matchweek 24 · 13–14 Dec");
   assert.equal(b.compactDayRange(Date.parse("2026-11-29T15:00:00Z"), Date.parse("2026-12-05T15:00:00Z")), "29 Nov – 5 Dec");
   assert.equal(b.compactDayRange(Date.parse("2026-12-13T15:00:00Z"), Date.parse("2026-12-13T19:00:00Z")), "13 Dec");
 });
@@ -106,7 +106,7 @@ test("55 · the button is ONE centred line: 16pt, shrinking to 13pt, then the sh
   assert.match(rule(".cta-d.cta-one.pick-games-d"), /justify-content: center;/);
   // The fitter, with a fake layout: width = characters × size × 0.55.
   const fit = (room) => {
-    const dom = new JSDOM(`<button class="pick-games-d"><span class="cta-d-main" data-full="Pick the games for Week 15 · 8–14 Dec" data-short="Pick Week 15 games · 8–14 Dec">x</span></button>`);
+    const dom = new JSDOM(`<button class="pick-games-d"><span class="cta-d-main" data-full="Set the games for Week 15 · 8–14 Dec" data-short="Set Week 15 games · 8–14 Dec">x</span></button>`);
     const el = dom.window.document.querySelector(".cta-d-main");
     Object.defineProperty(el, "clientWidth", { get: () => room });
     Object.defineProperty(el, "scrollWidth", { get: () => Math.max(room, el.textContent.length * parseFloat(el.style.fontSize || "16") * 0.55) });
@@ -114,9 +114,9 @@ test("55 · the button is ONE centred line: 16pt, shrinking to 13pt, then the sh
     b.fitPickGamesButtons(dom.window.document);
     return [el.textContent, el.style.fontSize];
   };
-  assert.deepEqual(fit(400), ["Pick the games for Week 15 · 8–14 Dec", "16px"]);       // 393pt and wider
-  assert.deepEqual(fit(300), ["Pick the games for Week 15 · 8–14 Dec", "14.5px"]);     // shrinks
-  assert.deepEqual(fit(240), ["Pick Week 15 games · 8–14 Dec", "15px"]);               // short label
+  assert.deepEqual(fit(400), ["Set the games for Week 15 · 8–14 Dec", "16px"]);       // 393pt and wider
+  assert.deepEqual(fit(300), ["Set the games for Week 15 · 8–14 Dec", "15px"]);       // shrinks (build 58: one letter shorter than "Pick")
+  assert.deepEqual(fit(240), ["Set Week 15 games · 8–14 Dec", "15.5px"]);             // short label
 });
 
 test("55 · 1–3: admin, week not set — League and My Picks carry the same green button; no 'Waiting on your host' for the admin; no bar", async () => {
@@ -126,7 +126,7 @@ test("55 · 1–3: admin, week not set — League and My Picks carry the same gr
   await d.settle();
   const league = d.doc.querySelector(".league-d .pick-games-d");
   assert.ok(league, "League's button");
-  assert.match(text(league), /^Pick the games for Matchweek 24 · \d/);
+  assert.match(text(league), /^Set the games for Matchweek 24 · \d/);
   assert.ok(league.classList.contains("cta-d") && league.classList.contains("cta-one"));
   assert.match(d.doc.querySelector(".admin-deadline-d").textContent, /^Not picked by .+\? We'll pick a random \d+ for you\.$/);
   assert.equal(d.doc.querySelector("[data-week-bar]"), null, "no purple bar");

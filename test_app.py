@@ -1104,7 +1104,7 @@ class CustomMixTests(unittest.TestCase):
     def test_host_banner_names_the_period(self):
         # A matchweek for a single competition, "Week N · 18–24 Aug" for a mix —
         # the dates earn their place here because you are choosing fixtures.
-        # Build 55: My Picks' host card is the admin's green "Pick the games for
+        # Build 55: My Picks' host card is the admin's green "Set the games for
         # Week 15 · 8–14 Dec" button, the same as League's.
         self.assertIn("${adminPickButtonD(leagueState, period)}", self.app)
         self.assertIn("isWindowKey(period) ? weekDateRange(period)", self.app)
@@ -1709,7 +1709,7 @@ class WeekPickerTests(unittest.TestCase):
         self.assertIn("`Week ${week} \u00b7 ${weekDateRange(period)}`", label)
         # Every named surface now goes through one of the two.
         for surface in (
-            "Pick the games for ${name}${tail}",
+            "Set the games for ${name}${tail}",
             "Pick fixtures for ${escapeHTML(periodLabelLong(state.currentPeriod))}",
             "${escapeHTML(periodLabelLong(pickerPeriod))}",
             "periodLabel(round?.period ?? period)",

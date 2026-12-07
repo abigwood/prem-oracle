@@ -10830,7 +10830,7 @@ function matesPicksButtonD(state, period) {
 function adminRoundControls(state) {
   const others = (state.openSlots || []).filter((slot) => String(slot.period) !== String(state.currentPeriod) && !slot.published && !slot.locked);
   return `${others.map((slot) =>
-    `<button class="secondary wide host-slate-banner" type="button" data-open-picker="${escapeHTML(slot.period)}">Pick the games for ${escapeHTML(slot.label || roundNameD(state, slot.period))}</button>`).join("")}`;
+    `<button class="secondary wide host-slate-banner" type="button" data-open-picker="${escapeHTML(slot.period)}">Set the games for ${escapeHTML(slot.label || roundNameD(state, slot.period))}</button>`).join("")}`;
 }
 
 // --- v1.10 F · the admin's round ---------------------------------------------
@@ -10904,7 +10904,7 @@ function adminRoundCta(state, live) {
   if (!slate) {
     const m = adminPickModel(state, period);
     if (!m) return "";
-    // Build 55: "Pick the games for Week 15 · 8–14 Dec" (one centred line; see
+    // Build 55/58: "Set the games for Week 15 · 8–14 Dec" (one centred line; see
     // adminPickButtonD). A league that has never published a round keeps
     // "Set your first matches".
     return `${leagueIsNew(state) ? adminFirstPickButtonD(period, m) : adminPickButtonD(state, period, m)}
@@ -10917,17 +10917,18 @@ function adminRoundCta(state, live) {
 }
 
 /**
- * Build 55 · the admin's "Pick the games" button, the same on League and My
- * Picks: "Pick the games for Week 15 · 8–14 Dec", always ONE centred line.
+ * Build 55 · the admin's "Set the games" button (build 58 wording), the same on League and My
+ * Picks: "Set the games for Week 15 · 8–14 Dec", always ONE centred line.
  * 16pt by default; fitPickGamesButtons() shrinks it to fit (13pt at least) and,
- * when even 13pt is too wide, swaps in the short label "Pick Week 15 games ·
+ * when even 13pt is too wide, swaps in the short label "Set Week 15 games ·
  * 8–14 Dec" (data-short).
  */
 function pickGamesLabels(state, period, m = adminPickModel(state, period)) {
   const name = roundNameD(state, period).split(" · ")[0];
   const range = isWindowKey(period) ? weekDateRange(period) : m ? compactDayRange(m.firstKick, m.lastKick) : "";
   const tail = range ? ` · ${range}` : "";
-  return { full: `Pick the games for ${name}${tail}`, short: `Pick ${name} games${tail}` };
+  // Build 58: "Set the games for Week 15 · 8–14 Dec" / "Set Week 15 games · 8–14 Dec".
+  return { full: `Set the games for ${name}${tail}`, short: `Set ${name} games${tail}` };
 }
 
 /** "8–14 Dec" / "29 Nov – 5 Dec" / "13 Dec", from two kick-offs (UK dates). */
@@ -11810,7 +11811,7 @@ document.addEventListener("visibilitychange", () => {
 // …and when the network returns.
 window.addEventListener("online", () => { if (anyLoadFailed()) retryFailedLoads(); });
 
-// Build 55: a rotation or a new width refits the "Pick the games" button.
+// Build 55: a rotation or a new width refits the "Set the games" button.
 window.addEventListener("resize", () => fitPickGamesButtons());
 
 // The keyboard closing shows up here as the visual viewport returning to full

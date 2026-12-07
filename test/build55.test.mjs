@@ -6,6 +6,7 @@
 //   ·    League's invite row: "⇧ Invite · CODE" pill + "＋ New league".
 //   ·    My Picks, settled week: no COMPLETE strip, no scorecard links, no sticky band;
 //         a Your results row opens League on that league's settled week.
+//   56 ·  …with no "‹ My Picks" back button (the tab bar is the way back).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -217,7 +218,7 @@ test("55 · My Picks, settled week: no 'WEEK N COMPLETE' strip, no scorecard lin
   d.close();
 });
 
-test("55 · a Your results row opens League for THAT league on 'This week', stepped back to the settled week — even with the next week published", async () => {
+test("55/56 · a Your results row opens League for THAT league on 'This week', stepped back to the settled week — even with the next week published; no back button (56)", async () => {
   const s = await windows({ stage: 3 });
   const d = await results(s);
   const row = d.doc.querySelector('[data-your-results] [data-results-league="AAAAAA"]');
@@ -232,15 +233,16 @@ test("55 · a Your results row opens League for THAT league on 'This week', step
   assert.ok(d.doc.querySelector('.board-body [data-round-complete="23"]'), "🏆 Matchweek 23 podium ›");
   assert.ok(d.doc.querySelector('.board-body [data-week-games="23"]'), "Matchweek 23 games ›");
   assert.match(text(d.doc.querySelector('.board-body [data-round-complete="23"]')), /🏆 .*23 podium ›/);
-  // Back to My Picks.
-  const back = d.doc.querySelector("[data-league-back-picks]");
-  assert.equal(text(back), "‹ My Picks");
-  await d.tap("[data-league-back-picks]");
+  // Build 56: no "‹ My Picks" back button — League's first thing is the pills' card;
+  // the My Picks tab in the bottom bar is the way back.
+  assert.equal(d.doc.querySelector("[data-league-back-picks], .league-d > .whos-back"), null);
+  // The first thing in League is its own content (here Week 24's "Pick 1 more game"), not a back button.
+  assert.doesNotMatch(d.doc.querySelector(".league-d").firstElementChild.className, /whos-back/);
+  assert.doesNotMatch(text(d.doc.querySelector(".league-d")), /‹ My Picks/);
+  await d.tap('.bottom-nav button[data-view="picks"]');
   await d.settle();
   assert.equal(d.activeTab(), "picks");
-  // Arriving at League from the tab bar: no back link.
-  await d.tap('.bottom-nav button[data-view="league"]');
-  await d.settle();
-  assert.equal(d.doc.querySelector("[data-league-back-picks]"), null);
+  // Matchweek 24 is published now, so My Picks has moved on to it.
+  assert.ok(d.doc.querySelector('[data-pick-row="pl-2026-27-2401-home-away"]'), "My Picks, on Matchweek 24");
   d.close();
 });

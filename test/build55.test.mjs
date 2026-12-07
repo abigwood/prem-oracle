@@ -105,12 +105,13 @@ test("55 · the button is ONE centred line: 16pt, shrinking to 13pt, then the sh
   for (const want of [/white-space: nowrap;/, /text-align: center;/, /font-size: 16px;/, /text-overflow: clip;/]) assert.match(label, want);
   assert.match(rule(".cta-d.cta-one.pick-games-d"), /justify-content: center;/);
   // The fitter, with a fake layout: width = characters × size × 0.55.
+  // Build 59: the room is the button's own, inside the host card (as My Picks' is).
   const fit = (room) => {
-    const dom = new JSDOM(`<button class="pick-games-d"><span class="cta-d-main" data-full="Set the games for Week 15 · 8–14 Dec" data-short="Set Week 15 games · 8–14 Dec">x</span></button>`);
+    const dom = new JSDOM(`<div class="slate-notice-host"><button class="pick-games-d"><span class="cta-d-main" data-full="Set the games for Week 15 · 8–14 Dec" data-short="Set Week 15 games · 8–14 Dec">x</span></button></div>`);
     const el = dom.window.document.querySelector(".cta-d-main");
-    Object.defineProperty(el, "clientWidth", { get: () => room });
-    Object.defineProperty(el, "scrollWidth", { get: () => Math.max(room, el.textContent.length * parseFloat(el.style.fontSize || "16") * 0.55) });
-    const b = load(["fitPickGamesButtons", "PICK_GAMES_MAX_PX", "PICK_GAMES_MIN_PX"], {});
+    Object.defineProperty(el.parentElement, "clientWidth", { get: () => room });
+    Object.defineProperty(el, "scrollWidth", { get: () => el.textContent.length * parseFloat(el.style.fontSize || "16") * 0.55 });
+    const b = load(["fitPickGamesButtons", "pickGamesCardInset", "PICK_GAMES_MAX_PX", "PICK_GAMES_MIN_PX"], { getComputedStyle: dom.window.getComputedStyle, document: dom.window.document });
     b.fitPickGamesButtons(dom.window.document);
     return [el.textContent, el.style.fontSize];
   };

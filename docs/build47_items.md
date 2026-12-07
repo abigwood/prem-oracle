@@ -7,6 +7,54 @@ Branch `release/1.11`, made from `v1.10.0` (`60d088e`). Uploaded to App Store Co
 | `5df07e3` | All the changes below, plus their tests |
 | `4a7b1bb` | Freeze: 1.11.0 (47), `APP_VERSION` 1.11.0, cache tags `20261204a`, production native sync |
 
+## Builds 56 and 57 (follow-up): League has no "‹ My Picks" back button; Your results shows the week's medal
+
+**Build 57 is the one to test.** Both were uploaded to App Store Connect with "TestFlight Internal Only" off ("Upload succeeded", "EXPORT SUCCEEDED"):
+- **1.11.0 (56):** 13:47 GMT on 7 December. It has the emoji in the wrong place (see below).
+- **1.11.0 (57):** 13:53 GMT, the same build with that fixed.
+
+An earlier upload of 56 was stopped before it delivered anything (it was still at 0%, waiting on App Store Connect's analysis) so the emoji could go into 56 as well. 56 was then re-archived with the emoji.
+
+| Commit | What |
+|---|---|
+| `264aed0` | No back button on League |
+| `d7d716f` | The emoji on the Your results cards |
+| `984e0a2`, `b3b54e3` | Freeze 56 (cache tags `20261207b`, then `20261207c` once the emoji was added) |
+| `5ad71e4` | Build 57: the emoji's position fixed |
+| `9c01c01` | Freeze 57, cache tags `20261207d` |
+
+### League opened from a Your results row: no back button
+- **Gone:** the grey "‹ My Picks" button at the top. Everything moves up.
+- **The way back:** the My Picks tab in the bottom bar.
+- **Unchanged:** a row still opens that league on "This week", stepped back to the settled week, with the podium and games links.
+
+### Your results: the week's medal
+- **Where:** each league card, on the right before the ›, 28pt.
+- **Which:** 1st / =1st 🏆, 2nd / =2nd 🥈, 3rd / =3rd 🥉. 4th and below get nothing, but keep the empty 36pt slot so every › lines up.
+- **Same as the Cabinet:** the same emoji set (`PLACE_EMOJI`), from the same place rule as "This week Nth".
+- **Unchanged:** the WEEK WINNER badge. VoiceOver reads the card as before.
+- **Build 56's bug:**
+  - **What it did:** the emoji sat on its own line at the top left of the card.
+  - **The cause:** an older rule, `.results-league > span:not(.results-go) { grid-column: 1 }`, was more specific than the new `.results-medal` rule.
+  - **Why the tests missed it:** they checked the new rule's text, not which rule wins.
+  - **Fixed in 57:** the old rule is replaced. A new test checks that exactly one rule puts a card element in column 1, and that it excludes the emoji. That test fails on build 56's stylesheet and passes on 57's.
+
+### Tests
+- **`test/build56.test.mjs` adds 2 tests:**
+  - places from real tables: 1st, =1st, 2nd, =2nd, 3rd and =3rd get their medal; 4th and 8th get none;
+  - the rendered cards: 🏆 🥈 🥉 and an empty slot, each just before the ›, WEEK WINNER kept, 28pt, the column rules.
+- **Updated:** the build 55 row-tap test (no back button; the My Picks tab returns), and the matchday test's list of functions.
+- **Totals:** **1084** app, **962** worker, **274** Python, all passing.
+
+### Screenshots (`docs/build56/`, the archived build 57's own files, local sim worker)
+The sim's `medals` stage puts Taff (14 pts) =1st, 2nd, 3rd and 4th in four leagues.
+
+| File | Shows |
+|---|---|
+| `393-your-results-medals.png`, `393-your-results-medals-scrolled.png` | 🏆 =1st (WEEK WINNER), 🥈 2nd, 🥉 3rd, nothing for 4th, each › lined up |
+| `320-your-results-medals-scrolled.png` | The same at 320pt (Display Zoom) |
+| `393-results-row-opens-league-no-back.png` | The row opens League on Week 14 · settled, with no back button |
+
 ## Build 55 (follow-up): the admin's "Pick the games" button; League without the purple bar; the invite pill; My Picks' settled week tidied
 
 Archived as 1.11.0 (55), cache tags `20261207a`. Uploaded to App Store Connect at 12:51 GMT on 7 December, with "TestFlight Internal Only" off ("Upload succeeded", "EXPORT SUCCEEDED"; the package is processing).

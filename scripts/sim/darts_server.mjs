@@ -24,6 +24,7 @@ const w = makeWorld();
 w.env.FIXTURES_URL = undefined;
 let code = null;
 let ready = null;
+let pubCode = null;
 
 const pickFor = (i, m) => {
   const f = byNo.get(m.no);
@@ -66,6 +67,11 @@ async function enrol(uid) {
   }
   w.clock = until;
   await w.tick(until);
+  // For the sheet tests: a football league Taff runs (so "Add darts" offers it)
+  // and a darts league a mate runs (a code to join). Made-up names.
+  await w.post("/league", { uid, nickname: "Taff", name: "Sunday Five" });
+  const pub = await w.post("/darts/league", { uid: "m0", nickname: MATES[0], name: "Pub League", event: "worlds", year: 2026, perDay: 4 });
+  pubCode = pub.body.code;
   if (STAGE === "set") {
     const o = await w.get(`/darts/league/${code}/day/10/options?uid=${uid}`);
     await w.post("/darts/league/publish", { uid, code, day: 10, matchIds: o.body.preTicked });
@@ -79,6 +85,13 @@ const server = http.createServer(async (req, res) => {
   const uid = url.searchParams.get("uid") || (() => { try { return JSON.parse(body || "{}").uid; } catch { return null; } })();
   if (uid === "simtaff" && !code) { ready ||= enrol(uid); }
   if (ready) await ready;
+  if (url.pathname === "/sim/info") {
+    if (!ready) ready = enrol("simtaff");
+    await ready;
+    res.writeHead(200, { "content-type": "application/json", "access-control-allow-origin": "*" });
+    res.end(JSON.stringify({ code, pubCode }));
+    return;
+  }
   const headers = {};
   for (const [k, v] of Object.entries(req.headers)) if (typeof v === "string") headers[k] = v;
   const response = await w.run(() => worker.fetch(new Request(`https://api.local${url.pathname}${url.search}`, {

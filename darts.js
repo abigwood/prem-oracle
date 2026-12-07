@@ -90,7 +90,8 @@ function sportChrome() {
 let dartsLayerHtml = null;
 function dartsLayer(active) {
   let layer = document.getElementById("dartsLayer");
-  const html = active ? (darts.picker ? dartsPickerView() : "") + dartsSheetHtml() : "";
+  dartsSyncDialog(active);
+  const html = active && darts.picker ? dartsPickerView() : "";
   if (!layer) {
     if (!html) return;
     layer = document.createElement("div");
@@ -353,11 +354,24 @@ function setBox(n, cls = "dk-bx") {
   return n == null ? `<span class="dk-be" aria-hidden="true"></span>` : `<span class="${cls}">${n}</span>`;
 }
 
+/**
+ * Football's own points badge (app.js pointsBadge: the gold 🎯 +5, the bright
+ * green +2, the grey 0), so a darts point looks exactly like a football one.
+ * Void is football's grey 0 badge, worded "Void".
+ */
+function dartsBadge(points, { exact = false, extra = "" } = {}) {
+  if (typeof pointsBadge === "function") return pointsBadge(points, { exact, short: true, extra });
+  const n = Number(points) || 0; // only when app.js is absent (unit tests)
+  const tier = exact ? 5 : n >= 2 ? 2 : n === 1 ? 1 : 0;
+  return `<span class="pick-pill pick-pill-${exact ? "exact" : n > 0 ? "result" : "miss"} pts-badge pts-${tier}${extra}" role="img" aria-label="${n} point${n === 1 ? "" : "s"}">${exact ? `🎯 +${n}` : n > 0 ? `+${n}` : "0"}</span>`;
+}
+const voidBadge = (extra = "") => `<span class="pick-pill pick-pill-miss pts-badge pts-0${extra}" role="img" aria-label="Void, 0 points">Void</span>`;
+
 function pointsBadgeD(s) {
   if (!s) return "";
-  if (s.void) return `<span class="dk-pts is-void">Void</span>`;
+  if (s.void) return voidBadge(" dk-badge");
   if (s.points == null) return "";
-  return `<span class="dk-pts${s.exact ? " is-exact" : s.points ? " is-win" : ""}">${s.exact ? "🎯 " : ""}+${s.points}</span>`;
+  return dartsBadge(s.points, { exact: !!s.exact, extra: " dk-badge" });
 }
 
 function dartsMatchCard(m, view, index) {
@@ -370,7 +384,7 @@ function dartsMatchCard(m, view, index) {
       <span class="dk-prow"><span class="dk-pname">${dEsc(m.p1?.name || "To be decided")}${seedTag(m.p1)}</span>${setBox(mine ? mine.a : null)}</span>
       <span class="dk-prow"><span class="dk-pname">${dEsc(m.p2?.name || "To be decided")}${seedTag(m.p2)}</span>${setBox(mine ? mine.b : null)}</span>
     </span>
-    <span class="dk-side">${result}${mine && m.locked ? pointsBadgeD(mine) : ""}${m.void ? `<span class="dk-pts is-void">Void</span>` : ""}</span>
+    <span class="dk-side">${result}${mine && m.locked ? pointsBadgeD(mine) : ""}${m.void ? voidBadge(" dk-badge") : ""}</span>
   </button>`;
 }
 
@@ -517,10 +531,10 @@ function dartsRulesView() {
   return `<div class="dk-page dk-rules">
     <div class="dk-card"><span class="dk-lb">HOW DARTS ORACLE WORKS</span><p class="dk-big">Predict the <b>score in sets</b> of each featured match. Early rounds are first to 3 sets; the matches get longer each round, up to first to 7 in the final.</p></div>
     <div class="dk-card"><span class="dk-lb">SCORING</span>
-      <div class="dk-rule"><b class="dk-pts is-exact">🎯 +5</b><span>Exact set score</span><small>pick 3–1 · ends 3–1</small></div>
-      <div class="dk-rule"><b class="dk-pts is-win">+2</b><span>Right winner, wrong sets</span><small>pick 3–0 · ends 3–2</small></div>
-      <div class="dk-rule"><b class="dk-pts">0</b><span>Wrong winner or no pick</span><small>pick 3–1 · ends 1–3</small></div>
-      <div class="dk-rule"><b class="dk-pts is-void">Void</b><span>Walkover or withdrawal</span><small>0 for everyone</small></div>
+      <div class="dk-rule">${dartsBadge(5, { exact: true, extra: " score-badge" })}<span>Exact set score</span><small>pick 3–1 · ends 3–1</small></div>
+      <div class="dk-rule">${dartsBadge(2, { extra: " score-badge" })}<span>Right winner, wrong sets</span><small>pick 3–0 · ends 3–2</small></div>
+      <div class="dk-rule">${dartsBadge(0, { extra: " score-badge" })}<span>Wrong winner or no pick</span><small>pick 3–1 · ends 1–3</small></div>
+      <div class="dk-rule">${voidBadge(" score-badge")}<span>Walkover or withdrawal</span><small>0 for everyone</small></div>
     </div>
     <div class="dk-card"><span class="dk-lb">HOW THE LEAGUE WORKS</span>
       <p>🎯 <b>Featured matches.</b> Your admin picks 4 or 6 a day (the league's setting). Forget, and Oracle picks the top seeds 2 hours before the first session. On a short day, and from round 4 on, every match counts.</p>
@@ -592,30 +606,111 @@ function dartsPickerView() {
 
 // --- sheets: leagues, create, join, add ----------------------------------------
 
-function dartsSheetHtml() {
-  if (!darts.sheet) return "";
-  const err = darts.sheetError ? `<p class="dk-error" role="alert">${dEsc(darts.sheetError)}</p>` : "";
-  const needName = !(typeof playerName !== "undefined" && playerName);
-  const nameField = `<label class="dk-field"><span>Your name</span><input id="dartsNick" maxlength="24" autocomplete="nickname" value="${dEsc(typeof playerName !== "undefined" ? playerName : "")}" placeholder="Your name"></label>`;
-  const perDay = `<div class="dk-field"><span>Matches a day</span><div class="dk-switch" role="radiogroup">${[4, 6].map((n) => `<button type="button" role="radio" aria-checked="${(darts.sheetPerDay ?? 4) === n}" class="dk-sw${(darts.sheetPerDay ?? 4) === n ? " is-on" : ""}" data-darts-sheet-perday="${n}">${n} a day</button>`).join("")}</div></div>`;
-  let inner = "";
-  if (darts.sheet === "leagues") {
+/*
+ * The darts sheets are football's own sheet component: a native <dialog> opened
+ * with showModal() — create / join / add are the centred dialog of #joinDialog
+ * (form method="dialog", .dialog-head, a label and input, .primary.wide), the
+ * leagues list is the bottom dialog.sheet of #leaguesSheet. A modal dialog sits
+ * in the top layer, so WebKit keeps the focused field above the keyboard; a
+ * position:fixed bottom panel stays behind it, because the app undoes every
+ * document scroll (restoreViewport) that would otherwise have revealed it.
+ *
+ * The body is written once per sheet. Busy, an error or the 4 / 6 switch patch
+ * it in place, so the focused input — and what was typed — is never replaced.
+ */
+function dartsSheetBody(kind) {
+  const nameField = `<label for="dartsNick">Your name</label><input id="dartsNick" name="dartsNick" maxlength="24" autocomplete="nickname" value="${dEsc(typeof playerName !== "undefined" ? playerName : "")}" placeholder="Your name">`;
+  const perDay = `<label>Matches a day</label><div class="dk-switch" role="radiogroup" aria-label="Matches a day">${[4, 6].map((n) => `<button type="button" role="radio" class="dk-sw" data-darts-sheet-perday="${n}">${n} a day</button>`).join("")}</div>`;
+  const head = (title, eyebrow = "Darts Oracle") => `<div class="dialog-head"><div><span class="eyebrow">${dEsc(eyebrow)}</span><h2>${dEsc(title)}</h2></div><button class="icon-button" type="button" aria-label="Close" data-darts-sheet-close>×</button></div>`;
+  const tail = (label) => `<p class="dk-error" role="alert" data-darts-sheet-error hidden></p><button class="primary wide" type="submit" data-darts-submit data-label="${dEsc(label)}">${dEsc(label)}</button>`;
+  if (kind === "leagues") {
     const rows = (darts.me?.leagues || []).map((l) => `<button type="button" class="dk-lrow${l.code === dartsCode() ? " is-on" : ""}" data-darts-choose="${dEsc(l.code)}"><b>${dEsc(l.name)}</b><span>${l.perDay} a day${l.isAdmin ? " · you're admin" : ""}</span></button>`).join("");
     const add = (darts.me?.canAddDarts || []).map((l) => `<button type="button" class="dk-add-row" data-darts-add="${dEsc(l.code)}"><span class="dk-add-name">${dEsc(l.name)}</span><span class="dk-add-n">${l.members} mates</span><span class="dk-add-go">Add darts ›</span></button>`).join("");
-    inner = `<h2>Darts leagues</h2>${rows || "<p>You're not in a darts league yet.</p>"}
+    return `<div class="sheet-grip" aria-hidden="true"></div><div class="sheet-head"><h2>Darts leagues</h2><button type="button" class="sheet-done" data-darts-sheet-close>Done</button></div>
+      <div class="dk-sheet-list">${rows || "<p class=\"field-hint\">You're not in a darts league yet.</p>"}
       <button type="button" class="dk-cta" data-darts-sheet="create">Start a darts league</button>
       <button type="button" class="dk-cta is-secondary" data-darts-sheet="join">Join with a code</button>
-      ${add ? `<span class="dk-lb">ADD DARTS TO A FOOTBALL LEAGUE</span>${add}` : ""}`;
-  } else if (darts.sheet === "create") {
-    inner = `<h2>Start a darts league</h2><label class="dk-field"><span>League name</span><input id="dartsLeagueName" maxlength="40" placeholder="Darts Oracle"></label>${nameField}${perDay}${err}<button type="button" class="dk-cta" data-darts-create${darts.busy ? " disabled" : ""}>Create league</button>`;
-  } else if (darts.sheet === "join") {
-    inner = `<h2>Join a darts league</h2><label class="dk-field"><span>Code</span><input id="dartsJoinCode" maxlength="6" autocapitalize="characters" value="${dEsc(darts.joinCode)}" placeholder="ABC123"></label>${nameField}${err}<button type="button" class="dk-cta" data-darts-join${darts.busy ? " disabled" : ""}>Join</button>`;
-  } else if (darts.sheet === "add") {
-    const l = (darts.me?.canAddDarts || []).find((x) => x.code === darts.addCode);
-    inner = `<h2>Add darts to ${dEsc(l?.name || "your league")}</h2><p>Your ${l?.members ?? ""} mates join with the same nicknames. Anyone can leave it.</p>${perDay}${err}<button type="button" class="dk-cta" data-darts-add-go${darts.busy ? " disabled" : ""}>Add darts</button>`;
+      ${add ? `<span class="dk-lb">ADD DARTS TO A FOOTBALL LEAGUE</span>${add}` : ""}</div>`;
   }
-  void needName;
-  return `<div class="dk-sheet" role="dialog" aria-modal="true"><div class="dk-scrim" data-darts-sheet-close></div><div class="dk-sheet-panel"><button type="button" class="dk-sheet-done" data-darts-sheet-close>Done</button>${inner}</div></div>`;
+  if (kind === "create") {
+    return `<form method="dialog" data-darts-form="create">${head("Start a darts league")}
+      <label for="dartsLeagueName">League name</label><input id="dartsLeagueName" name="dartsLeagueName" maxlength="40" autocomplete="off" placeholder="Darts Oracle" enterkeyhint="next">
+      ${nameField}${perDay}${tail("Create league")}</form>`;
+  }
+  if (kind === "join") {
+    return `<form method="dialog" data-darts-form="join">${head("Join a darts league", "You're invited")}
+      <label for="dartsJoinCode">League code</label><input id="dartsJoinCode" name="dartsJoinCode" maxlength="6" autocomplete="off" autocapitalize="characters" value="${dEsc(darts.joinCode)}" placeholder="ABC123" enterkeyhint="next">
+      ${nameField}${tail("Join")}</form>`;
+  }
+  if (kind === "add") {
+    const l = (darts.me?.canAddDarts || []).find((x) => x.code === darts.addCode);
+    return `<form method="dialog" data-darts-form="add">${head(`Add darts to ${l?.name || "your league"}`)}
+      <p class="field-hint">Your ${l?.members ?? ""} mates join with the same nicknames. Anyone can leave it.</p>
+      ${perDay}${tail("Add darts")}</form>`;
+  }
+  return "";
+}
+
+let dartsDialogKey = "";
+function dartsDialogEl() {
+  let dialog = document.getElementById("dartsDialog");
+  if (dialog) return dialog;
+  dialog = document.createElement("dialog");
+  dialog.id = "dartsDialog";
+  dialog.setAttribute("tabindex", "-1");
+  dialog.setAttribute("aria-label", "Darts leagues");
+  // Escape, or the system closing it: the sheet is gone.
+  dialog.addEventListener("close", () => {
+    dartsDialogKey = "";
+    if (darts.sheet) { darts.sheet = null; darts.sheetError = ""; render(); }
+  });
+  // A tap on the backdrop (the dialog element itself) closes it, as football's do.
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) { darts.sheet = null; render(); }
+  });
+  // The keyboard's Go and the submit button: football's path — dismiss the
+  // keyboard first, then submit.
+  dialog.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const kind = event.target?.dataset?.dartsForm;
+    if (typeof dismissKeyboard === "function") dismissKeyboard();
+    if (kind) dartsSubmit(kind);
+  });
+  document.body.append(dialog);
+  return dialog;
+}
+
+/** Opens, switches, patches or closes the darts dialog to match darts.sheet. */
+function dartsSyncDialog(active) {
+  const kind = active ? darts.sheet : null;
+  const existing = document.getElementById("dartsDialog");
+  if (!kind) {
+    dartsDialogKey = "";
+    if (existing?.open) existing.close();
+    return;
+  }
+  const dialog = dartsDialogEl();
+  const key = `${kind}|${kind === "add" ? darts.addCode : ""}|${kind === "leagues" ? JSON.stringify([darts.me?.leagues, darts.me?.canAddDarts, dartsCode()]) : ""}`;
+  if (key !== dartsDialogKey) {
+    dialog.className = kind === "leagues" ? "sheet dk-dialog" : "dk-dialog";
+    dialog.innerHTML = dartsSheetBody(kind);
+    dartsDialogKey = key;
+  }
+  // Patch, never rewrite: the 4 / 6 switch, busy, the error.
+  const per = darts.sheetPerDay ?? 4;
+  dialog.querySelectorAll("[data-darts-sheet-perday]").forEach((b) => {
+    const on = Number(b.dataset.dartsSheetPerday) === per;
+    b.classList.toggle("is-on", on);
+    b.setAttribute("aria-checked", String(on));
+  });
+  const submit = dialog.querySelector("[data-darts-submit]");
+  if (submit) {
+    submit.disabled = !!darts.busy;
+    submit.textContent = darts.busy ? "One moment…" : submit.dataset.label;
+  }
+  const err = dialog.querySelector("[data-darts-sheet-error]");
+  if (err) { err.textContent = darts.sheetError || ""; err.hidden = !darts.sheetError; }
+  if (!dialog.open) dialog.showModal();
 }
 
 const sheetValue = (id) => document.getElementById(id)?.value?.trim() || "";
@@ -780,9 +875,6 @@ document.addEventListener("click", (event) => {
   if ((el = on("[data-darts-sheet-perday]"))) { stop(); darts.sheetPerDay = Number(el.dataset.dartsSheetPerday); render(); return; }
   if ((el = on("[data-darts-choose]"))) { stop(); setDartsLeague(el.dataset.dartsChoose); darts.sheet = null; render(); dartsRefresh({ quiet: true }); return; }
   if ((el = on("[data-darts-add]"))) { stop(); darts.addCode = el.dataset.dartsAdd; darts.sheet = "add"; darts.sheetError = ""; render(); return; }
-  if (on("[data-darts-create]")) { stop(); dartsSubmit("create"); return; }
-  if (on("[data-darts-join]")) { stop(); dartsSubmit("join"); return; }
-  if (on("[data-darts-add-go]")) { stop(); dartsSubmit("add"); return; }
   if (on("[data-darts-retry]")) { stop(); dartsRefresh(); return; }
 });
 

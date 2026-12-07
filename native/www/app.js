@@ -1,6 +1,6 @@
 const SEASON_START = new Date("2026-08-21T20:00:00+01:00");
 const SEASON_START_DATE = "2026-08-21";
-const APP_BUILD = "20261207a";
+const APP_BUILD = "20261207b";
 // v1.10: the marketing version this build reports to the worker. The worker is
 // shared with 1.9 apps, which report none; every v1.10 alert (the 1-hour lock,
 // Round complete, the admin reminder) and the per-type alert preferences go
@@ -8332,9 +8332,8 @@ function yourResultsBlock(cards, { heading = false } = {}) {
  * Build 55 (Adam, 7 Dec): a "Your results" row opens League for THAT league, on
  * "This week", stepped back to the week the row speaks for (the settled one, even
  * once the next is published) — its table, "🏆 Week N podium ›" and "Week N
- * games ›" below. "‹ My Picks" at the top goes back.
+ * games ›" below. Build 56: no back button — the My Picks tab is the way back.
  */
-let leagueFromPicks = false;
 
 function openResultsLeague(code, period) {
   matchdayScreen = null;
@@ -8348,7 +8347,6 @@ function openResultsLeague(code, period) {
   weekGamesOpen = null;
   resultsSheetId = null;
   podiumListOpen = null;
-  leagueFromPicks = true;
   navigateToView("league");
 }
 
@@ -10743,12 +10741,8 @@ function leagueSliceD(state) {
   // v1.10 F: a league of one — say so, and offer the invite.
   const lonely = memberCountOf(state) <= 1 && leagueBoard !== "cabinet"
     ? `<button type="button" class="lonely-d" data-share-league="${escapeHTML(code)}">Just you so far · invite mates ›</button>${cabinetEmptyD(state)}` : "";
-  // Build 55: arrived from a My Picks "Your results" row — the way back.
-  const fromPicks = typeof leagueFromPicks !== "undefined" && leagueFromPicks
-    ? `<button type="button" class="whos-back" data-league-back-picks aria-label="Back to My Picks"><span aria-hidden="true">‹ My Picks</span></button>` : "";
   return `${lockBarD(next, { whosFrom: "league", code })}
     <div class="league-d">
-      ${fromPicks}
       ${adminCta}
       ${missingCta(state)}
       ${matesBtn}
@@ -11260,7 +11254,6 @@ function handleSliceDClick(event) {
   const game = t.closest("[data-results-game]");
   if (game) { resultsSheetId = game.dataset.resultsGame; render(); return true; }
   if (t.closest("[data-results-sheet-close]")) { resultsSheetId = null; render(); return true; }
-  if (t.closest("[data-league-back-picks]")) { leagueFromPicks = false; navigateToView("picks"); return true; }
   const table = t.closest("[data-open-table]");
   if (table) {
     leagueBoard = table.dataset.openTable === "season" ? "season" : "week";
@@ -11531,7 +11524,6 @@ async function navigateToView(requested) {
     appScroller()?.scrollTo({ top: 0 });
   }
   if (currentView === "league" && view !== "league") closeWeeklyPicker();
-  if (view !== "league" && typeof leagueFromPicks !== "undefined") leagueFromPicks = false;
   currentView = view;
   clearFlash();
   traceTap("nav-enter", { view });

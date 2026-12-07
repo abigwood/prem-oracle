@@ -20,15 +20,19 @@ export function dayLock(dayMatches) {
   return lock;
 }
 
+/** The admin cut-off is this long before a day's lock. */
+export const CUTOFF_BEFORE_LOCK_MS = 2 * HOUR_MS;
+
 /**
- * The lock is one-way. `prev` is the persisted { [day]: { lockUtc, setAt } };
- * `matches` the slam-year's matches now. Per day:
- *   no record yet           → record today's dayLock
- *   now ≥ recorded lock      → it has passed: never recomputed (a rain delay to
- *                              the first match moves nothing)
- *   before it, feed earlier  → move EARLIER                  (tennis.lock.earlier)
- *   before it, feed later    → keep it; never move later      (tennis.lock.later_ignored)
- * Returns { locks, changed }. Days absent from the feed keep their record.
+ * The day lock, in three stages by `nowMs` against the RECORDED lock:
+ *   before the cut-off (lock − 2h)  → follows the feed both ways  (tennis.lock.earlier / tennis.lock.later)
+ *   cut-off … lock                  → may only move earlier        (tennis.lock.earlier / tennis.lock.later_ignored)
+ *   at/after the lock               → frozen: never recomputed (a rain delay moves nothing)
+ * So a placeholder time posted the night before cannot pin the lock early:
+ * the real order of play replaces it, later, while the cut-off is still ahead.
+ * `prev` is the persisted { [day]: { lockUtc, setAt } }; with no record a
+ * day's dayLock is recorded. Returns { locks, changed }. Days absent from the
+ * feed keep their record.
  */
 export function advanceLocks(prev, matches, nowMs, { log = () => {} } = {}) {
   const byDay = new Map();
@@ -47,15 +51,22 @@ export function advanceLocks(prev, matches, nowMs, { log = () => {} } = {}) {
     if (!rec) {
       locks[day] = { lockUtc: computed, setAt: at };
       changed = true;
-    } else if (nowMs >= Date.parse(rec.lockUtc)) {
-      // Passed: persisted, never recomputed.
-    } else if (computed < rec.lockUtc) {
-      log({ event: "tennis.lock.earlier", day, from: rec.lockUtc, to: computed });
-      locks[day] = { lockUtc: computed, setAt: at };
-      changed = true;
-    } else if (computed > rec.lockUtc) {
-      log({ event: "tennis.lock.later_ignored", day, lockUtc: rec.lockUtc, feed: computed });
+      continue;
     }
+    if (computed === rec.lockUtc) continue;
+    const lockMs = Date.parse(rec.lockUtc);
+    if (nowMs >= lockMs) continue; // passed: frozen
+    const beforeCutOff = nowMs < lockMs - CUTOFF_BEFORE_LOCK_MS;
+    if (computed < rec.lockUtc) {
+      log({ event: "tennis.lock.earlier", day, from: rec.lockUtc, to: computed });
+    } else if (beforeCutOff) {
+      log({ event: "tennis.lock.later", day, from: rec.lockUtc, to: computed });
+    } else {
+      log({ event: "tennis.lock.later_ignored", day, lockUtc: rec.lockUtc, feed: computed });
+      continue;
+    }
+    locks[day] = { lockUtc: computed, setAt: at };
+    changed = true;
   }
   return { locks, changed };
 }
@@ -137,7 +148,7 @@ export function cutOff(dayMatches, { orderOfPlayKnown: known, lockUtc, log = () 
   if (!lock) return null;
   const lockMs = Date.parse(lock);
   const isKnown = known ?? orderOfPlayKnown(dayMatches);
-  if (isKnown) return { cutOffUtc: new Date(lockMs - 2 * HOUR_MS).toISOString(), fallback: false };
+  if (isKnown) return { cutOffUtc: new Date(lockMs - CUTOFF_BEFORE_LOCK_MS).toISOString(), fallback: false };
   const cutOffUtc = new Date(lockMs - HOUR_MS).toISOString();
   log({ event: "tennis.cutoff.fallback", lockUtc: lock, cutOffUtc, reason: "order of play not known at lock − 2h" });
   return { cutOffUtc, fallback: true };

@@ -8,7 +8,7 @@
 //   tennis:v1:<slam>:<year>:locks  { slam, year, days: { [day]: { lockUtc, setAt } } }
 // The locks change only when the matches do (a lock moves only on a feed
 // change), so they are read and written only on a hash change too.
-import { SLAMS, ESPN_SCOREBOARD, dueSlams, addDays, localDate, dayNumber } from "./slams.js";
+import { SLAMS, ESPN_SCOREBOARD, dueSlams, addDays, localDate, dayNumber, currentOrNextSlam } from "./slams.js";
 import { normaliseScoreboard, dayIndex } from "./normalise.js";
 import { autoPick, cutOff, advanceLocks } from "./logic.js";
 
@@ -58,7 +58,8 @@ export async function pollSlam(env, slamKey, year, nowMs, { log = (e) => console
     const prev = await env.KV.get(daysKey(slamKey, year), "json");
     if (prev?.hash === hash) return { status: "unchanged", hash, matches: norm.matches.length };
     const updatedAt = new Date(nowMs).toISOString();
-    // The one-way lock: recorded once, only ever moved earlier, frozen once passed.
+    // The day lock: follows the feed before the cut-off, only earlier from the
+    // cut-off to the lock, frozen once passed (advanceLocks).
     const stored = await env.KV.get(locksKey(slamKey, year), "json");
     const { locks, changed: locksChanged } = advanceLocks(stored?.days, norm.matches, nowMs, { log: (e) => log({ ...e, slam: slamKey, year }) });
     if (locksChanged) await env.KV.put(locksKey(slamKey, year), JSON.stringify({ slam: slamKey, year, days: locks }));
@@ -84,11 +85,19 @@ export async function tennisTick(env, nowMs, options) {
 }
 
 /**
- * GET /tennis/{slam}/{year}/days and /tennis/{slam}/{year}/day/{n}.
+ * GET /tennis/slams, /tennis/{slam}/{year}/days and /tennis/{slam}/{year}/day/{n}.
  * Returns { status, body } for the worker's json(). (With the flag off the
  * worker never gets here: the path falls through to its ordinary 404.)
  */
-export async function tennisRead(env, path) {
+export async function tennisRead(env, path, nowMs = Date.now()) {
+  // The slam calendar and skins, and which slam the Home Tennis card opens.
+  if (path === "/tennis/slams") {
+    const slams = Object.values(SLAMS).map((s) => ({
+      slam: s.key, name: s.name, timeZone: s.timeZone, skin: { ...s.skin },
+      years: Object.entries(s.mainDraw).map(([year, md]) => ({ year: Number(year), start: md.start, end: md.end, confirmed: md.confirmed })),
+    }));
+    return { status: 200, body: { current: currentOrNextSlam(nowMs), slams } };
+  }
   const m = /^\/tennis\/([a-z]+)\/(\d{4})\/(?:(days)|day\/(\d{1,2}))$/.exec(path);
   if (!m || !SLAMS[m[1]]) return { status: 404, body: { error: "not found" } };
   const [, slamKey, yearText, isDays, dayText] = m;

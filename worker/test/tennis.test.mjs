@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { normaliseScoreboard, normaliseStatus, countryFromFlag, dayIndex } from "../src/tennis/normalise.js";
 import { dayLock, advanceLocks, picksForDay, autoPick, rankMatches, cutOff, orderOfPlayKnown, applyWalkovers, validatePick, setWinner, setsWon, score } from "../src/tennis/logic.js";
-import { SLAMS, espnEventId, pollPhase, dueSlams, localDate, tournamentDate, dayNumber, DEFAULT_DAY_ROLLOVER_HOUR } from "../src/tennis/slams.js";
+import { SLAMS, espnEventId, pollPhase, dueSlams, localDate, tournamentDate, dayNumber, DEFAULT_DAY_ROLLOVER_HOUR, currentOrNextSlam } from "../src/tennis/slams.js";
 import { pollSlam, tennisTick, tennisEnabled, tennisRead, snapshotKey, daysKey, locksKey, TENNIS_CRON } from "../src/tennis/ingest.js";
 import worker from "../src/worker.js";
 import { kvShim } from "./notify_harness.mjs";
@@ -519,30 +519,40 @@ test("rollover: US Open 2026 — the 00:10 night match is day 1's; day 2 locks a
   } finally { delete SLAMS.uso.dayRolloverHour; }
 });
 
-// ── follow-up 2: the lock is one-way ─────────────────────────────────────
+// ── the day lock: both ways → earlier only → frozen ───────────────────────
 
-test("advanceLocks: recorded once; only moves earlier before it passes; frozen after", () => {
+test("advanceLocks: before the cut-off both ways; cut-off to lock earlier only; frozen once passed", () => {
   const ms = (day, startUtc) => ({ day, draw: "M", round: 1, startUtc });
   const T = "2026-01-26T00:40:00.000Z";
   const L = Date.parse(T);
+  const iso = (t) => new Date(t).toISOString();
   const logs = [];
   const log = (e) => logs.push(e.event);
-  const first = advanceLocks(undefined, [ms(9, T), ms(9, "2026-01-26T03:00:00.000Z")], L - 5 * HOUR, { log });
+  const first = advanceLocks(undefined, [ms(9, T), ms(9, "2026-01-26T03:00:00.000Z")], L - 12 * HOUR, { log });
   assert.equal(first.changed, true);
   assert.equal(first.locks[9].lockUtc, T);
-  const same = advanceLocks(first.locks, [ms(9, T)], L - 4 * HOUR, { log });
-  assert.deepEqual([same.changed, same.locks], [false, first.locks]);
-  const later = advanceLocks(first.locks, [ms(9, "2026-01-26T01:40:00.000Z")], L - 4 * HOUR, { log });
-  assert.deepEqual([later.changed, later.locks[9].lockUtc], [false, T]);
-  const earlier = advanceLocks(first.locks, [ms(9, "2026-01-25T23:40:00.000Z")], L - 4 * HOUR, { log });
-  assert.deepEqual([earlier.changed, earlier.locks[9].lockUtc], [true, "2026-01-25T23:40:00.000Z"]);
-  for (const t of [L, L + HOUR]) {
-    const passed = advanceLocks(first.locks, [ms(9, "2026-01-26T02:40:00.000Z")], t, { log });
-    assert.deepEqual([passed.changed, passed.locks[9].lockUtc], [false, T]);
-    const passedEarlier = advanceLocks(first.locks, [ms(9, "2026-01-25T20:00:00.000Z")], t, { log });
-    assert.deepEqual([passedEarlier.changed, passedEarlier.locks[9].lockUtc], [false, T]); // not even earlier, once passed
+  assert.deepEqual(advanceLocks(first.locks, [ms(9, T)], L - 4 * HOUR, { log }), { locks: first.locks, changed: false });
+  // Stage 1, before the cut-off (lock − 2h): the feed wins, either way.
+  for (const [now, to] of [[L - 4 * HOUR, L + HOUR], [L - 4 * HOUR, L - HOUR], [L - 2 * HOUR - 1, L + 30 * 60_000]]) {
+    const r = advanceLocks(first.locks, [ms(9, iso(to))], now, { log });
+    assert.deepEqual([r.changed, r.locks[9].lockUtc], [true, iso(to)], `now L${(now - L) / 60_000}m → ${iso(to)}`);
   }
-  assert.deepEqual(logs, ["tennis.lock.later_ignored", "tennis.lock.earlier"]);
+  // Stage 2, from the cut-off until the lock: earlier only.
+  for (const now of [L - 2 * HOUR, L - HOUR, L - 1]) {
+    const later = advanceLocks(first.locks, [ms(9, iso(L + HOUR))], now, { log });
+    assert.deepEqual([later.changed, later.locks[9].lockUtc], [false, T]);
+    const earlier = advanceLocks(first.locks, [ms(9, iso(L - 30 * 60_000))], now, { log });
+    assert.deepEqual([earlier.changed, earlier.locks[9].lockUtc], [true, iso(L - 30 * 60_000)]);
+  }
+  // Stage 3, at/after the lock: frozen both ways.
+  for (const now of [L, L + HOUR]) {
+    for (const to of [L + 2 * HOUR, L - 3 * HOUR]) {
+      const r = advanceLocks(first.locks, [ms(9, iso(to))], now, { log });
+      assert.deepEqual([r.changed, r.locks[9].lockUtc], [false, T]);
+    }
+  }
+  assert.deepEqual(logs, ["tennis.lock.later", "tennis.lock.earlier", "tennis.lock.later",
+    "tennis.lock.later_ignored", "tennis.lock.earlier", "tennis.lock.later_ignored", "tennis.lock.earlier", "tennis.lock.later_ignored", "tennis.lock.earlier"]);
   // A day missing from a later feed keeps its record.
   assert.deepEqual(advanceLocks(first.locks, [], L).locks, first.locks);
 });
@@ -572,7 +582,7 @@ async function lockRun(polls) {
   return { locks, index, read, logs, snap: JSON.parse(kv.store.get(snapshotKey("ao", 2026))) };
 }
 
-test("lock (a): the first match is delayed by rain after the lock — the lock stays put", async () => {
+test("lock stage 3: the first match is delayed by rain after the lock — the lock stays put", async () => {
   const rain = feedMoving(D9MS, D9MS + 2 * HOUR);
   const r = await lockRun([[RAW, D9MS - 3 * HOUR], [rain, D9MS + 30 * 60_000]]);
   // The feed now says the day starts two hours later…
@@ -585,7 +595,18 @@ test("lock (a): the first match is delayed by rain after the lock — the lock s
   assert.deepEqual(r.logs.map((e) => e.event), []);
 });
 
-test("lock (b): before the lock, the feed makes the first match earlier — the lock moves earlier", async () => {
+test("lock stage 1: the night before, a placeholder time is replaced by the later real order of play", async () => {
+  // The feed first shows the day starting at 09:00 Melbourne (22:00 UTC the day
+  // before) — a placeholder — then the real order of play at 11:40.
+  const placeholder = D9MS - 160 * 60_000;
+  const r = await lockRun([[feedMoving(D9MS, placeholder), D9MS - 14 * HOUR], [RAW, D9MS - 10 * HOUR]]);
+  assert.equal(r.locks[9].lockUtc, D9);
+  assert.equal(r.index.lockUtc, D9);
+  assert.equal(r.read.lockUtc, D9);
+  assert.deepEqual(r.logs.map((e) => [e.event, e.from, e.to]), [["tennis.lock.later", new Date(placeholder).toISOString(), D9]]);
+});
+
+test("lock stage 1: before the cut-off, the feed makes the first match earlier — the lock moves earlier", async () => {
   const early = D9MS - HOUR;
   const r = await lockRun([[RAW, D9MS - 5 * HOUR], [feedMoving(D9MS, early), D9MS - 4 * HOUR]]);
   const want = new Date(early).toISOString();
@@ -595,21 +616,68 @@ test("lock (b): before the lock, the feed makes the first match earlier — the 
   assert.deepEqual(r.logs.map((e) => [e.event, e.day, e.from, e.to]), [["tennis.lock.earlier", 9, D9, want]]);
 });
 
-test("lock (c): before the lock, the feed makes it later — the lock does NOT move later (logged)", async () => {
-  const late = D9MS + HOUR;
-  const r = await lockRun([[RAW, D9MS - 5 * HOUR], [feedMoving(D9MS, late), D9MS - 4 * HOUR]]);
+test("lock stage 2: between the cut-off and the lock, earlier moves it; later is ignored (logged)", async () => {
+  // Earlier, 90 minutes before the lock: follows.
+  const early = D9MS - 30 * 60_000;
+  const e = await lockRun([[RAW, D9MS - 5 * HOUR], [feedMoving(D9MS, early), D9MS - 90 * 60_000]]);
+  assert.equal(e.locks[9].lockUtc, new Date(early).toISOString());
+  assert.deepEqual(e.logs.map((x) => x.event), ["tennis.lock.earlier"]);
+  // Later, 90 minutes before the lock: kept.
+  const r = await lockRun([[RAW, D9MS - 5 * HOUR], [feedMoving(D9MS, D9MS + HOUR), D9MS - 90 * 60_000]]);
   assert.equal(dayLock(r.snap.matches.filter((m) => m.day === 9)) > D9, true);
   assert.equal(r.locks[9].lockUtc, D9);
   assert.equal(r.index.lockUtc, D9);
   assert.equal(r.read.lockUtc, D9);
-  const ignored = r.logs.filter((e) => e.event === "tennis.lock.later_ignored");
+  assert.equal(r.read.cutOff.cutOffUtc, new Date(D9MS - 2 * HOUR).toISOString());
+  const ignored = r.logs.filter((x) => x.event === "tennis.lock.later_ignored");
   assert.equal(ignored.length, 1);
   assert.deepEqual([ignored[0].slam, ignored[0].year, ignored[0].day, ignored[0].lockUtc], ["ao", 2026, 9, D9]);
   assert.ok(ignored[0].feed > D9);
-  // The walkover rule reads the persisted lock too: an hour after the feed's
-  // (later) first match is still after the real lock.
+  // The walkover rule reads the persisted lock too.
   const ms9 = r.snap.matches.filter((m) => m.day === 9);
   const sel = autoPick(preDay(ms9), { showCourts: SHOW }).map((m) => m.id);
   const wo = ms9.map((m) => (m.id === sel[1] ? { ...m, status: "walkover" } : m));
   assert.deepEqual(applyWalkovers(sel, wo, D9MS + 30 * 60_000, { lockUtc: r.locks[9].lockUtc }).voided, [sel[1]]);
+});
+
+// ── slam skins and the Home Tennis card ──────────────────────────────────
+
+test("slams: skins (header / accent) from the 1.12 prototype live in the config", () => {
+  assert.deepEqual(SLAMS.ao.skin, { header: "#0B2A4A", accent: "#0092D3" });
+  assert.deepEqual(SLAMS.rg.skin, { header: "#00503C", accent: "#F4A574", accentDeep: "#C1502E" });
+  assert.deepEqual(SLAMS.wimbledon.skin, { header: "#143D2B", accent: "#C6DF5C" });
+  assert.deepEqual(SLAMS.uso.skin, { header: "#001D67", accent: "#FFD400" });
+});
+
+test("currentOrNextSlam: the slam being played, else the next in calendar order; one at a time", () => {
+  const at = (iso) => currentOrNextSlam(Date.parse(iso));
+  const pick = (iso) => { const c = at(iso); return c && [c.slam, c.year, c.phase]; };
+  assert.deepEqual(pick("2026-12-07T12:00:00Z"), ["ao", 2027, "upcoming"]);
+  assert.deepEqual(pick("2027-01-12T12:00:00Z"), ["ao", 2027, "upcoming"]);   // qualifying week
+  assert.deepEqual(pick("2027-01-17T00:00:00Z"), ["ao", 2027, "live"]);       // 11:00 Melbourne, day 1
+  assert.deepEqual(pick("2027-01-31T10:00:00Z"), ["ao", 2027, "live"]);       // final day, Melbourne
+  assert.deepEqual(pick("2027-01-31T13:30:00Z"), ["rg", 2027, "upcoming"]);   // 1 Feb Melbourne
+  assert.deepEqual(pick("2027-05-23T10:00:00Z"), ["rg", 2027, "live"]);
+  assert.deepEqual(pick("2027-06-07T10:00:00Z"), ["wimbledon", 2027, "upcoming"]);
+  assert.deepEqual(pick("2027-07-11T20:00:00Z"), ["wimbledon", 2027, "live"]);
+  assert.deepEqual(pick("2027-07-12T10:00:00Z"), ["uso", 2027, "upcoming"]);
+  assert.deepEqual(pick("2027-09-12T23:00:00Z"), ["uso", 2027, "live"]);      // 19:00 New York, final day
+  assert.equal(at("2027-09-14T12:00:00Z"), null);                             // nothing configured after USO 2027
+  assert.deepEqual(at("2026-12-07T12:00:00Z").skin, SLAMS.ao.skin);
+  assert.equal(at("2026-12-07T12:00:00Z").eventId, "154-2027");
+});
+
+test("GET /tennis/slams (flag on): the calendar, skins and the Home card's slam; 404 with the flag off", async () => {
+  const on = await tennisRead({ KV: kvShim() }, "/tennis/slams", Date.parse("2026-12-07T12:00:00Z"));
+  assert.equal(on.status, 200);
+  assert.deepEqual([on.body.current.slam, on.body.current.year, on.body.current.phase], ["ao", 2027, "upcoming"]);
+  assert.deepEqual(on.body.slams.map((x) => x.slam), ["ao", "rg", "wimbledon", "uso"]);
+  assert.deepEqual(on.body.slams[1].skin, SLAMS.rg.skin);
+  assert.deepEqual(on.body.slams[0].years.find((y) => y.year === 2027), { year: 2027, start: "2027-01-17", end: "2027-01-31", confirmed: true });
+  const kv = kvShim();
+  const live = await get({ KV: kv, TENNIS_ENABLED: "on" }, "/tennis/slams");
+  assert.equal(live.status, 200);
+  assert.equal(kv.counts.get, 0); // config only, no KV
+  const off = await dump(await get({ KV: kvShim() }, "/tennis/slams"));
+  assert.deepEqual(off, await dump(await get({ KV: kvShim() }, "/no-such-path")));
 });

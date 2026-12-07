@@ -85,7 +85,7 @@ async function run(modules) {
     }
     for (const p of ["/", "/health", `/me?uid=${ME}`, "/fixtures?competition=PL", "/fixtures?competition=ELC", `/notification-prefs?uid=${ME}`,
       `/stats?code=AAAAAA&uid=${ME}`, `/reveal-slot?uid=${ME}`, `/ics/${thisWeek[2].id}.ics`, "/join/AAAAAA", "/apple-app-site-association",
-      "/no-such-path", "/tennis/ao/2026/days", "/tennis/ao/2027/day/1"]) gets.push([`${ver} ${p.split("?")[0]}`, q(p, v)]);
+      "/no-such-path", "/tennis/ao/2026/days", "/tennis/ao/2027/day/1", "/tennis/slams"]) gets.push([`${ver} ${p.split("?")[0]}`, q(p, v)]);
   }
   for (const [name, path] of gets) out.push([`GET ${name}`, await raw(s, modules, "GET", path)]);
   const posts = [

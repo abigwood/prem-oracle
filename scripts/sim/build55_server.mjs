@@ -2,7 +2,9 @@
 // never production. Window-week leagues (PL + Championship, as Adam's are), so
 // rounds are named "Week N · 8–14 Dec".
 //
-//   node scripts/sim/build55_server.mjs [set|mid] [port]      (port 8787)
+//   node scripts/sim/build55_server.mjs [set|mid|medals] [port]      (port 8787)
+//   medals (build 56): as set, with this week published in four leagues where Taff
+//   finishes =1st, 2nd, 3rd and 4th (Your results' emoji).
 //
 // Leagues (any uid the app first asks /me about is enrolled as "Taff"):
 //   AAAAAA Sports Media Prem  Biggers runs it; this week published.
@@ -50,13 +52,23 @@ const next = [mk("ELC", 21, 1, at(nextTue, 0, 19, 45), T[1], null), mk("PL", 16,
 // The season so far: one played game in each earlier week, so the weeks count
 // as they do on the phone (this week is Week 14, next week Week 15).
 const earlier = Array.from({ length: 12 }, (_, k) => mk("PL", 13 - k, 9, at(lastTue - (k + 1) * 7 * 24 * HOUR, 4, 15), T[k % T.length], [1, 0]));
+// medals (build 56): three strong extra players, and four leagues whose members
+// put Taff (14 pts this week) =1st, 2nd, 3rd and 4th.
+const strong = [{ uid: "s1", nick: "Ace", since: 20 }, { uid: "s2", nick: "Pro", since: 21 }, { uid: "s3", nick: "Star", since: 22 }];
+const byNick = (...n) => [...mates, ...strong].filter((m) => n.includes(m.nick));
+const MEMBERS = STAGE === "medals" ? {
+  AAAAAA: mates,                                            // =1st with Big Jim and Sully
+  BBBBBB: byNick("Ace", "Duey", "Hoops", "Rich"),           // 2nd
+  CCCCCC: byNick("Ace", "Pro", "Hoops", "Rich"),            // 3rd
+  DDDDDD: byNick("Ace", "Pro", "Star", "Hoops", "Rich"),    // 4th
+} : { AAAAAA: mates, BBBBBB: mates, CCCCCC: mates };
 const s = world({
   fixtures: [...earlier, ...last, ...thisWeek, ...next], cutoff: null, client: "1.10",
-  leagues: ["AAAAAA", "BBBBBB", "CCCCCC"].map((code) => ({ code, competitions: ["PL", "ELC"], members: mates,
+  leagues: Object.entries(MEMBERS).map(([code, members]) => ({ code, competitions: ["PL", "ELC"], members,
     rule: { method: "manual", competitionScope: "mixed", count: 6 } })),
 });
 await s.refresh();
-const NAMES = { AAAAAA: "Sports Media Prem", BBBBBB: "Burtons Premier", CCCCCC: "Barasti Prem" };
+const NAMES = { AAAAAA: "Sports Media Prem", BBBBBB: "Burtons Premier", CCCCCC: "Barasti Prem", ...(STAGE === "medals" ? { DDDDDD: "Massive Prem" } : {}) };
 const setLeague = (code, change) => s.kv.store.set(`league:${code}`, JSON.stringify({ ...JSON.parse(s.kv.store.get(`league:${code}`)), ...change }));
 for (const [code, name] of Object.entries(NAMES)) setLeague(code, { name, owner: code === "CCCCCC" ? "m2" : "m1" });
 const windowOf = (f) => { const t = Date.parse(f.startAt); return t < tue ? `w${iso(lastTue).slice(0, 10)}` : t < nextTue ? `w${iso(tue).slice(0, 10)}` : `w${iso(nextTue).slice(0, 10)}`; };
@@ -68,6 +80,7 @@ const publish = async (code, list, setBy) => {
 };
 for (const code of Object.keys(NAMES)) await publish(code, last, code === "CCCCCC" ? "m2" : "m1");
 await publish("AAAAAA", thisWeek, "m1");
+if (STAGE === "medals") for (const code of ["BBBBBB", "CCCCCC", "DDDDDD"]) await publish(code, thisWeek, "m1");
 const picks = new Map();
 const put = (f, uid, p) => { const all = picks.get(f.id) || {}; all[uid] = { p1: p[0], p2: p[1], ts: Math.min(now, Date.parse(f.startAt)) - 2 * HOUR }; picks.set(f.id, all); };
 for (const list of [last, thisWeek]) list.forEach((f, k) => mates.forEach((m, i) => {
@@ -75,6 +88,11 @@ for (const list of [last, thisWeek]) list.forEach((f, k) => mates.forEach((m, i)
   const r = f.result || [1, 1];
   const v = (i * 5 + k * 3) % 5;
   put(f, m.uid, v === 0 ? r : v === 1 ? [r[0] + 1, r[1]] : v === 2 ? [r[1], r[0]] : v === 3 ? [1, 1] : [r[0], r[1] + 1]);
+}));
+// Ace: every score exact; Pro: all but the last; Star: all but the last two.
+if (STAGE === "medals") thisWeek.forEach((f, k) => strong.forEach((m, j) => {
+  const r = f.result || [1, 1];
+  put(f, m.uid, k >= thisWeek.length - j ? [r[0] + 2, r[1]] : r);
 }));
 const flush = () => { for (const [id, all] of picks) s.kv.store.set(`picks:${id}`, JSON.stringify(all)); };
 flush();

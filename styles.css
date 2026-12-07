@@ -2508,7 +2508,6 @@ body.picker-open { overflow: hidden; }
   margin-top: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px;
   background: var(--white); color: var(--ink); text-align: left;
 }
-.results-league > span:not(.results-go) { grid-column: 1; }
 .results-league-name { font-size: .92rem; font-weight: 900; overflow-wrap: anywhere; }
 .results-league-line { font-size: .82rem; font-weight: 800; color: #475569; }
 .results-go { grid-column: 2; grid-row: 1 / span 3; align-self: center; font-size: 1.2rem; font-weight: 900; color: var(--purple); }
@@ -3714,6 +3713,8 @@ main:has(.pk-list.has-detail) .pk-detail-back { margin: 0; }
    right of each card before the ›. 4th and below: the same 36pt column, empty,
    so every › lines up. */
 .results-league { grid-template-columns: minmax(0, 1fr) 36px auto; }
+/* Build 57: the text lines in column 1 — the only "grid-column: 1" rule (build 56's
+   older, more specific span rule pinned the emoji to column 1, on its own line). */
 .results-league > span:not(.results-go):not(.results-medal) { grid-column: 1; }
 .results-medal { grid-column: 2; grid-row: 1 / span 3; align-self: center; width: 36px; font-size: 28px; line-height: 1; text-align: center; }
 .results-go { grid-column: 3; }

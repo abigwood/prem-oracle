@@ -68,4 +68,9 @@ test("56 · the cards: emoji before the ›, an empty slot for 4th+, WEEK WINNER
   assert.match(medal, /width: 36px;/);
   assert.match(medal, /font-size: 28px;/);
   assert.match(lastRule(".results-go"), /grid-column: 3;/);
+  // Build 57: no rule sends the emoji (a span) to column 1. Build 56 shipped with an
+  // older ".results-league > span:not(.results-go)" rule, more specific than
+  // ".results-medal", that put it on its own line, top left.
+  const col1 = [...CSS.matchAll(/(^|\n)([^{}\n]*\.results-league[^{}\n]*) \{[^}]*grid-column: 1;/g)].map((m) => m[2].trim());
+  assert.deepEqual(col1, [".results-league > span:not(.results-go):not(.results-medal)"]);
 });

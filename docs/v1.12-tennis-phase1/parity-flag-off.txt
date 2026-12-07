@@ -96,10 +96,13 @@ same  404     21B 8411e4064eb4  POST /tennis/league/nick
 same  404     21B 8411e4064eb4  POST /tennis/league/kick
 same  404     21B 8411e4064eb4  POST /tennis/league/publish
 same  404     21B 8411e4064eb4  POST /tennis/pick
+same  404     21B 8411e4064eb4  POST /tennis/league/delete
+same  404     21B 017257516f05  POST /admin/recovery-reset
+same  200     50B bad827e58e6b  POST /account/delete
 same  200    575B 08b5f1791f30  GET after writes /picks
 
-responses: 99 identical, 0 different (of 99)
+responses: 102 identical, 0 different (of 102)
 KV after writes + cron: 35 keys, identical (d1f689c0ee0e vs d1f689c0ee0e)
-KV ops: old {"get":396,"put":11,"delete":0,"list":47} new {"get":396,"put":11,"delete":0,"list":47}
+KV ops: old {"get":398,"put":11,"delete":0,"list":47} new {"get":398,"put":11,"delete":0,"list":47}
 queued jobs / APNs sends: old 0/0, new 0/0; APNs identical
 flag TENNIS_ENABLED=(unset)

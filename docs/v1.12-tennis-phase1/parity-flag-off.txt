@@ -19,6 +19,7 @@ same  200    126B 223e24a56f3f  GET 1.9 /apple-app-site-association
 same  404     21B 8411e4064eb4  GET 1.9 /no-such-path
 same  404     21B 8411e4064eb4  GET 1.9 /tennis/ao/2026/days
 same  404     21B 8411e4064eb4  GET 1.9 /tennis/ao/2027/day/1
+same  404     21B 8411e4064eb4  GET 1.9 /tennis/slams
 same  200    438B 819c13119a36  GET 1.10 /picks
 same  200   6842B e1db8dfbbb49  GET 1.10 season /state AAAAAA
 same  200   2953B b5d4553a77f6  GET 1.10 round /state AAAAAA
@@ -40,6 +41,7 @@ same  200    126B 223e24a56f3f  GET 1.10 /apple-app-site-association
 same  404     21B 8411e4064eb4  GET 1.10 /no-such-path
 same  404     21B 8411e4064eb4  GET 1.10 /tennis/ao/2026/days
 same  404     21B 8411e4064eb4  GET 1.10 /tennis/ao/2027/day/1
+same  404     21B 8411e4064eb4  GET 1.10 /tennis/slams
 same  200    438B 819c13119a36  GET 1.11 /picks
 same  200   6842B e1db8dfbbb49  GET 1.11 season /state AAAAAA
 same  200   2953B b5d4553a77f6  GET 1.11 round /state AAAAAA
@@ -61,6 +63,7 @@ same  200    126B 223e24a56f3f  GET 1.11 /apple-app-site-association
 same  404     21B 8411e4064eb4  GET 1.11 /no-such-path
 same  404     21B 8411e4064eb4  GET 1.11 /tennis/ao/2026/days
 same  404     21B 8411e4064eb4  GET 1.11 /tennis/ao/2027/day/1
+same  404     21B 8411e4064eb4  GET 1.11 /tennis/slams
 same  200     63B 896389d663e5  POST /pick
 same  200     64B ac5441fec61a  POST /pick
 same  403     34B adab85a7dade  POST /pick
@@ -69,7 +72,7 @@ same  200     56B 3e3e9576d561  POST /league/nick
 same  404     21B 8411e4064eb4  POST /tennis/ao/2026/days
 same  200    575B 08b5f1791f30  GET after writes /picks
 
-responses: 70 identical, 0 different (of 70)
+responses: 73 identical, 0 different (of 73)
 KV after writes + cron: 35 keys, identical (d1f689c0ee0e vs d1f689c0ee0e)
 KV ops: old {"get":396,"put":11,"delete":0,"list":47} new {"get":396,"put":11,"delete":0,"list":47}
 queued jobs / APNs sends: old 0/0, new 0/0; APNs identical

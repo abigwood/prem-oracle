@@ -8,7 +8,7 @@
 //   cut-off 2 hours before the day's first session
 
 export const DEFAULT_PER_DAY = 4;
-export const PER_DAY_CHOICES = [4, 6];
+export const PER_DAY_CHOICES = [4, 6, 8];
 const UNSEEDED = 999;
 const HOUR_MS = 3_600_000;
 

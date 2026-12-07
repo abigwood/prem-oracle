@@ -21,11 +21,11 @@ function target(body, nowMs) {
   return c ? { key: c.key, year: c.year } : null;
 }
 
-/** The league's matches-a-day: 4 or 6 (4 by default at creation; required when changed). */
+/** The league's matches-a-day: 4, 6 or 8 (4 by default at creation; required when changed). */
 function leagueExtras(body, existing) {
-  if (body.perDay == null) return existing ? { error: "perDay must be 4 or 6" } : { perDay: DEFAULT_PER_DAY };
+  if (body.perDay == null) return existing ? { error: "perDay must be 4, 6 or 8" } : { perDay: DEFAULT_PER_DAY };
   const n = Number(body.perDay);
-  return PER_DAY_CHOICES.includes(n) ? { perDay: n } : { error: "perDay must be 4 or 6" };
+  return PER_DAY_CHOICES.includes(n) ? { perDay: n } : { error: "perDay must be 4, 6 or 8" };
 }
 
 const sessionLabel = (name, start) => `${String(name || "").toUpperCase()} · ${start}`;

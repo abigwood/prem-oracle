@@ -107,11 +107,13 @@ const server = http.createServer(async (req, res) => {
     const view = JSON.parse(buf.toString());
     for (const m of view.matches || []) {
       if (!m.p1?.name || !m.p2?.name) continue;
+      // The longest names, to check the match screen still fits (public player names).
+      if (m.session === (view.matches[0] || {}).session && m.order === (view.matches[0] || {}).order) { m.p1 = { ...m.p1, name: "Jeffrey de Graaf", seed: null }; m.p2 = { ...m.p2, name: "Krzysztof Ratajski", seed: 25 }; }
       const s1 = SEEDS.get(nameKey(m.p1.name)) ?? 40, s2 = SEEDS.get(nameKey(m.p2.name)) ?? 40;
       const h = (m.no * 7) % 9;   // invented records; 0 = first meeting
       m.h2h = h === 0 ? { meetings: 0 } : { meetings: h, p1Wins: s1 <= s2 ? Math.ceil(h * 0.7) : Math.floor(h * 0.3), p2Wins: 0 };
       if (m.h2h.meetings) m.h2h.p2Wins = h - m.h2h.p1Wins;
-      m.forecast = forecast({ avg1: 100 - s1 * 0.15, avg2: 100 - s2 * 0.15, h2h: m.h2h, needSets: m.needSets });
+      m.forecast = { ...forecast({ avg1: 100 - s1 * 0.15, avg2: 100 - s2 * 0.15, h2h: m.h2h, needSets: m.needSets }), basis: "Based on averages this week" };
     }
     buf = Buffer.from(JSON.stringify(view));
     delete out["content-length"];

@@ -83,7 +83,7 @@ test("rules: picks are the winner on the round's number and the loser below it; 
   assert.deepEqual(score({ a: 3, b: 0 }, m(3, null, null, "live")), { points: null, pending: true });
 });
 
-test("rules: matches a day (4 or 6), every match when the day has no more than that or any fourth-round-on match; the Oracle's top seeds", () => {
+test("rules: matches a day (4, 6 or 8), every match when the day has no more than that or any fourth-round-on match; the Oracle's top seeds", () => {
   const ms = (n, round = 1) => Array.from({ length: n }, (_, i) => ({ id: `x${i}`, no: i + 1, round, status: "scheduled", startUtc: `2025-12-1${i < 4 ? 2 : 3}T12:00:00Z`, p1: { name: `A${i}`, seed: i % 3 === 0 ? i + 1 : null }, p2: { name: `B${i}`, seed: null } }));
   assert.deepEqual(dayRule(ms(8), 4), { mode: "admin", count: 4 });
   assert.deepEqual(dayRule(ms(8), 6), { mode: "admin", count: 6 });
@@ -91,7 +91,10 @@ test("rules: matches a day (4 or 6), every match when the day has no more than t
   assert.deepEqual(dayRule(ms(6, 3), 6), { mode: "all", count: 6 });
   assert.deepEqual(dayRule(ms(6, 3), 4), { mode: "admin", count: 4 });
   assert.deepEqual(dayRule([...ms(4, 3), ...ms(2, 4)], 4), { mode: "all", count: 6 }); // the mixed R3/R4 day
-  assert.deepEqual(dayRule(ms(8), 5), { mode: "admin", count: 4 }); // only 4 or 6
+  assert.deepEqual(dayRule(ms(8), 5), { mode: "admin", count: 4 }); // only 4, 6 or 8
+  // 8: every match of an 8-match R1–R2 day, automatically; a longer day still has 8 chosen.
+  assert.deepEqual(dayRule(ms(8), 8), { mode: "all", count: 8 });
+  assert.deepEqual(dayRule(ms(10), 8), { mode: "admin", count: 8 });
   // Top seeds: seeded matches by best seed, then unseeded by session and order.
   assert.deepEqual(autoPick(ms(8), 4).map((m) => m.p1.name), ["A0", "A3", "A6", "A1"]);
 });
@@ -374,13 +377,15 @@ test("replay: Wikipedia — the revision checked first, the page re-parsed only 
 
 // ── leagues, flags, settings ─────────────────────────────────────────────
 
-test("leagues: matches a day is 4 or 6 (4 by default), changed by the admin, effective from the next unpublished day", async () => {
+test("leagues: matches a day is 4, 6 or 8 (4 by default), changed by the admin, effective from the next unpublished day", async () => {
   const w = makeWorld();
   w.clock = Date.parse("2025-12-09T12:00:00Z");
   await w.tick(w.clock);
   const c = await w.post("/darts/league", { uid: "s1", nickname: "Sam", event: "worlds", year: 2026 });
   assert.deepEqual([c.status, c.body.perDay, c.body.sport, c.body.event], [200, 4, "darts", "worlds"]);
   assert.equal((await w.post("/darts/league", { uid: "s2", nickname: "Sue", perDay: 5 })).status, 400);
+  const eight = await w.post("/darts/league", { uid: "s3", nickname: "Gaz", perDay: 8 });
+  assert.deepEqual([eight.status, eight.body.perDay], [200, 8]);
   assert.equal((await w.post("/darts/league/settings", { uid: "nobody", code: c.body.code, perDay: 6 })).status, 403);
   const s = await w.post("/darts/league/settings", { uid: "s1", code: c.body.code, perDay: 6 });
   assert.deepEqual([s.status, s.body.perDay], [200, 6]);

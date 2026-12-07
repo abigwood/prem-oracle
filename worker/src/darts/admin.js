@@ -41,7 +41,7 @@ const d=r.b;st.innerHTML="Revision "+esc(d.revid)+" · polled "+esc(d.lastPollAt
 let h="<table><tr><th>#</th><th>Round</th><th>Session</th><th>Match</th><th>Parsed (schedule / draw)</th><th>Status</th><th>Override</th></tr>";
 for(const m of d.matches){const cls=m.status==="final"||m.status==="walkover"?"final":m.held?"held":"";
 h+='<tr class="'+cls+'"><td>'+m.no+"</td><td>"+m.roundLabel+"</td><td>"+esc(m.tournamentDay)+" "+esc(m.sessionStart)+"</td><td>"+esc(m.p1?.name||"?")+" v "+esc(m.p2?.name||"?")+
-"</td><td>"+esc(m.parsed?.schedule)+" / "+esc(m.parsed?.draw)+"</td><td>"+esc(m.status)+(m.s1!=null?" "+m.s1+"-"+m.s2:"")+(m.held?" (held"+(m.heldReason?": "+esc(m.heldReason):"")+")":"")+(m.disputed?" DISPUTED":"")+(m.overridden?" OVERRIDE":"")+
+"</td><td>"+esc(m.parsed?.schedule)+" / "+esc(m.parsed?.draw)+"</td><td>"+esc(m.status)+(m.s1!=null?" "+m.s1+"-"+m.s2:"")+(m.held?" (held"+(m.heldReason?": "+esc(m.heldReason):"")+")":"")+(m.disputed?" DISPUTED":"")+(m.scheduleOnly?" SCHEDULE ONLY":"")+(m.overridden?" OVERRIDE":"")+
 '</td><td><button onclick="ov('+m.no+',\\'confirm\\')">Confirm</button> <input id="a'+m.no+'"><input id="b'+m.no+'"><button onclick="ov('+m.no+',\\'result\\')">Set</button> <button onclick="ov('+m.no+',\\'walkover\\',1)">W/O p1</button><button onclick="ov('+m.no+',\\'walkover\\',2)">W/O p2</button> <button onclick="ov('+m.no+',\\'clear\\')">Clear</button></td></tr>'}
 document.getElementById("out").innerHTML=h+"</table>"}
 async function ov(no,action,winner){const body={no,action,winner,s1:Number(document.getElementById("a"+no)?.value),s2:Number(document.getElementById("b"+no)?.value)};

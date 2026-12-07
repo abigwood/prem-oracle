@@ -44,6 +44,7 @@ export const DARTS = {
   autoPick: (ms, league, rule) => autoPick(ms, (rule || dayRule(ms, league?.perDay)).count),
   cutOff: (ms, lockUtc) => cutOff(ms, lockUtc),
   walkovers: null, // a walkover or withdrawal is void, never replaced
+  autoPartial: true, // an all-matches day publishes each match once both its players are known
   validatePick, pickError, score,
   isWalkover, isVoid: isWalkover,
   known,

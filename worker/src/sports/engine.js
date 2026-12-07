@@ -171,6 +171,13 @@ async function writeSelection(S, env, league, day, matchIds, source, by, nowMs, 
 }
 
 const playable = (S, ms) => ms.filter((m) => !S.isWalkover(m));
+const hasPlayers = (m) => !!(m.p1?.name && m.p2?.name);
+/**
+ * An all-matches day's selection. Tennis waits until every player is known;
+ * darts (S.autoPartial) publishes each match as soon as both its players are.
+ */
+const autoIdsOf = (S, ms) => (S.autoPartial ? playable(S, ms).filter(hasPlayers) : playable(S, ms)).map((m) => m.id);
+const autoReady = (S, ms) => (S.autoPartial ? autoIdsOf(S, ms).length > 0 : S.known(ms));
 
 /**
  * The day's selection, made on READ if the cron has not got to this league yet:
@@ -179,8 +186,17 @@ const playable = (S, ms) => ms.filter((m) => !S.isWalkover(m));
  */
 async function ensureSelection(S, env, league, day, data, nowMs) {
   const sel = await getJ(env, keysFor(S).sel(league.code, day));
-  if (sel) return sel;
+  if (sel && !(S.autoPartial && sel.source === "auto")) return sel;
   const ms = data.byDay.get(day);
+  if (sel) {
+    // A darts all-matches day grows as players become known.
+    const want = autoIdsOf(S, ms || []);
+    const added = want.filter((id) => !sel.matchIds.includes(id));
+    if (!added.length) return sel;
+    const made = await writeSelection(S, env, league, day, [...sel.matchIds, ...added], "auto", null, nowMs, sel);
+    await recordEvent(S, env, league.code, "day_auto_updated", day, { matchIds: made.matchIds, added, onRead: true, notify: ["members"] }, nowMs);
+    return made;
+  }
   const lockUtc = ms && firstLock(S, data, day);
   if (!lockUtc) return null;
   const rule = S.rule(ms, league);
@@ -192,8 +208,8 @@ async function ensureSelection(S, env, league, day, data, nowMs) {
     await recordEvent(S, env, league.code, "day_oracle_published", day, { matchIds: ids, cutOffUtc: co.cutOffUtc, onRead: true, notify: ["admin", "members"] }, nowMs);
     return made;
   }
-  if (!S.known(ms)) return null;
-  const ids = playable(S, ms).map((m) => m.id);
+  if (!autoReady(S, ms)) return null;
+  const ids = autoIdsOf(S, ms);
   const made = await writeSelection(S, env, league, day, ids, "auto", null, nowMs, null);
   await recordEvent(S, env, league.code, "day_auto_published", day, { matchIds: ids, onRead: true, notify: ["members"] }, nowMs);
   return made;
@@ -713,7 +729,7 @@ export async function leaguesTick(S, rawEnv, ev, year, nowMs, deps, { budget = T
     const wos = ms.filter((m) => S.isWalkover(m)).map((m) => m.id);
     days.push({
       day, ms, groups, lockUtc: groups[0].lockUtc, lockMs, lastMs, cutMs, wos, woKey: idsKey(wos),
-      known: S.known(ms), autoIds: playable(S, ms).map((m) => m.id),
+      known: autoReady(S, ms), autoIds: autoIdsOf(S, ms), allPlayable: playable(S, ms).length,
       urgent: [cutMs, ...groups.map((g) => Date.parse(g.lockUtc))].some((t) => t <= nowMs + URGENT_MS && t > nowMs - URGENT_MS),
     });
   }
@@ -732,6 +748,9 @@ export async function leaguesTick(S, rawEnv, ev, year, nowMs, deps, { budget = T
       if (nowMs < d.lockMs) {
         if (rule.mode === "admin" && nowMs >= d.cutMs && !st.pub[k]) add("oracle", 0);
         if (rule.mode === "all" && d.known && st.auto[k] !== idsKey(d.autoIds)) add("auto", 1);
+      }
+      if (S.autoPartial && nowMs >= d.lockMs && nowMs < d.lastMs && rule.mode === "all" && d.known && st.auto[k] !== idsKey(d.autoIds)) add("auto", 1);
+      if (nowMs < d.lockMs) {
         if (S.walkovers && rule.mode === "admin" && st.pub[k] && d.wos.some((id) => st.pub[k].includes(id)) && st.wo[k] !== d.woKey) add("walkover", 1);
       }
       if (nowMs >= d.lockMs) {
@@ -745,7 +764,9 @@ export async function leaguesTick(S, rawEnv, ev, year, nowMs, deps, { budget = T
       if ((nowMs >= d.lockMs || !S.walkovers) && d.wos.some((id) => chosen.includes(id) && !(st.void[k] || []).includes(id))) add("void", 1);
       const allRevealed = d.groups.every((g) => st.rev.includes(`${d.day}|${g.group}`));
       const byId = new Map(d.ms.map((m) => [m.id, m]));
-      if (nowMs >= d.lastMs && allRevealed && chosen.length && chosen.every((id) => DONE.has(byId.get(id)?.status))) add("settle", 2);
+      // An all-matches day settles only once it holds every playable match.
+      const complete = rule.mode !== "all" || !S.autoPartial || chosen.length >= d.allPlayable;
+      if (nowMs >= d.lastMs && allRevealed && complete && chosen.length && chosen.every((id) => DONE.has(byId.get(id)?.status))) add("settle", 2);
     }
   }
   items.sort((a, b) => a.prio - b.prio || a.rank - b.rank || a.d.day - b.d.day);

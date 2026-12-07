@@ -37,6 +37,8 @@ export const USER_AGENT = "PremOracle/1.12 (https://abigwood.github.io/prem-orac
 
 /** A result is settled only after it has stood unchanged this long. */
 export const HOLD_MS = 10 * 60_000;
+/** When the Draw has not caught up, a legal Schedule final unchanged this long settles on its own (flagged). */
+export const SCHEDULE_ONLY_MS = 30 * 60_000;
 /** Poll every 2 minutes during a session (from 30 minutes before it to 6 hours after its start), 30 minutes otherwise. */
 export const SESSION_POLL_MS = 2 * 60_000;
 export const IDLE_POLL_MS = 30 * 60_000;

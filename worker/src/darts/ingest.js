@@ -21,7 +21,7 @@ import { parseSchedule, parseDraw, nameKey } from "./parse.js";
 import { advanceLocks } from "../tennis/logic.js";
 import { sessionLock } from "./logic.js";
 import {
-  NEED_SETS, ROUND_LABELS, ROUND_FROM_LABEL, ROUND_COUNTS, WIKI_API, USER_AGENT, HOLD_MS,
+  NEED_SETS, ROUND_LABELS, ROUND_FROM_LABEL, ROUND_COUNTS, WIKI_API, USER_AGENT, HOLD_MS, SCHEDULE_ONLY_MS,
   SESSION_POLL_MS, IDLE_POLL_MS, SESSION_BEFORE_MS, SESSION_AFTER_MS, eventYears, inWindow, ukToUtc, dayNumber,
 } from "./config.js";
 
@@ -138,8 +138,17 @@ export function normalise(parsed, e, prevObs = {}, overrides = {}, nowMs = Date.
     if (r.walkover && dm?.walkover) cand = { kind: "walkover", winner: r.winner };
     else if (legal(r.s1, r.s2, need) && dm && d1 === r.s1 && d2 === r.s2) cand = { kind: "final", s1: r.s1, s2: r.s2 };
     const sig = cand ? JSON.stringify(cand) : null;
+    // The Schedule's own result, and whether the Draw simply hasn't caught up
+    // (no result on it yet) — as opposed to showing a different one.
+    const sCand = r.walkover && r.winner ? { kind: "walkover", winner: r.winner } : legal(r.s1, r.s2, need) ? { kind: "final", s1: r.s1, s2: r.s2 } : null;
+    const drawLagging = !dm || (d1 == null && d2 == null && !dm.walkover);
+    const ssig = sCand ? JSON.stringify(sCand) : null;
     const was = prevObs[r.no] || {};
-    const o = { sig, since: sig === was.sig ? was.since : nowMs, ...(was.settled ? { settled: was.settled, settledAt: was.settledAt } : {}), ...(was.loggedIllegal ? { loggedIllegal: was.loggedIllegal } : {}), ...(was.loggedChanged ? { loggedChanged: was.loggedChanged } : {}) };
+    const o = {
+      sig, since: sig === was.sig ? was.since : nowMs, ssig, ssince: ssig === was.ssig ? was.ssince : nowMs,
+      ...(was.settled ? { settled: was.settled, settledAt: was.settledAt, ...(was.scheduleOnly ? { scheduleOnly: true } : {}) } : {}),
+      ...(was.loggedIllegal ? { loggedIllegal: was.loggedIllegal } : {}), ...(was.loggedChanged ? { loggedChanged: was.loggedChanged } : {}),
+    };
     const illegal = r.s1 != null && r.s2 != null && !legal(r.s1, r.s2, need) && Math.max(r.s1, r.s2) >= need;
     if (illegal && o.loggedIllegal !== `${r.s1}-${r.s2}`) { logs.push({ event: "darts.result.illegal", no: r.no, score: `${r.s1}-${r.s2}`, need }); o.loggedIllegal = `${r.s1}-${r.s2}`; }
     let status = "scheduled", result = null, extra = {};
@@ -158,13 +167,19 @@ export function normalise(parsed, e, prevObs = {}, overrides = {}, nowMs = Date.
       o.settled = result; o.settledAt = nowMs; extra.confirmed = true;
     } else if (cand && nowMs - o.since >= HOLD_MS) {
       result = cand; o.settled = cand; o.settledAt = nowMs;
+    } else if (!cand && sCand && drawLagging && nowMs - o.ssince >= SCHEDULE_ONLY_MS) {
+      // The Draw hasn't caught up: a legal Schedule result that has stood 30 minutes settles on its own.
+      result = sCand; o.settled = sCand; o.settledAt = nowMs; o.scheduleOnly = true;
+      logs.push({ event: "darts.settle.schedule_only", no: r.no, result: sCand });
     }
+    if (o.scheduleOnly && result && !ov.result) extra.scheduleOnly = true;
     if (result) {
       status = result.kind === "walkover" ? "walkover" : "final";
     } else if (cand || r.s1 != null || r.sets.length || r.walkover) {
       status = "live";
       if (cand) extra = { ...extra, held: true, holdUntil: new Date(o.since + HOLD_MS).toISOString() };
       else if (illegal) extra = { ...extra, held: true, heldReason: "illegal score" };
+      else if (sCand && drawLagging) extra = { ...extra, held: true, heldReason: "waiting for the draw", holdUntil: new Date(o.ssince + SCHEDULE_ONLY_MS).toISOString() };
       else if (r.walkover || legal(r.s1, r.s2, need)) extra = { ...extra, held: true, heldReason: "schedule and draw disagree" };
     }
     obs[r.no] = o;

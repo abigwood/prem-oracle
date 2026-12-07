@@ -106,7 +106,7 @@ test("hold: a result settles only when legal, on both Schedule and Draw, and unc
     const t1 = m.end + MIN; // Schedule final, Draw not yet
     let r = normalise(await parsedAt(t1), E26, {}, {}, t1);
     const a = r.matches.find((x) => x.no === 13);
-    assert.deepEqual([a.status, a.held, a.heldReason], ["live", true, "schedule and draw disagree"]);
+    assert.deepEqual([a.status, a.held, a.heldReason], ["live", true, "waiting for the draw"]);
     const t2 = m.end + DRAW_LAG_MS + MIN; // both agree: held
     r = normalise(await parsedAt(t2), E26, r.obs, {}, t2);
     const b = r.matches.find((x) => x.no === 13);
@@ -118,6 +118,23 @@ test("hold: a result settles only when legal, on both Schedule and Draw, and unc
     r = normalise(await parsedAt(t4), E26, r.obs, {}, t4);
     const c = r.matches.find((x) => x.no === 13);
     assert.deepEqual([c.status, c.s1, c.s2, c.winner, c.held], ["final", 0, 3, 2, undefined]);
+    // The Draw never catches up: after 30 unchanged minutes the Schedule settles alone, flagged and logged.
+    const lagPage = (await import("./darts_harness.mjs")).pageAt(m.end + MIN); // Schedule final, Draw blank — frozen
+    let lag = normalise(parsePage(lagPage, E26), E26, {}, {}, m.end + MIN);
+    lag = normalise(parsePage(lagPage, E26), E26, lag.obs, {}, m.end + MIN + 29 * MIN);
+    assert.equal(lag.matches.find((x) => x.no === 13).status, "live");
+    lag = normalise(parsePage(lagPage, E26), E26, lag.obs, {}, m.end + MIN + 30 * MIN);
+    const lm = lag.matches.find((x) => x.no === 13);
+    assert.deepEqual([lm.status, lm.s1, lm.s2, lm.scheduleOnly], ["final", 0, 3, true]);
+    assert.deepEqual(lag.logs.map((l) => l.event), ["darts.settle.schedule_only"]);
+    // A Draw showing a DIFFERENT score is a conflict, not lag: held however long.
+    const parsedConflict = parsePage(lagPage, E26);
+    const dm = parsedConflict.draw.find((x) => x.round === 1 && [x.p1, x.p2].includes("David Davies"));
+    Object.assign(dm, dm.p1 === "David Davies" ? { s1: 1, s2: 3 } : { s1: 3, s2: 1 });
+    let cf = normalise(parsedConflict, E26, {}, {}, m.end + MIN);
+    cf = normalise(parsedConflict, E26, cf.obs, {}, m.end + 3 * HOUR);
+    const cm = cf.matches.find((x) => x.no === 13);
+    assert.deepEqual([cm.status, cm.heldReason], ["live", "schedule and draw disagree"]);
     // In progress (half its sets): never settled.
     const t0 = m.start + 20 * MIN;
     const live = normalise(await parsedAt(t0), E26, {}, {}, t0 + HOUR).matches.find((x) => x.no === 13);
@@ -429,4 +446,29 @@ test("darts cron: flag off does nothing; outside the window never polls; in the 
   await w.tick(Date.parse("2025-12-11T19:01:00Z"));
   await w.tick(Date.parse("2025-12-11T19:03:00Z")); // in a session: every 2 minutes
   assert.equal(w.calls.revisions, 4);
+});
+
+test("all-match days publish each match as soon as both its players are known; picks for it open then", async () => {
+  const w = makeWorld();
+  w.clock = Date.parse("2025-12-27T09:00:00Z");
+  const c = await w.post("/darts/league", { uid: "g1", nickname: "Gil", event: "worlds", year: 2026 });
+  const d30 = DAYS.find((x) => x.date === "2025-12-30");
+  const r4 = d30.matches;
+  // Partway through round 3: only the R4 matches whose two R3 feeders are over.
+  const mid = Date.parse("2025-12-28T18:00:00Z");
+  await w.tick(mid);
+  const partial = await w.get(`/darts/league/${c.body.code}/day/${d30.day}?uid=g1`);
+  const knownNow = partial.body.matches.map((m) => m.no);
+  assert.ok(knownNow.length > 0 && knownNow.length < r4.length, `known ${knownNow.length} of ${r4.length}`);
+  assert.equal(partial.body.selection.source, "auto");
+  const m0 = partial.body.matches[0];
+  assert.equal((await w.post("/darts/pick", { uid: "g1", code: c.body.code, matchId: m0.id, a: 4, b: 2 })).status, 200);
+  const unknown = r4.find((m) => !knownNow.includes(m.no));
+  assert.equal((await w.post("/darts/pick", { uid: "g1", code: c.body.code, matchId: `worlds-2026-${String(unknown.no).padStart(3, "0")}`, a: 4, b: 2 })).status, 409);
+  // Once round 3 is over, the day holds every match.
+  const later = Date.parse("2025-12-30T08:00:00Z");
+  await w.tick(later);
+  const full = await w.get(`/darts/league/${c.body.code}/day/${d30.day}?uid=g1`);
+  assert.deepEqual(full.body.matches.map((m) => m.no).sort((a, b) => a - b), r4.map((m) => m.no).sort((a, b) => a - b));
+  assert.ok(full.body.selection.version >= 2);
 });

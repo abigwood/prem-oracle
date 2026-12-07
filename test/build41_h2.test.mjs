@@ -146,12 +146,9 @@ test("1.11 · window B settles — the strip follows (+15 pts); the last game se
   two.close();
   const s = await windows({ stage: 3 });
   const d = await results(s);
-  // Build 47 (Adam, 4 Dec): a settled round's strip is the podium's door, same height and style.
-  const strip = d.doc.querySelector(".yw-strip");
-  assert.ok(strip.classList.contains("is-complete"));
-  assert.equal(strip.tagName, "BUTTON");
-  assert.equal(text(strip), "WEEK 23 COMPLETE · 1st 🏆 Podium ›");
-  assert.equal(strip.getAttribute("aria-label"), "Week 23 complete. You finished 1st, gold medal. Open the podium");
+  // Build 55: no "WEEK 23 COMPLETE · 1st 🏆 · Podium ›" strip; Your results' rows are the podium's door.
+  assert.equal(d.doc.querySelector(".yw-strip"), null);
+  assert.ok(d.doc.querySelector("[data-your-results] [data-results-league]"));
   // Results mode's played rows open the sheet as well.
   assert.ok(d.doc.querySelector(`[data-pick-row="${s.md23[3].id}"] [data-results-game]`));
   // The place is League's: its week table says 1st on 20.
@@ -179,30 +176,8 @@ test("1.11 · the strip's numbers are the League tab's: the round's table and th
   assert.match(CSS, /\.lock-bar-d \{[^}]*padding: 7px 12px;/);
 });
 
-test("build 47 · the COMPLETE strip opens Week complete over My Picks — '‹ My Picks' steps back; the next round's publication brings the normal strip back", async () => {
-  const s = await windows({ stage: 3 });
-  const d = await results(s);
-  await d.tap(".yw-strip.is-complete");
-  await d.settle();
-  assert.equal(d.activeTab(), "picks", "the podium stands on My Picks");
-  assert.equal(d.headerTitle(), "Matchweek 23");
-  assert.match(text(d.doc.getElementById("app")), /THE MATCHWEEK 23 PODIUM/);
-  const back = d.doc.querySelector("[data-round-complete-close]");
-  assert.equal(text(back), "‹ My Picks");
-  assert.equal(back.getAttribute("aria-label"), "Back to My Picks");
-  await d.tap("[data-round-complete-close]");
-  assert.equal(d.activeTab(), "picks");
-  assert.ok(d.doc.querySelector(".yw-strip.is-complete"), "back on My Picks, the strip where it was");
-  d.close();
-  // Matchweek 24 is published: My Picks shows it, with no full time — the strip goes.
-  const next = [fx("PL", 24, 1, at(120))];
-  s.kv.store.set("custom_slate:AAAAAA:24", slate("24", next));
-  const e = await results(s);
-  assert.equal(e.doc.querySelector(".yw-strip.is-complete"), null);
-  assert.equal(e.doc.querySelector(".yw-strip"), null, "no full time in Matchweek 24 yet");
-  assert.ok(e.doc.querySelector(`[data-pick-row="${next[0].id}"]`), "My Picks moved on to Matchweek 24");
-  e.close();
-});
+// Build 55: the COMPLETE strip and its podium-over-My-Picks door are gone; a Your
+// results row opens League on that week (test/build55.test.mjs).
 
 // --- 6 · the mates' sheet ----------------------------------------------------------------
 
@@ -260,12 +235,9 @@ async function league(s, storage = DEVICE) {
 test("build 41 · 11: during the week the bar is ONE line — the big place, then the latest game and your badge; mates' button 40px", async () => {
   const s = await windows({ stage: 1 });
   const d = await league(s);
-  const bar = d.doc.querySelector("[data-week-bar]");
-  assert.ok(bar.classList.contains("is-live") && bar.classList.contains("is-one"));
-  assert.deepEqual([...bar.children].map((el) => el.className), ["wb-place", "wb-res"]);
-  assert.equal(bar.querySelector(".wb-line"), null, "no 'N pts · behind …' line");
-  assert.match(bar.querySelector(".wb-you").textContent, /^· you \d-\d$/);
-  assert.ok(bar.querySelector(".pts-badge"));
+  // Build 55: no your-week bar on League; your place is your highlighted row.
+  assert.equal(d.doc.querySelector("[data-week-bar]"), null);
+  assert.ok(d.doc.querySelector(".tr-d.is-you"));
   const mates = d.doc.querySelector(".mates-cta-d");
   assert.ok(mates.classList.contains("cta-one"));
   assert.equal(mates.querySelector(".cta-d-sub"), null);
@@ -287,13 +259,9 @@ test("build 41 · 9: before the round, 'YOUR WEEK · N of M picked …… Season
   s2.kv.store.set(`picks:${md24[0].id}`, JSON.stringify({ me: { p1: 1, p2: 0, ts: Date.now() - HOUR } }));
   await s2.loop(Date.now());
   const d = await league(s2);
-  const bar = d.doc.querySelector("[data-week-bar]");
-  assert.ok(bar.classList.contains("is-one"));
-  assert.equal(bar.querySelector(".wb-k").textContent, "YOUR WEEK");
-  assert.equal(bar.querySelector(".wb-line").textContent, "1 of 2 picked");
-  assert.match(text(bar.querySelector(".wb-season")), /^Season\s*=?\d+(st|nd|rd|th)/);
-  assert.doesNotMatch(text(bar), /Beat |won /, "no chase line");
-  assert.match(rule(".week-bar-d.is-one"), /min-height: 2\.5rem;/);
+  // Build 55: no "YOUR WEEK · N of M picked · Season Nth" bar on League.
+  assert.equal(d.doc.querySelector("[data-week-bar]"), null);
+  assert.doesNotMatch(text(d.doc.querySelector(".league-d")), /YOUR WEEK|Season \d/);
   assert.match(rule(".board-pill"), /min-height: 26px; padding: 3px 10px;/);
   assert.match(rule(".tr-d"), /padding-top: 6px; padding-bottom: 6px;/);
   // "Pick N more games" still shows, kept compact (one line, 44px).
@@ -323,7 +291,8 @@ test("build 41 · 10: 'Set matches for Matchweek 24' (a league that has played) 
   await s2.loop(Date.now());
   const d = await league(s2);
   const cta = d.doc.querySelector(".admin-pick-d");
-  assert.equal(text(cta), "Set matches for Matchweek 24");
+  // Build 55: "Pick the games for Matchweek 24 · <days>".
+  assert.match(text(cta), /^Pick the games for Matchweek 24 · \d{1,2}(–\d{1,2})? [A-Z][a-z]{2}$/);
   assert.ok(cta.classList.contains("cta-one"));
   assert.equal(cta.querySelector(".cta-d-sub"), null);
   assert.match(d.doc.querySelector(".admin-deadline-d").textContent, /^Not picked by .+\? We'll pick a random 2 for you\.$/);

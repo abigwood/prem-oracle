@@ -130,7 +130,8 @@ test("build 41 · 14 / 48: Share my week — the settled week, or (build 48) the
   assert.match(sourceOf("weekCardModel"), /if \(!settled && !finishedOne\) return null;/);
   // Build 47: a settled round's strip is the podium's door (Adam, 4 Dec); build 48: the
   // round in play shares from "YOUR WEEK +N pts", and the podium has "Share my week ›".
-  assert.match(sourceOf("yourWeekStripD"), /if \(m\.settled\) \{/);
+  // Build 55: the settled strip is gone; the podium is a Your results row away.
+  assert.match(sourceOf("yourWeekStripD"), /if \(m\.settled\) return "";/);
   assert.match(sourceOf("yourWeekStripD"), /<button type="button" class="yw-me" data-share-my-week=/);
   assert.match(sourceOf("roundCompleteView"), /class="link-d podium-myweek" data-share-my-week=/);
 });

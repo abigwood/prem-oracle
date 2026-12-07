@@ -46,7 +46,8 @@ for (const [label, count, pool, n] of [["last week 4, the league plays 6", 6, 6,
     assert.ok(cta, "the admin's door");
     // Build 41 · 10: the button is one line, "Set matches for Matchweek 23" (this
     // league has played before); the count lives in the line under it alone.
-    assert.equal(cta.querySelector(".cta-d-main").textContent, "Set matches for Matchweek 23");
+    // Build 55: "Pick the games for Matchweek 23 · <days>".
+    assert.match(cta.querySelector(".cta-d-main").textContent, /^Pick the games for Matchweek 23 · \d/);
     assert.doesNotMatch(cta.textContent, /usually/);
     const random = Number(/We'll pick a random (\d+) for you\.$/.exec(d.doc.querySelector(".admin-deadline-d").textContent)?.[1]);
     assert.equal(random, n, "the line");

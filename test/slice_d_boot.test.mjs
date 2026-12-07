@@ -472,8 +472,9 @@ test("D · no games published: My Picks says who sets them; League says what ope
   assert.equal(d.doc.querySelector(".yw-strip"), null);
   await d.tap('.bottom-nav button[data-view="league"]');
   await d.settle();
-  // Build 41 · 7: one line, without "· we'll ping you".
-  assert.match(text(d), /opens when Biggers picks the games/);
+  // Build 55: League has no your-week bar in any state, so its "opens when …"
+  // note went with it; My Picks (above) says who sets the games.
+  assert.equal(d.doc.querySelector("[data-week-bar]"), null);
   assert.doesNotMatch(text(d), /we'll ping you/);
   d.close();
 });

@@ -154,7 +154,8 @@ test("cold launch · nothing cached at all is still skeleton, not 'Loading' pros
 });
 
 test("'Waiting on your host' only once the server has said nothing is published", () => {
-  const unpublished = slateState([], { currentSlate: null });
+  // Build 55: a player's line; the admin (below) never sees it.
+  const unpublished = slateState([], { currentSlate: null, owner: "u-host" });
   // A cached "nothing published" may be stale — the host can have published since.
   const cold = mounted({ state: unpublished, confirmed: [] });
   assert.doesNotMatch(cold.text(), /Waiting on your host|No league fixtures selected/);
@@ -168,6 +169,9 @@ test("'Waiting on your host' only once the server has said nothing is published"
   // Pre-season is the same rule.
   const pre = mounted({ state: unpublished, confirmed: [], preseason: true });
   assert.equal(pre.document.querySelector("[data-preseason]"), null);
+  // Build 55: the league's own admin is never told to wait on the host.
+  const admin = mounted({ state: slateState([], { currentSlate: null }), confirmed: ["AAA"] });
+  assert.doesNotMatch(admin.text(), /Waiting on your host/);
   // A published week this device cannot name has been published: the host is not to blame.
   assert.equal(load(["pickActionSummary", "pickCounts", "matchOpen", "closedStatus", "clientLockMs"], {})
     .pickActionSummary([{ id: "x", fixture: null }]), "");

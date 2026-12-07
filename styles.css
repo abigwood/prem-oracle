@@ -2520,7 +2520,7 @@ body.picker-open { overflow: hidden; }
   display: block; min-height: 40px; margin: 8px 0 0; padding: 0; border: 0; background: none;
   color: var(--purple); font-size: .88rem; font-weight: 900; text-align: left;
 }
-.scorecard-links { margin-top: 6px; }
+
 
 .alert-offer {
   display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px;
@@ -3649,6 +3649,8 @@ main:has(.pk-list.has-detail) .yw-strip { display: none; }
   .board-pills { gap: 4px; padding-left: 4px; padding-right: 4px; }
   .board-pills .board-pill { padding: 0 1px; gap: 2px; font-size: 13px; }
   .board-pills .pill-cup { font-size: .82em; }
+  /* Build 55: the invite pill, 13pt. */
+  .invite-row-d .invite-pill-d { gap: 4px; padding: 0 11px; font-size: 13px; }
 }
 
 /* ==========================================================================
@@ -3674,3 +3676,33 @@ main:has(.pk-list.has-detail) .pk-detail-back { margin: 0; }
 .tab-title-row > .status-pill { flex: none; min-width: auto; max-width: none; padding: 3px 8px; font-size: 10px; overflow: visible; text-overflow: clip; }
 .tab-title-row > .status-pill > span[aria-hidden] { overflow: visible; text-overflow: clip; }
 .tab-title-row.is-back { flex-wrap: nowrap; }
+
+/* ==========================================================================
+   Build 55 (Adam, 7 Dec).
+   ========================================================================== */
+/* The admin's "Pick the games for Week 15 · 8–14 Dec", League and My Picks
+   alike: one centred line, never "…". 16pt; fitPickGamesButtons() shrinks it
+   to 13pt at the least, then swaps in "Pick Week 15 games · 8–14 Dec". */
+.cta-d.cta-one.pick-games-d { box-sizing: border-box; justify-content: center; min-height: 2.75rem; padding: 0 12px; }
+.cta-d.cta-one.pick-games-d .cta-d-main {
+  flex: 0 1 auto; min-width: 0; max-width: 100%; overflow: hidden;
+  font-size: 16px; line-height: 1.2; text-align: center; text-overflow: clip; white-space: nowrap;
+}
+.slate-notice-host .pick-games-d { margin-top: 12px; }
+/* League's invite row: "⇧ Invite · CODE" (a 44pt green pill: tap shares, hold
+   copies), a spacer, "＋ New league" at the far right. One row at 320pt. */
+.invite-row-d { flex-wrap: nowrap; justify-content: flex-start; gap: 8px; padding: 6px 12px; }
+.invite-row-d .invite-spacer { flex: 1 1 auto; min-width: 0; }
+.invite-pill-d {
+  display: inline-flex; flex: none; align-items: center; gap: 6px; box-sizing: border-box; height: 44px; min-height: 44px;
+  padding: 0 14px; border: 1.5px solid #9FE3BD; border-radius: 999px; background: #E8F8EE; color: #0B6B3A;
+  font-size: 14px; font-weight: 800; line-height: 1; white-space: nowrap;
+  -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+}
+.invite-pill-d b { color: #0B3D22; font-weight: 900; letter-spacing: .02em; }
+.invite-pill-icon { font-size: 15px; font-weight: 900; }
+.invite-row-d .ghost-pill { flex: none; white-space: nowrap; }
+/* My Picks, scrolled: the 1.9 sticky context bar is always empty now, and on the
+   settled week's list (.pick-list, not .pk-list) it stayed — a 16pt cream band
+   stuck under the header, across the top card. Empty means no box at all. */
+.matchweek-context:empty { display: none; }

@@ -142,7 +142,8 @@ test("49 · 2: the strip, League's sheet rows, 'Your results', the week card and
   assert.equal(ad.length, 1, `an ad-hoc "=" survives: ${ad.length}`);
   assert.match(sourceOf("placeText"), /return `\$\{tied \? "=" : ""\}\$\{short \? rank : ordinal\(rank\)\}`;/);
   assert.match(sourceOf("yourWeekModel"), /weekPlaceOf\(table, me\)/);
-  assert.match(sourceOf("weekBarModel"), /place = weekPlaceOf\(table, me\)\.text;/);
+  // Build 55: League's your-week bar (weekBarModel) is gone; the place is your table row.
+  assert.doesNotMatch(APP, /function weekBarModel/);
   assert.match(sourceOf("weekCardModel"), /week: weekPlace\.text,/);
   assert.match(sourceOf("seasonPlaceD"), /seasonPlaceOf\(state\.table, uid\(\)\)\.text/);
   assert.match(sourceOf("leagueSheetRow"), /Season rank: \$\{place\.text\}/);

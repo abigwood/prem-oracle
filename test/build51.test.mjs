@@ -89,8 +89,8 @@ for (const settled of [false, true]) {
       assert.equal(doc.querySelector(".yw-gold").textContent, "=1st");
       assert.equal(doc.querySelector(".is-season .yw-white").textContent, "=1st");
     } else {
-      // WEEK 14 COMPLETE · =1st 🏆 · Podium ›
-      assert.equal(doc.querySelector(".yw-strip.is-complete .yw-gold").textContent, "=1st 🏆");
+      // Build 55: no settled strip.
+      assert.equal(doc.querySelector(".yw-strip"), null);
     }
     assert.equal(b.yourWeekModel(STATE, "14", ["g1", "g2"]).season, "=1st");
   });

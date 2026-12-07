@@ -73,23 +73,12 @@ for (const [label, myLast, badge, tier, you] of [
     const d = await bootDevice(s, { storage: DEVICE });
     await d.tap('.bottom-nav button[data-view="league"]');
     await d.settle(); await sleep(20); await d.settle();
-    const b = bar(d);
-    assert.ok(b, "the bar");
-    const res = b.querySelector(".wb-res");
-    // (MUN) 2-1 (BRE): two small team circles around the score.
-    const crests = [...res.querySelectorAll(".wb-teams .crest-d")];
-    assert.equal(crests.length, 2);
-    assert.ok(crests.every((c) => c.getAttribute("style") === "--crest:20px"), "small circles");
-    assert.deepEqual(crests.map((c) => c.getAttribute("aria-label")), [s.md22[1].player1, s.md22[1].player2]);
-    assert.equal(res.querySelector(".wb-score").textContent, "2-1");
-    assert.equal(text(res.querySelector(".wb-you")), `· ${you}`);
-    const pill = res.querySelector(".pts-badge");
-    assert.equal(pill.textContent, badge, "pointsBadge's own text");
-    assert.ok(pill.classList.contains(`pts-${tier}`), `pts-${tier}`);
-    assert.equal(b.querySelector(".wb-line"), null, "no points-and-gap line");
-    assert.ok(b.classList.contains("is-one"));
-    assert.match(b.querySelector(".wb-place").textContent, /^=?\d+(st|nd|rd|th)$/);
-    assert.ok(b.querySelector(".wb-season .wb-season-place"), "the season place, on the same line");
+    // Build 55: no your-week bar on League; your place is your highlighted row.
+    assert.equal(bar(d), null, "no bar");
+    assert.ok(d.doc.querySelector(".tr-d.is-you"), "your row, highlighted");
+    await d.tap('[data-board="season"]');
+    await d.settle();
+    assert.match(d.doc.querySelector(".tr-d.is-you .tr-pos").textContent, /^=?\d+/, "your season place, on your row");
     assert.equal(d.doc.querySelector(".hero-season"), null);
     assert.equal(d.doc.querySelector(".hero-d"), null);
     d.close();
@@ -103,8 +92,11 @@ test("P2 · the bar: '=2nd', 'top of the week', 'joint top with …' and the pla
   const d = await bootDevice(s, { storage: DEVICE });
   await d.tap('.bottom-nav button[data-view="league"]');
   await d.settle(); await sleep(20); await d.settle();
-  assert.equal(bar(d).querySelector(".wb-place").textContent, "=1st");
-  assert.equal(bar(d).querySelector(".wb-line"), null, "build 41 · 11: no 'joint top with …' line");
+  // Build 55: the shared place shows on your table row, not a bar.
+  assert.equal(bar(d), null);
+  await d.tap('[data-board="season"]');
+  await d.settle();
+  assert.match(d.doc.querySelector(".tr-d.is-you .tr-pos").textContent, /^=1/);
   d.close();
   const s2 = await server({ myLast: [2, 1], next: false });
   s2.kv.store.set(`picks:${s2.md22[1].id}`, JSON.stringify({ me: { p1: 2, p2: 1, ts: Date.parse(s2.md22[1].startAt) - HOUR } }));
@@ -112,7 +104,9 @@ test("P2 · the bar: '=2nd', 'top of the week', 'joint top with …' and the pla
   const d2 = await bootDevice(s2, { storage: DEVICE });
   await d2.tap('.bottom-nav button[data-view="league"]');
   await d2.settle(); await sleep(20); await d2.settle();
-  assert.equal(bar(d2).querySelector(".wb-place").textContent, "1st");
+  await d2.tap('[data-board="season"]');
+  await d2.settle();
+  assert.match(d2.doc.querySelector(".tr-d.is-you .tr-pos").textContent, /^1/);
 
   d2.close();
 });
@@ -127,16 +121,13 @@ test("P2 · as it stands: the bar speaks for the round in play; 'See mates' pick
   const d = await bootDevice(s, { storage: DEVICE });
   await d.tap('.bottom-nav button[data-view="league"]');
   await d.settle(); await sleep(20); await d.settle();
-  const b = bar(d);
-  assert.ok(b.classList.contains("is-live"));
-  // Matchweek 23's own full time (1-0), not last week's.
-  assert.equal(b.querySelector(".wb-score").textContent, "1-0");
+  assert.equal(bar(d), null, "build 55: no bar");
   const btn = d.doc.querySelector("[data-see-mates]");
   assert.ok(btn, "the button");
   assert.equal(text(btn), "See mates' picks ›");
   assert.equal(Number(btn.dataset.seeMates), kick, "the latest kick-off");
-  // It follows the bar, before the table.
-  assert.ok(b.compareDocumentPosition(btn) & d.win.Node.DOCUMENT_POSITION_FOLLOWING);
+  // Build 55: the button leads League, before the table.
+  assert.ok(btn.compareDocumentPosition(d.doc.querySelector(".board-d")) & d.win.Node.DOCUMENT_POSITION_FOLLOWING);
   await d.tap("[data-see-mates]");
   await d.settle(); await sleep(50); await d.settle();
   // The reveal for that kick-off: one league, so straight to the game's picks.
@@ -201,9 +192,9 @@ test("P2 · the table card takes the rest: invite and create scroll with the row
   const body = d.doc.querySelector(".board-body");
   assert.ok(body.querySelector(".tr-list"));
   assert.ok(body.querySelector(".invite-row-d"), "invite row inside the scroller");
-  // Build 41 · 9: ONE row after the last player — Invite · CODE · Share link › · ＋ New league.
+  // Build 55: ONE row after the last player — the "⇧ Invite · CODE" pill, a spacer, ＋ New league.
   const row = body.querySelector(".invite-row-d");
-  assert.deepEqual([...row.children].map((el) => el.textContent.trim()), ["Invite · AAAAAA", "Share link ›", "＋ New league"]);
+  assert.deepEqual([...row.children].map((el) => el.textContent.trim()), ["⇧Invite · AAAAAA", "", "＋ New league"]);
   assert.ok(row.querySelector("[data-share-league]") && row.querySelector("[data-create-own]"));
   assert.equal(body.lastElementChild, row, "after the last player");
   assert.equal(body.querySelector(".create-row-d"), null);

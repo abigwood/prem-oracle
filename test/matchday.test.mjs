@@ -122,8 +122,8 @@ const PICKS_NAMES = [
   "matchdayScreenView", "revealPairs", "revealScreenView", "revealScreenBody", "refreshFailedLineD", "revealCardView",
   "scorecardLeagues", "scorecardModel", "scorecardScreenView", "dayTableRow", "dayTableMore", "scorecardMatch", "weekCompleteBanner",
   "resultsSnapshot", "resultsCard", "resultsSummary", "resultsMoveBadge", "movementMark", "yourResultsBlock",
-  "resultsModeFor", "resultsRoundFlights", "requestResultsRound", "resultsLinkSeenAt", "resultsSlimLink", "scorecardLinks",
-  "scorecardPrefetched", "prefetchScorecards", "dayFullySettled", "usableRound",
+  "resultsModeFor", "resultsRoundFlights", "requestResultsRound", "resultsLinkSeenAt", "resultsSlimLink",
+  "dayFullySettled", "usableRound",
   "ordinal", "ORDINALS", "alertOffer", "ALERT_OFFER_COPY", "byKickoffAsc", "sharedRankByUid",
 ];
 
@@ -151,7 +151,7 @@ function mounted({ state = leagueState13(), rounds = { "AAA:13": ROUND13 }, fixt
     onboardingState: () => "", leagueSwitcher: () => "", playerName: "Adam",
     matchCard: (m) => `<article data-match-card="${m.id}"></article>`, countPhrase: (n, w) => `${n} ${w}`,
     uid: () => "u-me", matchdayScreen: screen,
-    resultsModeFor: undefined, resultsSlimLink: undefined, scorecardLinks: undefined,
+    resultsModeFor: undefined, resultsSlimLink: undefined,
     cachedRoundState: (code, period) => rounds[`${code}:${period}`] || null,
     loadMatchdayRound: async (code, period) => { fetched.push(`${code}:${period}`); return rounds[`${code}:${period}`] || null; },
     render: () => {},
@@ -184,9 +184,8 @@ test("results mode · last week settled and the next not open: Your results firs
   assert.equal(app.document.querySelectorAll("[data-pick-outcome]").length, 3);
   // The tab never moves: this IS My Picks, and its header still says what is true.
   assert.match(app.text(), /My Picks/);
-  // Each finished day has its scorecard a tap away — web players included.
-  assert.deepEqual([...app.document.querySelectorAll("[data-open-scorecard]")].map((b) => [b.dataset.openScorecard, b.textContent]),
-    [["2026-11-28", "Saturday's scorecard ›"], ["2026-11-29", "Sunday's scorecard ›"]]);
+  // Build 55: no "Saturday's scorecard ›" links under the rows.
+  assert.equal(app.document.querySelector("[data-open-scorecard], .scorecard-links"), null);
 });
 
 test("results mode · the next week opens: picks win; last week's results are the Results tab's (v1.10 D)", () => {
@@ -241,7 +240,7 @@ test("results mode · every league gets its card: a league whose last week is no
 test("results mode · web is the same as iOS — nothing in it asks which platform this is", () => {
   const web = mounted({ native: false });
   assert.ok(web.document.querySelector("[data-results-mode] [data-your-results]"));
-  for (const fn of ["resultsModeFor", "resultsSlimLink", "yourResultsBlock", "scorecardLinks", "resultsSnapshot", "resultsCard"]) {
+  for (const fn of ["resultsModeFor", "resultsSlimLink", "yourResultsBlock", "resultsSnapshot", "resultsCard"]) {
     assert.doesNotMatch(sourceOf(fn), /isNativeApp|Capacitor/, fn);
   }
 });
@@ -830,25 +829,9 @@ test("build 38 · first open waits only for the chosen league — never for othe
   assert.equal(screen.from, "network");
 });
 
-test("build 38 · My Picks prefetches each settled day once per league+day, one request per week, none when held", () => {
-  const app = mounted();
-  app.box.scorecardPrefetched.clear();
-  app.fetched.length = 0;
-  app.timers.length = 0;
-  const legs = [{ code: "AAA", name: "A", period: "99", ids: ["pl-1"] }];   // a week the device does not hold
-  app.box.scorecardLeagues = () => legs;
-  app.box.prefetchScorecards(["2026-11-28", "2026-11-29"]);  // two days, same week
-  app.box.prefetchScorecards(["2026-11-28", "2026-11-29"]);  // a repaint
-  assert.equal(app.timers.length, 1, "prefetch ran during the paint or was scheduled twice");
-  app.timers[0]();
-  assert.deepEqual(app.fetched, ["AAA:99"], "not one request for the week");
-  // A day the device already holds settled is not fetched at all.
-  const held = mounted({ rounds: { "AAA:13": ROUND13, "AAA:99": { reveal: settledReveal(["pl-1"]) } } });
-  held.box.scorecardPrefetched.clear(); held.timers.length = 0;
-  held.box.scorecardLeagues = () => legs;
-  held.box.prefetchScorecards(["2026-11-30"]);
-  assert.equal(held.timers.length, 0);
-  assert.match(sourceOf("scorecardLinks"), /prefetchScorecards\(done\);/);
+// Build 55: the scorecard links (and the prefetch they triggered) are gone.
+test("build 55 · no scorecard links, no prefetch", () => {
+  assert.doesNotMatch(APP, /function scorecardLinks|function prefetchScorecards/);
 });
 
 test("build 39 · the diagnostics timer: first and final paint, last ten opens, nothing identifying", () => {
@@ -898,7 +881,7 @@ test("1.11 (build 47) · a day's results route (alert or link) opens My Picks on
   // The reveal (mates' picks at kick-off) is still its own screen.
   assert.equal(await box.followLinkRoute({ view: "reveal", t: 1 }), "matchday");
   assert.deepEqual(opened, ["reveal"]);
-  // In the app, "Your results" is gone too; My Picks' own "Tuesday's scorecard ›" still opens it.
+  // In the app, "Your results" is gone too (and, build 55, the "Tuesday's scorecard ›" links).
   assert.match(sourceOf("openMatchdayScreen"), /if \(route\?\.view === "results"\) return openPicksForResults\(route\);/);
 });
 

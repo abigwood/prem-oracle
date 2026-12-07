@@ -229,16 +229,9 @@ test("4 · as it stands: the points share the week (build 48); settled: 'WEEK N 
   assert.equal(live.querySelector("button.yw-me").dataset.shareMyWeek, "live");
   assert.equal(live.querySelector(".yw-me").getAttribute("aria-label"), "Your week, plus 7 points so far. Share my week");
   assert.equal(text(live.querySelector(".yw-strip")), "YOUR WEEK+7 pts =2ndas it stands › 5thseason ›");
-  const medal = new JSDOM(b.yourWeekStripD({}, "done-medal", [])).window.document.querySelector(".yw-strip");
-  assert.equal(medal.tagName, "BUTTON");
-  assert.ok(medal.classList.contains("is-complete"));
-  assert.equal(medal.dataset.roundComplete, "done-medal");
-  assert.equal(medal.dataset.podiumFrom, "picks");
-  assert.equal(text(medal), "WEEK 14 COMPLETE · =2nd 🥈 Podium ›");
-  assert.equal(medal.getAttribute("aria-label"), "Week 14 complete. You finished =2nd, silver medal. Open the podium");
-  // Outside the top 3: the place, no medal.
-  const plain = new JSDOM(b.yourWeekStripD({}, "done", [])).window.document.querySelector(".yw-strip");
-  assert.equal(text(plain), "WEEK 14 COMPLETE · =2nd Podium ›");
+  // Build 55: a settled week has no strip at all (medal or not).
+  assert.equal(b.yourWeekStripD({}, "done-medal", []), "");
+  assert.equal(b.yourWeekStripD({}, "done", []), "");
   // Only places, points and the server's medal: never a pick.
   assert.doesNotMatch(APP.slice(APP.indexOf("function yourWeekModel("), APP.indexOf("function picksSheetD(")), /picks\[/);
   // The medal is the server's award (the podium's and the cabinet's), not a rank guess.

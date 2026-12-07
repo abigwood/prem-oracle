@@ -3718,3 +3718,13 @@ main:has(.pk-list.has-detail) .pk-detail-back { margin: 0; }
 .results-league > span:not(.results-go):not(.results-medal) { grid-column: 1; }
 .results-medal { grid-column: 2; grid-row: 1 / span 3; align-self: center; width: 36px; font-size: 28px; line-height: 1; text-align: center; }
 .results-go { grid-column: 3; }
+
+/* ==========================================================================
+   Build 59 (Adam, 7 Dec).
+   ========================================================================== */
+/* The two "Set the games" buttons decide together: fitPickGamesButtons() fits
+   League's to the room the host card leaves My Picks' (this inset narrower each
+   side), so both tabs show the same label at the same size at every width. The
+   card's own padding + border is this inset, from this one variable. */
+:root { --pick-games-card-inset: 16px; }
+.slate-notice-host { padding-left: calc(var(--pick-games-card-inset) - 1px); padding-right: calc(var(--pick-games-card-inset) - 1px); border-left-width: 1px; border-right-width: 1px; }

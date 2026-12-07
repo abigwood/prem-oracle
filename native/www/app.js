@@ -1,6 +1,6 @@
 const SEASON_START = new Date("2026-08-21T20:00:00+01:00");
 const SEASON_START_DATE = "2026-08-21";
-const APP_BUILD = "20261207e";
+const APP_BUILD = "20261207f";
 // v1.10: the marketing version this build reports to the worker. The worker is
 // shared with 1.9 apps, which report none; every v1.10 alert (the 1-hour lock,
 // Round complete, the admin reminder) and the per-type alert preferences go
@@ -10954,11 +10954,30 @@ function adminFirstPickButtonD(period, m) {
 const PICK_GAMES_MAX_PX = 16;
 const PICK_GAMES_MIN_PX = 13;
 
-/** One line, centred, never "…": 16pt down to 13pt, then the short label. */
+/**
+ * One line, centred, never "…": 16pt down to 13pt, then the short label.
+ * Build 59: ONE decision for League and My Picks. My Picks' button sits in the
+ * host card, --pick-games-card-inset (its padding + border) narrower on each
+ * side than League's, which spans the same column. So every button is fitted to
+ * the card's room: League's subtracts the inset first. Same viewport, same room
+ * → the same label and the same size on both tabs.
+ */
+function pickGamesCardInset() {
+  try {
+    const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--pick-games-card-inset"));
+    return Number.isFinite(v) ? v : 16;
+  } catch { return 16; }
+}
+
 function fitPickGamesButtons(root = document) {
+  const inset = pickGamesCardInset();
   for (const label of root.querySelectorAll(".pick-games-d .cta-d-main[data-full]")) {
     const button = label.closest(".pick-games-d");
-    const fits = () => label.scrollWidth <= label.clientWidth + 0.5;
+    if (!button || !button.clientWidth) continue;
+    const cs = getComputedStyle(button);
+    const own = button.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+    const room = own - (button.closest(".slate-notice-host") ? 0 : 2 * inset);
+    const fits = () => label.scrollWidth <= room + 0.5;
     const tryText = (text) => {
       if (label.textContent !== text) label.textContent = text;
       for (let px = PICK_GAMES_MAX_PX; px >= PICK_GAMES_MIN_PX; px -= 0.5) {
@@ -10967,7 +10986,6 @@ function fitPickGamesButtons(root = document) {
       }
       return false;
     };
-    if (!button || !label.clientWidth) continue;
     if (!tryText(label.dataset.full)) tryText(label.dataset.short);
   }
 }

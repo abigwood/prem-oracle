@@ -105,10 +105,14 @@ export function readH2H(json, id1, id2, k1, k2) {
   const p1 = pOf(id1), p2 = pOf(id2);
   if (won(p1) != null && won(p2) != null) { w1 = won(p1); w2 = won(p2); }
   if (w1 + w2 === 0) return null;
+  // The live answer (checked 7 Dec 2026): data.players[] { player_id, wins, average,
+  // meetings_with_average, best_average, … }. Their average across the meetings is
+  // `average` (null when none of the meetings had one); never best_average.
   const avg = (p) => {
     if (!p) return null;
-    for (const [k, v] of Object.entries(p)) if (/avg|average/i.test(k) && Number.isFinite(Number(v)) && Number(v) >= 40 && Number(v) <= 130) return Number(v);
-    for (const v of Object.values(p)) if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) if (/avg|average/i.test(k) && Number.isFinite(Number(x)) && Number(x) >= 40 && Number(x) <= 130) return Number(x);
+    for (const v of [p.average, p.three_dart_avg, p.average?.three_dart, p.average?.value]) {
+      if (v != null && typeof v !== "object" && Number.isFinite(Number(v)) && Number(v) >= 40 && Number(v) <= 130) return Number(v);
+    }
     return null;
   };
   const a1 = avg(p1), a2 = avg(p2);

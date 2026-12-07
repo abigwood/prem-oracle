@@ -56,9 +56,16 @@ test("the day view: this week's averages first, then their meetings' averages, e
 test("reading dartsapi: wins from the meetings or the players' records; averages only when both are there", () => {
   const a = readH2H({ meetings: 3, matches: [{ winner: { player_id: "pl_A" } }, { winner: { player_id: "pl_A" } }, { winner: { player_id: "pl_B" } }] }, "pl_A", "pl_B", "a", "b");
   assert.deepEqual(a, { meetings: 3, wins: { a: 2, b: 1 }, avgs: null });
-  const b = readH2H({ data: { meetings: 7, matches: [], players: [{ player_id: "pl_A", won: 5, three_dart_avg: 99.1 }, { player_id: "pl_B", won: 2, three_dart_avg: 95.4 }] } }, "pl_A", "pl_B", "a", "b");
+  const b = readH2H({ data: { meetings: 7, matches: [], players: [{ player_id: "pl_A", wins: 5, average: 99.1 }, { player_id: "pl_B", wins: 2, average: 95.4 }] } }, "pl_A", "pl_B", "a", "b");
   assert.deepEqual(b, { meetings: 7, wins: { a: 5, b: 2 }, avgs: { a: 99.1, b: 95.4 } });
   assert.deepEqual(readH2H({ meetings: 0, matches: [] }, "x", "y", "a", "b"), { meetings: 0, wins: { a: 0, b: 0 }, avgs: null });
+  // The live shape (7 Dec 2026): wins and average per player; best_average is never used.
+  const live = { data: { meetings: 1, matches: [], players: [
+    { player_id: "pl_L", name: "Luke Littler", wins: 1, average: 106.12, meetings_with_average: 1, best_average: 106.12 },
+    { player_id: "pl_K", name: "Christian Kist", wins: 0, average: null, meetings_with_average: 0, best_average: 111.0 } ] } };
+  assert.deepEqual(readH2H(live, "pl_L", "pl_K", "l", "k"), { meetings: 1, wins: { l: 1, k: 0 }, avgs: null }, "one side without an average: no averages");
+  live.data.players[1].average = 90.55;
+  assert.deepEqual(readH2H(live, "pl_L", "pl_K", "l", "k").avgs, { l: 106.12, k: 90.55 });
   assert.equal(readH2H({ unexpected: true }, "x", "y", "a", "b"), null);
   assert.equal(pickPlayer({ data: [{ player_id: "pl_1", name: "Gian van Veen" }, { player_id: "pl_2", name: "Gian van Veen Jr" }] }, "Gian van Veen"), "pl_1");
   assert.equal(pickPlayer({ data: [{ player_id: "pl_1", name: "A" }, { player_id: "pl_2", name: "B" }] }, "C"), null);

@@ -13,10 +13,13 @@ import http from "node:http";
 import worker from "../../worker/src/worker.js";
 import { makeWorld, DAYS, byNo, SEEDS, MIN, HOUR, DRAW_LAG_MS } from "../../worker/test/darts_harness.mjs";
 import { nameKey } from "../../worker/src/darts/parse.js";
+import { forecast } from "../../worker/src/darts/forecast.js";
 
 const STAGE = process.argv[2] || "admin";
 const PORT = Number(process.argv[3] || 8787);
 const PER_DAY = Number(process.argv[4] || 4);
+// "stats": add MADE-UP head to head and our forecast (on invented averages) to day views, to see the panels.
+const STATS = process.argv.includes("stats");
 const MATES = ["Biggers", "Kav", "Duey", "Hoops", "Sully", "Rich", "Big Jim", "Gaz"];
 const FROZEN = { admin: "2025-12-20T09:30:00Z", set: "2025-12-20T09:40:00Z", live: "2025-12-20T19:20:00Z" }[STAGE];
 
@@ -99,7 +102,21 @@ const server = http.createServer(async (req, res) => {
   }), w.env));
   const out = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type" };
   response.headers.forEach((v, k) => { out[k] = v; });
+  let buf = Buffer.from(await response.arrayBuffer());
+  if (STATS && /^\/darts\/league\/[^/]+\/day\/\d+$/.test(url.pathname) && response.status === 200) {
+    const view = JSON.parse(buf.toString());
+    for (const m of view.matches || []) {
+      if (!m.p1?.name || !m.p2?.name) continue;
+      const s1 = SEEDS.get(nameKey(m.p1.name)) ?? 40, s2 = SEEDS.get(nameKey(m.p2.name)) ?? 40;
+      const h = (m.no * 7) % 9;   // invented records; 0 = first meeting
+      m.h2h = h === 0 ? { meetings: 0 } : { meetings: h, p1Wins: s1 <= s2 ? Math.ceil(h * 0.7) : Math.floor(h * 0.3), p2Wins: 0 };
+      if (m.h2h.meetings) m.h2h.p2Wins = h - m.h2h.p1Wins;
+      m.forecast = forecast({ avg1: 100 - s1 * 0.15, avg2: 100 - s2 * 0.15, h2h: m.h2h, needSets: m.needSets });
+    }
+    buf = Buffer.from(JSON.stringify(view));
+    delete out["content-length"];
+  }
   res.writeHead(response.status, out);
-  res.end(Buffer.from(await response.arrayBuffer()));
+  res.end(buf);
 });
 server.listen(PORT, "127.0.0.1", () => console.log(`darts sim API (${STAGE}) on http://127.0.0.1:${PORT}`));

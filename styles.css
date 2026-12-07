@@ -3960,3 +3960,20 @@ main:has(.dk-picks) > :not(.dk-picks) { flex: none; }
 /* The darts create / join / add dialogs open near the top, not centred, so every
    field clears the software keyboard even on a small (320pt) screen. */
 #dartsDialog:not(.sheet) { margin-top: calc(env(safe-area-inset-top, 0px) + 12px); margin-bottom: auto; max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 24px); overflow-y: auto; }
+
+/* Head to head and the Oracle forecast (the prototype's DMatch panels). */
+.dk-h2h, .dk-fc { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; }
+.dk-h2h-row { display: flex; align-items: center; }
+.dk-h2h-name { flex: 1; min-width: 0; font-size: 1rem; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dk-h2h-n { width: 34px; text-align: center; font-size: 1.375rem; font-weight: 900; color: #6B6760; }
+.dk-h2h-n.is-top { color: #E2231A; }
+.dk-h2h-line { margin: 0; font-size: .75rem; font-weight: 700; color: #6B6760; }
+.dk-bar { display: flex; gap: 3px; }
+.dk-bar span { height: 7px; background: #BDB7AC; }
+.dk-bar span:first-child { border-radius: 4px 0 0 4px; }
+.dk-bar span:last-child { border-radius: 0 4px 4px 0; }
+.dk-bar span.is-a { background: #E2231A; }
+.dk-fc-row { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: .875rem; font-weight: 800; color: #6B6760; }
+.dk-fc-row .is-top { color: #E2231A; }
+.dk-fc-likely { font-size: .75rem; text-align: center; }
+@media (max-width: 360px) { .dk-fc-row { font-size: .8125rem; } .dk-fc-likely { font-size: .6875rem; } }

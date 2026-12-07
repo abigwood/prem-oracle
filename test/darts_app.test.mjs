@@ -285,3 +285,25 @@ test("League before any result lists every member on 0, all equal; football's in
   const card = d.dartsPicksView();
   assert.doesNotMatch(card, /Match \d/);
 });
+
+test("head to head and Oracle forecast: in football's MatchCard order, and hidden without whole data", () => {
+  const { d } = sandbox({ view: "picks" });
+  seeded(d);
+  const view = d.currentDayView();
+  const m = view.matches.find((x) => x.p1?.name === "Luke Littler");
+  d.darts.matchOpen = m.id;
+  assert.doesNotMatch(d.dartsMatchView(), /HEAD TO HEAD|ORACLE FORECAST/);   // nothing from the server: hidden
+  m.h2h = { meetings: 7, p1Wins: 5, p2Wins: 2 };
+  m.forecast = { p1Pct: 71, p2Pct: 29, likely: { a: 3, b: 1 } };
+  const html = d.dartsMatchView();
+  assert.match(html, /Littler leads 5–2/);
+  assert.match(html, /<span class="is-top">Littler 71%<\/span><span class="dk-fc-likely">Most likely: Littler 3–1<\/span><span>Kist 29%/);
+  const at = (re) => html.search(re);
+  assert.ok(at(/dk-mhead/) < at(/HEAD TO HEAD/) && at(/HEAD TO HEAD/) < at(/ORACLE FORECAST/) && at(/ORACLE FORECAST/) < at(/dk-tapline/)
+    && at(/dk-tapline/) < at(/dk-chips/) && at(/dk-chips/) < at(/data-darts-lock/), "match card → h2h → forecast → chips → Lock it in");
+  m.h2h = { meetings: 0 };
+  assert.match(d.dartsMatchView(), /First meeting/);
+  m.h2h = { meetings: 3, p1Wins: "x" };
+  m.forecast = { p1Pct: 140 };
+  assert.doesNotMatch(d.dartsMatchView(), /HEAD TO HEAD|ORACLE FORECAST/);   // malformed: hidden
+});

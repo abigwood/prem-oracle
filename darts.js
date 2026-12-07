@@ -483,6 +483,42 @@ function setChips(m) {
 /** A chip's name: everything after the first name ("Gian van Veen" → "van Veen"). */
 const lastName = (name) => { const parts = String(name || "").trim().split(/\s+/); return parts.length > 1 ? parts.slice(1).join(" ") : parts[0] || ""; };
 
+/**
+ * Head to head and the Oracle forecast (item 8), from optional fields the server
+ * may add to a match: h2h { meetings, p1Wins, p2Wins } and forecast { p1Pct,
+ * p2Pct, likely: { a, b } }. Each panel hides itself unless its data is whole, so
+ * the server can switch them on later with no app update.
+ */
+const isCount = (n) => Number.isInteger(n) && n >= 0;
+function h2hPanel(m) {
+  const h = m.h2h;
+  if (!h || !isCount(h.meetings) || !m.p1?.name || !m.p2?.name) return "";
+  const n1 = lastName(m.p1.name), n2 = lastName(m.p2.name);
+  if (h.meetings === 0) return `<div class="dk-card dk-h2h"><span class="dk-lb">HEAD TO HEAD</span><p class="dk-h2h-line">First meeting</p></div>`;
+  if (!isCount(h.p1Wins) || !isCount(h.p2Wins) || h.p1Wins + h.p2Wins === 0) return "";
+  const lead = h.p1Wins === h.p2Wins ? `Level ${h.p1Wins}–${h.p2Wins}`
+    : h.p1Wins > h.p2Wins ? `${n1} leads ${h.p1Wins}–${h.p2Wins}` : `${n2} leads ${h.p2Wins}–${h.p1Wins}`;
+  const row = (name, wins, top) => `<div class="dk-h2h-row"><span class="dk-h2h-name">${dEsc(name)}</span><span class="dk-h2h-n${top ? " is-top" : ""}">${wins}</span></div>`;
+  return `<div class="dk-card dk-h2h"><span class="dk-lb">HEAD TO HEAD</span>
+    ${row(m.p1.name, h.p1Wins, h.p1Wins >= h.p2Wins)}
+    <div class="dk-bar" aria-hidden="true"><span class="is-a" style="flex:${h.p1Wins}"></span><span style="flex:${h.p2Wins}"></span></div>
+    ${row(m.p2.name, h.p2Wins, h.p2Wins > h.p1Wins)}
+    <p class="dk-h2h-line">${dEsc(lead)}</p></div>`;
+}
+function forecastPanel(m) {
+  const f = m.forecast;
+  const pct = (x) => Number.isFinite(x) && x >= 0 && x <= 100;
+  if (!f || !pct(f.p1Pct) || !pct(f.p2Pct) || !m.p1?.name || !m.p2?.name) return "";
+  const a = Math.round(f.p1Pct), b = Math.round(f.p2Pct);
+  const n1 = lastName(m.p1.name), n2 = lastName(m.p2.name);
+  const L = f.likely;
+  const likely = L && isCount(L.a) && isCount(L.b) && Math.max(L.a, L.b) === m.needSets && L.a !== L.b
+    ? `Most likely: ${L.a > L.b ? n1 : n2} ${Math.max(L.a, L.b)}–${Math.min(L.a, L.b)}` : "";
+  return `<div class="dk-card dk-fc" aria-label="${dEsc(`Oracle forecast: ${n1} ${a} percent, ${n2} ${b} percent. ${likely}`)}"><span class="dk-lb">ORACLE FORECAST</span>
+    <div class="dk-bar" aria-hidden="true"><span${a >= b ? ` class="is-a"` : ""} style="flex:${a}"></span><span${b > a ? ` class="is-a"` : ""} style="flex:${b}"></span></div>
+    <div class="dk-fc-row" aria-hidden="true"><span${a >= b ? ` class="is-top"` : ""}>${dEsc(n1)} ${a}%</span><span class="dk-fc-likely">${dEsc(likely)}</span><span${b > a ? ` class="is-top"` : ""}>${dEsc(n2)} ${b}%</span></div></div>`;
+}
+
 /** A match's place within its own session (0 = first on), as the My Picks list counts it. */
 function sessionIndex(view, m) {
   return (view?.matches || []).filter((x) => x.session === m.session).sort((a, b) => a.order - b.order).findIndex((x) => x.id === m.id);
@@ -521,6 +557,7 @@ function dartsMatchView() {
       <span class="dk-mrule">${dEsc(ROUND_NAMES[m.round] || "")} · First to ${m.needSets} sets · Each set first to 3 legs</span>
       ${resultLine}
     </div>
+    ${m.locked ? "" : h2hPanel(m) + forecastPanel(m)}
     <div class="dk-tapline"><span class="pd-lock">${m.locked ? "Picks are locked" : mine ? `<span class="pd-lock-icon" aria-hidden="true">🔒</span>Your pick is locked in` : `<span class="pd-muted">Tap a score to pick it</span>`}</span>${matesHtml}</div>
     <span class="dk-lb">PICK THE SCORE IN SETS</span>
     <div class="dk-chips">${chips}</div>

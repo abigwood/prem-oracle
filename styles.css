@@ -3824,11 +3824,14 @@ body.sport-darts { background: #F5F3EE; }
 .dk-notice.is-wait p { color: #6B6760; }
 
 /* Sessions and match cards */
-.dk-sess { display: flex; justify-content: space-between; align-items: center; padding: 6px 2px 0; }
+.dk-sess { display: flex; justify-content: space-between; align-items: center; padding: 6px 0 0 2px; }
+/* Centred over the score boxes: the box's width at the card's right inset (1px border + 12px padding). */
+.dk-sess .dk-sets { flex: none; width: 32px; margin-right: 13px; text-align: center; letter-spacing: .06em; }
+.dk-match { position: relative; }
 .dk-match { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 1px solid #E2DED5; border-radius: 14px; background: #fff; color: #17150F; font: inherit; text-align: left; cursor: pointer; }
 .dk-when { flex: none; width: 58px; display: flex; flex-direction: column; line-height: 1.25; }
 .dk-first { font-size: .625rem; font-weight: 800; color: #B34700; }
-.dk-time { font-size: .9375rem; font-weight: 900; }
+.dk-time { font-size: .9375rem; font-weight: 900; white-space: nowrap; }
 .dk-bo { font-size: .656rem; font-weight: 700; color: #6B6760; white-space: nowrap; }
 .dk-players { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .dk-prow, .dk-mrow { display: flex; align-items: center; gap: 8px; }
@@ -3880,7 +3883,6 @@ body.sport-darts { background: #F5F3EE; }
 .dk-podrow { display: flex; align-items: center; gap: 8px; min-height: 32px; font-weight: 800; }
 .dk-prow-day { display: block; width: 100%; min-height: 40px; padding: 0 12px; border: 0; border-top: 1px solid #EFEBE3; background: none; font: inherit; font-weight: 800; text-align: left; color: #16181D; }
 .dk-board .invite-row-d { padding: 8px 10px 10px; }
-.dk-invite { background: #1A8F4A; }
 
 /* Rules */
 .dk-rules p { margin: 6px 0 0; font-size: .875rem; line-height: 1.45; color: #3B372F; }
@@ -3945,3 +3947,10 @@ body.dk-layered { overflow: hidden; }
   .dk-tab.is-share { flex: 0 0 40px; }
   .dk-share-word { display: none; }
 }
+
+/* My Picks: the lock bar and YOUR NIGHT stay; only the list scrolls (football's .pk-list). */
+main:has(.dk-picks) { display: flex; flex-direction: column; padding-bottom: calc(var(--nav-total-height) + 8px); }
+main:has(.dk-picks) > :not(.dk-picks) { flex: none; }
+.dk-page.dk-picks { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: 12px; }
+/* "＋ New league" in darts black, not football purple. */
+.invite-row-d .ghost-pill.dk-ghost { border-color: #16181D; color: #16181D; }

@@ -4,90 +4,10 @@
 // LeagueRegistrar and PickStore Durable Objects over SQLite, and KV shimmed.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import worker from "../src/worker.js";
-import { kvShim } from "./notify_harness.mjs";
-import { registrarNamespace } from "./registrar_harness.mjs";
-import { pickNamespace } from "./slots_harness.mjs";
-import { TENNIS_CRON } from "../src/tennis/ingest.js";
-import { normaliseScoreboard } from "../src/tennis/normalise.js";
-import { dayLock, score, setsWon } from "../src/tennis/logic.js";
+import { score, setsWon } from "../src/tennis/logic.js";
 import { placeRows, todayTable, tournamentTable, podium, champions } from "../src/tennis/tables.js";
 import { tselKey, tdayKey, tpicksKey, tleagueKey } from "../src/tennis/leagues.js";
-
-const RAW = readFileSync(new URL("./fixtures/tennis/ao2026_espn_trimmed.json", import.meta.url), "utf8");
-const FINAL = normaliseScoreboard(JSON.parse(RAW), "ao", 2026); // the results as they ended
-const byId = new Map(FINAL.matches.map((m) => [m.id, m]));
-const HOUR = 3_600_000;
-const MIN = 60_000;
-const MATCH_MS = 2 * HOUR; // a match is "in progress" for two hours after its start
-const DAYS = [...new Set(FINAL.matches.map((m) => m.day))].sort((a, b) => a - b);
-const dayMatches = (d) => FINAL.matches.filter((m) => m.day === d);
-const LOCK = Object.fromEntries(DAYS.map((d) => [d, Date.parse(dayLock(dayMatches(d)))]));
-const LAST_START = Object.fromEntries(DAYS.map((d) => [d, Math.max(...dayMatches(d).map((m) => Date.parse(m.startUtc)))]));
-const find = (a, b) => FINAL.matches.find((m) => `${m.p1?.name}|${m.p2?.name}`.includes(a) && `${m.p1?.name}|${m.p2?.name}`.includes(b));
-const DJOKOVIC_MENSIK = find("Djokovic", "Mensik").id;
-const INGLIS_OSAKA = find("Inglis", "Osaka").id;
-
-/**
- * The ESPN feed as it would have read at `t`: a match not yet started is
- * scheduled (no score), one started < 2h ago is in progress, after that it is
- * final. A round's players are known once every match of the round before (in
- * that draw) has finished. A walkover shows as scheduled until `walkovers[id]`.
- */
-function feedAt(t, walkovers) {
-  const f = JSON.parse(RAW);
-  const groups = f.events[0].groupings;
-  const finishedRound = (slug, round) => groups.find((g) => g.grouping.slug === slug).competitions
-    .filter((c) => Number(c.round.id) === round).every((c) => Date.parse(c.date.replace("Z", ":00Z")) + MATCH_MS <= t);
-  for (const g of groups) {
-    for (const c of g.competitions) {
-      const round = Number(c.round.id);
-      if (round > 7) continue;
-      const start = Date.parse(c.date.replace("Z", ":00Z"));
-      const isWalkover = c.status.type.name === "STATUS_WALKOVER";
-      const woAt = walkovers[c.id];
-      const known = round === 1 || finishedRound(g.grouping.slug, round - 1);
-      const scheduled = isWalkover ? !(woAt != null && t >= woAt) : t < start;
-      if (scheduled || (!isWalkover && t < start + MATCH_MS)) {
-        c.status = { type: scheduled ? { name: "STATUS_SCHEDULED", state: "pre" } : { name: "STATUS_IN_PROGRESS", state: "in" } };
-        for (const x of c.competitors) { x.winner = false; delete x.linescores; }
-      }
-      if (!known) for (const x of c.competitors) { delete x.athlete; delete x.curatedRank; }
-    }
-  }
-  return JSON.stringify(f);
-}
-
-function makeWorld({ walkovers = {} } = {}) {
-  const kv = kvShim();
-  const env = { KV: kv, TENNIS_ENABLED: "on", LEAGUE_REGISTRAR: registrarNamespace(), ALLOWED_ORIGIN: "https://abigwood.github.io" };
-  env.PICK_STORE = pickNamespace(env);
-  const w = { env, kv, clock: Date.parse("2026-01-10T00:00:00Z"), walkovers, espnCalls: 0 };
-  const realNow = Date.now;
-  const realFetch = globalThis.fetch;
-  w.run = async (fn) => {
-    Date.now = () => w.clock;
-    globalThis.fetch = async (url) => {
-      if (String(url).startsWith("https://site.api.espn.com/")) { w.espnCalls++; return new Response(feedAt(w.clock, w.walkovers)); }
-      throw new Error(`unexpected fetch ${url}`);
-    };
-    try { return await fn(); } finally { Date.now = realNow; globalThis.fetch = realFetch; }
-  };
-  w.req = (method, path, body) => w.run(async () => {
-    const r = await worker.fetch(new Request(`https://w.test${path}`, method === "GET" ? {} : { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) }), env);
-    return { status: r.status, body: await r.json() };
-  });
-  w.get = (path) => w.req("GET", path);
-  w.post = (path, body) => w.req("POST", path, body);
-  w.tick = (t) => { w.clock = t; return w.run(async () => {
-    const jobs = [];
-    await worker.scheduled({ cron: TENNIS_CRON, scheduledTime: t }, env, { waitUntil: (p) => jobs.push(p) });
-    await Promise.all(jobs);
-  }); };
-  w.kvJson = (key) => { const v = kv.store.get(key); return v == null ? null : JSON.parse(v); };
-  return w;
-}
+import { RAW, FINAL, byId, HOUR, MIN, MATCH_MS, DAYS, dayMatches, LOCK, LAST_START, find, DJOKOVIC_MENSIK, INGLIS_OSAKA, autoPickIds, makeWorld } from "./tennis_harness.mjs";
 
 // The six fake members and how they pick.
 const NICKS = { t1: "Ace", t2: "Birch", t3: "Cedar", t4: "Dune", t5: "Echo", t6: "Fern" };
@@ -437,11 +357,15 @@ test("publish: exactly 6, all that day, none started, admin only, before the cut
   w.clock = LOCK[2];
   assert.deepEqual([(await pub({ matchIds: six })).status, (await pub({ matchIds: six })).body.error], [409, "this day has locked"]);
   // A first publish after the cut-off is refused: the Oracle chooses.
-  w.clock = LOCK[3] - 90 * MIN;
   await w.tick(LOCK[3] - 3 * HOUR); // index refresh, nothing published yet
   w.clock = LOCK[3] - 90 * MIN;
-  const late = await w.post("/tennis/league/publish", { uid: "p1", code, day: 3, matchIds: (await w.get(`/tennis/league/${code}/day/3/options?uid=p1`)).body.preTicked });
+  const oracle3 = autoPickIds(3);
+  const late = await w.post("/tennis/league/publish", { uid: "p1", code, day: 3, matchIds: oracle3 });
   assert.deepEqual([late.status, late.body.cutOffUtc], [409, new Date(LOCK[3] - 2 * HOUR).toISOString()]);
+  // Opening the day after the cut-off shows the Oracle's choice (made on read
+  // if the cron hasn't reached this league yet), and the admin can still swap it.
+  const o3 = (await w.get(`/tennis/league/${code}/day/3/options?uid=p1`)).body;
+  assert.deepEqual([o3.selection.source, o3.selection.matchIds, o3.canPublish, o3.canSwap], ["oracle", oracle3, false, true]);
   // A started match can't be chosen (a match moved earlier than the lock would show it).
   assert.equal((await w.post("/tennis/pick", { uid: "p2", code, matchId: six[0], a: 3, b: 0 })).status, 409); // swapped out of day 2
 });

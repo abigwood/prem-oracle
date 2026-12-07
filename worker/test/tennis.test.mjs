@@ -451,7 +451,8 @@ test("flag on: the tennis tick ingests and touches nothing else; the 15-minute c
   });
   assert.equal(jobs.length, 1);
   assert.equal(calls.length, 1);
-  assert.deepEqual([...kv.store.keys()].sort(), [daysKey("ao", 2026), locksKey("ao", 2026), snapshotKey("ao", 2026)].sort());
+  // The feed's three keys, plus the (empty) league batch record of Phase 2a fixes.
+  assert.deepEqual([...kv.store.keys()].sort(), [daysKey("ao", 2026), locksKey("ao", 2026), snapshotKey("ao", 2026), "tcron:ao:2026"].sort());
   // The ordinary cron with the flag on: no ESPN call (its own work fails closed without feeds here).
   const espn = [];
   const jobs2 = [];

@@ -125,7 +125,8 @@ import { teamCode } from "./team_codes.js";
 import { nextSnapshot, picksnapKey, seasonPicks, usableSnapshot } from "./season_snapshot.js";
 // v1.12 tennis. Reached only with TENNIS_ENABLED on; off, nothing below calls in.
 import { TENNIS_CRON, tennisEnabled, tennisTick, tennisRead } from "./tennis/ingest.js";
-import { tennisLeagueRoute, leaguesTick, tleagueKey } from "./tennis/leagues.js";
+import { tennisLeagueRoute, leaguesTick, tleagueKey, tennisAccountDelete } from "./tennis/leagues.js";
+import { tennisEnv } from "./tennis/kvview.js";
 
 
 // Fixtures, results and intel are cached per competition. Everything that used
@@ -4849,7 +4850,32 @@ function tennisDeps() {
   return {
     json, ensureUser, members, registrarCall, registrarEnabled, makeCode, randomBytes,
     leagueIntentKey, leagueMemberKey, joinLeague, leaveLeague, updateLeagueNick, kickMember,
+    deleteLeague, deleteAccount,
   };
+}
+
+/**
+ * POST /account/delete. With tennis on, the account's tennis side goes first
+ * (football's own teardown on the tennis view, then the tennis data); the
+ * football deletion then runs exactly as before and erases the account. A
+ * player with no tennis gets football's answer byte for byte; one with tennis
+ * gets it with a `tennis: { closed, succession }` field added.
+ */
+async function deleteAccountRoute(env, body) {
+  if (!tennisEnabled(env)) return deleteAccount(env, body);
+  const t = await tennisAccountDelete(env, body, tennisDeps());
+  if (t.response) return t.response;
+  const res = await deleteAccount(env, body);
+  if (!t.tennis || res.status !== 200) return res;
+  return json({ ...(await res.json()), tennis: t.tennis }, 200, env);
+}
+
+/** /admin/recovery-reset: located through a tennis league (tennis on), it runs on the tennis view — the same account and recovery code. */
+async function recoveryResetEnv(env, body) {
+  if (!tennisEnabled(env)) return env;
+  const code = String(body?.leagueCode || "").trim().toUpperCase();
+  if (!code || !(await env.KV.get(tleagueKey(code)))) return env;
+  return tennisEnv(env, "reset");
 }
 
 async function route(request, env) {
@@ -4888,7 +4914,7 @@ async function route(request, env) {
       if (path === "/league/slate") return await setSlate(env, body);
       if (path === "/league/weekly-rule") return await setWeeklyRule(env, body);
       if (path === "/league/custom-mix") return await setCustomMix(env, body);
-      if (path === "/account/delete") return await deleteAccount(env, body);
+      if (path === "/account/delete") return await deleteAccountRoute(env, body);
       if (path === "/restore") return await restore(env, body);
       if (path === "/pick") return await savePick(env, body);
       if (path === "/push-token") return await savePushToken(env, body);
@@ -4900,7 +4926,7 @@ async function route(request, env) {
       if (path === "/admin/round-slots") return await roundSlotsAdmin(env, body);
       if (path === "/league/leave") return await leaveLeague(env, body);
       if (path === "/settle") return await settle(env, body);
-      if (path === "/admin/recovery-reset") return await recoveryReset(env, request, body);
+      if (path === "/admin/recovery-reset") return await recoveryReset(await recoveryResetEnv(env, body), request, body);
       // v1.12 tennis writes. Flag off: falls through to the ordinary 404 below.
       if (path.startsWith("/tennis/") && tennisEnabled(env)) {
         const tennis = await tennisLeagueRoute(env, "POST", path, url, body, tennisDeps());

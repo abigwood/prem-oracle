@@ -108,6 +108,10 @@ async function run(modules) {
     ["/tennis/league/kick", { uid: "m1", code: "AAAAAA", memberUid: ME }],
     ["/tennis/league/publish", { uid: "m1", code: "AAAAAA", day: 1, matchIds: [] }],
     ["/tennis/pick", { uid: ME, code: "AAAAAA", matchId: "1", a: 3, b: 0 }],
+    // Phase 2a fixes: tennis league delete, and the football routes they extend.
+    ["/tennis/league/delete", { uid: "m1", code: "AAAAAA" }],
+    ["/admin/recovery-reset", { requestId: "0f8fad5b-d9cb-469f-a165-70867728950e", leagueCode: "AAAAAA", memberUid: "m2" }],
+    ["/account/delete", { uid: "m4" }],
   ];
   for (const [p, b] of posts) out.push([`POST ${p}`, await raw(s, modules, "POST", p, b)]);
   out.push(["GET after writes /picks", await raw(s, modules, "GET", q(`/picks?uid=${ME}`, "1.11.0"))]);

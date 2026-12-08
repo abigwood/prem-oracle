@@ -1,15 +1,14 @@
 // v1.12 darts: the pure rules for the Worlds.
 //   picks   the winner on the round's sets-to-win (N), the loser on 0..N-1, either player
 //   score   5 exact · 2 right winner · 0 otherwise · void (0 for all) for a walkover/withdrawal
-//   a day   the league's matches-a-day (4, 6 or 8, default 4) chosen by the admin; a day with no
-//           more matches than that, or with any match from the fourth round on, plays them all
-//   Oracle  the top seeds: best seed in the match, then combined seeds, unseeded last, then
-//           the earlier session and the order of play
-//   cut-off 2 hours before the day's first session
+//   a day   every match counts by default (8 in R1–R2 … 1 on the final); the admin may untick
+//           any before the cut-off (football's "Set the games": at least one, at most all)
+//   cut-off 2 hours before the day's first session: a day the admin hasn't set publishes all
+//           of its matches then (each as soon as both its players are known)
 
-export const DEFAULT_PER_DAY = 4;
-export const PER_DAY_CHOICES = [4, 6, 8];
-const UNSEEDED = 999;
+// Leagues made by builds 61–63 carry a perDay (4 / 6 / 8): it is ignored. Those builds
+// read a league's perDay for "N a day", so the server still sends one (LEGACY_PER_DAY).
+export const LEGACY_PER_DAY = 8;
 const HOUR_MS = 3_600_000;
 
 export const isWalkover = (m) => m.status === "walkover";
@@ -36,28 +35,17 @@ export function score(pick, match) {
   return { points: pickWinner === winner ? 2 : 0 };
 }
 
-/** How many of a day's matches a league plays, and who chooses them. */
-export function dayRule(dayMatches, perDay = DEFAULT_PER_DAY) {
-  const n = PER_DAY_CHOICES.includes(perDay) ? perDay : DEFAULT_PER_DAY;
-  if (dayMatches.length <= n || dayMatches.some((m) => m.round >= 4)) return { mode: "all", count: dayMatches.length };
-  return { mode: "admin", count: n };
+/**
+ * A day: every match, and the admin may choose fewer (`choose`). mode "all" keeps
+ * builds 61–63 on their all-matches path (no 4 / 6 picker).
+ */
+export function dayRule(dayMatches) {
+  return { mode: "all", count: dayMatches.length, choose: true, min: 1, max: dayMatches.filter((m) => !isWalkover(m)).length };
 }
 
-function rankKey(m) {
-  const seeds = [m.p1?.seed, m.p2?.seed].filter((s) => Number.isInteger(s));
-  return [
-    seeds.length ? 0 : 1,
-    seeds.length ? Math.min(...seeds) : UNSEEDED,
-    (m.p1?.seed ?? UNSEEDED) + (m.p2?.seed ?? UNSEEDED),
-    m.startUtc || "~",
-    m.no ?? 0,
-  ];
-}
-const cmp = (x, y) => { for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1; return 0; };
-
-/** The Oracle's choice: the day's top-seeded `count` matches (never a walkover). */
-export function autoPick(dayMatches, count) {
-  return dayMatches.filter((m) => !isWalkover(m)).map((m) => [rankKey(m), m]).sort((a, b) => cmp(a[0], b[0])).slice(0, count).map(([, m]) => m);
+/** The Oracle's choice when nobody chose: every match of the day (never a walkover). */
+export function autoPick(dayMatches) {
+  return dayMatches.filter((m) => !isWalkover(m));
 }
 
 export function cutOff(_dayMatches, lockUtc) {

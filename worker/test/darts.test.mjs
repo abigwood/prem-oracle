@@ -83,20 +83,14 @@ test("rules: picks are the winner on the round's number and the loser below it; 
   assert.deepEqual(score({ a: 3, b: 0 }, m(3, null, null, "live")), { points: null, pending: true });
 });
 
-test("rules: matches a day (4, 6 or 8), every match when the day has no more than that or any fourth-round-on match; the Oracle's top seeds", () => {
-  const ms = (n, round = 1) => Array.from({ length: n }, (_, i) => ({ id: `x${i}`, no: i + 1, round, status: "scheduled", startUtc: `2025-12-1${i < 4 ? 2 : 3}T12:00:00Z`, p1: { name: `A${i}`, seed: i % 3 === 0 ? i + 1 : null }, p2: { name: `B${i}`, seed: null } }));
-  assert.deepEqual(dayRule(ms(8), 4), { mode: "admin", count: 4 });
-  assert.deepEqual(dayRule(ms(8), 6), { mode: "admin", count: 6 });
-  assert.deepEqual(dayRule(ms(4), 4), { mode: "all", count: 4 });
-  assert.deepEqual(dayRule(ms(6, 3), 6), { mode: "all", count: 6 });
-  assert.deepEqual(dayRule(ms(6, 3), 4), { mode: "admin", count: 4 });
-  assert.deepEqual(dayRule([...ms(4, 3), ...ms(2, 4)], 4), { mode: "all", count: 6 }); // the mixed R3/R4 day
-  assert.deepEqual(dayRule(ms(8), 5), { mode: "admin", count: 4 }); // only 4, 6 or 8
-  // 8: every match of an 8-match R1–R2 day, automatically; a longer day still has 8 chosen.
-  assert.deepEqual(dayRule(ms(8), 8), { mode: "all", count: 8 });
-  assert.deepEqual(dayRule(ms(10), 8), { mode: "admin", count: 8 });
-  // Top seeds: seeded matches by best seed, then unseeded by session and order.
-  assert.deepEqual(autoPick(ms(8), 4).map((m) => m.p1.name), ["A0", "A3", "A6", "A1"]);
+test("rules: every match of a day by default, the admin may choose fewer (1 to all); unset, the Oracle sets them all", () => {
+  const ms = (n, round = 1) => Array.from({ length: n }, (_, i) => ({ id: `x${i}`, no: i + 1, round, status: "scheduled", startUtc: "2025-12-12T12:00:00Z", p1: { name: `A${i}` }, p2: { name: `B${i}` } }));
+  assert.deepEqual(dayRule(ms(8)), { mode: "all", count: 8, choose: true, min: 1, max: 8 });
+  assert.deepEqual(dayRule(ms(6, 3)), { mode: "all", count: 6, choose: true, min: 1, max: 6 });
+  assert.deepEqual(dayRule(ms(1, 7)), { mode: "all", count: 1, choose: true, min: 1, max: 1 });
+  const wo = [...ms(3), { id: "w", no: 9, round: 1, status: "walkover" }];
+  assert.equal(dayRule(wo).max, 3);
+  assert.deepEqual(autoPick(wo).map((m) => m.id), ["x0", "x1", "x2"]);
 });
 
 // ── the hold ─────────────────────────────────────────────────────────────
@@ -189,8 +183,11 @@ async function replay() {
         const uid = name === "L4" ? "a1" : "b1";
         const opts = await w.get(`/darts/league/${L[name]}/day/${d.day}/options?uid=${uid}`);
         assert.equal(opts.status, 200, JSON.stringify(opts.body));
-        let ids = opts.body.preTicked;
-        // On 20 Dec the L4 admin picks the Clayton–Taylor match (which becomes a walkover).
+        assert.equal(opts.body.canPublish, true);
+        assert.deepEqual(opts.body.preTicked.length, opts.body.rule.max);   // every match pre-ticked
+        // The admin unticks some: L4 keeps 4, L6 keeps 6.
+        let ids = opts.body.preTicked.slice(0, name === "L4" ? 4 : 6);
+        // On 20 Dec the L4 admin keeps the Clayton–Taylor match (which becomes a walkover).
         if (d.date === "2025-12-20" && name === "L4" && !ids.includes("worlds-2026-072")) ids = [...ids.slice(0, ids.length - 1), "worlds-2026-072"];
         const pub = await w.post("/darts/league/publish", { uid, code: L[name], day: d.day, matchIds: ids });
         assert.equal(pub.status, 200, JSON.stringify(pub.body));
@@ -253,31 +250,27 @@ async function replay() {
   return REPLAY;
 }
 
-test("replay: 20 days settle in both leagues; 4 vs 6 a day; admin, Oracle at the cut-off, and all-match days", async () => {
+test("replay: 20 days settle in both leagues; the admin's days as they chose them, every other day in full from the cut-off", async () => {
   const { w, L, log } = await replay();
   for (const d of DAYS) {
-    for (const [name, perDay] of [["L4", 4], ["L6", 6]]) {
+    for (const name of ["L4", "L6"]) {
       const sel = w.kvJson(dselKey(L[name], d.day));
       assert.ok(sel, `${name} day ${d.day} published`);
-      const rule = dayRule(d.matches.map((m) => ({ ...m })), perDay);
-      const expectedSource = rule.mode === "all" ? "auto" : (ADMIN_DAYS[name].includes(d.date) ? "admin" : "oracle");
-      assert.equal(sel.source, expectedSource, `${name} day ${d.day} (${d.date}) source`);
-      assert.equal(sel.matchIds.length, rule.count, `${name} day ${d.day} count`);
+      if (ADMIN_DAYS[name].includes(d.date)) {
+        assert.equal(sel.source, "admin", `${name} day ${d.day} (${d.date}) source`);
+        assert.deepEqual(sel.matchIds, log.published[`${name}:${d.day}`]);
+      } else {
+        assert.equal(sel.source, "auto", `${name} day ${d.day} (${d.date}) source`);
+        // Every match that was played (a walkover drops out), and nothing before the cut-off.
+        const played = d.matches.filter((m) => !m.walkover).map((m) => `worlds-2026-${String(m.no).padStart(3, "0")}`);
+        for (const id of played) assert.ok(sel.matchIds.includes(id), `${name} day ${d.day} holds ${id}`);
+        assert.ok(Date.parse(sel.publishedAt) >= d.first - 2 * HOUR, `${name} day ${d.day} not before the cut-off`);
+      }
       assert.ok(w.kvJson(ddayKey(L[name], d.day)), `${name} day ${d.day} settled`);
-      if (sel.source === "oracle") assert.ok(Date.parse(sel.publishedAt) >= d.first - 2 * HOUR && Date.parse(sel.publishedAt) < d.first, `${name} day ${d.day} Oracle at the cut-off`);
     }
   }
-  // L4 plays 4 on a 4-match night and 4 of 8; L6 every match on the 6-match R3 nights.
-  assert.equal(w.kvJson(dselKey(L.L4, DAYS.find((x) => x.date === "2025-12-27").day)).matchIds.length, 4);
-  assert.equal(w.kvJson(dselKey(L.L6, DAYS.find((x) => x.date === "2025-12-27").day)).source, "auto");
-  // The Oracle's choice is the top seeds.
-  const d2 = DAYS.find((x) => x.date === "2025-12-13");
-  const oracle = w.kvJson(dselKey(L.L4, d2.day)).matchIds.map((id) => byNo.get(Number(id.slice(-3))));
-  const seedsOf = (m) => [SEEDS.get(nameKey(m.p1.name)), SEEDS.get(nameKey(m.p2.name))].filter((s) => s != null);
-  const best = (m) => Math.min(999, ...seedsOf(m));
-  const allBest = d2.matches.map(best).sort((a, b) => a - b).slice(0, 4);
-  assert.deepEqual(oracle.map(best).sort((a, b) => a - b), allBest);
-  assert.ok(log.published["L4:2"]);
+  assert.equal(log.published["L4:2"].length, 4);
+  assert.equal(w.kvJson(dselKey(L.L4, DAYS.find((x) => x.date === "2025-12-27").day)).source, "auto");
 });
 
 test("replay: per-session locks and reveals on the mixed R3/R4 night (29 Dec)", async () => {
@@ -377,23 +370,47 @@ test("replay: Wikipedia — the revision checked first, the page re-parsed only 
 
 // ── leagues, flags, settings ─────────────────────────────────────────────
 
-test("leagues: matches a day is 4, 6 or 8 (4 by default), changed by the admin, effective from the next unpublished day", async () => {
+test("leagues: no matches-a-day setting — a perDay from builds 61–63 is accepted and ignored; the admin sets 1 to all of a day before the cut-off, changes it until the lock", async () => {
   const w = makeWorld();
   w.clock = Date.parse("2025-12-09T12:00:00Z");
   await w.tick(w.clock);
   const c = await w.post("/darts/league", { uid: "s1", nickname: "Sam", event: "worlds", year: 2026 });
-  assert.deepEqual([c.status, c.body.perDay, c.body.sport, c.body.event], [200, 4, "darts", "worlds"]);
-  assert.equal((await w.post("/darts/league", { uid: "s2", nickname: "Sue", perDay: 5 })).status, 400);
-  const eight = await w.post("/darts/league", { uid: "s3", nickname: "Gaz", perDay: 8 });
-  assert.deepEqual([eight.status, eight.body.perDay], [200, 8]);
+  assert.deepEqual([c.status, c.body.perDay, c.body.sport, c.body.event], [200, 8, "darts", "worlds"]);
+  assert.equal((await w.post("/darts/league", { uid: "s2", nickname: "Sue", perDay: 5 })).status, 200);
   assert.equal((await w.post("/darts/league/settings", { uid: "nobody", code: c.body.code, perDay: 6 })).status, 403);
   const s = await w.post("/darts/league/settings", { uid: "s1", code: c.body.code, perDay: 6 });
-  assert.deepEqual([s.status, s.body.perDay], [200, 6]);
-  const opts = await w.get(`/darts/league/${c.body.code}/day/2/options?uid=s1`);
-  assert.deepEqual(opts.body.rule, { mode: "admin", count: 6 });
-  assert.equal(opts.body.preTicked.length, 6);
+  assert.deepEqual([s.status, s.body.perDay], [200, 8]);
+  assert.equal((await w.get("/darts/event")).body.perDayChoices, undefined);
+  const d2 = DAYS.find((x) => x.date === "2025-12-13");
+  const opts = await w.get(`/darts/league/${c.body.code}/day/${d2.day}/options?uid=s1`);
+  assert.deepEqual(opts.body.rule, { mode: "all", count: 8, choose: true, min: 1, max: 8 });
+  assert.deepEqual([opts.body.preTicked.length, opts.body.canPublish, opts.body.canSwap, opts.body.dayNumber], [8, true, false, 3]);
+  // Nothing publishes on its own before the cut-off.
+  assert.equal((await w.get(`/darts/league/${c.body.code}/day/${d2.day}?uid=s1`)).body.selection, null);
+  const pub = (ids) => w.post("/darts/league/publish", { uid: "s1", code: c.body.code, day: d2.day, matchIds: ids });
+  assert.equal((await pub([])).status, 400);
+  assert.equal((await w.post("/darts/league/publish", { uid: "s2", code: c.body.code, day: d2.day, matchIds: opts.body.preTicked.slice(0, 2) })).status, 403);
+  const three = await pub(opts.body.preTicked.slice(0, 3));
+  assert.deepEqual([three.status, three.body.source, three.body.matchIds.length], [200, "admin", 3]);
+  // Changed before the lock: to five (a different count is fine, as in football).
+  const five = await pub(opts.body.preTicked.slice(2, 7));
+  assert.deepEqual([five.status, five.body.swapped, five.body.matchIds.length], [200, true, 5]);
+  const view = await w.get(`/darts/league/${c.body.code}/day/${d2.day}?uid=s1`);
+  assert.deepEqual([view.body.selection.source, view.body.matches.length, view.body.canPublish, view.body.canSwap], ["admin", 5, false, true]);
+  // The cut-off passes and the tick runs: the admin's five stand (never topped up to eight).
+  await w.tick(d2.first - 2 * HOUR + MIN);
+  assert.equal(w.kvJson(dselKey(c.body.code, d2.day)).matchIds.length, 5);
+  // Another day, unset at its cut-off: all of it, from the Oracle.
+  const d3 = DAYS.find((x) => x.date === "2025-12-14");
+  const late = await w.post("/darts/league/publish", { uid: "s1", code: c.body.code, day: d3.day, matchIds: ["worlds-2026-001"] });
+  assert.equal(late.status, 400);   // not a match of that day
+  await w.tick(d3.first - 2 * HOUR + MIN);
+  const auto = w.kvJson(dselKey(c.body.code, d3.day));
+  assert.deepEqual([auto.source, auto.matchIds.length], ["auto", d3.matches.length]);
+  const afterCut = await w.post("/darts/league/publish", { uid: "s1", code: c.body.code, day: d3.day, matchIds: auto.matchIds.slice(0, 2) });
+  assert.equal(afterCut.status, 200);   // still before the lock: the admin may change the day
   const meta = w.kv.meta.get(dleagueKey(c.body.code));
-  assert.deepEqual(meta, { event: "worlds", year: 2026, perDay: 6 });
+  assert.deepEqual(meta, { event: "worlds", year: 2026 });
 });
 
 test("Add darts to a football league: admin only, same members and nicknames; /darts/me offers it", async () => {
@@ -404,12 +421,12 @@ test("Add darts to a football league: admin only, same members and nicknames; /d
   assert.deepEqual((await w.get("/darts/me?uid=f1")).body.canAddDarts, [{ code: fb.body.code, name: "Sunday Lot", members: 3 }]);
   assert.equal((await w.post("/darts/league/link", { uid: "f2", code: fb.body.code })).status, 403);
   const link = await w.post("/darts/league/link", { uid: "f1", code: fb.body.code, perDay: 6 });
-  assert.deepEqual([link.status, link.body.event, link.body.year, link.body.perDay, link.body.members], [200, "worlds", 2027, 6, 3]);
+  assert.deepEqual([link.status, link.body.event, link.body.year, link.body.perDay, link.body.members], [200, "worlds", 2027, 8, 3]);
   const sum = await w.get(`/darts/league/${link.body.code}?uid=f3`);
   assert.deepEqual(sum.body.members.map((m) => m.nick).sort(), ["Gus", "Hal", "Ivy"]);
   assert.deepEqual(sum.body.skin, { header: "#16181D", accent: "#E2231A", accentDeep: "#A3140F", underline: "#A3140F", green: "#1A8F4A", background: "#F5F3EE" });
   const me = (await w.get("/darts/me?uid=f2")).body;
-  assert.deepEqual([me.leagues[0].code, me.leagues[0].perDay, me.event.name, me.canAddDarts], [link.body.code, 6, "the Worlds", []]);
+  assert.deepEqual([me.leagues[0].code, me.leagues[0].perDay, me.event.name, me.canAddDarts], [link.body.code, 8, "the Worlds", []]);
   // Football untouched; the code space is shared and each join refuses the other sport's code.
   assert.deepEqual(w.kvJson("user:f2").leagues, [fb.body.code]);
   assert.deepEqual((await w.post("/join", { uid: "z1", code: link.body.code, nick: "Zed" })).status, 404);
@@ -453,29 +470,24 @@ test("darts cron: flag off does nothing; outside the window never polls; in the 
   assert.equal(w.calls.revisions, 4);
 });
 
-test("all-match days publish each match as soon as both its players are known; picks for it open then", async () => {
+test("a day unset at its cut-off publishes in full then (each match once both its players are known); nothing before; picks open then", async () => {
   const w = makeWorld();
   w.clock = Date.parse("2025-12-27T09:00:00Z");
   const c = await w.post("/darts/league", { uid: "g1", nickname: "Gil", event: "worlds", year: 2026 });
   const d30 = DAYS.find((x) => x.date === "2025-12-30");
-  const r4 = d30.matches;
-  // Partway through round 3: only the R4 matches whose two R3 feeders are over.
-  const mid = Date.parse("2025-12-28T18:00:00Z");
-  await w.tick(mid);
-  const partial = await w.get(`/darts/league/${c.body.code}/day/${d30.day}?uid=g1`);
-  const knownNow = partial.body.matches.map((m) => m.no);
-  assert.ok(knownNow.length > 0 && knownNow.length < r4.length, `known ${knownNow.length} of ${r4.length}`);
-  assert.equal(partial.body.selection.source, "auto");
-  const m0 = partial.body.matches[0];
-  assert.equal((await w.post("/darts/pick", { uid: "g1", code: c.body.code, matchId: m0.id, a: 4, b: 2 })).status, 200);
-  const unknown = r4.find((m) => !knownNow.includes(m.no));
-  assert.equal((await w.post("/darts/pick", { uid: "g1", code: c.body.code, matchId: `worlds-2026-${String(unknown.no).padStart(3, "0")}`, a: 4, b: 2 })).status, 409);
-  // Once round 3 is over, the day holds every match.
-  const later = Date.parse("2025-12-30T08:00:00Z");
-  await w.tick(later);
+  const ids = (ms) => ms.map((m) => m.no).sort((a, b) => a - b);
+  // Partway through round 3, and well before the cut-off: nothing yet (the admin may still choose).
+  await w.tick(Date.parse("2025-12-28T18:00:00Z"));
+  const early = await w.get(`/darts/league/${c.body.code}/day/${d30.day}?uid=g1`);
+  assert.deepEqual([early.body.selection, early.body.matches.length, early.body.canPublish], [null, 0, true]);
+  // The cut-off: every match of the day.
+  await w.tick(d30.first - 2 * HOUR + MIN);
   const full = await w.get(`/darts/league/${c.body.code}/day/${d30.day}?uid=g1`);
-  assert.deepEqual(full.body.matches.map((m) => m.no).sort((a, b) => a - b), r4.map((m) => m.no).sort((a, b) => a - b));
-  assert.ok(full.body.selection.version >= 2);
+  assert.deepEqual([full.body.selection.source, ids(full.body.matches)], ["auto", ids(d30.matches)]);
+  const m0 = full.body.matches[0];
+  assert.equal((await w.post("/darts/pick", { uid: "g1", code: c.body.code, matchId: m0.id, a: m0.needSets, b: 0 })).status, 200);
+  const events = (await w.get(`/darts/league/${c.body.code}/events?uid=g1`)).body.events;
+  assert.ok(events.some((e) => e.type === "day_auto_published" && e.day === d30.day));
 });
 
 test("/sports: TENNIS_HOME=soon adds a Tennis placeholder after Darts (Oz colours, public names only) while every /tennis route stays off", async () => {

@@ -178,6 +178,16 @@ const hasPlayers = (m) => !!(m.p1?.name && m.p2?.name);
  */
 const autoIdsOf = (S, ms) => (S.autoPartial ? playable(S, ms).filter(hasPlayers) : playable(S, ms)).map((m) => m.id);
 const autoReady = (S, ms) => (S.autoPartial ? autoIdsOf(S, ms).length > 0 : S.known(ms));
+/** An all-matches day the admin may cut down (darts): the rule says `choose`. */
+const trims = (S, rule) => !!(S.adminTrim && rule?.choose);
+/** The day's number among the days with play (Day 1 … Day N), for the app and the web alike. */
+export const dayNumberOf = (data, day) => (data.days.indexOf(day) + 1) || null;
+/** The admin may set (or change) the day: before the cut-off unpublished; until the lock once set. */
+function adminCanSet(S, rule, sel, co, lockUtc, nowMs) {
+  if (rule.mode === "admin") return { canPublish: !sel && !!co && nowMs < Date.parse(co.cutOffUtc), canSwap: !!sel && !!lockUtc && nowMs < Date.parse(lockUtc) };
+  if (trims(S, rule)) return { canPublish: !sel && !!co && nowMs < Date.parse(co.cutOffUtc), canSwap: !!sel && !!lockUtc && nowMs < Date.parse(lockUtc) };
+  return { canPublish: false, canSwap: false };
+}
 
 /**
  * The day's selection, made on READ if the cron has not got to this league yet:
@@ -209,6 +219,8 @@ async function ensureSelection(S, env, league, day, data, nowMs) {
     return made;
   }
   if (!autoReady(S, ms)) return null;
+  // Darts: the admin has until the cut-off; only then does the whole day publish.
+  if (S.autoAtCutOff && nowMs < Date.parse(S.cutOff(ms, lockUtc).cutOffUtc)) return null;
   const ids = autoIdsOf(S, ms);
   const made = await writeSelection(S, env, league, day, ids, "auto", null, nowMs, null);
   await recordEvent(S, env, league.code, "day_auto_published", day, { matchIds: ids, onRead: true, notify: ["members"] }, nowMs);
@@ -362,7 +374,7 @@ async function leagueSummary(S, env, league, uid, deps, nowMs) {
     const ms = data.byDay.get(day);
     const lockUtc = firstLock(S, data, day);
     const sel = await getJ(env, K.sel(league.code, day));
-    days.push({ day, date: ms[0].tournamentDay, rule: S.rule(ms, league), lockUtc, locked: lockUtc ? nowMs >= Date.parse(lockUtc) : false,
+    days.push({ day, dayNumber: dayNumberOf(data, day), date: ms[0].tournamentDay, rule: S.rule(ms, league), lockUtc, locked: lockUtc ? nowMs >= Date.parse(lockUtc) : false,
       published: !!sel, source: sel?.source || null, settled: !!(await env.KV.get(K.day(league.code, day))),
       ...(S.daySummary ? S.daySummary(groupsOf(S, data, day), nowMs) : {}) });
   }
@@ -383,10 +395,11 @@ async function dayOptions(S, env, league, day, uid, nowMs) {
   const sel = await ensureSelection(S, env, league, day, data, nowMs);
   const locked = lockUtc ? nowMs >= Date.parse(lockUtc) : false;
   const preTicked = rule.mode === "admin" ? S.autoPick(ms, league, rule).map((m) => m.id) : playable(S, ms).map((m) => m.id);
+  const can = adminCanSet(S, rule, sel, co, lockUtc, nowMs);
   return { status: 200, body: {
-    code: league.code, day, date: ms[0].tournamentDay, rule, lockUtc, cutOffUtc: co?.cutOffUtc ?? null, locked,
-    canPublish: rule.mode === "admin" && !sel && !!co && nowMs < Date.parse(co.cutOffUtc),
-    canSwap: rule.mode === "admin" && !!sel && !locked,
+    code: league.code, day, dayNumber: dayNumberOf(data, day), date: ms[0].tournamentDay, rule, lockUtc, cutOffUtc: co?.cutOffUtc ?? null, locked,
+    canPublish: can.canPublish,
+    canSwap: can.canSwap,
     preTicked, selection: sel ? { matchIds: sel.matchIds, source: sel.source, version: sel.version } : null, matches: ms,
   } };
 }
@@ -396,6 +409,39 @@ async function dayOptions(S, env, league, day, uid, nowMs) {
  * exactly the rule's count, all on that day, none started; a first publish
  * before the cut-off; a swap until the day's first lock.
  */
+/**
+ * Darts (S.adminTrim): the admin sets the day's matches — at least one, at most
+ * every playable match — before the cut-off, and may change them until the
+ * day's first lock (football's "Set the games").
+ */
+async function publishTrimmed(S, env, league, day, ms, lockUtc, prev, body, uid, deps, nowMs) {
+  const K = keysFor(S);
+  const ids = [...new Set((Array.isArray(body.matchIds) ? body.matchIds : []).map(String))];
+  const max = playable(S, ms).length;
+  if (ids.length < 1 || ids.length > max) return deps.json({ error: `choose between 1 and ${max} matches` }, 400, env);
+  const byId = new Map(ms.map((m) => [m.id, m]));
+  for (const id of ids) {
+    const m = byId.get(id);
+    if (!m) return deps.json({ error: "every match must be on that day", matchId: id }, 400, env);
+    if (S.isWalkover(m)) return deps.json({ error: "that match is a walkover", matchId: id }, 409, env);
+    if (m.status !== "scheduled" || (m.startUtc && nowMs >= Date.parse(m.startUtc))) return deps.json({ error: "that match has started", matchId: id }, 409, env);
+  }
+  if (!prev) {
+    const co = S.cutOff(ms, lockUtc);
+    if (nowMs >= Date.parse(co.cutOffUtc)) return deps.json({ error: "the cut-off has passed; every match counts", cutOffUtc: co.cutOffUtc }, 409, env);
+    const sel = await writeSelection(S, env, league, day, ids, "admin", uid, nowMs, null);
+    await recordEvent(S, env, league.code, "day_published", day, { by: uid, matchIds: ids, notify: ["members"] }, nowMs);
+    return deps.json({ ok: true, day, matchIds: sel.matchIds, source: sel.source, version: sel.version }, 200, env);
+  }
+  const removed = prev.matchIds.filter((id) => !ids.includes(id));
+  const added = ids.filter((id) => !prev.matchIds.includes(id));
+  if (!removed.length && !added.length) return deps.json({ ok: true, unchanged: true, day, matchIds: prev.matchIds, source: prev.source, version: prev.version }, 200, env);
+  const sel = await writeSelection(S, env, league, day, ids, "admin", uid, nowMs, prev);
+  const dropped = removed.length ? await dropPicks(S, env, league, day, removed, deps) : 0;
+  await recordEvent(S, env, league.code, "day_swapped", day, { by: uid, out: removed, in: added, droppedPicks: dropped, notify: ["members"] }, nowMs);
+  return deps.json({ ok: true, swapped: true, day, matchIds: sel.matchIds, source: sel.source, version: sel.version, out: removed, in: added }, 200, env);
+}
+
 async function publishDay(S, env, body, deps, nowMs) {
   const uid = String(body.uid || "").trim();
   const league = await loadLeague(S, env, upper(body.code));
@@ -413,6 +459,7 @@ async function publishDay(S, env, body, deps, nowMs) {
   // A published day keeps its own shape: a swap changes WHICH matches, never how
   // many (a later change of a league setting applies from the next unpublished day).
   const base = S.rule(ms, league);
+  if (trims(S, base)) return publishTrimmed(S, env, league, day, ms, lockUtc, prev, body, uid, deps, nowMs);
   const rule = !prev ? base
     : prev.source === "auto" ? { mode: "all", count: prev.matchIds.length }
     : { mode: "admin", count: prev.matchIds.length };
@@ -500,10 +547,11 @@ async function dayView(S, env, league, day, uid, deps, nowMs) {
   }
   const co = lockUtc ? S.cutOff(ms, lockUtc) : null;
   return { status: 200, body: {
-    code: league.code, ...S.evFields({ key: ev, year }), day, date: ms[0].tournamentDay, rule: S.rule(ms, league),
+    code: league.code, ...S.evFields({ key: ev, year }), day, dayNumber: dayNumberOf(data, day), date: ms[0].tournamentDay, rule: S.rule(ms, league),
     lockUtc, cutOffUtc: co?.cutOffUtc ?? null, locked, revealed: locked,
-    // The admin can still set this day: an admin day, unpublished, before its cut-off (the server's clock).
-    canPublish: league.owner === uid && S.rule(ms, league).mode === "admin" && !sel && !!co && nowMs < Date.parse(co.cutOffUtc),
+    // The admin can still set this day: unpublished, before its cut-off (the server's clock).
+    canPublish: league.owner === uid && adminCanSet(S, S.rule(ms, league), sel, co, lockUtc, nowMs).canPublish,
+    ...(league.owner === uid && trims(S, S.rule(ms, league)) ? { canSwap: adminCanSet(S, S.rule(ms, league), sel, co, lockUtc, nowMs).canSwap } : {}),
     ...(S.daySummary ? S.daySummary(groupsOf(S, data, day), nowMs) : {}),
     selection: sel ? { matchIds: sel.matchIds, source: sel.source, version: sel.version, voided: sel.voided || [], replaced: sel.replaced || [] } : null,
     matches: out, myPicks: my, mates,
@@ -535,8 +583,8 @@ async function tables(S, env, league, dayParam, deps) {
   const tour = tournamentTable(people, settled, day);
   const finalDone = data.finalDay != null && settled.some((d) => d.day === data.finalDay) && day >= data.finalDay;
   return { status: 200, body: {
-    code: league.code, day, settled: !!today,
-    today: { day, settled: !!today, voided: today?.voided || [], rows: todayRows },
+    code: league.code, day, dayNumber: dayNumberOf(data, day), settled: !!today,
+    today: { day, dayNumber: dayNumberOf(data, day), settled: !!today, voided: today?.voided || [], rows: todayRows },
     tournament: tour,
     podium: today ? podium(todayRows) : null,
     champion: finalDone ? champions(tour.rows) : null,
@@ -749,7 +797,7 @@ export async function leaguesTick(S, rawEnv, ev, year, nowMs, deps, { budget = T
       const add = (kind, prio, extra = {}) => items.push({ code, rank, d, rule, leagueStub, kind, prio: d.urgent ? 0 : prio, ...extra });
       if (nowMs < d.lockMs) {
         if (rule.mode === "admin" && nowMs >= d.cutMs && !st.pub[k]) add("oracle", 0);
-        if (rule.mode === "all" && d.known && st.auto[k] !== idsKey(d.autoIds)) add("auto", 1);
+        if (rule.mode === "all" && d.known && st.auto[k] !== idsKey(d.autoIds) && (!S.autoAtCutOff || nowMs >= d.cutMs)) add("auto", 1);
       }
       if (S.autoPartial && nowMs >= d.lockMs && nowMs < d.lastMs && rule.mode === "all" && d.known && st.auto[k] !== idsKey(d.autoIds)) add("auto", 1);
       if (nowMs < d.lockMs) {
@@ -767,7 +815,8 @@ export async function leaguesTick(S, rawEnv, ev, year, nowMs, deps, { budget = T
       const allRevealed = d.groups.every((g) => st.rev.includes(`${d.day}|${g.group}`));
       const byId = new Map(d.ms.map((m) => [m.id, m]));
       // An all-matches day settles only once it holds every playable match.
-      const complete = rule.mode !== "all" || !S.autoPartial || chosen.length >= d.allPlayable;
+      // (A day the admin cut down is complete with what they chose.)
+      const complete = rule.mode !== "all" || !S.autoPartial || chosen.length >= d.allPlayable || (st.src || {})[k] === "admin";
       if (nowMs >= d.lastMs && allRevealed && complete && chosen.length && chosen.every((id) => DONE.has(byId.get(id)?.status))) add("settle", 2);
     }
   }
@@ -798,7 +847,10 @@ export async function leaguesTick(S, rawEnv, ev, year, nowMs, deps, { budget = T
       st.pub[k] = sel.matchIds;
     } else if (it.kind === "auto") {
       const want = d.autoIds;
-      if (!sel || idsKey(sel.matchIds) !== idsKey(want)) {
+      if (sel && sel.source !== "auto") {
+        // The admin chose this day's matches: theirs stand, never topped up.
+        (st.src ||= {})[k] = sel.source;
+      } else if (!sel || idsKey(sel.matchIds) !== idsKey(want)) {
         const removed = sel ? sel.matchIds.filter((id) => !want.includes(id)) : [];
         const walkovers = removed.filter((id) => d.wos.includes(id));
         const first = !sel;
@@ -809,7 +861,7 @@ export async function leaguesTick(S, rawEnv, ev, year, nowMs, deps, { budget = T
         if (walkovers.length) await recordEvent(S, env, it.code, "walkover_replaced", d.day, { replaced: walkovers.map((id) => ({ out: id, in: null })), notify: ["admin"] }, nowMs);
       }
       st.auto[k] = idsKey(want);
-      st.pub[k] = want;
+      st.pub[k] = sel ? sel.matchIds : want;
     } else if (it.kind === "walkover") {
       if (sel) {
         const wo = S.walkovers(sel.matchIds, d.ms, nowMs, { lockUtc: d.lockUtc, league });
@@ -830,6 +882,7 @@ export async function leaguesTick(S, rawEnv, ev, year, nowMs, deps, { budget = T
         await recordEvent(S, env, it.code, "day_published_late", d.day, { matchIds: ids, notify: ["admin"] }, nowMs);
       }
       st.pub[k] = sel.matchIds;
+      if (sel.source !== "auto") (st.src ||= {})[k] = sel.source;
       st.rev.push(`${d.day}|${it.group.group}`);
       const ev2 = S.revealEvent(d, it.group);
       await recordEvent(S, env, it.code, ev2.type, d.day, { ...ev2.data, lockUtc: it.group.lockUtc, notify: ["members"] }, nowMs);

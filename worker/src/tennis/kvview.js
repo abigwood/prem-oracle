@@ -38,7 +38,7 @@
 // and the account's dartsLeagues; `sportKv(kv, SPORT_VIEWS.darts, mode)`.
 export const SPORT_VIEWS = {
   tennis: { p: "t", userField: "tennisLeagues", metadata: (v) => (v && v.slam ? { slam: v.slam, year: v.year } : undefined) },
-  darts: { p: "d", userField: "dartsLeagues", metadata: (v) => (v && v.event ? { event: v.event, year: v.year, perDay: v.perDay } : undefined) },
+  darts: { p: "d", userField: "dartsLeagues", metadata: (v) => (v && v.event ? { event: v.event, year: v.year } : undefined) },
 };
 
 const isUser = (key) => key.startsWith("user:");

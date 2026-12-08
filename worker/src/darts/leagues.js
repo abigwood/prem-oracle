@@ -1,7 +1,8 @@
 // v1.12 darts leagues: the shared league engine (../sports/engine.js) with the
-// darts DESCRIPTION — the Worlds, per-session locks and reveals, a league's
-// matches-a-day (4, 6 or 8), the top-seeds Oracle, sets-to-win by round, and
-// walkovers void (never replaced). Every route sits behind DARTS_ENABLED.
+// darts DESCRIPTION — the Worlds, per-session locks and reveals, every match of
+// a day by default (the admin may untick some before the cut-off; unset, the
+// day publishes in full at the cut-off), sets-to-win by round, and walkovers
+// void (never replaced). Every route sits behind DARTS_ENABLED.
 //
 // KV: dleague:, dlink:, dsel:, dday:, dcron:, dtrace:, dev:, dpicks:,
 // dintent:account:, user:<uid>.dartsLeagues — see the engine's header.
@@ -10,7 +11,7 @@ import { sportEnv, SPORT_VIEWS } from "../tennis/kvview.js";
 import { DARTS_EVENTS, DARTS_SKIN, NEED_SETS, ROUND_LABELS, currentOrNextEvent } from "./config.js";
 import { dsnapKey, dlocksKey, eventYear } from "./ingest.js";
 import { enrichDay as statsEnrichDay } from "./stats.js";
-import { DEFAULT_PER_DAY, PER_DAY_CHOICES, validatePick, pickError, score, dayRule, autoPick, cutOff, known, sessionLock, isWalkover } from "./logic.js";
+import { LEGACY_PER_DAY, validatePick, pickError, score, dayRule, autoPick, cutOff, known, sessionLock, isWalkover } from "./logic.js";
 import { SLAMS } from "../tennis/slams.js";
 
 function target(body, nowMs) {
@@ -22,11 +23,9 @@ function target(body, nowMs) {
   return c ? { key: c.key, year: c.year } : null;
 }
 
-/** The league's matches-a-day: 4, 6 or 8 (4 by default at creation; required when changed). */
-function leagueExtras(body, existing) {
-  if (body.perDay == null) return existing ? { error: "perDay must be 4, 6 or 8" } : { perDay: DEFAULT_PER_DAY };
-  const n = Number(body.perDay);
-  return PER_DAY_CHOICES.includes(n) ? { perDay: n } : { error: "perDay must be 4, 6 or 8" };
+/** No league settings any more: a perDay from builds 61–63 is accepted and ignored. */
+function leagueExtras() {
+  return { perDay: LEGACY_PER_DAY };
 }
 
 const sessionLabel = (name, start) => `${String(name || "").toUpperCase()} · ${start}`;
@@ -36,14 +35,16 @@ export const DARTS = {
   view: (env, mode) => sportEnv(env, SPORT_VIEWS.darts, mode),
   metadata: (league) => SPORT_VIEWS.darts.metadata(league),
   metaMatches: (meta, ev, year) => meta?.event === ev && Number(meta?.year) === year,
-  metaLeague: (meta, ev, year) => ({ event: ev, year, perDay: meta?.perDay ?? DEFAULT_PER_DAY }),
+  metaLeague: (meta, ev, year) => ({ event: ev, year }),
   ev: (league) => ({ key: league.event, year: league.year }),
   evFields: (e) => ({ event: e.key, year: e.year }),
   snapshotKey: dsnapKey, locksKey: dlocksKey,
   groupOf: (m) => m.session,
   groupLock: (ms) => sessionLock(ms),
-  rule: (ms, league) => dayRule(ms, league?.perDay ?? DEFAULT_PER_DAY),
-  autoPick: (ms, league, rule) => autoPick(ms, (rule || dayRule(ms, league?.perDay)).count),
+  rule: (ms) => dayRule(ms),
+  autoPick: (ms) => autoPick(ms),
+  adminTrim: true,    // an all-matches day the admin may cut down before the cut-off (and change until the lock)
+  autoAtCutOff: true, // …so nothing publishes on its own before the cut-off
   cutOff: (ms, lockUtc) => cutOff(ms, lockUtc),
   walkovers: null, // a walkover or withdrawal is void, never replaced
   autoPartial: true, // an all-matches day publishes each match once both its players are known
@@ -59,7 +60,7 @@ export const DARTS = {
   defaultName: () => "Darts Oracle",
   skin: () => ({ ...DARTS_SKIN }),
   leagueExtras,
-  publicExtras: (league) => ({ perDay: league.perDay ?? DEFAULT_PER_DAY }),
+  publicExtras: () => ({ perDay: LEGACY_PER_DAY }),   // builds 61–63 show "N a day"
   perMatchLock: true,
   daySummary: (groups, nowMs) => ({
     sessions: groups.map((g) => ({
@@ -96,7 +97,6 @@ function eventInfo(nowMs) {
   return {
     event: c ? DARTS.currentPublic(c) : { event: "worlds", year: null, name: DARTS_EVENTS.worlds.name, app: DARTS_EVENTS.worlds.app, phase: "coming_soon" },
     rounds: Object.entries(NEED_SETS).map(([r, need]) => ({ round: Number(r), label: ROUND_LABELS[r], needSets: need, bestOf: 2 * need - 1 })),
-    perDayChoices: PER_DAY_CHOICES, perDayDefault: DEFAULT_PER_DAY,
     skin: { ...DARTS_SKIN },
     credit: { text: "Draw & results: Wikipedia (CC BY-SA)", url: "https://www.wikipedia.org" },
   };

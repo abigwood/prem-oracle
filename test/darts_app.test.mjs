@@ -35,7 +35,7 @@ function sandbox({ storage = {}, view = "home", name = "Adam", codes = [], api =
     api: async (path, body) => { calls.push([body ? "POST" : "GET", path, body]); return api(path, body); },
   };
   vm.createContext(ctx);
-  vm.runInContext(`${SRC}\n;globalThis.__d = { darts, currentSport, setSport, sportOnLaunch, dartsOwns, sportHomeView, homeHeaderHtml, dartsTabHeaderHtml, dartsView, setChips, dartsRulesView, dartsPickerView, dartsLinkFromUrl, pickTonight, dartsPicksView, dartsLeagueView, dartsMatchView, currentDayView, dartsLockIn, dartsSyncDialog, dartsSheetBody, tennisSoonCard, tennisStartsText, dartsSessionLive };`, ctx);
+  vm.runInContext(`${SRC}\n;globalThis.__d = { darts, currentSport, setSport, sportOnLaunch, dartsOwns, sportHomeView, homeHeaderHtml, dartsTabHeaderHtml, dartsView, setChips, dartsRulesView, dartsPickerView, dartsLinkFromUrl, pickTonight, dartsPicksView, dartsLeagueView, dartsMatchView, currentDayView, dartsLockIn, dartsSyncDialog, dartsSheetBody, tennisSoonCard, tennisStartsText, dartsSessionLive, dartsInviteLink, dartsShareText };`, ctx);
   return { d: ctx.__d, ctx, store, calls, dom };
 }
 
@@ -524,4 +524,35 @@ test("23 · a saved pick never vanishes on a stale read (KV lag), and a failed s
   d3.darts.draft = { matchId: m3.id, a: 3, b: 0 };
   await d3.dartsLockIn(m3.id);
   assert.deepEqual(f3, ["Couldn't save your pick, try again — picks are locked for this session"]);
+});
+
+test("24 · darts links and previews: /prem-oracle/darts/?join=CODE everywhere, ?darts= still works, a football ?join= stays football; the darts page has its own preview", () => {
+  const { d } = sandbox();
+  assert.equal(d.dartsInviteLink("WK4EDQ"), "https://abigwood.github.io/prem-oracle/darts/?join=WK4EDQ");
+  assert.equal(d.dartsLinkFromUrl("https://abigwood.github.io/prem-oracle/darts/?join=wk4edq"), "WK4EDQ");
+  assert.equal(d.dartsLinkFromUrl("https://abigwood.github.io/prem-oracle/?darts=WK4EDQ"), "WK4EDQ");
+  assert.equal(d.dartsLinkFromUrl("https://abigwood.github.io/prem-oracle/?join=ABCDEF"), "", "football's ?join= is football's");
+  const page = readFileSync(new URL("../darts/index.html", import.meta.url), "utf8");
+  for (const want of [/og:title" content="Join a Darts Oracle league"/, /og:image" content="https:\/\/abigwood\.github\.io\/prem-oracle\/og\/og-darts\.png"/, /og:image:width" content="1200"/, /og:image:height" content="630"/,
+    /twitter:card" content="summary_large_image"/, /Call the sets\. Beat your mates\./, /"\.\.\/" \+ \(code \? "\?darts=" \+ encodeURIComponent\(code\) : ""\)/]) assert.match(page, want);
+  for (const banned of ["PDC", "Paddy", "Alexandra", "Ally Pally", "Premier League", "Prem Oracle"]) assert.ok(!page.includes(banned), banned);
+  const og = readFileSync(new URL("../scripts/og/invite-darts.html", import.meta.url), "utf8");
+  assert.match(og, /exact/);
+  assert.match(og, /winner/);
+  assert.doesNotMatch(og, /goal diff|\+1|result</);
+  // The text share: "Darts Oracle · <league> · Day N", the table, the darts link.
+  seededLeague(d);
+  assert.match(d.dartsShareText("DDDDDD", "Day 2", [{ placeLabel: "1", nick: "Adam", points: 7 }], "points"), /^Darts Oracle · Oche Club · Day 2\n1 Adam 7\nhttps:\/\/abigwood\.github\.io\/prem-oracle\/darts\/\?join=DDDDDD$/);
+});
+
+function seededLeague(d) {
+  d.darts.me = { leagues: [{ code: "DDDDDD", name: "Oche Club", isAdmin: false }], canAddDarts: [] };
+  try { d.ctx = null; } catch {}
+}
+
+test("24 · football's share cards and links are untouched (guard)", () => {
+  const APP = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.match(APP, /function inviteLinkFor\(code\) \{\n  const base = isNativeApp\(\) \? WEB_BASE : `\$\{location\.origin\}\$\{location\.pathname\}`;\n  return `\$\{base\}\?league=\$\{code\}`;\n\}/);
+  assert.match(APP, /ctx\.fillText\("PREM ORACLE", CARD_PAD, y \+ 62\);/);
+  assert.ok(!/DARTS ORACLE|darts\/\?join/.test(APP), "no darts in football's cards");
 });

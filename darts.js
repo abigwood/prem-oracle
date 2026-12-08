@@ -608,6 +608,7 @@ function dartsPicksView() {
     ${dartsAdminButton(view, league)}
     ${dartsSessions(view)}
     ${left ? `<button type="button" class="dk-cta" data-darts-match="${dEsc((view.matches || []).find((m) => !view.myPicks?.[m.id] && !m.locked && !m.void).id)}">Pick ${left} more</button>` : ""}
+    ${(view.matches || []).some((m) => m.locked) ? `<button type="button" class="dk-share-link" data-darts-share-day>⇧ Share my day</button>` : ""}
   </div>`;
 }
 
@@ -703,6 +704,7 @@ function dartsMatchView() {
     <div class="dk-chips">${chips}</div>
     ${mine && m.locked ? `<p class="dk-yours">Your pick ${mine.a}–${mine.b} ${pointsBadgeD(mine)}${m.status === "final" && m.provisional && mine.points != null ? ` <span class="dk-prov">provisional</span>` : ""}</p>` : ""}
     ${reveal}
+    ${m.locked && Array.isArray(mates) ? `<button type="button" class="dk-share-link" data-darts-share-match="${dEsc(m.id)}">⇧ Share this match</button>` : ""}
     ${m.locked || m.void
       ? `<button type="button" class="dk-cta" data-darts-back>Back to my picks</button>`
       : `<button type="button" class="dk-cta lock-pick-button" data-darts-lock="${dEsc(m.id)}"${saving || !shown ? " disabled" : ""}>${saving ? "Saving..." : mine ? "Update pick" : "Lock it in"}</button>`}
@@ -1095,18 +1097,81 @@ async function dartsPublish() {
 }
 
 
+/** The darts invite link: its own page (darts preview), e.g. https://abigwood.github.io/prem-oracle/darts/?join=CODE. */
+const DARTS_WEB_BASE = "https://abigwood.github.io/prem-oracle/darts/";
 function dartsInviteLink(code) {
-  const base = typeof isNativeApp === "function" && isNativeApp() && typeof WEB_BASE !== "undefined" ? WEB_BASE : `${location.origin}${location.pathname}`;
-  return `${base}?darts=${code}`;
+  return `${DARTS_WEB_BASE}?join=${encodeURIComponent(code)}`;
 }
 
+/** The day League's Day table shows (its stepper), and its "Day N · Sat 12 Dec" line. */
+function dartsShownDay(code = dartsCode()) {
+  const shown = darts.leagueDay ?? currentDayOf(code) ?? darts.selDay;
+  const d = (darts.summary[code]?.days || []).find((x) => x.day === shown);
+  const no = Number.isInteger(d?.dayNumber) ? d.dayNumber : dayNo(shown, code);
+  return { day: shown, no, date: d?.date || null, line: dCardDayLine(no, d?.date) };
+}
+
+/** The share text: "Darts Oracle · <league> · Day N", the table, and the darts link. */
+function dartsShareText(code, label, rows, key) {
+  const league = dartsLeague();
+  const lines = (rows || []).slice(0, 10).map((r) => `${r.placeLabel} ${r.nick} ${r[key]}`).join("\n");
+  return `Darts Oracle · ${league?.name || ""} · ${label}\n${lines || "Join us for the Worlds"}\n${dartsInviteLink(code)}`;
+}
+
+/** League's ⇧ Share: the Day table, the Tournament table (or the champion), or the latest podium — as a picture. */
 function dartsShareTable() {
   const code = dartsCode();
-  const league = dartsLeague();
-  const t = darts.tableTab === "tournament" ? darts.table[`${code}:latest`]?.tournament?.rows : darts.table[`${code}:${darts.selDay}`]?.today?.rows;
-  const key = darts.tableTab === "tournament" ? "total" : "points";
-  const lines = (t || []).slice(0, 10).map((r) => `${r.placeLabel} ${r.nick} ${r[key]}`).join("\n");
-  shareNow({ title: "Darts Oracle", text: `Darts Oracle · ${league?.name || ""} · ${darts.tableTab === "tournament" ? "the Worlds so far" : (currentDayView() ? dayName(currentDayView()) : "today")}\n${lines || "Join us for the Worlds"}`, url: dartsInviteLink(code) });
+  const name = dartsLeague()?.name || code;
+  const latest = darts.table[`${code}:latest`];
+  if (darts.tableTab === "tournament") {
+    const rows = latest?.tournament?.rows?.length ? latest.tournament.rows : zeroRows(code, "total");
+    const text = dartsShareText(code, "Tournament", rows, "total");
+    if (latest?.champion?.length) {
+      const top = rows[0]?.total;
+      dartsShareCard(drawDartsChampionCard({ league: name, code, champions: latest.champion, total: top }), `darts-oracle-champion-${code}.png`, text);
+      return;
+    }
+    dartsShareCard(drawDartsTableCard({ league: name, code, title: `Tournament · after ${dartsShownDay(code).line.split(" · ")[0]}`, rows, key: "total", showMove: true }), `darts-oracle-tournament-${code}.png`, text);
+    return;
+  }
+  if (darts.tableTab === "podiums") {
+    const d = [...(darts.summary[code]?.days || [])].reverse().find((x) => x.settled && !x.provisional && darts.table[`${code}:${x.day}`]?.podium);
+    if (d) {
+      const no = Number.isInteger(d.dayNumber) ? d.dayNumber : dayNo(d.day, code);
+      const t = darts.table[`${code}:${d.day}`];
+      dartsShareCard(drawDartsPodiumCard({ league: name, code, title: dCardDayLine(no, d.date), podium: t.podium }), `darts-oracle-day-${no}-podium-${code}.png`, dartsShareText(code, `Day ${no} podium`, t.today?.rows, "points"));
+      return;
+    }
+  }
+  const shown = dartsShownDay(code);
+  const t = darts.table[`${code}:${shown.day}`];
+  const rows = t?.settled && t?.today?.rows?.length ? t.today.rows : zeroRows(code, "points");
+  dartsShareCard(drawDartsTableCard({ league: name, code, title: `${shown.line}${t?.today?.provisional ? " · as it stands" : ""}`, rows, key: "points", showMove: false }),
+    `darts-oracle-day-${shown.no}-${code}.png`, dartsShareText(code, `Day ${shown.no}`, rows, "points"));
+}
+
+/** The opened match's ⇧ Share (after its lock): the result in sets with everyone's picks. */
+function dartsShareMatch(matchId) {
+  const code = dartsCode();
+  const view = currentDayView();
+  const m = (view?.matches || []).find((x) => x.id === matchId);
+  if (!m) return;
+  const mine = view.myPicks?.[m.id];
+  const me = { uid: uid(), nick: (typeof playerName !== "undefined" && playerName) || "You", a: mine?.a ?? null, b: mine?.b ?? null, points: mine?.points ?? null, exact: !!mine?.exact };
+  const rows = [me, ...(Array.isArray(view.mates?.[m.id]) ? view.mates[m.id] : [])];
+  const line = dCardDayLine(dayNo(view.day, code), view.date);
+  dartsShareCard(drawDartsMatchCard({ league: dartsLeague()?.name || code, code, dayLine: line, match: m, rows }), `darts-oracle-${m.id}.png`,
+    `Darts Oracle · ${dartsLeague()?.name || ""} · ${line.split(" · ")[0]}\n${m.p1?.name} ${m.status === "final" ? `${m.s1}–${m.s2}` : "v"} ${m.p2?.name}\n${dartsInviteLink(code)}`);
+}
+
+/** My Picks' ⇧ Share my day: each match, my pick, the result and my points. */
+function dartsShareMyDay() {
+  const code = dartsCode();
+  const view = currentDayView();
+  if (!view?.matches?.length) return;
+  const line = dCardDayLine(dayNo(view.day, code), view.date);
+  dartsShareCard(drawDartsMyDayCard({ league: dartsLeague()?.name || code, code, dayLine: line, matches: view.matches, myPicks: view.myPicks || {}, nick: (typeof playerName !== "undefined" && playerName) || "" }),
+    `darts-oracle-my-day-${view.day}-${code}.png`, `Darts Oracle · ${dartsLeague()?.name || ""} · ${line.split(" · ")[0]} · my picks\n${dartsInviteLink(code)}`);
 }
 
 // Every darts tap. Registered before app.js's handler (this file loads first),
@@ -1143,6 +1208,8 @@ document.addEventListener("click", (event) => {
     return;
   }
   if (on("[data-darts-share-table]")) { stop(); dartsShareTable(); return; }
+  if ((el = on("[data-darts-share-match]"))) { stop(); dartsShareMatch(el.dataset.dartsShareMatch); return; }
+  if (on("[data-darts-share-day]")) { stop(); dartsShareMyDay(); return; }
   if ((el = on("[data-darts-match]"))) { stop(); darts.matchOpen = el.dataset.dartsMatch; if (normaliseView(currentView) !== "picks") { navigateToView("picks"); darts.matchOpen = el.dataset.dartsMatch; } render({ scrollTop: true }); return; }
   if (on("[data-darts-back]")) { stop(); darts.matchOpen = null; darts.draft = null; darts.listScroll = 0; render({ scrollTop: true }); return; }
   if ((el = on("[data-darts-select]"))) { stop(); darts.draft = { matchId: el.dataset.dartsSelect, a: Number(el.dataset.a), b: Number(el.dataset.b) }; render(); return; }
@@ -1190,7 +1257,14 @@ async function loadPodiums() {
 
 /** A ?darts=CODE link: darts, and the join sheet for that code (unless already in it). */
 function dartsLinkFromUrl(url) {
-  try { return new URL(url, location.href).searchParams.get("darts")?.toUpperCase() || ""; } catch { return ""; }
+  // ?darts=CODE anywhere (the alias), or ?join=CODE on the darts page (/darts/) — a
+  // football ?join= stays football's.
+  try {
+    const u = new URL(url, location.href);
+    const darts = u.searchParams.get("darts");
+    if (darts) return darts.toUpperCase();
+    return /\/darts\/?$/.test(u.pathname) ? (u.searchParams.get("join") || "").toUpperCase() : "";
+  } catch { return ""; }
 }
 async function followDartsLink(code) {
   if (!code) return false;
@@ -1233,4 +1307,247 @@ if (typeof document !== "undefined" && document.addEventListener) {
     if (!dartsOwns(normaliseView(typeof currentView !== "undefined" ? currentView : "")) || normaliseView(currentView) === "home") return;
     dartsRefresh({ quiet: true });
   });
+}
+
+// --- v1.12 (24c): Darts Oracle picture cards -------------------------------
+//
+// Football's card frame (1080×1920 portrait; the 4:5 result card for a match),
+// football's helpers (cardCanvas, drawFitted, drawCardBadge, cardPng,
+// shareCardFile) and football's layouts — in the darts skin: black and red,
+// "DARTS ORACLE", "Day N · Sat 12 Dec", scores in sets, +5 / +2 / 0. Football's
+// own cards and their palette are never touched.
+
+const DCARD = {
+  bg: "#0E0F12", brand: "#16181D", red: "#E2231A", redDeep: "#A3140F", ink: "#FFFFFF", muted: "#B9B3A8",
+  row: "#191B20", rowAlt: "#1F2228", line: "rgba(255, 255, 255, .10)", rise: "#14E77C", fall: "#FF6B6B",
+  gold: "#FFC94A", goldWash: "rgba(255, 201, 74, .13)", you: "#FF8A84",
+};
+const DCARD_W = 1080, DCARD_PAD = 64, DCARD_HEAD_H = 200, DCARD_FOOT_H = 200, DCARD_H = 1920, DCARD_H_45 = 1350;
+const dFont = (w, s) => `${w} ${s}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+
+/** "Day 3 · Sat 12 Dec". */
+function dCardDayLine(dayNumber, date) {
+  return `Day ${dayNumber}${date ? ` · ${ukDayLabel(date)}` : ""}`;
+}
+
+function dCardHeader(ctx, league, line) {
+  ctx.fillStyle = DCARD.brand;
+  ctx.fillRect(0, 0, DCARD_W, DCARD_HEAD_H - 8);
+  ctx.fillStyle = DCARD.red;
+  ctx.fillRect(0, DCARD_HEAD_H - 8, DCARD_W, 8);
+  ctx.fillStyle = DCARD.red;
+  ctx.font = dFont(900, 30);
+  ctx.fillText("🎯 DARTS ORACLE", DCARD_PAD, 62);
+  drawFitted(ctx, league, DCARD_PAD, 128, DCARD_W - DCARD_PAD * 2, { max: 60, min: 34, colour: DCARD.ink });
+  ctx.fillStyle = DCARD.muted;
+  ctx.font = dFont(800, 28);
+  ctx.fillText(String(line).toUpperCase(), DCARD_PAD, 172);
+}
+
+/** "DARTS ORACLE · Think you can call it?", then "Join league CODE · darts link". */
+function dCardFooter(ctx, y, code) {
+  ctx.fillStyle = DCARD.line;
+  ctx.fillRect(DCARD_PAD, y, DCARD_W - DCARD_PAD * 2, 2);
+  ctx.fillStyle = DCARD.red;
+  ctx.font = dFont(900, 36);
+  ctx.fillText("DARTS ORACLE", DCARD_PAD, y + 62);
+  const brand = ctx.measureText("DARTS ORACLE").width;
+  ctx.fillStyle = DCARD.ink;
+  ctx.fillText(" · Think you can call it?", DCARD_PAD + brand, y + 62);
+  drawFitted(ctx, `Join league ${code} · ${dartsInviteLink(code)}`, DCARD_PAD, y + 112, DCARD_W - DCARD_PAD * 2,
+    { weight: 800, max: 26, min: 18, colour: DCARD.muted });
+}
+
+/** A table card: the Day table or the Tournament table, every member, rank order. */
+function drawDartsTableCard({ league, code, title, rows, key, showMove }) {
+  const { canvas, ctx } = cardCanvas(DCARD_H, { background: DCARD.bg });
+  dCardHeader(ctx, league, title);
+  // Football's table: rows fill the room (up to a roomy 110px), the table centred in what's left.
+  const headH = 56;
+  const room = DCARD_H - DCARD_FOOT_H - 28 - (DCARD_HEAD_H + 40);
+  const rowH = Math.max(32, Math.min(110, Math.floor((room - headH) / Math.max(1, rows.length))));
+  const top = DCARD_HEAD_H + 40 + Math.max(0, Math.round((room - headH - rowH * rows.length) / 2));
+  const type = Math.max(18, Math.round(rowH * 0.42));
+  ctx.fillStyle = DCARD.muted;
+  ctx.font = dFont(900, 24);
+  ctx.fillText("#", DCARD_PAD + 8, top + 36);
+  ctx.fillText("PLAYER", DCARD_PAD + 110, top + 36);
+  ctx.textAlign = "right";
+  if (showMove) ctx.fillText("MOVE", DCARD_W - DCARD_PAD - 150, top + 36);
+  ctx.fillText("PTS", DCARD_W - DCARD_PAD - 16, top + 36);
+  ctx.textAlign = "left";
+  const me = uid();
+  rows.forEach((r, i) => {
+    const y = top + headH + i * rowH;
+    const leader = i === 0 && r[key] > 0;
+    ctx.fillStyle = leader ? DCARD.goldWash : r.uid === me ? "rgba(226, 35, 26, .18)" : i % 2 ? DCARD.rowAlt : DCARD.row;
+    ctx.fillRect(DCARD_PAD, y, DCARD_W - DCARD_PAD * 2, rowH - 4);
+    const base = y + rowH / 2 + type * 0.35;
+    ctx.fillStyle = leader ? DCARD.gold : DCARD.ink;
+    ctx.font = dFont(900, type);
+    ctx.fillText(String(r.placeLabel ?? i + 1), DCARD_PAD + 8, base);
+    drawFitted(ctx, `${r.nick}${r.uid === me ? " (you)" : ""}`, DCARD_PAD + 110, base, DCARD_W - DCARD_PAD * 2 - 110 - (showMove ? 300 : 160),
+      { max: type, min: 18, colour: r.uid === me ? DCARD.you : DCARD.ink });
+    ctx.textAlign = "right";
+    if (showMove) {
+      const mv = r.move === "up" ? [`▲${r.moveBy}`, DCARD.rise] : r.move === "down" ? [`▼${-r.moveBy}`, DCARD.fall] : ["–", DCARD.muted];
+      ctx.fillStyle = mv[1];
+      ctx.font = dFont(900, Math.round(type * 0.85));
+      ctx.fillText(mv[0], DCARD_W - DCARD_PAD - 150, base);
+    }
+    ctx.fillStyle = leader ? DCARD.gold : DCARD.ink;
+    ctx.font = dFont(900, type);
+    ctx.fillText(String(r[key]), DCARD_W - DCARD_PAD - 16, base);
+    ctx.textAlign = "left";
+  });
+  dCardFooter(ctx, DCARD_H - DCARD_FOOT_H, code);
+  return canvas;
+}
+
+/** A day's podium: 🥇 🥈 🥉 on three steps (2nd · 1st · 3rd), as football's. */
+function drawDartsPodiumCard({ league, code, title, podium }) {
+  const { canvas, ctx } = cardCanvas(DCARD_H, { background: DCARD.bg });
+  const [dayPart, ...rest] = String(title).split(" · ");
+  dCardHeader(ctx, league, `${dayPart} podium${rest.length ? ` · ${rest.join(" · ")}` : ""}`);
+  const floor = DCARD_H - DCARD_FOOT_H - 60;
+  const places = [2, 1, 3];
+  const colW = (DCARD_W - DCARD_PAD * 2 - 56) / 3;
+  const heights = { 1: 700, 2: 520, 3: 380 };
+  const medal = { 1: "🥇", 2: "🥈", 3: "🥉" };
+  const step = { 1: "#E2231A", 2: "#3A3D45", 3: "#2C2F36" };
+  places.forEach((place, i) => {
+    const people = (podium || []).filter((r) => r.place === place);
+    const x = DCARD_PAD + i * (colW + 28);
+    const centre = x + colW / 2;
+    const h = heights[place];
+    roundedRect(ctx, x, floor - h, colW, h, 22);
+    ctx.fillStyle = step[place];
+    ctx.fill();
+    ctx.textAlign = "center";
+    ctx.fillStyle = DCARD.ink;
+    ctx.font = dFont(900, 76);
+    ctx.fillText(["", "1st", "2nd", "3rd"][place], centre, floor - h + 96);
+    if (!people.length) { ctx.textAlign = "left"; return; }
+    let y = floor - h - 30;
+    ctx.fillStyle = DCARD.muted;
+    ctx.font = dFont(800, 38);
+    ctx.fillText(`${people[0].points} pts`, centre, y);
+    y -= 58;
+    const names = people.length > 2 ? [`${people[0].nick} +${people.length - 1}`] : people.map((p) => p.nick);
+    for (const n of [...names].reverse()) { drawFitted(ctx, n, centre, y, colW - 8, { max: 48, min: 28, colour: DCARD.ink, align: "center" }); y -= 58; }
+    ctx.textAlign = "center";
+    ctx.font = dFont(400, 96);
+    ctx.fillText(medal[place], centre, y - 10);
+    ctx.textAlign = "left";
+  });
+  dCardFooter(ctx, DCARD_H - DCARD_FOOT_H, code);
+  return canvas;
+}
+
+/** A match: the players and the result in sets, then everyone's pick and points (4:5, as football's result card). */
+function drawDartsMatchCard({ league, code, dayLine, match, rows }) {
+  const H = DCARD_H_45;
+  const { canvas, ctx } = cardCanvas(H, { background: DCARD.bg, height: H });
+  dCardHeader(ctx, league, `${dayLine} · ${ROUND_NAMES[match.round] || ""}`);
+  const done = match.status === "final";
+  const midY = DCARD_HEAD_H + 90;
+  ctx.textAlign = "center";
+  drawFitted(ctx, match.p1?.name || "", DCARD_W * 0.27, midY, 380, { max: 40, min: 24, colour: DCARD.ink, align: "center" });
+  drawFitted(ctx, match.p2?.name || "", DCARD_W * 0.73, midY, 380, { max: 40, min: 24, colour: DCARD.ink, align: "center" });
+  ctx.fillStyle = DCARD.red;
+  ctx.font = dFont(900, 72);
+  ctx.textAlign = "center";
+  ctx.fillText(done ? `${match.s1}–${match.s2}` : "v", DCARD_W / 2, midY + 10);
+  ctx.fillStyle = DCARD.muted;
+  ctx.font = dFont(800, 26);
+  ctx.fillText(done ? `${match.provisional ? "Result (provisional)" : "Final"} · in sets` : `First to ${match.needSets} sets`, DCARD_W / 2, midY + 60);
+  ctx.textAlign = "left";
+  const top = midY + 110;
+  const bottom = H - 150 - 20;
+  const rowH = Math.max(40, Math.min(110, Math.floor((bottom - top) / Math.max(1, rows.length))));
+  const type = Math.max(20, Math.round(rowH * 0.36));
+  rows.forEach((r, i) => {
+    const y = top + i * rowH;
+    ctx.fillStyle = i % 2 ? DCARD.rowAlt : DCARD.row;
+    ctx.fillRect(DCARD_PAD, y, DCARD_W - DCARD_PAD * 2, rowH - 6);
+    const base = y + rowH / 2 + type * 0.35;
+    drawFitted(ctx, r.nick, DCARD_PAD + 24, base, 420, { max: type, min: 18, colour: r.uid === uid() ? DCARD.you : DCARD.ink });
+    ctx.fillStyle = DCARD.ink;
+    ctx.font = dFont(900, type);
+    ctx.fillText(r.a == null ? "No pick" : `${r.a}–${r.b}`, DCARD_PAD + 520, base);
+    if (r.points != null && done) drawCardBadge(ctx, DCARD_W - DCARD_PAD - 190, y + (rowH - 6) / 2 - Math.round(type * 0.8), 170, Math.round(type * 1.6), r.points, !!r.exact);
+  });
+  dCardFooterSlim(ctx, H - 150, code);
+  return canvas;
+}
+function dCardFooterSlim(ctx, y, code) {
+  ctx.fillStyle = DCARD.line;
+  ctx.fillRect(DCARD_PAD, y, DCARD_W - DCARD_PAD * 2, 2);
+  ctx.fillStyle = DCARD.red;
+  ctx.font = dFont(900, 34);
+  ctx.fillText("DARTS ORACLE", DCARD_PAD, y + 60);
+  const w = ctx.measureText("DARTS ORACLE").width;
+  ctx.fillStyle = DCARD.ink;
+  ctx.fillText(" · Think you can call it?", DCARD_PAD + w, y + 60);
+  drawFitted(ctx, `Join league ${code} · ${dartsInviteLink(code)}`, DCARD_PAD, y + 106, DCARD_W - DCARD_PAD * 2, { weight: 800, max: 26, min: 18, colour: DCARD.muted });
+}
+
+/** My day: each match, the result in sets, my pick and my points; the day's total. */
+function drawDartsMyDayCard({ league, code, dayLine, matches, myPicks, nick }) {
+  const { canvas, ctx } = cardCanvas(DCARD_H, { background: DCARD.bg });
+  dCardHeader(ctx, league, `${dayLine} · ${nick ? `${nick}'s` : "My"} picks`);
+  const room = DCARD_H - DCARD_FOOT_H - 120 - (DCARD_HEAD_H + 60);
+  const rowH = Math.max(80, Math.min(200, Math.floor(room / Math.max(1, matches.length))));
+  const top = DCARD_HEAD_H + 60 + Math.max(0, Math.round((room - rowH * matches.length) / 2));
+  let total = 0;
+  matches.forEach((m, i) => {
+    const y = top + i * rowH;
+    const mine = myPicks[m.id];
+    ctx.fillStyle = i % 2 ? DCARD.rowAlt : DCARD.row;
+    ctx.fillRect(DCARD_PAD, y, DCARD_W - DCARD_PAD * 2, rowH - 10);
+    const t = Math.max(22, Math.round(rowH * 0.24));
+    drawFitted(ctx, `${m.p1?.name || "TBC"} v ${m.p2?.name || "TBC"}`, DCARD_PAD + 24, y + rowH * 0.38, 640, { max: t, min: 18, colour: DCARD.ink });
+    const res = m.status === "final" ? `Result ${m.s1}–${m.s2}${m.provisional ? " (provisional)" : ""}` : m.status === "walkover" ? "Walkover · void" : "To play";
+    drawFitted(ctx, `${mine ? `Your pick ${mine.a}–${mine.b}` : "No pick"} · ${res}`, DCARD_PAD + 24, y + rowH * 0.72, 640, { weight: 800, max: Math.round(t * 0.85), min: 16, colour: DCARD.muted });
+    if (mine && mine.points != null && m.status !== "scheduled") {
+      total += mine.points || 0;
+      const bh = Math.round(t * 1.6);
+      drawCardBadge(ctx, DCARD_W - DCARD_PAD - 190, y + (rowH - 10) / 2 - bh / 2, 166, bh, mine.points, !!mine.exact);
+    }
+  });
+  ctx.fillStyle = DCARD.ink;
+  ctx.font = dFont(900, 56);
+  ctx.fillText(`${total} pts`, DCARD_PAD, DCARD_H - DCARD_FOOT_H - 40);
+  dCardFooter(ctx, DCARD_H - DCARD_FOOT_H, code);
+  return canvas;
+}
+
+/** The champion: 🏆 and the name(s), with the tournament total. */
+function drawDartsChampionCard({ league, code, champions, total }) {
+  const { canvas, ctx } = cardCanvas(DCARD_H, { background: [DCARD.brand, "#2A0A08"] });
+  dCardHeader(ctx, league, "Champion · the Worlds");
+  ctx.textAlign = "center";
+  ctx.font = dFont(400, 260);
+  ctx.fillText("🏆", DCARD_W / 2, 760);
+  let y = 960;
+  for (const c of champions) { drawFitted(ctx, c.nick, DCARD_W / 2, y, DCARD_W - DCARD_PAD * 2, { max: 110, min: 48, colour: DCARD.gold, align: "center" }); y += 130; }
+  ctx.textAlign = "center";
+  ctx.fillStyle = DCARD.ink;
+  ctx.font = dFont(900, 56);
+  if (total != null) ctx.fillText(`${total} pts`, DCARD_W / 2, y + 20);
+  ctx.fillStyle = DCARD.muted;
+  ctx.font = dFont(800, 34);
+  ctx.fillText("Darts Oracle champion", DCARD_W / 2, y + 90);
+  ctx.textAlign = "left";
+  dCardFooter(ctx, DCARD_H - DCARD_FOOT_H, code);
+  return canvas;
+}
+
+/** Share a darts card (and its text), the football way. */
+function dartsShareCard(canvas, filename, text) {
+  const title = "Darts Oracle";
+  try {
+    if (typeof cardPng === "function" && typeof shareCardFile === "function") { shareCardFile([cardPng(canvas, filename)], { title, text }); return; }
+  } catch { /* fall back to text */ }
+  shareNow({ title, text });
 }

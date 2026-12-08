@@ -4039,3 +4039,63 @@ body.view-home.tennis-soon .bottom-nav button.active { color: var(--t-header, #0
 .t-soon-back { min-height: 50px; border: 0; border-radius: 14px; background: var(--t-accent, #0092D3); color: #fff; font: inherit; font-size: 1rem; font-weight: 800; }
 /* Three sport cards on a short screen (320pt Display Zoom): all above the tab bar, a card-gap clear. */
 @media (max-height: 720px) { .sport-emoji { font-size: 44px; } .sport-card { gap: 4px; } }
+
+/* ==========================================================================
+   Build 64 · 14 — football pick cards: the date never truncates.
+   Left column a fixed 92px: "Locks next" (first lock only), then the date
+   ("Wed 31 Dec") and the kick-off ("15:00") in one style — 15px, regular,
+   primary ink, one line each, never an ellipsis. Crests and boxes unchanged.
+   ========================================================================== */
+.pk-card .pk-when,
+.pk-card.is-open:not(.is-finished) .pk-when,
+.pk-card.is-open:not(.is-finished):not(.is-void) .pk-when { flex: 0 0 92px; width: 92px; min-width: 92px; overflow: visible; white-space: nowrap; }
+.pk-card .pk-when .pick-row-date, .pk-card .pk-when .pick-row-time,
+.pk-card.is-open:not(.is-finished) .pk-when .pick-row-date, .pk-card.is-open:not(.is-finished) .pk-when .pick-row-time,
+.pick-row.pk-card.is-finished .pk-when .pick-row-date {
+  overflow: visible; text-overflow: clip; white-space: nowrap; color: #141A26; font-size: 15px; font-weight: 400; line-height: 1.25; font-variant-numeric: normal;
+}
+/* 320pt (Display Zoom): 92px + 46px crests + 32px boxes is ~25px wider than the
+   card. The date keeps its 15px regular and never truncates; the column hugs
+   it (the widest, "Wed 30 Dec", is 84px), and only the gaps tighten — crests
+   and boxes keep their sizes. */
+@media (max-width: 360px) {
+  .pk-card:not(.is-open) .pk-when, .pk-card.is-finished .pk-when { flex: 0 0 auto; width: auto; min-width: 0; }
+  .pk-card:not(.is-open) .pk-row, .pk-card.is-finished .pk-row { gap: 3px; }
+  .pk-card:not(.is-open) .pk-teams, .pk-card.is-finished .pk-teams { gap: 2px; }
+  .pk-card:not(.is-open) .pick-row-mark.pk-score, .pk-card.is-finished .pick-row-mark.pk-score { width: auto; gap: 2px; }
+}
+
+/* ==========================================================================
+   Build 64 · darts — 15 day numbers, 16 head to head side by side,
+   17 "Day N is live ›", 19 provisional results.
+   ========================================================================== */
+/* 15 · day tabs: small red caps "DAY 1" over "Fri 11 Dec" over the state. */
+.dk-day .dk-dno { display: block; color: #E2231A; font-size: .625rem; font-weight: 900; letter-spacing: .06em; line-height: 1.2; }
+.dk-day.is-on .dk-dno { color: #FF8A84; }
+.dk-tsub { margin: 0 0 6px; color: #6B6760; font-size: .75rem; font-weight: 800; }
+/* 16 · head to head: "Max Hopp 1" left, "0 Greg Ritchie" right, the split bar under. */
+.dk-h2h .dk-h2h-row, .dk-matchpage .dk-h2h .dk-h2h-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 24px; }
+.dk-h2h-side { display: flex; flex: 1 1 0; align-items: baseline; gap: 6px; min-width: 0; }
+.dk-h2h-side.is-r { justify-content: flex-end; text-align: right; }
+.dk-h2h .dk-h2h-name, .dk-matchpage .dk-h2h .dk-h2h-name { flex: 0 1 auto; min-width: 0; font-size: 16px; font-weight: 800; }
+.dk-h2h .dk-h2h-n, .dk-matchpage .dk-h2h .dk-h2h-n { flex: none; width: auto; font-size: 20px; font-weight: 900; line-height: 1; color: #8A857C; }
+.dk-h2h .dk-h2h-n.is-top { color: #E2231A; }
+.dk-h2h .dk-bar span, .dk-fc .dk-bar span { height: 6px; }
+@media (max-width: 360px) { .dk-h2h .dk-h2h-name, .dk-matchpage .dk-h2h .dk-h2h-name { font-size: 14px; } .dk-h2h .dk-h2h-n, .dk-matchpage .dk-h2h .dk-h2h-n { font-size: 18px; } }
+/* 17 · "Day N is live ›": football's live button (40pt, 15pt text) in darts red. */
+.dk-live-cta { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; height: 40px; min-height: 40px; margin: 0 0 10px;
+  border: 0; border-bottom: 3px solid #A3140F; border-radius: 14px; background: #E2231A; color: #fff; font: inherit; font-size: 15px; font-weight: 900; cursor: pointer; }
+.dk-tabs { flex-wrap: nowrap; }
+.dk-tab { overflow: hidden; text-overflow: clip; }
+/* 18 · the picker's confirmation (football's) and "Change" on the set notice. */
+.dk-picker .picker-confirm-scrim { position: absolute; inset: 0; z-index: 5; }
+.dk-picker .dk-pcount strong { font-size: .8125rem; font-weight: 800; }
+.dk-picker .dk-cta[disabled] { opacity: .45; }
+.dk-change { margin-left: 4px; padding: 0; border: 0; background: none; color: #E2231A; font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; }
+/* 19 · a result still provisional: a small grey tag on the result and its points. */
+.dk-prov { display: inline-block; padding: 1px 6px; border-radius: 999px; background: #ECE9E3; color: #6B6760; font-size: .625rem; font-weight: 800; line-height: 1.4; letter-spacing: .02em; vertical-align: middle; }
+.dk-picker .picker-confirm .primary { background: #E2231A; border-color: #E2231A; border-bottom: 3px solid #A3140F; color: #fff; }
+.dk-picker .picker-confirm .secondary { border-color: #16181D; color: #16181D; }
+/* The card's tag sits in its bottom-right corner, so the names keep their room. */
+.dk-match { position: relative; }
+.dk-match .dk-side .dk-prov { position: absolute; right: 10px; bottom: 6px; }

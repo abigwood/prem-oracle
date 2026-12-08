@@ -34,7 +34,7 @@ const darts = {
   tableTab: "tonight",
   matchOpen: null,    // match id
   tennisOpen: false,  // Home shows the tennis "soon" screen (1.12: no tennis gameplay)
-  picker: null,       // { day, rule, matches, selection: Set, perDay, busy, error, preTicked }
+  picker: null,       // { day, options, matches, selection: Set, busy, error, preTicked, confirm }
   sheet: null,        // "leagues" | "create" | "join" | "add"
   sheetError: "",
   joinCode: "",
@@ -256,6 +256,16 @@ function countdown(iso) {
 const seedTag = (p) => (p?.seed ? ` <span class="dk-seed">[${p.seed}]</span>` : "");
 const lockIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
 
+/** A darts day's number among the days of play ("Day 1" = the first day), from the server; else counted here. */
+function dayNo(day, code = dartsCode()) {
+  const days = darts.summary?.[code]?.days || [];
+  const d = days.find((x) => x.day === day);
+  if (Number.isInteger(d?.dayNumber)) return d.dayNumber;
+  const i = days.findIndex((x) => x.day === day);
+  return i >= 0 ? i + 1 : day;
+}
+const dayName = (view) => `Day ${Number.isInteger(view?.dayNumber) ? view.dayNumber : dayNo(view?.day)}`;
+
 function currentDayView() {
   const code = dartsCode();
   return code && darts.selDay != null ? darts.day[`${code}:${darts.selDay}`] || null : null;
@@ -283,30 +293,40 @@ function picksMade(view) {
   return (view?.matches || []).filter((m) => view.myPicks?.[m.id]).length;
 }
 
-/** "Set today's matches" — the same button on League and My Picks. */
+/** "Set Day N's matches" — the same button on League and My Picks (football's "Set the games"). */
 function dartsAdminButton(view, league) {
-  // The server says whether today can still be set (its clock, not the phone's).
+  // The server says whether the day can still be set (its clock, not the phone's).
   const open = view?.canPublish ?? (!!view?.cutOffUtc && Date.now() < Date.parse(view.cutOffUtc));
-  if (!league?.isAdmin || !view || view.selection || view.rule?.mode !== "admin" || !open) return "";
-  return `<button type="button" class="dk-admin-cta" data-darts-picker="${view.day}"><span class="dk-admin-main">${dEsc(dayPossessive(view.date) ? `Set ${dayPossessive(view.date)} matches` : `Set the matches for ${ukDayLabel(view.date)}`)}</span><span class="dk-admin-sub">${dEsc(ukDayLabel(view.date))} · publish by ${dEsc(ukTime(view.cutOffUtc))}</span></button>`;
+  if (!league?.isAdmin || !view || view.selection || !open) return "";
+  return `<button type="button" class="dk-admin-cta" data-darts-picker="${view.day}"><span class="dk-admin-main">${dEsc(`Set ${dayName(view)}'s matches`)}</span><span class="dk-admin-sub">${dEsc(ukDayLabel(view.date))} · publish by ${dEsc(ukTime(view.cutOffUtc))}</span></button>`;
 }
 
-/** "Today's matches are set" / "Oracle picked today's N" / waiting for the admin. */
+/** "Day N is live ›" on League once the day is set (football's "Week N is live ›"). Tap → My Picks on that day. */
+function dartsLiveBar(view) {
+  if (!view?.selection || !view.matches?.length) return "";
+  return `<button type="button" class="dk-live-cta" data-darts-live="${view.day}"><span>${dEsc(dayName(view))} is live ›</span></button>`;
+}
+
+/** "Day N's matches are set" / "Oracle set Day N: all N matches" / waiting for the admin. */
 function dartsDayNotice(view, league) {
   if (!view) return "";
   const lock = nextLock(view);
   const by = lock ? ` Make your picks before <b>${dEsc(lock.start)}</b>, when everyone's picks are revealed.` : "";
-  if (view.selection?.source === "oracle") {
-    return `<div class="dk-notice is-oracle"><b>🔮 ${dEsc(dayPossessive(view.date) ? `Oracle picked ${dayPossessive(view.date)} ${view.selection.matchIds.length}` : `Oracle picked ${view.selection.matchIds.length} for ${ukDayLabel(view.date)}`)}</b><p>The matches weren't set by ${dEsc(ukTime(view.cutOffUtc))}, so Oracle chose the top seeds.${by}</p></div>`;
+  const name = dayName(view);
+  const n = view.selection?.matchIds?.length ?? 0;
+  const change = league?.isAdmin && view.canSwap ? ` <button type="button" class="link-d dk-change" data-darts-picker="${view.day}">Change</button>` : "";
+  if (view.selection?.source === "oracle" || view.selection?.source === "auto") {
+    // Shown once the admin's cut-off has passed without a choice (an all-matches day publishes then).
+    return `<div class="dk-notice is-oracle"><b>🔮 ${dEsc(`Oracle set ${name}: all ${n} ${n === 1 ? "match" : "matches"}`)}</b><p>${view.cutOffUtc ? `The matches weren't set by ${dEsc(ukTime(view.cutOffUtc))}, so every match counts.` : "Every match counts."}${by}${change}</p></div>`;
   }
   if (view.selection?.source === "admin") {
-    return `<div class="dk-notice"><b>✓ ${dEsc(dayPossessive(view.date) ? `${dayPossessive(view.date)[0].toUpperCase()}${dayPossessive(view.date).slice(1)} matches are set` : `Matches set for ${ukDayLabel(view.date)}`)}</b><p>${dEsc(league?.isAdmin ? "You" : "Your admin")} picked ${view.selection.matchIds.length} matches.${by}</p></div>`;
+    return `<div class="dk-notice"><b>✓ ${dEsc(`${name}'s matches are set`)}</b><p>${dEsc(league?.isAdmin ? "You" : "Your admin")} picked ${n} ${n === 1 ? "match" : "matches"}.${by}${change}</p></div>`;
   }
-  if (!view.selection && view.rule?.mode === "admin" && league?.isAdmin) return "";
-  if (!view.selection && view.rule?.mode === "admin" && !league?.isAdmin && view.cutOffUtc) {
-    return `<div class="dk-notice is-wait"><b>Waiting on your admin</b><p>They choose ${dEsc(dayPossessive(view.date) || "the day's")} ${view.rule.count} by ${dEsc(ukTime(view.cutOffUtc))}. If they don't, Oracle picks the top seeds.</p></div>`;
+  if (!view.selection && league?.isAdmin && view.canPublish !== false && view.cutOffUtc && Date.now() < Date.parse(view.cutOffUtc)) return "";
+  if (!view.selection && !league?.isAdmin && view.cutOffUtc && Date.now() < Date.parse(view.cutOffUtc)) {
+    return `<div class="dk-notice is-wait"><b>Waiting on your admin</b><p>${dEsc(`They set ${name}'s matches by ${ukTime(view.cutOffUtc)}. If they don't, every match counts.`)}</p></div>`;
   }
-  if (!view.selection) return `<div class="dk-notice is-wait"><b>${dEsc(dayPossessive(view.date) ? `${dayPossessive(view.date)[0].toUpperCase()}${dayPossessive(view.date).slice(1)} matches` : "The matches")} are on their way</b><p>They appear as soon as the players are known.</p></div>`;
+  if (!view.selection) return `<div class="dk-notice is-wait"><b>${dEsc(`${name}'s matches are on their way`)}</b><p>They appear as soon as the players are known.</p></div>`;
   return "";
 }
 
@@ -434,10 +454,11 @@ function dayChips(summary) {
   const chips = [days[i - 1], days[i], days[i + 1]].filter(Boolean);
   return `<div class="dk-days" role="tablist" aria-label="Days">${chips.map((d) => {
     const on = d.day === darts.selDay;
-    const state = d.settled ? "Settled" : d.published ? (d.rule?.mode === "all" ? "All matches" : `${d.rule?.count ?? ""} matches`) : "Not set yet";
-    const title = dayWord(d.date);
-    const sub = title === "Today" || title === "Tomorrow" ? ukDayLabel(d.date) : state;
-    return `<button type="button" role="tab" aria-selected="${on}" class="dk-day${on ? " is-on" : ""}" data-darts-day="${d.day}" aria-label="${dEsc(`${ukDayLabel(d.date)}, ${state}`)}"><b>${dEsc(title)}</b><span>${dEsc(sub)}</span></button>`;
+    const chosen = Number.isInteger(d.count) ? d.count : null;
+    const state = d.settled ? (d.provisional ? "Provisional" : "Settled")
+      : d.published ? (chosen != null && d.rule?.count && chosen < d.rule.count ? `${chosen} ${chosen === 1 ? "match" : "matches"}` : "All matches") : "Not set yet";
+    const no = Number.isInteger(d.dayNumber) ? d.dayNumber : dayNo(d.day);
+    return `<button type="button" role="tab" aria-selected="${on}" class="dk-day${on ? " is-on" : ""}" data-darts-day="${d.day}" aria-label="${dEsc(`Day ${no}, ${ukDayLabel(d.date)}, ${state}`)}"><span class="dk-dno">DAY ${no}</span><b>${dEsc(ukDayLabel(d.date))}</b><span>${dEsc(state)}</span></button>`;
   }).join("")}</div>`;
 }
 
@@ -468,10 +489,11 @@ function pointsBadgeD(s) {
 function dartsMatchCard(m, view, index) {
   const mine = view.myPicks?.[m.id];
   const done = m.status === "final" || m.status === "walkover";
+  const prov = m.status === "final" && m.provisional ? `<span class="dk-prov">provisional</span>` : "";
   const result = done && m.status === "final" ? `<span class="dk-result">${m.s1}–${m.s2}</span>` : m.status === "walkover" ? `<span class="dk-result">W/O</span>` : m.status === "live" ? `<span class="dk-live">LIVE</span>` : "";
   // Football's confirmation (build 41 · 5): the card's own "Pick saved", top
   // right, fading over PICK_SAVED_CARD_MS; a re-render carries on the same fade.
-  const side = `${result}${mine && m.locked ? pointsBadgeD(mine) : ""}${m.void ? voidBadge(" dk-badge") : ""}`;
+  const side = `${result}${mine && m.locked ? pointsBadgeD(mine) : ""}${m.void ? voidBadge(" dk-badge") : ""}${prov}`;
   const savedMs = typeof PICK_SAVED_CARD_MS === "number" ? PICK_SAVED_CARD_MS : 2400;
   const savedAgo = mine?.savedAt ? Date.now() - mine.savedAt : Infinity;
   const saved = savedAgo < savedMs && !m.locked && darts.busyMatch !== m.id
@@ -505,8 +527,9 @@ function yourNightBar(code) {
   const date = (darts.summary[code]?.days || []).find((d) => d.day === darts.selDay)?.date;
   const ahead = date && date > ukToday();
   const nightText = t?.settled && night ? `${night.points} pts · ${night.placeLabel}`
-    : ahead ? `starts ${date === nextDate(ukToday()) ? "tomorrow" : dWeekday(date)}` : "not started";
-  return `<button type="button" class="dk-night" data-view="league"><span class="dk-night-lb">YOUR DAY</span><span>${dEsc(nightText)}</span><span class="dk-grow"></span>${tour ? `<span class="dk-night-place">${dEsc(ordinalD(tour.place, tour.tied))}</span><span class="dk-night-lb dk-night-tour">tournament</span><span class="dk-night-lb">›</span>` : ""}</button>`;
+    : ahead ? `starts ${date === nextDate(ukToday()) ? "tomorrow" : dWeekday(date)}`
+    : (currentDayView()?.sessions || []).some((x) => x.locked) ? (t?.today?.provisional ? "in play · provisional" : "in play") : "not started";
+  return `<button type="button" class="dk-night" data-view="league"><span class="dk-night-lb">${dEsc(`DAY ${dayNo(darts.selDay, code)}`)}</span><span>${dEsc(nightText)}</span><span class="dk-grow"></span>${tour ? `<span class="dk-night-place">${dEsc(ordinalD(tour.place, tour.tied))}</span><span class="dk-night-lb dk-night-tour">tournament</span><span class="dk-night-lb">›</span>` : ""}</button>`;
 }
 const ordinalD = (n, tied) => `${tied ? "=" : ""}${n}${["th", "st", "nd", "rd"][(n % 100 >= 11 && n % 100 <= 13) ? 0 : Math.min(n % 10, 4) % 4] || "th"}`;
 
@@ -549,15 +572,15 @@ function h2hPanel(m) {
   const h = m.h2h;
   if (!h || !isCount(h.meetings) || !m.p1?.name || !m.p2?.name) return "";
   const n1 = lastName(m.p1.name), n2 = lastName(m.p2.name);
-  if (h.meetings === 0) return `<div class="dk-card dk-h2h"><div class="dk-panel-head"><span class="dk-lb">HEAD TO HEAD</span><span class="dk-h2h-line">First meeting</span></div></div>`;
+  if (h.meetings === 0) return `<div class="dk-card dk-h2h is-first"><div class="dk-panel-head"><span class="dk-lb">HEAD TO HEAD</span><span class="dk-h2h-line">First meeting</span></div></div>`;
   if (!isCount(h.p1Wins) || !isCount(h.p2Wins) || h.p1Wins + h.p2Wins === 0) return "";
-  const lead = h.p1Wins === h.p2Wins ? `Level ${h.p1Wins}–${h.p2Wins}`
+  const level = h.p1Wins === h.p2Wins;
+  const lead = level ? `Level ${h.p1Wins}–${h.p2Wins}`
     : h.p1Wins > h.p2Wins ? `${n1} leads ${h.p1Wins}–${h.p2Wins}` : `${n2} leads ${h.p2Wins}–${h.p1Wins}`;
-  const row = (name, wins, top) => `<div class="dk-h2h-row"><span class="dk-h2h-name">${dEsc(name)}</span><span class="dk-h2h-n${top ? " is-top" : ""}">${wins}</span></div>`;
+  const top1 = !level && h.p1Wins > h.p2Wins, top2 = !level && h.p2Wins > h.p1Wins;
   return `<div class="dk-card dk-h2h" aria-label="${dEsc(`Head to head: ${lead}`)}"><div class="dk-panel-head"><span class="dk-lb">HEAD TO HEAD</span><span class="dk-h2h-line">${dEsc(lead)}</span></div>
-    ${row(m.p1.name, h.p1Wins, h.p1Wins >= h.p2Wins)}
-    <div class="dk-bar" aria-hidden="true"><span class="is-a" style="flex:${h.p1Wins || 0.0001}"></span><span style="flex:${h.p2Wins || 0.0001}"></span></div>
-    ${row(m.p2.name, h.p2Wins, h.p2Wins > h.p1Wins)}</div>`;
+    <div class="dk-h2h-row" aria-hidden="true"><span class="dk-h2h-side"><span class="dk-h2h-name">${dEsc(m.p1.name)}</span><span class="dk-h2h-n${top1 ? " is-top" : ""}">${h.p1Wins}</span></span><span class="dk-h2h-side is-r"><span class="dk-h2h-n${top2 ? " is-top" : ""}">${h.p2Wins}</span><span class="dk-h2h-name">${dEsc(m.p2.name)}</span></span></div>
+    <div class="dk-bar" aria-hidden="true"><span${top1 ? ` class="is-a"` : ""} style="flex:${h.p1Wins || 0.0001}"></span><span${top2 ? ` class="is-a"` : ""} style="flex:${h.p2Wins || 0.0001}"></span></div></div>`;
 }
 function forecastPanel(m) {
   const f = m.forecast;
@@ -569,13 +592,11 @@ function forecastPanel(m) {
   const likely = L && isCount(L.a) && isCount(L.b) && Math.max(L.a, L.b) === m.needSets && L.a !== L.b
     ? `Most likely: ${L.a > L.b ? n1 : n2} ${Math.max(L.a, L.b)}–${Math.min(L.a, L.b)}` : "";
   return `<div class="dk-card dk-fc" aria-label="${dEsc(`Oracle forecast: ${n1} ${a} percent, ${n2} ${b} percent. ${likely}`)}"><span class="dk-lb">ORACLE FORECAST</span>
-    <div class="dk-bar" aria-hidden="true"><span${a >= b ? ` class="is-a"` : ""} style="flex:${a}"></span><span${b > a ? ` class="is-a"` : ""} style="flex:${b}"></span></div>
     <div class="dk-fc-row" aria-hidden="true"><span${a >= b ? ` class="is-top"` : ""}>${dEsc(n1)} ${a}%</span><span class="dk-fc-likely">${dEsc(likely)}</span><span${b > a ? ` class="is-top"` : ""}>${dEsc(n2)} ${b}%</span></div>
+    <div class="dk-bar" aria-hidden="true"><span${a >= b ? ` class="is-a"` : ""} style="flex:${a}"></span><span${b > a ? ` class="is-a"` : ""} style="flex:${b}"></span></div>
     ${(typeof f.basis === "string" && f.basis) || likely ? `<p class="dk-fc-basis">${likely ? `<span class="dk-narrow">${dEsc(likely)}${f.basis ? " · " : ""}</span>` : ""}${typeof f.basis === "string" ? dEsc(f.basis.slice(0, 60)) : ""}</p>` : ""}</div>`;
 }
 
-/** The league's matches-a-day choices: the server's list (4 / 6 / 8), else that list. */
-const perDayChoices = () => (Array.isArray(darts.event?.perDayChoices) && darts.event.perDayChoices.length ? darts.event.perDayChoices : [4, 6, 8]);
 
 /** A match's place within its own session (0 = first on), as the My Picks list counts it. */
 function sessionIndex(view, m) {
@@ -603,13 +624,13 @@ function dartsMatchView() {
     : "";
   const reveal = m.locked && Array.isArray(mates)
     ? `<div class="dk-card dk-reveal"><span class="dk-lb">EVERYONE'S PICKS</span>${mates.map((r) => `<div class="dk-rrow"><span>${dEsc(r.nick)}</span><span>${r.a == null ? "—" : `${r.a}–${r.b}`}</span>${pointsBadgeD(r)}</div>`).join("") || "<p>Just you in this league.</p>"}</div>` : "";
-  const resultLine = m.status === "final" ? `<div class="dk-final">Final: ${dEsc(m.p1?.name)} ${m.s1}–${m.s2} ${dEsc(m.p2?.name)}</div>`
+  const resultLine = m.status === "final" ? `<div class="dk-final">${m.provisional ? "Result" : "Final"}: ${dEsc(m.p1?.name)} ${m.s1}–${m.s2} ${dEsc(m.p2?.name)}${m.provisional ? ` <span class="dk-prov">provisional</span>` : ""}</div>`
     : m.status === "walkover" ? `<div class="dk-final">Walkover · void, 0 for everyone</div>`
     : m.held ? `<div class="dk-final is-held">Result in · confirming</div>` : "";
   return `${dartsLockStrip(view)}${dartsFlash()}<div class="dk-page dk-matchpage">
     <button type="button" class="dk-back" data-darts-back>‹ All picks</button>
     <div class="dk-card dk-mhead">
-      <span class="dk-mwhen">${sessionIndex(view, m) === 0 ? "First on" : `${ordinalD(sessionIndex(view, m) + 1)} match`} · ${dEsc(ukDayLabel(m.tournamentDay))} · ${dEsc(sess?.start || m.sessionStart)}</span>
+      <span class="dk-mwhen">${sessionIndex(view, m) === 0 ? "First on" : `${ordinalD(sessionIndex(view, m) + 1)} match`} · ${dEsc(`${dayName(view)} · ${ukDayLabel(m.tournamentDay)}`)} · ${dEsc(sess?.start || m.sessionStart)}</span>
       <div class="dk-mrow"><span class="dk-pname">${dEsc(m.p1?.name || "To be decided")}${seedTag(m.p1)}</span>${setBox(shown ? shown.a : null, "dk-bx is-big")}</div>
       <div class="dk-mrow"><span class="dk-pname">${dEsc(m.p2?.name || "To be decided")}${seedTag(m.p2)}</span>${setBox(shown ? shown.b : null, "dk-bx is-big")}</div>
       <span class="dk-mrule">${dEsc(ROUND_NAMES[m.round] || "")} · First to ${m.needSets} sets<span class="dk-wide"> · Each set first to 3 legs</span></span>
@@ -619,7 +640,7 @@ function dartsMatchView() {
     <div class="dk-tapline"><span class="pd-lock">${m.locked ? "Picks are locked" : mine ? `<span class="pd-lock-icon" aria-hidden="true">🔒</span>Your pick is locked in` : `<span class="pd-muted">Tap a score to pick it</span>`}</span>${matesHtml}</div>
     <span class="dk-lb dk-wide-block">PICK THE SCORE IN SETS</span>
     <div class="dk-chips">${chips}</div>
-    ${mine && m.locked ? `<p class="dk-yours">Your pick ${mine.a}–${mine.b} ${pointsBadgeD(mine)}</p>` : ""}
+    ${mine && m.locked ? `<p class="dk-yours">Your pick ${mine.a}–${mine.b} ${pointsBadgeD(mine)}${m.status === "final" && m.provisional && mine.points != null ? ` <span class="dk-prov">provisional</span>` : ""}</p>` : ""}
     ${reveal}
     ${m.locked || m.void
       ? `<button type="button" class="dk-cta" data-darts-back>Back to my picks</button>`
@@ -647,11 +668,12 @@ function tableRows(rows, key, showMove) {
 function podiumsHtml(code) {
   const summary = darts.summary[code];
   const rows = [];
-  for (const d of (summary?.days || []).filter((x) => x.settled).reverse()) {
+  for (const d of (summary?.days || []).filter((x) => x.settled && !x.provisional).reverse()) {
     const t = darts.table[`${code}:${d.day}`];
-    if (!t?.podium) { rows.push(`<button type="button" class="dk-prow-day" data-darts-podium="${d.day}">${dEsc(ukDayLabel(d.date))} · show podium ›</button>`); continue; }
+    const no = Number.isInteger(d.dayNumber) ? d.dayNumber : dayNo(d.day, code);
+    if (!t?.podium) { rows.push(`<button type="button" class="dk-prow-day" data-darts-podium="${d.day}">${dEsc(`Day ${no} podium`)} · show ›</button>`); continue; }
     const medal = (p) => (p === 1 ? "🥇" : p === 2 ? "🥈" : "🥉");
-    rows.push(`<div class="dk-podday"><span class="dk-lb">${dEsc(ukDayLabel(d.date)).toUpperCase()}</span>${t.podium.map((r) => `<div class="dk-podrow"><span>${medal(r.place)}</span><span class="dk-tname">${dEsc(r.nick)}</span><span class="dk-tpts">${r.points}</span></div>`).join("")}</div>`);
+    rows.push(`<div class="dk-podday"><span class="dk-lb">${dEsc(`DAY ${no} PODIUM · ${ukDayLabel(d.date)}`.toUpperCase())}</span>${t.podium.map((r) => `<div class="dk-podrow"><span>${medal(r.place)}</span><span class="dk-tname">${dEsc(r.nick)}</span><span class="dk-tpts">${r.points}</span></div>`).join("")}</div>`);
   }
   return rows.length ? rows.join("") : `<p class="dk-empty">The first podium appears when the first day settles.</p>`;
 }
@@ -663,7 +685,7 @@ function dartsLeagueView() {
   const t = darts.table[`${code}:${darts.selDay}`];
   const latest = darts.table[`${code}:latest`];
   const tab = darts.tableTab;
-  const pills = [["tonight", dayWord(view?.date) || "Today"], ["tournament", "Tournament"], ["podiums", "Podiums"]].map(([k, label]) =>
+  const pills = [["tonight", view ? dayName(view) : "Today"], ["tournament", "Tournament"], ["podiums", "Podiums"]].map(([k, label]) =>
     `<button type="button" class="dk-tab${tab === k ? " is-on" : ""}" data-darts-tab="${k}" aria-pressed="${tab === k}">${label}</button>`).join("");
   let body = "";
   if (tab === "podiums") body = podiumsHtml(code);
@@ -675,13 +697,13 @@ function dartsLeagueView() {
     if (latest?.champion?.length) body = `<div class="dk-champ">🏆 Champion: ${latest.champion.map((c) => dEsc(c.nick)).join(" & ")}</div>${body}`;
   } else {
     const rows = t?.today?.rows || [];
-    const head = `<div class="dk-thead"><span class="dk-tpos">#</span><span class="dk-tname">PLAYER</span><span class="dk-tmove"></span><span class="dk-tpts">PTS</span></div>`;
-    const word = dayWord(view?.date);
+    const sub = view ? `<p class="dk-tsub">${dEsc(`${dayName(view)} · ${ukDayLabel(view.date)}`)}${t?.today?.provisional ? ` <span class="dk-prov">provisional</span>` : ""}</p>` : "";
+    const head = `${sub}<div class="dk-thead"><span class="dk-tpos">#</span><span class="dk-tname">PLAYER</span><span class="dk-tmove"></span><span class="dk-tpts">PTS</span></div>`;
     body = rows.length && t?.settled ? `${head}${tableRows(rows, "points", false)}`
-      : `${head}${tableRows(zeroRows(code, "points"), "points", false)}<p class="dk-empty">${dEsc(`${word || "Today"}'s`)} table starts at 0 for everyone and fills in as the matches finish.</p>`;
+      : `${head}${tableRows(zeroRows(code, "points"), "points", false)}<p class="dk-empty">${dEsc(`${view ? dayName(view) : "Today"}'s`)} table starts at 0 for everyone and fills in as the matches finish.</p>`;
   }
   const left = view ? (view.matches || []).filter((m) => !view.myPicks?.[m.id] && !m.locked && !m.void).length : 0;
-  const cta = dartsAdminButton(view, league) || (left ? `<button type="button" class="dk-admin-cta" data-view="picks"><span class="dk-admin-main">Pick ${left} more ${left === 1 ? "match" : "matches"}</span><span class="dk-admin-sub">${dEsc(view ? `${ukDayLabel(view.date)} · ${dayRounds(view.matches)}` : "")}</span></button>` : "");
+  const cta = dartsAdminButton(view, league) || dartsLiveBar(view) || (!view?.selection ? dartsDayNotice(view, league) : "") || (left ? `<button type="button" class="dk-admin-cta" data-view="picks"><span class="dk-admin-main">Pick ${left} more ${left === 1 ? "match" : "matches"}</span><span class="dk-admin-sub">${dEsc(view ? `${ukDayLabel(view.date)} · ${dayRounds(view.matches)}` : "")}</span></button>` : "");
   return `${dartsLockStrip(view)}${dartsFlash()}<div class="dk-page">
     ${cta}
     <div class="dk-card dk-board"><div class="dk-tabs">${pills}<button type="button" class="dk-tab is-share" data-darts-share-table aria-label="Share this table">⇧<span class="dk-share-word"> Share</span></button></div>
@@ -701,11 +723,11 @@ function dartsRulesView() {
       <div class="dk-rule">${voidBadge(" score-badge")}<span>Walkover or withdrawal</span><small>0 for everyone</small></div>
     </div>
     <div class="dk-card"><span class="dk-lb">HOW THE LEAGUE WORKS</span>
-      <p>🎯 <b>Featured matches.</b> Your admin picks 4, 6 or 8 a day (the league's setting). Forget, and Oracle picks the top seeds 2 hours before the first session. On a short day, and from round 4 on, every match counts.</p>
+      <p>🎯 <b>Every match counts.</b> All of the day's matches, unless your admin unticks some before the cut-off, 2 hours before the first session. Not set by then? Every match counts.</p>
       <p>🔒 <b>Picks lock when each session starts.</b> Afternoon at 12:30, evening at 19:00 (UK). Everyone's picks for that session are revealed then.</p>
-      <p>📊 <b>Tables update when each match ends.</b> Never mid-match.</p>
-      <p>🗓️ <b>Today table:</b> everyone starts on 0. <b>Tournament table:</b> all your days added up.</p>
-      <p>🏆 <b>Daily podium and champion.</b> The top 3 each day win 🥇 🥈 🥉. Top of the table after the final is champion.</p>
+      <p>📊 <b>Tables update as each match ends.</b> A result counts at once as <i>provisional</i> and is final a few minutes later. Never mid-match.</p>
+      <p>🗓️ <b>Day table:</b> everyone starts on 0. <b>Tournament table:</b> all your days added up.</p>
+      <p>🏆 <b>Daily podium and champion.</b> The top 3 each day win 🥇 🥈 🥉 once all its results are final. Top of the table after the final is champion.</p>
       <p>🎄 <b>Christmas break.</b> No play on 24, 25, 26 and 31 December; the table carries over.</p>
     </div>
     <div class="dk-card"><span class="dk-lb">SETS TO WIN</span><p>Rounds 1–2: 3 · Rounds 3–4: 4 · Quarter-finals: 5 · Semi-finals: 6 · Final: 7</p></div>
@@ -717,7 +739,7 @@ function dartsRulesView() {
 
 async function openDartsPicker(day) {
   const code = dartsCode();
-  darts.picker = { day, loading: true, selection: new Set(), matches: [], perDay: dartsLeague()?.perDay ?? 4, error: "" };
+  darts.picker = { day, loading: true, selection: new Set(), matches: [], error: "", confirm: false };
   render();
   await loadPickerOptions();
 }
@@ -736,11 +758,18 @@ async function loadPickerOptions() {
   render();
 }
 
+/**
+ * The admin picker — football's "Set the games": every match pre-ticked, untick
+ * any; at least 1, at most every match; Publish asks first ("Publish all 8
+ * matches?" / "Publish these 5 matches?"), and an amend says "Update".
+ */
 function dartsPickerView() {
   const p = darts.picker;
   const o = p.options;
-  const need = o?.rule?.count ?? p.perDay;
+  const max = o?.rule?.max ?? (o?.matches || []).filter((m) => m.status !== "walkover").length;
+  const min = o?.rule?.min ?? 1;
   const count = p.selection.size;
+  const amending = !!o?.selection;
   const sessions = [];
   if (o) {
     const by = new Map();
@@ -748,23 +777,29 @@ function dartsPickerView() {
       if (!by.has(m.session)) by.set(m.session, []);
       by.get(m.session).push(m);
     }
-    for (const [session, ms] of [...by.entries()].sort((a, b) => String(a[1][0].startUtc || a[0]).localeCompare(String(b[1][0].startUtc || b[0])))) {
+    for (const [, ms] of [...by.entries()].sort((a, b) => String(a[1][0].startUtc || a[0]).localeCompare(String(b[1][0].startUtc || b[0])))) {
       sessions.push(`<div class="dk-sess"><span class="dk-lb">${dEsc(`${ms[0].sessionName} · ${ms[0].sessionStart}`).toUpperCase()}</span></div>${ms.sort((a, b) => a.order - b.order).map((m) => {
         const on = p.selection.has(m.id);
-        const off = m.status === "walkover" || !m.p1 || !m.p2;
+        const off = m.status === "walkover" || (m.status !== "scheduled" && !on);
         return `<button type="button" class="dk-pick-row${on ? " is-on" : ""}" data-darts-tick="${dEsc(m.id)}"${off ? " disabled" : ""} aria-pressed="${on}"><span class="dk-tick" aria-hidden="true">${on ? "✓" : ""}</span><span class="dk-players"><span class="dk-pname">${dEsc(m.p1?.name || "To be decided")}${seedTag(m.p1)}</span><span class="dk-pname">${dEsc(m.p2?.name || "To be decided")}${seedTag(m.p2)}</span></span><span class="dk-bo">${ROUND_NAMES[m.round]?.replace("Round ", "R") || ""}</span></button>`;
       }).join("")}`);
     }
   }
-  const switcher = `<div class="dk-switch" role="radiogroup" aria-label="Matches a day">${perDayChoices().map((n) => `<button type="button" role="radio" aria-checked="${p.perDay === n}" class="dk-sw${p.perDay === n ? " is-on" : ""}" data-darts-perday="${n}">${n} a day</button>`).join("")}</div>`;
-  const ready = count === need;
+  const ready = count >= min && count <= max;
+  const label = `Day ${o?.dayNumber ?? dayNo(p.day)}`;
+  const counter = min === max ? `Select ${max} · ${count} selected` : `Select ${min}–${max} · ${count} selected`;
+  const confirm = p.confirm ? `<div class="picker-confirm-scrim"><div class="picker-confirm" role="dialog" aria-modal="true" aria-label="Confirm matches">
+      <strong>${dEsc(amending ? `Update ${label} to ${count} ${count === 1 ? "match" : "matches"}?` : count === max ? `Publish all ${max} ${max === 1 ? "match" : "matches"}?` : `Publish these ${count} ${count === 1 ? "match" : "matches"}?`)}</strong>
+      <p>You can change the matches until the first session.</p>
+      <div class="picker-confirm-actions"><button class="secondary" type="button" data-darts-confirm-back${p.busy ? " disabled" : ""}>Back</button><button class="primary" type="button" data-darts-publish${p.busy ? " disabled" : ""}>${p.busy ? "Publishing…" : amending ? "Update" : "Publish"}</button></div>
+    </div></div>` : "";
   return `<div class="dk-picker">
-    <div class="dk-phead"><button type="button" class="dk-pback" data-darts-picker-close>‹ League</button><div class="dk-ptitle"><b>Set the matches</b><span>${o ? dEsc(`DAY ${o.day} · ${ukDayLabel(o.date)} · ${dayRounds(o.matches)}`.toUpperCase()) : ""}</span></div></div>
-    ${o ? `<div class="dk-pinfo">Publish by <b>${dEsc(ukTime(o.cutOffUtc))}</b>. Picks lock at <b>${dEsc(ukTime(o.lockUtc))}</b>, the first session. Forget, and Oracle publishes the ${need} ticked below.</div>` : ""}
-    ${switcher}
+    <div class="dk-phead"><button type="button" class="dk-pback" data-darts-picker-close>‹ League</button><div class="dk-ptitle"><b>${dEsc(`Set ${label}'s matches`)}</b><span>${o ? dEsc(`${label} · ${ukDayLabel(o.date)} · ${dayRounds(o.matches)}`.toUpperCase()) : ""}</span></div></div>
+    ${o ? `<div class="dk-pinfo">Every match counts unless you untick it. Publish by <b>${dEsc(ukTime(o.cutOffUtc))}</b>; picks lock at <b>${dEsc(ukTime(o.lockUtc))}</b>, the first session. Not set by then? Every match counts.</div>` : ""}
     <div class="dk-plist">${p.loading ? `<p class="view-loading is-pulsing">Loading the matches…</p>` : p.error ? `<p class="dk-error">${dEsc(p.error)}</p>` : sessions.join("")}</div>
-    <div class="dk-pbar"><div class="dk-pcount"><span>${count} of ${need}</span><button type="button" class="dk-reset" data-darts-picker-reset>Reset to Oracle's ${need}</button></div>
-      ${ready ? `<button type="button" class="dk-cta" data-darts-publish${p.busy ? " disabled" : ""}>${p.busy ? "Publishing…" : `Publish ${o ? ukDayLabel(o.date) : "today"}`}</button>` : `<div class="dk-cta is-off">Tick ${Math.abs(need - count)} ${count > need ? "fewer" : "more"} to publish</div>`}</div>
+    <div class="dk-pbar"><div class="dk-pcount"><strong>${dEsc(counter)}</strong><button type="button" class="dk-reset" data-darts-picker-reset>Tick all</button></div>
+      <button type="button" class="dk-cta" data-darts-set${ready && !p.busy ? "" : " disabled"}>${amending ? "Update line-up" : "Publish to league"}</button></div>
+    ${confirm}
   </div>`;
 }
 
@@ -779,16 +814,15 @@ function dartsPickerView() {
  * position:fixed bottom panel stays behind it, because the app undoes every
  * document scroll (restoreViewport) that would otherwise have revealed it.
  *
- * The body is written once per sheet. Busy, an error or the 4 / 6 / 8 switch patch
- * it in place, so the focused input — and what was typed — is never replaced.
+ * The body is written once per sheet. Busy and an error patch it in place, so the
+ * focused input — and what was typed — is never replaced.
  */
 function dartsSheetBody(kind) {
   const nameField = `<label for="dartsNick">Your name</label><input id="dartsNick" name="dartsNick" maxlength="24" autocomplete="nickname" value="${dEsc(typeof playerName !== "undefined" ? playerName : "")}" placeholder="Your name">`;
-  const perDay = `<label>Matches a day</label><div class="dk-switch" role="radiogroup" aria-label="Matches a day">${perDayChoices().map((n) => `<button type="button" role="radio" class="dk-sw" data-darts-sheet-perday="${n}">${n} a day</button>`).join("")}</div>`;
   const head = (title, eyebrow = "Darts Oracle") => `<div class="dialog-head"><div><span class="eyebrow">${dEsc(eyebrow)}</span><h2>${dEsc(title)}</h2></div><button class="icon-button" type="button" aria-label="Close" data-darts-sheet-close>×</button></div>`;
   const tail = (label) => `<p class="dk-error" role="alert" data-darts-sheet-error hidden></p><button class="primary wide" type="submit" data-darts-submit data-label="${dEsc(label)}">${dEsc(label)}</button>`;
   if (kind === "leagues") {
-    const rows = (darts.me?.leagues || []).map((l) => `<button type="button" class="dk-lrow${l.code === dartsCode() ? " is-on" : ""}" data-darts-choose="${dEsc(l.code)}"><b>${dEsc(l.name)}</b><span>${l.perDay} a day${l.isAdmin ? " · you're admin" : ""}</span></button>`).join("");
+    const rows = (darts.me?.leagues || []).map((l) => `<button type="button" class="dk-lrow${l.code === dartsCode() ? " is-on" : ""}" data-darts-choose="${dEsc(l.code)}"><b>${dEsc(l.name)}</b>${l.isAdmin ? `<span>You're admin</span>` : ""}</button>`).join("");
     const add = (darts.me?.canAddDarts || []).map((l) => `<button type="button" class="dk-add-row" data-darts-add="${dEsc(l.code)}"><span class="dk-add-name">${dEsc(l.name)}</span><span class="dk-add-n">${l.members} ${l.members === 1 ? "mate" : "mates"}</span><span class="dk-add-go">Add darts ›</span></button>`).join("");
     return `<div class="sheet-grip" aria-hidden="true"></div><div class="sheet-head"><h2>Darts leagues</h2><button type="button" class="sheet-done" data-darts-sheet-close>Done</button></div>
       <div class="dk-sheet-list">${rows || "<p class=\"field-hint\">You're not in a darts league yet.</p>"}
@@ -799,7 +833,7 @@ function dartsSheetBody(kind) {
   if (kind === "create") {
     return `<form method="dialog" data-darts-form="create">${head("Start a darts league")}
       <label for="dartsLeagueName">League name</label><input id="dartsLeagueName" name="dartsLeagueName" maxlength="40" autocomplete="off" placeholder="Darts Oracle" enterkeyhint="next">
-      ${nameField}${perDay}${tail("Create league")}</form>`;
+      ${nameField}${tail("Create league")}</form>`;
   }
   if (kind === "join") {
     return `<form method="dialog" data-darts-form="join">${head("Join a darts league", "You're invited")}
@@ -810,7 +844,7 @@ function dartsSheetBody(kind) {
     const l = (darts.me?.canAddDarts || []).find((x) => x.code === darts.addCode);
     return `<form method="dialog" data-darts-form="add">${head(`Add darts to ${l?.name || "your league"}`)}
       <p class="field-hint">Your ${l?.members ?? ""} mates join with the same nicknames. Anyone can leave it.</p>
-      ${perDay}${tail("Add darts")}</form>`;
+      ${tail("Add darts")}</form>`;
   }
   return "";
 }
@@ -860,13 +894,7 @@ function dartsSyncDialog(active) {
     dialog.innerHTML = dartsSheetBody(kind);
     dartsDialogKey = key;
   }
-  // Patch, never rewrite: the 4 / 6 / 8 switch, busy, the error.
-  const per = darts.sheetPerDay ?? 4;
-  dialog.querySelectorAll("[data-darts-sheet-perday]").forEach((b) => {
-    const on = Number(b.dataset.dartsSheetPerday) === per;
-    b.classList.toggle("is-on", on);
-    b.setAttribute("aria-checked", String(on));
-  });
+  // Patch, never rewrite: busy, the error.
   const submit = dialog.querySelector("[data-darts-submit]");
   if (submit) {
     submit.disabled = !!darts.busy;
@@ -892,9 +920,9 @@ async function dartsSubmit(kind) {
   render();
   try {
     let data;
-    if (kind === "create") data = await api("/darts/league", { uid: uid(), nickname: nick, name: sheetValue("dartsLeagueName") || undefined, perDay: darts.sheetPerDay ?? 4 });
+    if (kind === "create") data = await api("/darts/league", { uid: uid(), nickname: nick, name: sheetValue("dartsLeagueName") || undefined });
     if (kind === "join") data = await api("/darts/join", { uid: uid(), code: (sheetValue("dartsJoinCode") || darts.joinCode).toUpperCase(), nick, nickname: nick });
-    if (kind === "add") data = await api("/darts/league/link", { uid: uid(), code: darts.addCode, perDay: darts.sheetPerDay ?? 4 });
+    if (kind === "add") data = await api("/darts/league/link", { uid: uid(), code: darts.addCode });
     rememberAccount(data);
     if (nick && typeof playerName !== "undefined" && !playerName && typeof STORAGE !== "undefined") {
       try { localStorage.setItem(STORAGE.name, nick); playerName = nick; } catch { /* none */ }
@@ -965,32 +993,19 @@ async function dartsPublish() {
   render();
   try {
     await api("/darts/league/publish", { uid: uid(), code: dartsCode(), day: p.day, matchIds: [...p.selection] });
+    const label = `Day ${p.options?.dayNumber ?? dayNo(p.day)}`;
     darts.picker = null;
-    dartsFlashOnce("Matches set · your mates can pick");
+    dartsFlashOnce(`${label} is live · your mates can pick`);
     await dartsRefresh({ quiet: true });
   } catch (error) {
     p.busy = false;
+    p.confirm = false;
     p.error = "";
     setFlash(error?.message || "Couldn't publish", "error");
   }
   render();
 }
 
-async function dartsSetPerDay(n) {
-  const p = darts.picker;
-  if (!p || p.perDay === n) return;
-  p.perDay = n;
-  p.loading = true;
-  render();
-  try {
-    await api("/darts/league/settings", { uid: uid(), code: dartsCode(), perDay: n });
-    const l = dartsLeague();
-    if (l) l.perDay = n;
-  } catch (error) {
-    setFlash(error?.message || "Couldn't change it", "error");
-  }
-  await loadPickerOptions();
-}
 
 function dartsInviteLink(code) {
   const base = typeof isNativeApp === "function" && isNativeApp() && typeof WEB_BASE !== "undefined" ? WEB_BASE : `${location.origin}${location.pathname}`;
@@ -1003,7 +1018,7 @@ function dartsShareTable() {
   const t = darts.tableTab === "tournament" ? darts.table[`${code}:latest`]?.tournament?.rows : darts.table[`${code}:${darts.selDay}`]?.today?.rows;
   const key = darts.tableTab === "tournament" ? "total" : "points";
   const lines = (t || []).slice(0, 10).map((r) => `${r.placeLabel} ${r.nick} ${r[key]}`).join("\n");
-  shareNow({ title: "Darts Oracle", text: `Darts Oracle · ${league?.name || ""} · ${darts.tableTab === "tournament" ? "the Worlds so far" : dayWord(currentDayView()?.date).toLowerCase() || "today"}\n${lines || "Join us for the Worlds"}`, url: dartsInviteLink(code) });
+  shareNow({ title: "Darts Oracle", text: `Darts Oracle · ${league?.name || ""} · ${darts.tableTab === "tournament" ? "the Worlds so far" : (currentDayView() ? dayName(currentDayView()) : "today")}\n${lines || "Join us for the Worlds"}`, url: dartsInviteLink(code) });
 }
 
 // Every darts tap. Registered before app.js's handler (this file loads first),
@@ -1065,11 +1080,12 @@ document.addEventListener("click", (event) => {
     return;
   }
   if (on("[data-darts-picker-reset]")) { stop(); darts.picker.selection = new Set(darts.picker.preTicked || []); render(); return; }
-  if ((el = on("[data-darts-perday]"))) { stop(); dartsSetPerDay(Number(el.dataset.dartsPerday)); return; }
+  if (on("[data-darts-set]")) { stop(); darts.picker.confirm = true; render(); return; }
+  if (on("[data-darts-confirm-back]")) { stop(); darts.picker.confirm = false; render(); return; }
   if (on("[data-darts-publish]")) { stop(); dartsPublish(); return; }
+  if ((el = on("[data-darts-live]"))) { stop(); darts.selDay = Number(el.dataset.dartsLive); darts.matchOpen = null; navigateToView("picks"); return; }
   if ((el = on("[data-darts-sheet]"))) { stop(); darts.sheet = el.dataset.dartsSheet; darts.sheetError = ""; render(); return; }
   if (on("[data-darts-sheet-close]")) { stop(); darts.sheet = null; render(); return; }
-  if ((el = on("[data-darts-sheet-perday]"))) { stop(); darts.sheetPerDay = Number(el.dataset.dartsSheetPerday); render(); return; }
   if ((el = on("[data-darts-choose]"))) { stop(); setDartsLeague(el.dataset.dartsChoose); darts.sheet = null; render(); dartsRefresh({ quiet: true }); return; }
   if ((el = on("[data-darts-add]"))) { stop(); darts.addCode = el.dataset.dartsAdd; darts.sheet = "add"; darts.sheetError = ""; render(); return; }
   if (on("[data-darts-retry]")) { stop(); dartsRefresh(); return; }
@@ -1099,10 +1115,33 @@ async function followDartsLink(code) {
   return true;
 }
 
-// Countdowns and lock states move with the clock; reload a darts screen every minute.
+/**
+ * A session is on: the day's first lock has passed and not every one of its
+ * results is final yet (live, provisional or still to play).
+ */
+function dartsSessionLive(view = currentDayView()) {
+  if (!view?.matches?.length) return false;
+  if (!(view.sessions || []).some((s) => s.locked)) return false;
+  return view.matches.some((m) => m.status === "live" || m.provisional || (m.status === "scheduled" && m.locked));
+}
+
+// Countdowns and lock states move with the clock: re-render a darts screen every
+// minute; refetch every minute while a session is live (results settle fast), else
+// every two.
 setInterval(() => {
   if (!dartsOwns(normaliseView(typeof currentView !== "undefined" ? currentView : ""))) return;
   if (normaliseView(currentView) === "home") return;
-  if (Date.now() - darts.loadedAt > 120_000) dartsRefresh({ quiet: true });
+  if (typeof document !== "undefined" && document.hidden) return;
+  const every = dartsSessionLive() ? 55_000 : 120_000;
+  if (Date.now() - darts.loadedAt > every) dartsRefresh({ quiet: true });
   else render();
 }, 60_000);
+
+// Back in the foreground (or the app resumed): fetch the darts day again at once.
+if (typeof document !== "undefined" && document.addEventListener) {
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) return;
+    if (!dartsOwns(normaliseView(typeof currentView !== "undefined" ? currentView : "")) || normaliseView(currentView) === "home") return;
+    dartsRefresh({ quiet: true });
+  });
+}

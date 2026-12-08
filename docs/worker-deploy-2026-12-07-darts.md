@@ -132,3 +132,23 @@ npx wrangler rollback 1385d4a5-6c55-4389-bf8b-a94334fd23a5 --message "roll back 
 - **Rollback:**
   - **Undo this change only:** `npx wrangler rollback 4e391174-1e65-41bc-8e3a-5022ec08dbc0` (keep the trigger). A league already set to 8 would then fail validation on publish until it is changed back to 4 or 6.
   - **Undo everything to 1.11:** as above, drop the `*/2` trigger first, then roll back to `1385d4a5`.
+
+## 8 December 2026: Tennis placeholder on Home (Adam's go), 05:41 UTC
+
+| | Version | Source |
+|---|---|---|
+| Before | `88c439ee-495e-4492-900b-dcae33d8d19f` | `85f06c7` |
+| **Live** | **`d1394cb7-e44d-4f46-84a6-4c08f7d00c7f`** | `23dc2cc`, with new config `TENNIS_HOME = "soon"` |
+
+- **What it changes:** `/sports` adds a third card after Darts: `{id:"tennis", name:"Tennis", emoji:"🎾", title:"Tennis Oracle", event:{name:"Oz", first:"2027-01-17", last:"2027-01-31", phase:"soon"}, skin: Oz colours}`.
+  - The card drops off after 31 January.
+  - `TENNIS_ENABLED` stays off, so every `/tennis/*` route still gives the ordinary 404 (checked on `/tennis/slams` and `/tennis/me`).
+  - The card text names no organiser, event, sponsor or venue.
+- **Parity on the exact build**, against the live 1.11 source:
+  - flags off: 137 of 137 identical, with KV, the queue and APNs identical;
+  - darts on (`darts-only`) and darts on plus `TENNIS_HOME` (`darts-tennis-home`): the same 17 darts-only differences.
+- **Football:** a fresh before-snapshot was taken just before the deploy. Afterwards, 36 of 36 reads were identical across 1.9, 1.10 and 1.11 (`before-tennis.json`, `after-tennis.json`).
+- **Darts unchanged:** `/darts/event`, `/darts/me`, an unknown `/darts/league/…` and `/admin/darts` were byte-identical before and after. Only `/sports` changed, as intended (`darts-reads.mjs`, `darts-before-tennis.json`, `darts-after-tennis.json`).
+- **Rollback:**
+  - **Remove the card only:** delete `TENNIS_HOME` from `wrangler.toml` and redeploy, or run `npx wrangler rollback 88c439ee-495e-4492-900b-dcae33d8d19f` (keep the trigger). The app then shows no Tennis card.
+  - **Undo everything to 1.11:** as above, drop the `*/2` trigger first, then roll back to `1385d4a5`.

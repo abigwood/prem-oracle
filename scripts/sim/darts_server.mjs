@@ -25,6 +25,7 @@ const FROZEN = { admin: "2025-12-20T09:30:00Z", set: "2025-12-20T09:40:00Z", liv
 
 const w = makeWorld();
 w.env.FIXTURES_URL = undefined;
+if (process.argv.includes("tennis")) w.env.TENNIS_HOME = "soon";   // the Home Tennis placeholder card
 let code = null;
 let ready = null;
 let pubCode = null;

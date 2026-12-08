@@ -3752,7 +3752,7 @@ main:has(.home-d) > :not(.home-d) { flex: none; }
 .home-d { flex: 1 0 auto; display: flex; flex-direction: column; padding: 0; box-sizing: border-box; }
 .sport-cards { flex: 1; display: flex; flex-direction: column; gap: 12px; }
 .sport-card {
-  flex: 1 1 0; min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  flex: 1 1 0; min-height: 108px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
   border: 0; border-bottom: 5px solid var(--card-line); border-radius: 24px; background: var(--card-bg); color: #fff; font: inherit; cursor: pointer;
 }
 .sport-emoji { font-size: 54px; line-height: 1; }
@@ -4037,3 +4037,5 @@ body.view-home.tennis-soon .bottom-nav button.active { color: var(--t-header, #0
 .t-soon-how { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .t-soon-how li { font-size: .9375rem; font-weight: 600; line-height: 1.35; }
 .t-soon-back { min-height: 50px; border: 0; border-radius: 14px; background: var(--t-accent, #0092D3); color: #fff; font: inherit; font-size: 1rem; font-weight: 800; }
+/* Three sport cards on a short screen (320pt Display Zoom): all above the tab bar, a card-gap clear. */
+@media (max-height: 720px) { .sport-emoji { font-size: 44px; } .sport-card { gap: 4px; } }

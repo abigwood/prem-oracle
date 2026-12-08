@@ -1,0 +1,218 @@
+{
+ "1.9 /": {
+  "status": 200,
+  "len": 42,
+  "sha": "9666e3cd1782",
+  "type": "application/json"
+ },
+ "1.9 /health": {
+  "status": 200,
+  "len": 42,
+  "sha": "9666e3cd1782",
+  "type": "application/json"
+ },
+ "1.9 /fixtures": {
+  "status": 200,
+  "len": 190014,
+  "sha": "f4a88201465d",
+  "type": "application/json"
+ },
+ "1.9 /me?uid=spot-check-nobody-0000": {
+  "status": 200,
+  "len": 45,
+  "sha": "6395a145252e",
+  "type": "application/json"
+ },
+ "1.9 /picks?uid=spot-check-nobody-0000": {
+  "status": 200,
+  "len": 43,
+  "sha": "df0506355b03",
+  "type": "application/json"
+ },
+ "1.9 /notification-prefs?uid=spot-check-nobody-0000": {
+  "status": 200,
+  "len": 244,
+  "sha": "8c37965066cf",
+  "type": "application/json"
+ },
+ "1.9 /state?code=ZZZZZZ&uid=spot-check-nobody-0000": {
+  "status": 404,
+  "len": 28,
+  "sha": "05f2b0f79b13",
+  "type": "application/json"
+ },
+ "1.9 /join/ZZZZZZ": {
+  "status": 200,
+  "len": 1725,
+  "sha": "2404879bf55f",
+  "type": "text/html; charset=utf-8"
+ },
+ "1.9 /apple-app-site-association": {
+  "status": 200,
+  "len": 126,
+  "sha": "332a66f7470e",
+  "type": "application/json"
+ },
+ "1.9 /no-such-path": {
+  "status": 404,
+  "len": 21,
+  "sha": "51d0a9e3bd9f",
+  "type": "application/json"
+ },
+ "1.9 /tennis/slams": {
+  "status": 404,
+  "len": 21,
+  "sha": "51d0a9e3bd9f",
+  "type": "application/json"
+ },
+ "1.9 /stats": {
+  "status": 403,
+  "len": 21,
+  "sha": "2815fee6edc3",
+  "type": "application/json"
+ },
+ "1.10 /": {
+  "status": 200,
+  "len": 42,
+  "sha": "9666e3cd1782",
+  "type": "application/json"
+ },
+ "1.10 /health": {
+  "status": 200,
+  "len": 42,
+  "sha": "9666e3cd1782",
+  "type": "application/json"
+ },
+ "1.10 /fixtures": {
+  "status": 200,
+  "len": 200184,
+  "sha": "2621f4b9ce44",
+  "type": "application/json"
+ },
+ "1.10 /me?uid=spot-check-nobody-0000": {
+  "status": 200,
+  "len": 45,
+  "sha": "6395a145252e",
+  "type": "application/json"
+ },
+ "1.10 /picks?uid=spot-check-nobody-0000": {
+  "status": 200,
+  "len": 43,
+  "sha": "df0506355b03",
+  "type": "application/json"
+ },
+ "1.10 /notification-prefs?uid=spot-check-nobody-0000": {
+  "status": 200,
+  "len": 351,
+  "sha": "254d7d0e54d9",
+  "type": "application/json"
+ },
+ "1.10 /state?code=ZZZZZZ&uid=spot-check-nobody-0000": {
+  "status": 404,
+  "len": 28,
+  "sha": "05f2b0f79b13",
+  "type": "application/json"
+ },
+ "1.10 /join/ZZZZZZ": {
+  "status": 200,
+  "len": 1725,
+  "sha": "2404879bf55f",
+  "type": "text/html; charset=utf-8"
+ },
+ "1.10 /apple-app-site-association": {
+  "status": 200,
+  "len": 126,
+  "sha": "332a66f7470e",
+  "type": "application/json"
+ },
+ "1.10 /no-such-path": {
+  "status": 404,
+  "len": 21,
+  "sha": "51d0a9e3bd9f",
+  "type": "application/json"
+ },
+ "1.10 /tennis/slams": {
+  "status": 404,
+  "len": 21,
+  "sha": "51d0a9e3bd9f",
+  "type": "application/json"
+ },
+ "1.10 /stats": {
+  "status": 403,
+  "len": 21,
+  "sha": "2815fee6edc3",
+  "type": "application/json"
+ },
+ "1.11 /": {
+  "status": 200,
+  "len": 42,
+  "sha": "9666e3cd1782",
+  "type": "application/json"
+ },
+ "1.11 /health": {
+  "status": 200,
+  "len": 42,
+  "sha": "9666e3cd1782",
+  "type": "application/json"
+ },
+ "1.11 /fixtures": {
+  "status": 200,
+  "len": 200184,
+  "sha": "2621f4b9ce44",
+  "type": "application/json"
+ },
+ "1.11 /me?uid=spot-check-nobody-0000": {
+  "status": 200,
+  "len": 45,
+  "sha": "6395a145252e",
+  "type": "application/json"
+ },
+ "1.11 /picks?uid=spot-check-nobody-0000": {
+  "status": 200,
+  "len": 43,
+  "sha": "df0506355b03",
+  "type": "application/json"
+ },
+ "1.11 /notification-prefs?uid=spot-check-nobody-0000": {
+  "status": 200,
+  "len": 351,
+  "sha": "254d7d0e54d9",
+  "type": "application/json"
+ },
+ "1.11 /state?code=ZZZZZZ&uid=spot-check-nobody-0000": {
+  "status": 404,
+  "len": 28,
+  "sha": "05f2b0f79b13",
+  "type": "application/json"
+ },
+ "1.11 /join/ZZZZZZ": {
+  "status": 200,
+  "len": 1725,
+  "sha": "2404879bf55f",
+  "type": "text/html; charset=utf-8"
+ },
+ "1.11 /apple-app-site-association": {
+  "status": 200,
+  "len": 126,
+  "sha": "332a66f7470e",
+  "type": "application/json"
+ },
+ "1.11 /no-such-path": {
+  "status": 404,
+  "len": 21,
+  "sha": "51d0a9e3bd9f",
+  "type": "application/json"
+ },
+ "1.11 /tennis/slams": {
+  "status": 404,
+  "len": 21,
+  "sha": "51d0a9e3bd9f",
+  "type": "application/json"
+ },
+ "1.11 /stats": {
+  "status": 403,
+  "len": 21,
+  "sha": "2815fee6edc3",
+  "type": "application/json"
+ }
+}

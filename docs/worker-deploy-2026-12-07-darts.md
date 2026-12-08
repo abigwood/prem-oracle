@@ -152,3 +152,47 @@ npx wrangler rollback 1385d4a5-6c55-4389-bf8b-a94334fd23a5 --message "roll back 
 - **Rollback:**
   - **Remove the card only:** delete `TENNIS_HOME` from `wrangler.toml` and redeploy, or run `npx wrangler rollback 88c439ee-495e-4492-900b-dcae33d8d19f` (keep the trigger). The app then shows no Tennis card.
   - **Undo everything to 1.11:** as above, drop the `*/2` trigger first, then roll back to `1385d4a5`.
+
+## 8 December 2026: darts items 15, 18 and 19 (Adam's go), 13:25 UTC
+
+| | Version | Source |
+|---|---|---|
+| Before | `d1394cb7-e44d-4f46-84a6-4c08f7d00c7f` | `23dc2cc` |
+| **Live** | **`4959c3c2-f78c-44ef-8344-f43f7727a446`** | `d5534c1` |
+
+### What changes
+
+**18 · Matches a day: the setting is gone.**
+- Every match of a day counts by default.
+- Before the cut-off, the admin may cut the day down to anywhere from 1 match to all of them, and can change that until the day's first lock. This is football's "Set the games".
+- A day nobody set publishes in full at the cut-off. Before that, nothing publishes on its own.
+- `perDay` from builds 61–63 is accepted and ignored.
+  - Those builds still receive `perDay: 8`, so their league rows read "8 a day".
+  - With `mode: "all"` on every day, they show no 4 / 6 picker.
+- `/darts/event` no longer lists `perDayChoices`.
+
+**15 · Day numbers.** `dayNumber`, counting days of play only (Day 1 = 11 Dec, Day 20 = 3 Jan), is added to the league summary, the day view, the day options and the table. The summary days also carry `count`.
+
+**19 · Settling.**
+- A result where the Schedule and the Draw agree counts provisionally at once (`provisional: true`), and becomes final after 5 unchanged minutes (was 10).
+- On the Schedule-only path, a result is provisional at once and final after 15 minutes (was 30), logged as `darts.settle.schedule_only`.
+- A provisional score that changes or disappears is logged as `darts.settle.revised`. The day then re-settles, or un-settles if a result has gone.
+- The day's podium, the `day_settled` event and the champion wait until all of the day's results are final.
+- An operator override still wins.
+
+### Checks
+
+- **Parity on the exact build**, against the live 1.11 source:
+  - flags off: 137 of 137 identical, with KV, the queue and APNs identical;
+  - darts on plus `TENNIS_HOME`: the same 17 darts-only differences as before.
+- **Football:** a fresh before-snapshot (`before-b64.json`) was compared with `after-b64.json`: 36 of 36 identical across 1.9, 1.10 and 1.11.
+- **Darts reads:**
+  - `/darts/me`, an unknown `/darts/league/…`, `/admin/darts` and `/sports` are byte-identical before and after.
+  - `/darts/event` changed only by dropping `perDayChoices` (`darts-before-b64.json`, `darts-after-b64.json`).
+
+### Rollback
+
+- **Darts before these changes:** `npx wrangler rollback d1394cb7-e44d-4f46-84a6-4c08f7d00c7f` (keep the trigger).
+  - A day an admin cut down stays as published.
+  - A league created after this deploy has `perDay: 8`, so it plays 8 a day on the old rules.
+- **Back to 1.11:** as above, drop the `*/2` trigger first, then roll back to `1385d4a5`.

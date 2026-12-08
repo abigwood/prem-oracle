@@ -12,6 +12,13 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+      # The worker's tests use the root devDependencies (jsdom), so install them first.
+      - run: npm ci
       - run: python3 -m unittest -v test_app.py
       - run: node --check app.js
+      - run: node --test test/*.test.mjs
       - run: cd worker && npm test

@@ -33,6 +33,7 @@ const darts = {
   selDay: null,
   tableTab: "tonight",
   matchOpen: null,    // match id
+  tennisOpen: false,  // Home shows the tennis "soon" screen (1.12: no tennis gameplay)
   picker: null,       // { day, rule, matches, selection: Set, perDay, busy, error, preTicked }
   sheet: null,        // "leagues" | "create" | "join" | "add"
   sheetError: "",
@@ -82,6 +83,12 @@ function sportChrome() {
   if (!body) return;
   const view = typeof currentView !== "undefined" ? normaliseView(currentView) : "";
   body.classList.toggle("view-home", view === "home");
+  // The tennis "soon" screen wears its slam's colours, from the server's card.
+  const oz = view === "home" && darts.tennisOpen ? tennisSoonCard() : null;
+  body.classList.toggle("tennis-soon", !!oz);
+  for (const [k, v] of [["--t-header", oz?.skin?.header], ["--t-accent", oz?.skin?.accent], ["--t-line", oz?.skin?.underline]]) {
+    if (v) body.style.setProperty(k, v); else body.style.removeProperty(k);
+  }
   body.classList.toggle("sport-darts", view !== "home" && isDartsMode());
   dartsLayer(dartsOwns(view) && view !== "home");
   // My Picks scrolls inside its own list (football's pattern), which a re-render
@@ -223,6 +230,7 @@ async function dartsLoadTables(code) {
 function dartsOnNavigate(view) {
   sportChrome();
   if (view === "home") { loadSports(); return; }
+  darts.tennisOpen = false;
   darts.matchOpen = null;
   if (!darts.me || Date.now() - darts.loadedAt > 30_000) dartsRefresh({ quiet: !!darts.me });
 }
@@ -305,6 +313,7 @@ function dartsDayNotice(view, league) {
 // --- Home -------------------------------------------------------------------
 
 function sportHomeView() {
+  if (darts.tennisOpen && tennisSoonCard()) return tennisSoonView();
   const list = (darts.sports?.length ? darts.sports : [FOOTBALL_CARD]).filter((s) => s.id === "football" || s.id === "darts" || s.id === "tennis");
   const cards = list.map((s) => {
     const skin = s.skin || {};
@@ -315,7 +324,48 @@ function sportHomeView() {
   return `<div class="home-d"><h2 class="sr-only">Choose your sport</h2><div class="sport-cards">${cards}</div></div>`;
 }
 
+// --- Tennis: one "soon" screen (1.12 has no tennis gameplay) ---------------
+
+/** The server's Tennis card while it is a placeholder ("soon"), else null (an older server lists none). */
+function tennisSoonCard() {
+  const c = (darts.sports || []).find((s) => s.id === "tennis");
+  return c && c.event?.phase === "soon" && /^\d{4}-\d{2}-\d{2}$/.test(c.event.first || "") ? c : null;
+}
+
+/** "Starts in 40 days" / "Starts tomorrow" / "Starts today" (UK date), "Under way" once begun. */
+function tennisStartsText(first, today = ukToday()) {
+  const days = Math.round((Date.parse(`${first}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 864e5);
+  if (days > 1) return `Starts in ${days} days`;
+  if (days === 1) return "Starts tomorrow";
+  if (days === 0) return "Starts today";
+  return "Under way";
+}
+
+/** "17 – 31 Jan" (or "28 Dec – 3 Jan"). */
+function tennisDates(first, last) {
+  const f = (d, month) => new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", ...(month ? { month: "short" } : {}) }).format(new Date(`${d}T12:00:00Z`));
+  if (!last) return f(first, true);
+  return first.slice(0, 7) === last.slice(0, 7) ? `${f(first)} – ${f(last, true)}` : `${f(first, true)} – ${f(last, true)}`;
+}
+
+function tennisSoonView() {
+  const c = tennisSoonCard();
+  const e = c.event;
+  return `<div class="home-d t-soon"><div class="t-soon-card">
+    <p class="t-soon-when">${dEsc(tennisStartsText(e.first))}</p>
+    <p class="t-soon-dates">${dEsc(tennisDates(e.first, e.last))}</p>
+    <ul class="t-soon-how">
+      <li>🎾 Pick the score in sets for 6 matches a day.</li>
+      <li>⭐ 5 for the exact score, 2 for the winner.</li>
+      <li>👥 Play with your football mates.</li>
+    </ul>
+  </div>
+  <button type="button" class="t-soon-back" data-tennis-back>Back to Home</button></div>`;
+}
+
 function homeHeaderHtml() {
+  const t = darts.tennisOpen ? tennisSoonCard() : null;
+  if (t) return `<div class="home-head"><span class="home-hi">${dEsc(t.emoji || "🎾")} ${dEsc(t.name || "Tennis")}</span><span class="home-title">${dEsc(`${t.title || "Tennis Oracle"} · ${t.event.name || "Oz"}`)}</span></div>`;
   const name = (typeof playerName !== "undefined" && playerName) ? playerName : "";
   return `<div class="home-head"><span class="home-hi">Hi${name ? ` ${dEsc(name)}` : ""} 👋</span><span class="home-title">Choose your sport</span></div>`;
 }
@@ -964,12 +1014,19 @@ document.addEventListener("click", (event) => {
   if (sport) {
     const id = sport.dataset.sport;
     event.stopImmediatePropagation();
-    if (id === "tennis") return;     // listed only when switched on for this build
+    if (id === "tennis") {
+      // 1.12: tennis is a placeholder. Its screen lives on Home; the remembered sport is untouched.
+      if (tennisSoonCard()) { darts.tennisOpen = true; render(); window.scrollTo?.(0, 0); }
+      return;
+    }
     setSport(id);
     darts.matchOpen = null;
     navigateToView("picks");
     return;
   }
+  // The Home tab (or any way back to Home) leaves the tennis screen for the cards.
+  if (darts.tennisOpen && t.closest?.('[data-view="home"]')) darts.tennisOpen = false;
+  if (t.closest?.("[data-tennis-back]")) { event.stopImmediatePropagation(); darts.tennisOpen = false; render(); return; }
   if (!dartsOwns(normaliseView(currentView))) return;
   const on = (sel) => t.closest?.(sel);
   const stop = () => event.stopImmediatePropagation();

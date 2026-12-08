@@ -477,3 +477,25 @@ test("all-match days publish each match as soon as both its players are known; p
   assert.deepEqual(full.body.matches.map((m) => m.no).sort((a, b) => a - b), r4.map((m) => m.no).sort((a, b) => a - b));
   assert.ok(full.body.selection.version >= 2);
 });
+
+test("/sports: TENNIS_HOME=soon adds a Tennis placeholder after Darts (Oz colours, public names only) while every /tennis route stays off", async () => {
+  const w = makeWorld();
+  w.clock = Date.parse("2026-12-08T12:00:00Z");
+  w.env.TENNIS_HOME = "soon";
+  const sports = (await w.get("/sports")).body.sports;
+  assert.deepEqual(sports.map((s) => s.id), ["football", "darts", "tennis"]);
+  assert.deepEqual(sports[2], { id: "tennis", name: "Tennis", emoji: "🎾", title: "Tennis Oracle",
+    event: { event: "oz", year: 2027, name: "Oz", app: "Tennis Oracle", first: "2027-01-17", last: "2027-01-31", phase: "soon" },
+    skin: { header: "#0B2A4A", accent: "#0092D3", underline: "#5BC2E7" } });
+  for (const banned of ["Australian", "Melbourne", "Rod Laver", "Tennis Australia"]) assert.ok(!JSON.stringify(sports).includes(banned), banned);
+  const plain = await w.get("/no-such-path");
+  for (const p of ["/tennis/slams", "/tennis/me?uid=x", "/tennis/league/ABC/table"]) assert.deepEqual(await w.get(p), plain, p);
+  // Gone after its last day; and /sports answers on TENNIS_HOME alone (darts off).
+  w.clock = Date.parse("2027-02-01T12:00:00Z");
+  assert.deepEqual((await w.get("/sports")).body.sports.map((s) => s.id), ["football", "darts"]);
+  w.clock = Date.parse("2026-12-08T12:00:00Z");
+  w.env.DARTS_ENABLED = undefined;
+  assert.deepEqual((await w.get("/sports")).body.sports.map((s) => s.id), ["football", "tennis"]);
+  w.env.TENNIS_HOME = "on";
+  assert.deepEqual(await w.get("/sports"), plain);
+});

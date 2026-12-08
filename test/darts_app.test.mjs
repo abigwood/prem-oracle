@@ -35,7 +35,7 @@ function sandbox({ storage = {}, view = "home", name = "Adam", codes = [], api =
     api: async (path, body) => { calls.push([body ? "POST" : "GET", path, body]); return api(path, body); },
   };
   vm.createContext(ctx);
-  vm.runInContext(`${SRC}\n;globalThis.__d = { darts, currentSport, setSport, sportOnLaunch, dartsOwns, sportHomeView, homeHeaderHtml, dartsTabHeaderHtml, dartsView, setChips, dartsRulesView, dartsPickerView, dartsLinkFromUrl, pickTonight, dartsPicksView, dartsLeagueView, dartsMatchView, currentDayView, dartsLockIn, dartsSyncDialog, dartsSheetBody };`, ctx);
+  vm.runInContext(`${SRC}\n;globalThis.__d = { darts, currentSport, setSport, sportOnLaunch, dartsOwns, sportHomeView, homeHeaderHtml, dartsTabHeaderHtml, dartsView, setChips, dartsRulesView, dartsPickerView, dartsLinkFromUrl, pickTonight, dartsPicksView, dartsLeagueView, dartsMatchView, currentDayView, dartsLockIn, dartsSyncDialog, dartsSheetBody, tennisSoonCard, tennisStartsText };`, ctx);
   return { d: ctx.__d, ctx, store, calls, dom };
 }
 
@@ -319,4 +319,52 @@ test("4 / 6 / 8 from the server's list in the picker and the sheets; '1 mate' si
   assert.equal((d.dartsSheetBody("create").match(/data-darts-sheet-perday="\d"/g) || []).length, 3);
   d.darts.me.canAddDarts = [{ code: "F1", name: "Sunday Five", members: 1 }];
   assert.match(d.dartsSheetBody("leagues"), /1 mate</);
+});
+
+test("Tennis (1.12 placeholder): the card opens ONE 'soon' screen on Home — countdown, three lines, Back to Home; no league, join, pick or notify; the sport is untouched", () => {
+  const OZ = { id: "tennis", name: "Tennis", emoji: "🎾", title: "Tennis Oracle",
+    event: { event: "oz", year: 2027, name: "Oz", app: "Tennis Oracle", first: "2027-01-17", last: "2027-01-31", phase: "soon" },
+    skin: { header: "#0B2A4A", accent: "#0092D3", underline: "#5BC2E7" } };
+  const tap = (s, sel) => { const doc = s.dom.window.document; const b = doc.createElement("button"); b.setAttribute(...sel); doc.body.appendChild(b); b.click(); b.remove(); };
+  // An older server lists no tennis card (or a tennis card that isn't a placeholder): nothing to open.
+  const old = sandbox({ storage: { prem_oracle_sport: "football" } });
+  old.d.darts.sports = [{ id: "football", name: "Football" }, { id: "tennis", name: "Tennis", emoji: "🎾" }];
+  assert.equal(old.d.tennisSoonCard(), null);
+  tap(old, ["data-sport", "tennis"]);
+  assert.equal(old.d.darts.tennisOpen, false);
+  assert.equal(old.store.get("prem_oracle_sport"), "football");
+
+  const s = sandbox({ storage: { prem_oracle_sport: "football" } });
+  s.d.darts.sports = [{ id: "football", name: "Football" }, { id: "darts", name: "Darts" }, OZ];
+  assert.deepEqual([...s.d.sportHomeView().matchAll(/data-sport="(\w+)"/g)].map((m) => m[1]), ["football", "darts", "tennis"]);
+  tap(s, ["data-sport", "tennis"]);
+  assert.equal(s.d.darts.tennisOpen, true);
+  assert.equal(s.store.get("prem_oracle_sport"), "football");   // football's first-open behaviour is untouched
+  assert.deepEqual(s.calls.filter((c) => c[0] === "nav"), []);
+  const page = s.d.sportHomeView(), head = s.d.homeHeaderHtml();
+  assert.match(head, /Tennis Oracle · Oz/);
+  assert.match(page, /Starts in 36 days/);                       // Sat 12 Dec 2026 → Sun 17 Jan 2027
+  assert.match(page, /17 – 31 Jan/);
+  assert.match(page, /Pick the score in sets for 6 matches a day/);
+  assert.match(page, /5 for the exact score, 2 for the winner/);
+  assert.match(page, /Play with your football mates/);
+  assert.match(page, /data-tennis-back[^>]*>Back to Home</);
+  assert.doesNotMatch(page, /data-darts-|data-sport=|Notify|Remind|Join|Create|league code/i);
+  for (const banned of ["Australian", "Melbourne", "Rod Laver", "Grand Slam"]) assert.ok(!(page + head).includes(banned), banned);
+  // The countdown's last days (UK date).
+  assert.equal(s.d.tennisStartsText("2027-01-17", "2027-01-16"), "Starts tomorrow");
+  assert.equal(s.d.tennisStartsText("2027-01-17", "2027-01-17"), "Starts today");
+  assert.equal(s.d.tennisStartsText("2027-01-17", "2027-01-15"), "Starts in 2 days");
+  // Back to Home, and the Home tab, both return to the cards.
+  tap(s, ["data-tennis-back", ""]);
+  assert.equal(s.d.darts.tennisOpen, false);
+  assert.match(s.d.sportHomeView(), /data-sport="tennis"/);
+  tap(s, ["data-sport", "tennis"]);
+  tap(s, ["data-view", "home"]);
+  assert.equal(s.d.darts.tennisOpen, false);
+  // The card vanishing (a later /sports) falls back to the cards.
+  s.d.darts.tennisOpen = true;
+  s.d.darts.sports = [{ id: "football", name: "Football" }];
+  assert.match(s.d.sportHomeView(), /data-sport="football"/);
+  assert.match(s.d.homeHeaderHtml(), /Choose your sport/);
 });

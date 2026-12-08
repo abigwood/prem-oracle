@@ -35,6 +35,8 @@ ALLOWED_ORIGIN = "https://abigwood.github.io"
 # ordinary 404 and the */2 tick does nothing. "on" enables the Worlds.
 # Switched on 7 Dec 2026 (Adam's go) with the */2 trigger above.
 DARTS_ENABLED = "on"
+# v1.12: Home lists a Tennis placeholder card (one "soon" screen in the app). TENNIS_ENABLED stays off.
+TENNIS_HOME = "soon"
 
 [[kv_namespaces]]
 binding = "KV"

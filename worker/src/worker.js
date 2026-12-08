@@ -130,7 +130,7 @@ import { tennisEnv, sportEnv, SPORT_VIEWS } from "./tennis/kvview.js";
 // v1.12 darts. Reached only with DARTS_ENABLED on; off, nothing below calls in.
 import { DARTS_CRON, dartsEnabled, dartsTick } from "./darts/ingest.js";
 import { statsTick as dartsStatsTick } from "./darts/stats.js";
-import { dartsRoute, dartsLeaguesTick, dartsAccountDelete, dleagueKey, sportsList } from "./darts/leagues.js";
+import { dartsRoute, dartsLeaguesTick, dartsAccountDelete, dleagueKey, sportsList, tennisHomeOn } from "./darts/leagues.js";
 import { dartsAdminRoute } from "./darts/admin.js";
 
 
@@ -4919,7 +4919,7 @@ async function route(request, env) {
       if (path.startsWith("/join/")) return await invitePreview(env, path, (code) => kvGet(env, `league:${code}`));
       // v1.12 tennis reads. Flag off: falls through to the ordinary 404 below.
       // v1.12: the Home tab's sports, darts reads and the darts operator page. Flags off: the ordinary 404.
-      if (path === "/sports" && (dartsEnabled(env) || tennisEnabled(env))) return json(sportsList(env, Date.now(), { darts: dartsEnabled(env), tennis: tennisEnabled(env) }), 200, env);
+      if (path === "/sports" && (dartsEnabled(env) || tennisEnabled(env) || tennisHomeOn(env))) return json(sportsList(env, Date.now(), { darts: dartsEnabled(env), tennis: tennisEnabled(env) }), 200, env);
       if (path.startsWith("/darts/") && dartsEnabled(env)) {
         const darts = await dartsRoute(env, "GET", path, url, null, tennisDeps());
         if (darts) return darts;

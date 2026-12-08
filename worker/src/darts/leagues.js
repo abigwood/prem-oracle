@@ -11,6 +11,7 @@ import { DARTS_EVENTS, DARTS_SKIN, NEED_SETS, ROUND_LABELS, currentOrNextEvent }
 import { dsnapKey, dlocksKey, eventYear } from "./ingest.js";
 import { enrichDay as statsEnrichDay } from "./stats.js";
 import { DEFAULT_PER_DAY, PER_DAY_CHOICES, validatePick, pickError, score, dayRule, autoPick, cutOff, known, sessionLock, isWalkover } from "./logic.js";
+import { SLAMS } from "../tennis/slams.js";
 
 function target(body, nowMs) {
   if (body.event != null || body.year != null) {
@@ -107,6 +108,21 @@ export async function dartsRoute(env, method, path, url, body, deps, nowMs = Dat
   return engine.leagueRoute(DARTS, env, method, path, url, body, deps, nowMs);
 }
 
+/** TENNIS_HOME = "soon": Home lists a Tennis placeholder (1.12; no tennis gameplay, TENNIS_ENABLED stays off). */
+export const tennisHomeOn = (env) => String(env.TENNIS_HOME ?? "").toLowerCase() === "soon";
+
+/**
+ * The placeholder Tennis card: Oz 2027 in its colours, until its last day. Public
+ * names only ("Tennis Oracle", "Oz"): never the event's own name or its organiser.
+ */
+export function tennisHomeCard(env, nowMs) {
+  if (!tennisHomeOn(env)) return null;
+  const d = SLAMS.ao.mainDraw[2027];
+  if (new Date(nowMs).toISOString().slice(0, 10) > d.end) return null;
+  return { id: "tennis", name: "Tennis", emoji: "🎾", title: "Tennis Oracle",
+    event: { event: "oz", year: 2027, name: "Oz", app: "Tennis Oracle", first: d.start, last: d.end, phase: "soon" }, skin: { ...SLAMS.ao.skin } };
+}
+
 /**
  * GET /sports — the Home tab's cards. Football always; darts with DARTS_ENABLED;
  * tennis only with TENNIS_ENABLED and TENNIS_VISIBLE (hidden in 1.12). New sports
@@ -119,5 +135,6 @@ export function sportsList(env, nowMs, { darts, tennis }) {
     sports.push({ id: "darts", name: "Darts", emoji: "🎯", title: DARTS_EVENTS.worlds.app, event: c ? DARTS.currentPublic(c) : null, skin: { ...DARTS_SKIN } });
   }
   if (tennis && ["on", "true", "1"].includes(String(env.TENNIS_VISIBLE ?? "").toLowerCase())) sports.push({ id: "tennis", name: "Tennis", emoji: "🎾" });
+  else { const t = tennisHomeCard(env, nowMs); if (t) sports.push(t); }
   return { sports };
 }

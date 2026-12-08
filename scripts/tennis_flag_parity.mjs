@@ -7,7 +7,7 @@
 // then every KV key, queued job and APNs send.
 //
 //   git archive release/1.11 worker | tar -x -C <dir>
-//   node scripts/tennis_flag_parity.mjs <dir>/worker [TENNIS_ENABLED value | darts-only]
+//   node scripts/tennis_flag_parity.mjs <dir>/worker [TENNIS_ENABLED value | darts-only | darts-tennis-home]| darts-only]
 import { createHash } from "node:crypto";
 import { world, fx, HOUR } from "../worker/test/slots_harness.mjs";
 import * as current from "../worker/src/worker.js";
@@ -47,6 +47,7 @@ async function build(modules) {
     leagues: ["AAAAAA", "BBBBBB", "CCCCCC"].map((code) => ({ code, competitions: ["PL", "ELC"], members, rule: { method: "manual", competitionScope: "mixed", count: 6 } })),
   });
   if (flag === "darts-only") s.env.DARTS_ENABLED = "on"; // the 7 Dec deploy: darts on, tennis off
+  else if (flag === "darts-tennis-home") { s.env.DARTS_ENABLED = "on"; s.env.TENNIS_HOME = "soon"; } // 8 Dec: + the Tennis card on Home
   else if (flag !== undefined) { s.env.TENNIS_ENABLED = flag; s.env.DARTS_ENABLED = flag; }
   await s.refresh();
   s.kv.store.set(`user:${ME}`, JSON.stringify({ uid: ME, nickname: "Tester", leagues: ["AAAAAA", "BBBBBB", "CCCCCC"], recovery: "test-test-test" }));

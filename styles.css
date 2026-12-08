@@ -4039,3 +4039,28 @@ body.view-home.tennis-soon .bottom-nav button.active { color: var(--t-header, #0
 .t-soon-back { min-height: 50px; border: 0; border-radius: 14px; background: var(--t-accent, #0092D3); color: #fff; font: inherit; font-size: 1rem; font-weight: 800; }
 /* Three sport cards on a short screen (320pt Display Zoom): all above the tab bar, a card-gap clear. */
 @media (max-height: 720px) { .sport-emoji { font-size: 44px; } .sport-card { gap: 4px; } }
+
+/* ==========================================================================
+   Build 64 · 14 — football pick cards: the date never truncates.
+   Left column a fixed 92px: "Locks next" (first lock only), then the date
+   ("Wed 31 Dec") and the kick-off ("15:00") in one style — 15px, regular,
+   primary ink, one line each, never an ellipsis. Crests and boxes unchanged.
+   ========================================================================== */
+.pk-card .pk-when,
+.pk-card.is-open:not(.is-finished) .pk-when,
+.pk-card.is-open:not(.is-finished):not(.is-void) .pk-when { flex: 0 0 92px; width: 92px; min-width: 92px; overflow: visible; white-space: nowrap; }
+.pk-card .pk-when .pick-row-date, .pk-card .pk-when .pick-row-time,
+.pk-card.is-open:not(.is-finished) .pk-when .pick-row-date, .pk-card.is-open:not(.is-finished) .pk-when .pick-row-time,
+.pick-row.pk-card.is-finished .pk-when .pick-row-date {
+  overflow: visible; text-overflow: clip; white-space: nowrap; color: #141A26; font-size: 15px; font-weight: 400; line-height: 1.25; font-variant-numeric: normal;
+}
+/* 320pt (Display Zoom): 92px + 46px crests + 32px boxes is ~25px wider than the
+   card. The date keeps its 15px regular and never truncates; the column hugs
+   it (the widest, "Wed 30 Dec", is 84px), and only the gaps tighten — crests
+   and boxes keep their sizes. */
+@media (max-width: 360px) {
+  .pk-card:not(.is-open) .pk-when, .pk-card.is-finished .pk-when { flex: 0 0 auto; width: auto; min-width: 0; }
+  .pk-card:not(.is-open) .pk-row, .pk-card.is-finished .pk-row { gap: 3px; }
+  .pk-card:not(.is-open) .pk-teams, .pk-card.is-finished .pk-teams { gap: 2px; }
+  .pk-card:not(.is-open) .pick-row-mark.pk-score, .pk-card.is-finished .pick-row-mark.pk-score { width: auto; gap: 2px; }
+}

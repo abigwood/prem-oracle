@@ -78,7 +78,7 @@ const REVEAL_NAMES = [
   "pickRevealBody", "PICK_REVEAL_UNESCAPED", "pickRevealPart", "pickRevealKey", "pickRevealDomId",
   "matesFixtureView", "matesCardBody", "matesRowList", "matesRow", "matesPickCell",
   "revealRows", "sharedRankByUid", "clientLockMs", "matesPointsCell",
-  "MATES_STATE_LINE", "MATES_UNAVAILABLE", "MATES_ROWS_SHOWN",
+  "MATES_STATE_LINE", "MATES_UNAVAILABLE",
 ];
 
 /**

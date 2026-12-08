@@ -1,0 +1,16 @@
+Production reads, 10 runs each, 2026-12-06T20:53:35.904Z (ms)
+
+   min median   p90   max  read
+  2683  3030  4972  4972  /state season · Burtons Premier
+   240   301   811   811  /state round w2026-12-08 · Burtons Premier
+  2473  2795  5372  5372  /state season · BVW Premier
+   217   352   580   580  /state round w2026-12-08 · BVW Premier
+  2584  2856  3804  3804  /state season · Barasti Prem
+   235   295   527   527  /state round w2026-12-08 · Barasti Prem
+  2602  2929  5261  5261  /state season · Massive Prem
+   237   265   457   457  /state round w2026-12-08 · Massive Prem
+  2543  2774  4689  4689  /state season · Dob3 Conf.
+   276   457   718   718  /state round w2026-12-08 · Dob3 Conf.
+  2708  2889  5417  5417  /state season · Sports Media Prem
+   241   354   623   623  /state round w2026-12-08 · Sports Media Prem
+  2425  3634  6124  8412  /state season · all six leagues at once  (60 reads, 22 over 4s)

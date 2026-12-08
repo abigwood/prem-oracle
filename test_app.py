@@ -1104,7 +1104,10 @@ class CustomMixTests(unittest.TestCase):
     def test_host_banner_names_the_period(self):
         # A matchweek for a single competition, "Week N · 18–24 Aug" for a mix —
         # the dates earn their place here because you are choosing fixtures.
-        self.assertIn("Pick fixtures for ${escapeHTML(periodLabelLong(period))}", self.app)
+        # Build 55: My Picks' host card is the admin's green "Set the games for
+        # Week 15 · 8–14 Dec" button, the same as League's.
+        self.assertIn("${adminPickButtonD(leagueState, period)}", self.app)
+        self.assertIn("isWindowKey(period) ? weekDateRange(period)", self.app)
         self.assertIn("Pick fixtures for ${escapeHTML(periodLabelLong(state.currentPeriod))}", self.app)
 
     def test_worker_routes_and_storage_key(self):
@@ -1706,7 +1709,7 @@ class WeekPickerTests(unittest.TestCase):
         self.assertIn("`Week ${week} \u00b7 ${weekDateRange(period)}`", label)
         # Every named surface now goes through one of the two.
         for surface in (
-            "Pick fixtures for ${escapeHTML(periodLabelLong(period))}",
+            "Set the games for ${name}${tail}",
             "Pick fixtures for ${escapeHTML(periodLabelLong(state.currentPeriod))}",
             "${escapeHTML(periodLabelLong(pickerPeriod))}",
             "periodLabel(round?.period ?? period)",
@@ -2882,7 +2885,7 @@ class MatesPicksTests(unittest.TestCase):
         # is the single comparison path. v1.8.1 made the whole compact row that
         # disclosure, so the separate "Mates' picks" button under a settled
         # result is gone and the section names itself once it opens.
-        row = self.app[self.app.index("function pickRow(slot, { expanded })"):]
+        row = self.app[self.app.index("function pickRow(slot, { expanded, sheet = false })"):]
         row = row[:row.index("\n}\n")]
         self.assertNotIn("pick-row-disclose", row)
         self.assertIn('data-expand-pick="${escapeHTML(id)}"', row)
@@ -3014,14 +3017,16 @@ class MatesPicksTests(unittest.TestCase):
         section = self.app[self.app.index("// --- Mates' picks, on the fixture card"):self.app.index("function leagueRevealsHtml")]
         self.assertNotIn("setInterval", section)
 
-    def test_show_all_uncovers_rows_without_rebuilding_or_asking(self):
-        branch = self.app[self.app.index('const matesMore = event.target.closest("[data-mates-more]");'):]
-        branch = branch[:branch.index("return;\n  }") + len("return;\n  }")]
-        self.assertIn('rows.classList.add("is-all")', branch)
-        for banned in ("render()", "await", "api(", "fetch"):
-            self.assertNotIn(banned, branch, banned)
-        self.assertIn("MATES_ROWS_SHOWN = 8", self.app)
-        self.assertIn(".mates-rows:not(.is-all) .mates-row:nth-child(n+9)", self.css)
+    def test_every_member_is_listed_with_no_show_all(self):
+        # Build 54 (Adam, 5 Dec): the reveal always lists every member; "Show all N" is gone.
+        fn = self.app[self.app.index("function matesRowList(card)"):]
+        fn = fn[:fn.index("\n}")]
+        self.assertIn("card.rows.map((row) => matesRow(row, card))", fn)
+        for gone in ("Show all", "mates-more", "MATES_ROWS_SHOWN", "slice("):
+            self.assertNotIn(gone, fn, gone)
+        self.assertNotIn("data-mates-more", self.app)
+        self.assertNotIn("MATES_ROWS_SHOWN", self.app)
+        self.assertNotIn("nth-child(n+9)", self.css)
 
     def test_the_fixture_card_reveal_reads_only_what_is_already_loaded(self):
         fn = self.app[self.app.index("function fixtureRevealSection(match)"):]
@@ -3420,7 +3425,7 @@ class Section7VisualRefinementTests(unittest.TestCase):
 
     def test_consistent_line_icon_language_for_navigation(self):
         nav = self.html[self.html.index('<nav class="bottom-nav"'):self.html.index("</nav>")]
-        self.assertEqual(nav.count('svg class="nav-icon"'), 4)   # one per tab (v1.10: four)
+        self.assertEqual(nav.count('svg class="nav-icon"'), 3)   # one per tab (1.11: three)
         self.assertIn('stroke="currentColor"', nav)               # colour = state, not baked in
         self.assertNotIn("🔮", nav)
         self.assertNotIn("📋", nav)
@@ -3461,10 +3466,12 @@ class Section7VisualRefinementTests(unittest.TestCase):
             self.assertNotIn(lib, self.pkg.lower(), lib)
 
     def test_four_tabs_and_routes_preserved(self):
+        # 1.11 (build 47): three tabs; Results folded into My Picks.
         nav = self.html[self.html.index('<nav class="bottom-nav"'):self.html.index("</nav>")]
-        self.assertEqual(nav.count("<button"), 4)
-        for view in ('data-view="league"', 'data-view="picks"', 'data-view="results"', 'data-view="rules"'):
+        self.assertEqual(nav.count("<button"), 3)
+        for view in ('data-view="league"', 'data-view="picks"', 'data-view="rules"'):
             self.assertIn(view, nav)
+        self.assertNotIn('data-view="results"', nav)
 
 
 if __name__ == "__main__":

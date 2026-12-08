@@ -41,8 +41,11 @@ test("season ties: the in-app Season table agrees — =1 Deano and =1 Rich, both
   assert.deepEqual(rows, [["=1", "Deano", true], ["=1", "Rich", true], ["3", "Mo", false]]);
 });
 
-test("season ties: before the fix (and still for a 1.9 app's table) the name split them — 1 Deano gold, 2 Rich", async () => {
+test("season ties: build 51 — the 1.11 app shares on points even where the server's rank splits them; a 1.9 app's worker table is unchanged", async () => {
   const { v19 } = await seasonFromWorker();
+  // The worker still ranks a 1.9 app's table by name within a tie (1, 2): untouched.
+  assert.deepEqual(v19.table.map((r) => [r.nick, r.rank]), [["Deano", 1], ["Rich", 2], ["Mo", 3]]);
+  // The 1.11 app's places are on points only, whatever rank arrives: =1, =1, 3, both gold.
   const m = app().boardCardModel({ ...v19, name: "Sports Media Prem" }, "season");
-  assert.deepEqual(m.rows.map((r) => [r.pos, r.nick, r.leader]), [["1", "Deano", true], ["2", "Rich", false], ["3", "Mo", false]]);
+  assert.deepEqual(m.rows.map((r) => [r.pos, r.nick, r.leader]), [["=1", "Deano", true], ["=1", "Rich", true], ["3", "Mo", false]]);
 });

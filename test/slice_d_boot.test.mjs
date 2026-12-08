@@ -261,11 +261,11 @@ test("D/F · the admin's live round: 'Matchweek 23 is live ›' opens it — 'N 
 
 // --- League ------------------------------------------------------------------------
 
-test("D · League: This week | Season | 🏆 Trophy cabinet; PTS above the points; no PICKED column; arrows in words", async () => {
+test("D · League: This week | Season | 🏆 Cabinet (build 51); PTS above the points; no PICKED column; arrows in words", async () => {
   const s = await server();
   const d = await bootDevice(s, { storage: DEVICE });
   await d.tap('.bottom-nav button[data-view="league"]');
-  assert.deepEqual([...d.doc.querySelectorAll(".board-pill")].map((b) => b.textContent), ["This week", "Season", "🏆 Trophy cabinet"]);
+  assert.deepEqual([...d.doc.querySelectorAll(".board-pill")].map((b) => b.textContent), ["This week", "Season", "🏆 Cabinet"]);
   assert.equal(d.doc.querySelector(".tr-headings .tr-pts").textContent, "PTS");
   assert.doesNotMatch(text(d), /PICKED|Review my picks/);
   // Before kick-off the round's table is everyone on 0.
@@ -368,96 +368,113 @@ test("D · header pills never truncate: short forms in the header, the full labe
   assert.ok(pill(d).classList.contains("is-live"));
   assert.match(pill(d).textContent, /Matchweek 23 in progress, as it stands/);
   const settled = await bootDevice(await server(), { storage: DEVICE });
-  await settled.tap('.bottom-nav button[data-view="results"]');
+  await settled.tap('.bottom-nav button[data-view="league"]');
   await settled.settle();
-  // Build 41 · 16: Results names the round it settled — "MATCHWEEK 22 SETTLED".
-  assert.equal(pill(settled).querySelector("[aria-hidden]").textContent, "MATCHWEEK 22 SETTLED");
+  // 1.11 (build 47): the Results header pill went with its tab; League says SETTLED.
+  assert.equal(pill(settled).querySelector("[aria-hidden]").textContent, "SETTLED");
   assert.match(pill(settled).textContent, /Matchweek 22 settled/);
   d.close();
   settled.close();
 });
 
-// --- Results -------------------------------------------------------------------------
+// --- 1.11 (build 47): Results folded into My Picks ---------------------------------------
 
-test("D · Results: the selected league's round; places link to its tables; podium link; game cards; 'No pick · 0'", async () => {
-  const s = await server();
+test("1.11 · My Picks: no YOUR WEEK before a full time; after one, the strip's places link to League's tables; a missed game says 'No pick · 0'", async () => {
+  const before = await bootDevice(await server(), { storage: DEVICE });
+  await before.tap('.bottom-nav button[data-view="picks"]');
+  await before.settle();
+  assert.equal(before.doc.querySelector(".yw-strip"), null, "YOUR WEEK before any full time");
+  before.close();
+  const s = await server({ underway: true });
   const d = await bootDevice(s, { storage: DEVICE });
-  await d.tap('.bottom-nav button[data-view="results"]');
+  await d.tap('.bottom-nav button[data-view="picks"]');
   await d.settle();
-  assert.equal(d.headerTitle(), "Results");
-  assert.match(d.doc.querySelector(".results-hero .hero-k").textContent, /^YOUR WEEK$/);
-  // Build 41 · 7: the podium moves down into the bottom row, beside Share my week.
-  assert.equal(d.doc.querySelector(".results-actions-d .podium-link-d").textContent, "🏆 Week 22 podium ›");
-  assert.equal(d.doc.querySelector(".results-actions-d .podium-link-d").getAttribute("aria-label"), "Matchweek 22 podium");
-  assert.equal(d.doc.querySelector(".games-head-d").textContent, "YOUR 3 GAMES · TAP ONE FOR YOUR MATES' PICKS");
-  const cards = [...d.doc.querySelectorAll("[data-results-game]")];
-  assert.equal(cards.length, 3);
-  // A missed game wears the same fixed-size grey "0" as every other badge.
-  assert.equal(cards[2].querySelector(".rg-pill").textContent, "0");
-  assert.equal(cards[2].querySelector(".rg-you").textContent, "no pick");
-  assert.match(cards[2].getAttribute("aria-label"), /no pick, 0 points\. See your mates' picks$/);
+  assert.equal(d.headerTitle(), "My Picks");
+  const strip = d.doc.querySelector(".yw-strip");
+  // Game 1 ended 1-0: my 2-1 is the winner and the goal difference (+2); Biggers' 1-0 is exact.
+  assert.equal(strip.querySelector(".yw-pts").textContent, "+2 pts");
+  assert.equal(strip.querySelector(".yw-gold").textContent, "2nd");
+  assert.equal(strip.querySelector(".yw-place").getAttribute("aria-label"), "2nd as it stands. Open this week's table");
+  const played = d.doc.querySelector(`[data-pick-row="${s.md23[0].id}"]`);
+  assert.equal(played.querySelector(".pk-foot .pick-row-you").textContent, "You 2-1");
+  assert.equal(played.querySelector(".pk-foot .pts-badge").textContent, "+2");
   // The season place opens the Season table on the League tab, same league.
-  await d.tap('[data-open-table="season"]');
+  await d.tap('.yw-strip [data-open-table="season"]');
   assert.equal(d.activeTab(), "league");
   assert.equal(d.doc.querySelector('.board-pill.is-on').dataset.board, "season");
   assert.equal(d.headerLeague(), "Sports Media Prem");
   d.close();
+  // No pick on a played game: an honest grey 0 on the card (results mode: Matchweek 23 not set).
+  const r = await server();
+  r.kv.store.delete("custom_slate:AAAAAA:23");
+  const m = await bootDevice(r, { storage: DEVICE });
+  await m.tap('.bottom-nav button[data-view="picks"]');
+  await m.settle();
+  const missed = m.doc.querySelector(`[data-pick-row="${r.md22[2].id}"]`);
+  assert.match(missed.querySelector("[data-results-game]").getAttribute("aria-label"), /no pick\. See your mates' picks$/);
+  m.close();
 });
 
-test("D · Results: a game's sheet lists every mate's pick and points, highest first, you highlighted; Close collapses it", async () => {
-  const s = await server();
+test("1.11 · My Picks: a played game's sheet lists every mate's pick and points, highest first, you highlighted; Done collapses it", async () => {
+  const s = await server({ underway: true });
   const d = await bootDevice(s, { storage: DEVICE });
-  await d.tap('.bottom-nav button[data-view="results"]');
+  await d.tap('.bottom-nav button[data-view="picks"]');
   await d.settle();
-  await d.tap("[data-results-game]");
+  await d.tap(`[data-results-game="${s.md23[0].id}"]`);
   const rows = [...d.doc.querySelectorAll(".sheet-d-row")];
   assert.equal(rows.length, 5);
   const pts = rows.map((r) => Number((r.querySelector(".sheet-d-pts").textContent.match(/\d+/) || [0])[0]));
   assert.deepEqual(pts, [...pts].sort((a, b) => b - a), "highest first");
   assert.equal(rows.filter((r) => r.classList.contains("is-you")).length, 1);
   assert.match(rows.find((r) => r.classList.contains("is-you")).textContent, /Taff \(you\)/);
-  // Build 41 · 6: no Close button at the bottom; "Done" at the top right closes it.
+  // Picks never shown early: the games still to kick off are not doors to anyone's pick.
+  for (const f of s.md23.slice(1)) assert.equal(d.doc.querySelector(`[data-results-game="${f.id}"]`), null, f.id);
   assert.equal(d.doc.querySelector(".sheet-d-close"), null);
   await d.tap(".sheet-d-done");
   assert.equal(d.doc.querySelector(".sheet-d"), null);
   d.close();
 });
 
-test("D · Results as it stands: amber, the round in play; then Round complete from the podium link", async () => {
+test("1.11 · as it stands: the strip's gold place while the round plays; Week complete from League's podium link", async () => {
   const s = await server({ underway: true });
   const d = await bootDevice(s, { storage: DEVICE });
-  await d.tap('.bottom-nav button[data-view="results"]');
+  await d.tap('.bottom-nav button[data-view="picks"]');
   await d.settle();
-  // Build 41 · 16: gold, with the time this phone read the round.
-  assert.match(pill(d).querySelector("[aria-hidden]").textContent, /^AS IT STANDS · (MON|TUE|WED|THU|FRI|SAT|SUN) \d\d:\d\d$/);
-  assert.ok(pill(d).classList.contains("is-standing"));
-  assert.match(d.doc.querySelector(".results-hero .hero-k").textContent, /^YOUR WEEK SO FAR$/);
-  assert.equal(d.doc.querySelector(".podium-link-d"), null, "no podium until it settles");
-  assert.equal(d.doc.querySelector(".results-actions-d"), null, "no podium / share row until it settles");
-  const postponed = d.doc.querySelector(`[data-results-game="${s.md23[3].id}"] .rg-pill`).textContent;
-  assert.equal(postponed, "Postponed · doesn’t count");
+  assert.equal(d.doc.querySelector(".yw-place .yw-cap").textContent, "as it stands ›");
+  assert.equal(d.doc.querySelector("[data-round-complete]"), null, "no podium until it settles");
+  // Build 48: YOUR WEEK +N pts shares the week as it stands.
+  assert.equal(d.doc.querySelector(".yw-strip .yw-me[data-share-my-week]").dataset.shareMyWeek, "23");
   d.close();
   const done22 = await bootDevice(await server(), { storage: DEVICE });
-  await done22.tap('.bottom-nav button[data-view="results"]');
+  await done22.tap('.bottom-nav button[data-view="league"]');
   await done22.settle();
-  await done22.tap("[data-round-complete]");
+  await done22.tap('[data-league-round="prev"]');
+  assert.equal(done22.doc.querySelector(".board-body [data-round-complete]").getAttribute("aria-label"), "Matchweek 22 podium");
+  await done22.tap(".board-body [data-round-complete]");
   assert.match(text(done22), /THE MATCHWEEK 22 PODIUM/);
   assert.match(text(done22), /YOU FINISHED/);
+  assert.equal(done22.headerTitle(), "Matchweek 22");
   await done22.tap("[data-round-complete-close]");
-  assert.ok(done22.doc.querySelector(".podium-link-d"));
+  assert.equal(done22.activeTab(), "league");
+  assert.ok(done22.doc.querySelector(".board-body .podium-link-d"));
   done22.close();
 });
 
-test("D · no games published: Results says what opens next, and who picks the games", async () => {
+test("D · no games published: My Picks says who sets them; League says what opens next, and who picks the games", async () => {
   const s = await server();
   s.kv.store.delete("custom_slate:AAAAAA:23");
   for (const f of s.md22) s.kv.store.delete(`picks:${f.id}`);
   s.kv.store.delete("custom_slate:AAAAAA:22");
   const d = await bootDevice(s, { storage: DEVICE });
-  await d.tap('.bottom-nav button[data-view="results"]');
+  await d.tap('.bottom-nav button[data-view="picks"]');
   await d.settle();
-  // Build 41 · 7: one line, without "· we'll ping you".
-  assert.match(text(d), /opens when Biggers picks the games/);
+  assert.match(text(d), /Waiting for Biggers to set this week's fixtures/);
+  assert.equal(d.doc.querySelector(".yw-strip"), null);
+  await d.tap('.bottom-nav button[data-view="league"]');
+  await d.settle();
+  // Build 55: League has no your-week bar in any state, so its "opens when …"
+  // note went with it; My Picks (above) says who sets the games.
+  assert.equal(d.doc.querySelector("[data-week-bar]"), null);
   assert.doesNotMatch(text(d), /we'll ping you/);
   d.close();
 });
@@ -485,10 +502,10 @@ test("D · Quick pick keeps the 1.9 match details: date and competition, circles
   d.close();
 });
 
-test("D · switching league redoes Results; the Round complete alert still lands on Results", async () => {
-  const s = await server();
+test("1.11 · switching league redoes My Picks: an open mates' sheet closes", async () => {
+  const s = await server({ underway: true });
   const d = await bootDevice(s, { storage: DEVICE });
-  await d.tap('.bottom-nav button[data-view="results"]');
+  await d.tap('.bottom-nav button[data-view="picks"]');
   await d.settle();
   await d.tap("[data-results-game]");
   assert.ok(d.doc.querySelector(".sheet-d"));

@@ -780,9 +780,6 @@ th.wins-col { font-size: .92rem; }
 .mates-empty { margin: 8px 0 0; color: var(--muted); font-size: .76rem; }
 .mates-count { margin: 4px 0 0; color: var(--ink); font-size: .76rem; font-weight: 800; }
 .mates-rows { margin: 9px 0 0; padding: 0; list-style: none; }
-/* The tail is present but hidden until asked for — it is all revealed data,
-   so nothing is being withheld from the page that the page may not show. */
-.mates-rows:not(.is-all) .mates-row:nth-child(n+9) { display: none; }
 .mates-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
@@ -825,17 +822,6 @@ th.wins-col { font-size: .92rem; }
   text-align: center;
 }
 .mates-pts.is-exact { color: var(--white); background: var(--green); }
-.mates-more {
-  margin: 8px 0 0;
-  padding: 7px 10px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  color: var(--purple);
-  background: var(--white);
-  font-size: .74rem;
-  font-weight: 800;
-  cursor: pointer;
-}
 /* The same reveal, riding under an expanded fixture card. */
 .fixture-reveal { margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--line); }
 .section-head .pick-progress { margin-top: 5px; color: var(--green); font-weight: 800; }
@@ -2522,7 +2508,6 @@ body.picker-open { overflow: hidden; }
   margin-top: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px;
   background: var(--white); color: var(--ink); text-align: left;
 }
-.results-league > span:not(.results-go) { grid-column: 1; }
 .results-league-name { font-size: .92rem; font-weight: 900; overflow-wrap: anywhere; }
 .results-league-line { font-size: .82rem; font-weight: 800; color: #475569; }
 .results-go { grid-column: 2; grid-row: 1 / span 3; align-self: center; font-size: 1.2rem; font-weight: 900; color: var(--purple); }
@@ -2534,7 +2519,7 @@ body.picker-open { overflow: hidden; }
   display: block; min-height: 40px; margin: 8px 0 0; padding: 0; border: 0; background: none;
   color: var(--purple); font-size: .88rem; font-weight: 900; text-align: left;
 }
-.scorecard-links { margin-top: 6px; }
+
 
 .alert-offer {
   display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px;
@@ -2659,8 +2644,8 @@ dialog.sheet::backdrop { background: rgba(20, 10, 24, .55); }
 .offline-bar[hidden] { display: none; }
 .offline-bar button { min-height: 32px; padding: 0 12px; border: 1px solid rgba(255,255,255,.6); border-radius: 999px; background: transparent; color: #fff; font-size: .75rem; font-weight: 900; }
 
-/* Four tabs. */
-.bottom-nav { grid-template-columns: repeat(4, 1fr); }
+/* Three tabs (1.11, build 47: Results folded into My Picks). */
+.bottom-nav { grid-template-columns: repeat(3, 1fr); }
 
 /* Quick pick (v1.10 C7): full screen over the tabs, the prototype's purple. */
 .quick-pick {
@@ -3537,3 +3522,209 @@ main:has(.whos-in-d) > :not(.whos-in-d) { flex: none; }
 .load-failed-d strong { color: #1C1F26; font-size: 1rem; font-weight: 900; }
 .load-failed-d p { margin: 0; color: #5E6676; font-size: .8125rem; line-height: 1.4; }
 .cta-d.load-failed-retry { width: auto; min-width: 9rem; min-height: 44px; margin-top: 4px; padding: 0 22px; border-bottom-width: 3px; border-radius: 12px; font-size: .9375rem; font-weight: 900; }
+
+/* 1.11 (build 47) · Results folded into My Picks. */
+/* A played card's one change: a small › after the points badge (it opens the mates' sheet). */
+.pk-chev { margin-left: 1px; color: #5E6676; font-size: .875rem; font-weight: 800; line-height: 1; }
+/* YOUR WEEK: under the lock bar, the lock bar's height (7px + 24px circles + 7px), plum. */
+.yw-strip {
+  display: flex; align-items: center; gap: 5px; height: 38px; margin: 0 0 8px; padding: 0 10px; border-radius: 12px;
+  background: #420A42; color: #fff; font-size: .75rem; font-weight: 800; white-space: nowrap; overflow: hidden;
+}
+.yw-strip button, .yw-strip .yw-me { display: flex; gap: 4px; min-height: 38px; padding: 0; border: 0; background: none; color: inherit; font: inherit; align-items: center; }
+.yw-k { color: #C9B6D0; font-size: .5625rem; letter-spacing: .08em; }
+.yw-pts { font-size: .875rem; font-weight: 900; }
+.yw-fill { flex: 1 1 auto; min-width: 0; height: 2px; align-self: center; background-image: radial-gradient(circle, rgba(255, 255, 255, .45) 1px, transparent 1.2px); background-size: 5px 2px; background-repeat: repeat-x; }
+.yw-gold { color: #F2C14E; font-size: .875rem; font-weight: 900; }
+.yw-white { color: #fff; font-size: .875rem; font-weight: 900; }
+.yw-cap { color: #C9B6D0; font-size: .625rem; font-weight: 700; }
+.yw-bar { flex: none; width: 1px; height: 18px; background: rgba(255, 255, 255, .25); }
+main:has(.pk-list.has-detail) .yw-strip { display: none; }
+/* Build 47: a settled round — "WEEK 14 COMPLETE · =2nd 🥈 · Podium ›", one door, the same strip. */
+.yw-strip.is-complete { width: 100%; border: 0; font: inherit; font-size: .75rem; font-weight: 800; text-align: left; cursor: pointer; }
+.yw-strip.is-complete .yw-k { color: #fff; font-size: .6875rem; }
+.yw-dot { color: #C9B6D0; }
+.yw-strip .yw-go { flex: none; color: #F2C14E; font-size: .75rem; font-weight: 900; }
+/* Narrow phones (SE, mini, 393pt): one size step down, so "+15 pts =12th as it stands › =10th season ›" stays whole. */
+@media (max-width: 399px) {
+  .yw-strip { gap: 4px; padding: 0 8px; }
+  .yw-strip button, .yw-strip .yw-me { gap: 3px; }
+  .yw-k { font-size: .5rem; letter-spacing: .04em; }
+  .yw-pts, .yw-gold, .yw-white { font-size: .8125rem; }
+  .yw-cap { font-size: .5625rem; }
+}
+/* Under 360pt the "YOUR WEEK" label gives way; the points and both places stay whole. */
+@media (max-width: 359px) { .yw-k { display: none; } }
+/* League: the podium's door under a settled week's table. */
+.podium-link-d.is-board { width: 100%; margin: 10px 0 2px; }
+/* Build 48: Week complete's quiet "Share my week ›", directly under YOU FINISHED; Share the podium stays the button. */
+.link-d.podium-myweek { display: block; flex: none; align-self: center; margin: 2px auto 0; min-height: 36px; }
+/* Build 49: under a settled week's table — "🏆 Week N podium ›" and "Week N games ›", one row. */
+.past-week-links { display: flex; gap: 8px; margin: 10px 0 2px; }
+.past-week-links > * { flex: 1 1 0; min-width: 0; }
+.past-week-links .podium-link-d.is-board { width: auto; margin: 0; }
+.week-games-link {
+  display: flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 10px; overflow: hidden;
+  border: 1.5px solid #420A42; border-radius: 12px; background: #fff; color: #420A42; font-size: .8125rem; font-weight: 900; white-space: nowrap; text-overflow: ellipsis;
+}
+/* "Week N games": My Picks' played cards, read-only, at their own height. */
+.week-games-d { display: flex; flex-direction: column; }
+.week-games-d .pk-list.week-games-list { flex: none; overflow: visible; container-type: normal; }
+.week-games-d .pk-list.week-games-list .pk-face { height: 6.25rem; }
+/* Build 49: the Season table while a round is open — the gold AS IT STANDS tag (the week's own colours). */
+.season-standing-tag { display: inline-block; margin-right: 6px; padding: 1px 6px; border-radius: 6px; background: #F2C14E; color: #3D2A00; font-size: .5625rem; font-weight: 900; letter-spacing: .08em; vertical-align: middle; }
+/* Build 50 (Adam, 4 Dec): Who's in's top circles 60pt — code 15pt, ring 4pt, "v" 15pt — on the lock pill's
+   row; on a narrow screen the pill wraps below, the circles stay together. The nudge card's are unchanged. */
+.whos-match { flex-wrap: wrap; row-gap: 8px; }
+.whos-teams { display: inline-flex; flex: none; align-items: center; gap: 8px; }
+.whos-teams .crest-d .team-crest { border-width: 4px; font-size: 15px; }
+.whos-teams .pk-v { font-size: 15px; }
+
+/* ==========================================================================
+   Build 51 (Adam, 4 Dec).
+   ========================================================================== */
+/* League's one green button — "Week N is live ›" / "See mates' picks ›": 40pt high, 15pt text. */
+.league-d .cta-d.cta-one.admin-live-cta, .league-d .cta-d.cta-one.mates-cta-d { box-sizing: border-box; height: 40px; min-height: 40px; }
+.league-d .cta-d.cta-one.admin-live-cta .cta-d-main, .league-d .cta-d.cta-one.mates-cta-d .cta-d-main { font-size: 15px; }
+/* The board pills — This week · Season · 🏆 Cabinet · Share: 44pt high, 14pt text; all four fit at 375pt. */
+.board-pills { flex-wrap: wrap; gap: 6px 5px; padding: 8px 8px 4px; }
+.board-pill { box-sizing: border-box; height: 44px; min-height: 44px; padding: 0 10px; font-size: 14px; line-height: 1; }
+.board-pills .board-share { height: 44px; min-height: 44px; min-width: 44px; padding: 0 12px; font-size: 14px; line-height: 44px; }
+@container (max-width: 21.75rem) {
+  .board-pills .board-share { width: 44px; padding: 0; }
+}
+/* The past-week links are never clipped: they keep their height and the board scrolls to them. */
+.board-body > .past-week-links { flex: none; }
+.board-body { padding-bottom: 10px; scroll-padding-bottom: 10px; }
+/* Who's in: 80pt circles — code 19pt, ring 5pt, "v" 17pt; the pill on two lines beside them. */
+.whos-teams .crest-d .team-crest { border-width: 5px; font-size: 19px; }
+.whos-teams .pk-v { font-size: 17px; }
+.whos-lock.is-stacked { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 6px 12px; border-radius: 16px; line-height: 1.15; text-align: center; }
+.whos-lock-k { font-size: .8125rem; font-weight: 900; }
+.whos-lock-v { font-size: .9375rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+
+/* ==========================================================================
+   Build 52 (Adam, 4 Dec): the past-week links fill the row edge to edge —
+   two equal pills (flex: 1 each), an 8pt gap, the table rows' 12pt side
+   padding, 44pt high, centred text. (Build 51's `flex: none` on the pills was
+   what left the dead space on the right.)
+   ========================================================================== */
+.board-body > .past-week-links { display: flex; gap: 8px; box-sizing: border-box; width: 100%; margin: 10px 0 4px; padding: 0 12px; }
+.past-week-links > .podium-link-d.is-board, .past-week-links > .week-games-link {
+  flex: 1 1 0; min-width: 0; box-sizing: border-box; height: 44px; min-height: 44px; margin: 0; padding: 0 6px;
+  display: flex; align-items: center; justify-content: center; text-align: center; overflow: hidden;
+  font-size: 12px; line-height: 1.15; white-space: normal;
+}
+/* Whole words, never cut with "…": one line from 375pt up, two centred lines on a narrower phone. */
+.past-week-links > * > span { overflow-wrap: normal; }
+
+/* ==========================================================================
+   Build 53 (Adam, 5 Dec): League's pill row — three equal text pills (This week ·
+   Season · 🏆 Cabinet) and Share as a round green ⇧ icon button, 44×44pt, at the
+   end of the same row. 14pt text (13pt only on the narrowest rows, ~320pt
+   screens); never wraps, never truncates.
+   Why builds 51–52 wrapped on Adam's phone: the row was allowed to wrap
+   (flex-wrap: wrap) and, at ~320pt (Display Zoom), four content-sized pills
+   (93 + 74 + 98 + 44pt + gaps) didn't fit, so Share dropped to row 2. In the iOS
+   Simulator at 393pt it was one row; the shipped styles.css was build 52's.
+   ========================================================================== */
+.board-pills { flex-wrap: nowrap; align-items: center; gap: 6px; container-type: inline-size; }
+.board-pills .board-pill {
+  display: flex; flex: 1 1 0; align-items: center; justify-content: center;
+  box-sizing: border-box; min-width: 0; height: 44px; min-height: 44px; margin: 0; padding: 0 3px; gap: 3px;
+  font-size: 14px; line-height: 1; text-align: center; white-space: nowrap; overflow: visible;
+}
+.board-pills .board-share {
+  display: flex; flex: none; align-items: center; justify-content: center;
+  box-sizing: border-box; width: 44px; min-width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0;
+  border-radius: 50%; line-height: 1; overflow: hidden;
+}
+.board-pills .board-share svg { flex: none; width: 16px; height: 16px; }
+.board-pills .board-share-word { display: none; }
+/* The narrowest screens (≤340pt — Display Zoom, SE 1st gen): 13pt, and a little less air
+   (4pt gaps, 4pt row padding, 1pt pill padding, a slightly smaller 🏆), so every label
+   stays whole on one line beside the 44pt Share. Measured in the iOS Simulator at 320pt. */
+@media (max-width: 340px) {
+  .board-pills { gap: 4px; padding-left: 4px; padding-right: 4px; }
+  .board-pills .board-pill { padding: 0 1px; gap: 2px; font-size: 13px; }
+  .board-pills .pill-cup { font-size: .82em; }
+  /* Build 55: the invite pill, 13pt. */
+  .invite-row-d .invite-pill-d { gap: 4px; padding: 0 11px; font-size: 13px; }
+}
+
+/* ==========================================================================
+   Build 54 (Adam, 5 Dec).
+   ========================================================================== */
+/* 1 · An opened kicked-off match lists every member (no "Show all N"). The list
+   is part of the page: main is the one scroller, the bottom nav stays fixed. */
+.pk-list.has-detail .mates-rows { max-height: none; overflow: visible; }
+/* 2 · "‹ All picks": a full 44pt target, never squeezed (build 44's short-phone
+   24pt rule included), fully visible at the top of the opened match. */
+.pk-detail-back .link-d,
+main:has(.pk-list.has-detail .pk-detail) .pk-detail-back .link-d {
+  display: inline-flex; align-items: center; min-width: 44px; min-height: 44px;
+  padding: 0 12px 0 0; line-height: 1;
+}
+main:has(.pk-list.has-detail) .pk-detail-back { margin: 0; }
+/* 3 · The header's status badge (AS IT STANDS, SETTLED, 6 OF 6…) never
+   truncates: 10pt, full width. The title gives way first, with "…" (it grows to
+   its own width at most, from a 5.5em basis); when even 5.5em of title and the
+   badge cannot share the line, the badge drops to its own line under the title. */
+.tab-title-row { flex-wrap: wrap; row-gap: 3px; }
+.tab-title-row > .tab-title { flex: 1 1 5.5em; min-width: 0; max-width: max-content; }
+.tab-title-row > .status-pill { flex: none; min-width: auto; max-width: none; padding: 3px 8px; font-size: 10px; overflow: visible; text-overflow: clip; }
+.tab-title-row > .status-pill > span[aria-hidden] { overflow: visible; text-overflow: clip; }
+.tab-title-row.is-back { flex-wrap: nowrap; }
+
+/* ==========================================================================
+   Build 55 (Adam, 7 Dec).
+   ========================================================================== */
+/* The admin's "Pick the games for Week 15 · 8–14 Dec", League and My Picks
+   alike: one centred line, never "…". 16pt; fitPickGamesButtons() shrinks it
+   to 13pt at the least, then swaps in "Pick Week 15 games · 8–14 Dec". */
+.cta-d.cta-one.pick-games-d { box-sizing: border-box; justify-content: center; min-height: 2.75rem; padding: 0 12px; }
+.cta-d.cta-one.pick-games-d .cta-d-main {
+  flex: 0 1 auto; min-width: 0; max-width: 100%; overflow: hidden;
+  font-size: 16px; line-height: 1.2; text-align: center; text-overflow: clip; white-space: nowrap;
+}
+.slate-notice-host .pick-games-d { margin-top: 12px; }
+/* League's invite row: "⇧ Invite · CODE" (a 44pt green pill: tap shares, hold
+   copies), a spacer, "＋ New league" at the far right. One row at 320pt. */
+.invite-row-d { flex-wrap: nowrap; justify-content: flex-start; gap: 8px; padding: 6px 12px; }
+.invite-row-d .invite-spacer { flex: 1 1 auto; min-width: 0; }
+.invite-pill-d {
+  display: inline-flex; flex: none; align-items: center; gap: 6px; box-sizing: border-box; height: 44px; min-height: 44px;
+  padding: 0 14px; border: 1.5px solid #9FE3BD; border-radius: 999px; background: #E8F8EE; color: #0B6B3A;
+  font-size: 14px; font-weight: 800; line-height: 1; white-space: nowrap;
+  -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+}
+.invite-pill-d b { color: #0B3D22; font-weight: 900; letter-spacing: .02em; }
+.invite-pill-icon { font-size: 15px; font-weight: 900; }
+.invite-row-d .ghost-pill { flex: none; white-space: nowrap; }
+/* My Picks, scrolled: the 1.9 sticky context bar is always empty now, and on the
+   settled week's list (.pick-list, not .pk-list) it stayed — a 16pt cream band
+   stuck under the header, across the top card. Empty means no box at all. */
+.matchweek-context:empty { display: none; }
+
+/* ==========================================================================
+   Build 56 (Adam, 7 Dec).
+   ========================================================================== */
+/* My Picks · Your results: the week-finish emoji (🏆 🥈 🥉, the Cabinet's), 28pt,
+   right of each card before the ›. 4th and below: the same 36pt column, empty,
+   so every › lines up. */
+.results-league { grid-template-columns: minmax(0, 1fr) 36px auto; }
+/* Build 57: the text lines in column 1 — the only "grid-column: 1" rule (build 56's
+   older, more specific span rule pinned the emoji to column 1, on its own line). */
+.results-league > span:not(.results-go):not(.results-medal) { grid-column: 1; }
+.results-medal { grid-column: 2; grid-row: 1 / span 3; align-self: center; width: 36px; font-size: 28px; line-height: 1; text-align: center; }
+.results-go { grid-column: 3; }
+
+/* ==========================================================================
+   Build 59 (Adam, 7 Dec).
+   ========================================================================== */
+/* The two "Set the games" buttons decide together: fitPickGamesButtons() fits
+   League's to the room the host card leaves My Picks' (this inset narrower each
+   side), so both tabs show the same label at the same size at every width. The
+   card's own padding + border is this inset, from this one variable. */
+:root { --pick-games-card-inset: 16px; }
+.slate-notice-host { padding-left: calc(var(--pick-games-card-inset) - 1px); padding-right: calc(var(--pick-games-card-inset) - 1px); border-left-width: 1px; border-right-width: 1px; }

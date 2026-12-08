@@ -152,7 +152,8 @@ test("E · the badge colours are the brief's, in one rule set", () => {
 });
 
 test("E · every points badge in the app is pointsBadge: game cards, the mates' sheet, My Picks rows, matchday, Rules", () => {
-  for (const fn of ["resultGameD", "resultsSheetD", "pickRowOutcome", "pointsPill", "rulesView"]) assert.match(sourceOf(fn), /pointsBadge\(/, fn);
+  // 1.11 (build 47): the Results game cards went with the tab; My Picks' played cards (pkFootD) wear it.
+  for (const fn of ["pkFootD", "resultsSheetD", "pickRowOutcome", "pointsPill", "rulesView"]) assert.match(sourceOf(fn), /pointsBadge\(/, fn);
   // The scoring table: 🎯 +5, +2, +2, +1, 0.
   const b = load(["rulesView", "pointsBadge", "pointsSpoken"], { escapeHTML: (v) => String(v) });
   const doc = new JSDOM(b.rulesView()).window.document;
@@ -340,7 +341,8 @@ test("E · the Round complete alert opens Week complete: 'Matchweek 22' + COMPLE
   const s = await server({ picks: (k, i) => (k === 0 || (k === 1 && i < 2) || (k === 2 && i === 0) ? exactly(i) : miss(i)) });
   const d = await bootDevice(s, { storage: DEVICE, pushTap: ROUND_TAP });
   await d.settle();
-  assert.equal(d.activeTab(), "results");
+  // 1.11 (build 47): Week complete stands on League now.
+  assert.equal(d.activeTab(), "league");
   assert.equal(d.headerTitle(), "Matchweek 22");
   assert.equal(pill(d).querySelector("[aria-hidden]").textContent, "COMPLETE");
   assert.ok(pill(d).classList.contains("is-done"), "green");
@@ -365,7 +367,7 @@ test("E · the Round complete alert opens Week complete: 'Matchweek 22' + COMPLE
   d.close();
 });
 
-test("E · Week complete from a BACKGROUNDED app, and from Results' podium link: the same screen", async () => {
+test("E · Week complete from a BACKGROUNDED app, and from League's podium link (1.11): the same screen", async () => {
   const s = await server({ picks: (k, i) => (k <= 1 ? exactly(i) : miss(i)) });
   const d = await bootDevice(s, { storage: DEVICE });
   await d.tap('.bottom-nav button[data-view="picks"]');
@@ -374,8 +376,15 @@ test("E · Week complete from a BACKGROUNDED app, and from Results' podium link:
   assert.equal(d.headerTitle(), "Matchweek 22");
   const viaAlert = JSON.stringify(podium(d));
   await d.tap("[data-round-complete-close]");
-  assert.equal(d.headerTitle(), "Results");
-  await d.tap("[data-round-complete]");
+  assert.equal(d.headerTitle(), "My League");
+  // "‹ League" lands on that week's own table, which carries the podium's door.
+  assert.match(d.doc.querySelector(".round-nav-label").textContent, /^Matchweek 22/);
+  assert.equal(d.doc.querySelector(".board-body [data-round-complete]").textContent.trim(), "🏆 Week 22 podium ›");
+  // A week still to play has none.
+  await d.tap('[data-league-round="next"]');
+  assert.equal(d.doc.querySelector(".board-body [data-round-complete]"), null, "a week still to play has a podium link");
+  await d.tap('[data-league-round="prev"]');
+  await d.tap(".board-body [data-round-complete]");
   assert.equal(JSON.stringify(podium(d)), viaAlert);
   d.close();
 });
@@ -437,8 +446,10 @@ test("E · the mates' sheet: 🎯 +5, +2, +1 and 0 side by side; '🎯 N exact �
   // Game 1 ends 2-1: Taff 2-1 (5), Biggers 3-2 (2, goal difference), Kav 3-0 (1, winner only), Duey 0-1 (0), Hoops no pick.
   const g1 = [[2, 1], [3, 2], [3, 0], [0, 1], null];
   const s = await server({ picks: (k, i) => (i === 0 ? g1[k] : miss(i)) });
+  // 1.11 (build 47): from My Picks — Matchweek 23 not yet set, so its rows are Matchweek 22's.
+  s.kv.store.delete("custom_slate:AAAAAA:23");
   const d = await bootDevice(s, { storage: DEVICE });
-  await d.tap('.bottom-nav button[data-view="results"]');
+  await d.tap('.bottom-nav button[data-view="picks"]');
   await d.settle();
   await d.tap(`[data-results-game="${s.md22[0].id}"]`);
   const rows = [...d.doc.querySelectorAll(".sheet-d-row")].map((r) => [r.querySelector(".sheet-d-name").textContent, r.querySelector(".sheet-d-pts").textContent,
@@ -447,10 +458,8 @@ test("E · the mates' sheet: 🎯 +5, +2, +1 and 0 side by side; '🎯 N exact �
     ["Taff (you)", "🎯 +5", "Exact score, 5 points"], ["Biggers", "+2", "2 points"], ["Kav", "+1", "1 point"],
     ["Duey", "0", "No points"], ["Hoops", "0", "No points"]]);
   assert.equal(d.doc.querySelector(".sheet-d-sum").textContent, "🎯 1 exact · 3 of 5 got the result");
-  // The game card says it in words too.
-  assert.match(d.doc.querySelector(`[data-results-game="${s.md22[0].id}"]`).getAttribute("aria-label"), /you 2-1, Exact score, 5 points\./);
-  // Build 41 · 7: "🎯 +5" on the game card too; the words stay "Exact score, 5 points".
-  assert.equal(d.doc.querySelector(`[data-results-game="${s.md22[0].id}"] .pts-badge`).textContent, "🎯 +5");
+  // The played row says it in words too, and where it goes.
+  assert.match(d.doc.querySelector(`[data-results-game="${s.md22[0].id}"]`).getAttribute("aria-label"), /your pick 2-1, 5 points, exact score\. See your mates' picks$/);
   await d.tap(".sheet-d-done");
   await d.tap(`[data-results-game="${s.md22[1].id}"]`);
   // E2: no exact score, no "0 exact" — just who got the result.

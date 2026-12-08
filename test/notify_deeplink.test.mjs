@@ -84,11 +84,12 @@ test("N3 · a fixture outside the published slate is a fallback, not a blank scr
   assert.match(src, /return "fallback:not-on-screen";/);
 });
 
-test("N3 · the exact card is expanded and scrolled to", () => {
+test("N3 · the exact card is expanded, opening at its top (build 54: no longer centred)", () => {
   const src = sourceOf("openNotificationTarget");
   assert.match(src, /document\.querySelector\(`\[data-pick-row="\$\{cssEscape\(fixtureId\)\}"\]`\)/);
-  assert.match(src, /expandPick\(fixtureId\)/);
-  assert.match(src, /scrollIntoView\(\{ block: "center", behavior: "smooth" \}\)/);
+  assert.match(src, /expandPick\(fixtureId\);\n  return "opened";/);
+  // Centring the opened card scrolled "‹ All picks" under the header (build 54).
+  assert.doesNotMatch(src, /scrollIntoView/);
 });
 
 test("N3 · one path serves foreground, background and closed", () => {

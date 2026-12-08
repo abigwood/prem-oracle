@@ -580,6 +580,7 @@ function renderer() {
     const renderTabHeader = () => {};   // v1.10: the header has its own tests (test/slice_c_nav)
     const playerInitial = () => "A";
     const centreWeekStrip = () => { centred++; };
+    const fitPickGamesButtons = () => {};   // build 55: the "Pick the games" fitter has its own test
     let centred = 0;
 
     let renderedHTML = null;

@@ -75,7 +75,7 @@ const NAMES = [
   "ensureRoundState", "togglePickReveal",
   "matesFixtureView", "matesCardBody", "matesRowList", "matesRow",
   "matesPickCell", "matesPointsCell", "revealRows", "sharedRankByUid", "clientLockMs",
-  "MATES_STATE_LINE", "MATES_UNAVAILABLE", "MATES_ROWS_SHOWN",
+  "MATES_STATE_LINE", "MATES_UNAVAILABLE",
 ];
 
 /**

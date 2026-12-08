@@ -27,7 +27,12 @@ test("X1 · without the bindings the cron does exactly what it does today", asyn
   // REVEAL_SLOT) and weather pass (a no-op without its secrets), and none of
   // them throws on a bare env. v1.10 adds the 1-hour lock planner (a no-op
   // without REVEAL_SLOT), alongside — never instead of — the reminder path.
-  assert.equal(calls.length, 7);
+  // The season picks snapshot (Dec 2026) is the eighth: with no competition
+  // configured it does nothing, and it never throws.
+  assert.equal(calls.length, 8);
+  const settled = await Promise.allSettled(calls);
+  assert.deepEqual(await calls[7], {});
+  assert.equal(settled[7].status, "fulfilled");
   await Promise.all(calls.map((p) => Promise.resolve(p).catch(() => null)));
 });
 

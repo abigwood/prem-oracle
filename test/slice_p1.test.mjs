@@ -46,7 +46,8 @@ for (const [label, count, pool, n] of [["last week 4, the league plays 6", 6, 6,
     assert.ok(cta, "the admin's door");
     // Build 41 · 10: the button is one line, "Set matches for Matchweek 23" (this
     // league has played before); the count lives in the line under it alone.
-    assert.equal(cta.querySelector(".cta-d-main").textContent, "Set matches for Matchweek 23");
+    // Build 55/58: "Set the games for Matchweek 23 · <days>".
+    assert.match(cta.querySelector(".cta-d-main").textContent, /^Set the games for Matchweek 23 · \d/);
     assert.doesNotMatch(cta.textContent, /usually/);
     const random = Number(/We'll pick a random (\d+) for you\.$/.exec(d.doc.querySelector(".admin-deadline-d").textContent)?.[1]);
     assert.equal(random, n, "the line");
@@ -153,9 +154,11 @@ const player = ({ first = true, declined = true } = {}) => ({
 });
 const ROUND_TAP = tapOf({ aps: { alert: { title: "Matchweek 22 complete", body: "x" } }, po: { v: 2, k: "round", r: "round-complete", s: "22", places: [{ l: "AAAAAA", place: 1, of: 3, pts: 15 }] } });
 
+// 1.11 (build 47): the podium's door is under League's settled week table.
 async function openWeekComplete(d) {
-  await d.tap('.bottom-nav button[data-view="results"]');
+  await d.tap('.bottom-nav button[data-view="league"]');
   await d.settle(); await sleep(20); await d.settle();
+  if (!d.doc.querySelector("[data-round-complete]")) { await d.tap('[data-league-round="prev"]'); await d.settle(); }
   await d.tap("[data-round-complete]");
   await d.settle(); await sleep(1000); await d.settle();
 }

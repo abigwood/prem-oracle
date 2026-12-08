@@ -243,7 +243,8 @@ test("D4 · the mates section is behind the disclosure, never on the closed row"
   const s = box({ ids: [SETTLED.id], picks: { [SETTLED.id]: { p1: 2, p2: 1 } } });
   const closed = s.picksView();
   assert.ok(!closed.includes("MATES"), "a closed row drew the mates section");
-  assert.match(closed, /data-expand-pick="[^"]+"/, "no disclosure to open");
+  // 1.11 (build 47): a played card's door is the mates' sheet.
+  assert.match(closed, /data-results-game="[^"]+"/, "no door to the mates' picks");
   s.evalIn(`expandedPickId = ${JSON.stringify(SETTLED.id)};`);
   const open = s.picksView();
   assert.ok(open.includes("MATES"), "the disclosure does not hold the mates section");
@@ -435,7 +436,8 @@ test("D6 · the cards carry names and settled points, never predictions", () => 
   // derived from settled points, carries no prediction, and is the same value
   // the on-screen row already shows to everyone who can see the table.
   assert.deepEqual(Object.keys({ ...model.rows[0] }).sort(),
-    ["exact", "honours", "movement", "nick", "pts", "rank"]);
+    // Build 51: `place` is the drawn position ("=1"), the same formatter as the screen.
+    ["exact", "honours", "movement", "nick", "place", "pts", "rank"]);
   // A plain delta, or null when no comparison exists — never an object that
   // could smuggle a rank history, a uid or anything else off the row.
   assert.ok(model.rows[0].movement === null || typeof model.rows[0].movement === "number",

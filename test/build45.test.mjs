@@ -78,8 +78,10 @@ test("build 45 · 27: Who's in — pill on the circle row, 'N of M picked', PICK
   const row = d.doc.querySelector(".whos-match");
   assert.equal(row.querySelectorAll(".crest-d").length, 2);
   const pill = row.lastElementChild;
-  assert.equal(pill.className, "whos-lock");
-  assert.equal(pill.textContent, "🔒 Locks in 1h 37m");
+  // Build 51: the pill on two lines beside the 80pt circles — "🔒 Locks" over "1h 37m".
+  assert.equal(pill.className, "whos-lock is-stacked");
+  assert.deepEqual([...pill.children].map((e) => e.textContent), ["🔒 Locks", "1h 37m"]);
+  assert.equal(pill.getAttribute("aria-label"), "🔒 Locks in 1h 37m");
   assert.equal(d.doc.querySelector(".whos-when"), null, "the old 'Thu 20:00' text is gone");
   assert.equal(d.doc.querySelector(".whos-headline").textContent, "2 of 7 picked");
   assert.equal(d.doc.querySelector(".whos-headline").nextElementSibling.className, "whos-bar", "the bar under it");
@@ -135,12 +137,14 @@ test("build 45 · 27: the pill and the preview's countdown tick while the screen
   const s = await server();
   const d = await openWhos(s);
   const soon = Date.now() + 2 * HOUR + 30e3;
-  const pill = d.doc.querySelector("[data-lock-pill]");
+  // Build 51: the stacked pill ticks too, both lines and its spoken name.
+  const pill = d.doc.querySelector("[data-lock-pill-lines]");
   const word = d.doc.querySelector("[data-lock-in]");
-  pill.dataset.lockPill = String(soon);
+  pill.dataset.lockPillLines = String(soon);
   word.dataset.lockIn = String(soon);
   await new Promise((r) => setTimeout(r, 1150));
-  assert.equal(pill.textContent, "🔒 Locks in 2h");
+  assert.deepEqual([...pill.children].map((e) => e.textContent), ["🔒 Locks", "2h"]);
+  assert.equal(pill.getAttribute("aria-label"), "🔒 Locks in 2h");
   assert.equal(word.textContent, "in 2h");
   d.close();
 });
@@ -284,7 +288,8 @@ async function results(stage, league = "AAAAAA") {
   const storage = { prem_oracle_uid: "t45", prem_oracle_name: "Taff", prem_oracle_leagues: JSON.stringify(["AAAAAA", "BBBBBB", "CCCCCC", "DDDDDD"]),
     prem_oracle_active_league: league, "prem_oracle_recovery_ack:t45": "1" };
   const d = await bootDevice(s, { storage });
-  await d.tap('.bottom-nav [data-view="results"]');
+  // 1.11 (build 47): the mates' sheet opens from My Picks' played cards.
+  await d.tap('.bottom-nav [data-view="picks"]');
   await d.settle();
   return { s, d };
 }
@@ -371,7 +376,7 @@ test("build 45 · 28: a 7-player league's sheet and card; with no game left to k
 
 test("build 45 · 28: never before the result — a kicked-off, unsettled game's sheet has no Share button", async () => {
   const { d } = await results("s3r");
-  // Results only lets a played game be tapped; open the live one's sheet anyway.
+  // My Picks only lets a played game be tapped; open the live one's sheet anyway.
   d.run(`resultsSheetId = "pl-2026-27-1404-home-away"; render()`);
   await d.settle();
   assert.ok(d.doc.querySelector(".sheet-d-panel"), "the live game's sheet is open");

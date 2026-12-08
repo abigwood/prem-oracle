@@ -154,7 +154,8 @@ test("cold launch · nothing cached at all is still skeleton, not 'Loading' pros
 });
 
 test("'Waiting on your host' only once the server has said nothing is published", () => {
-  const unpublished = slateState([], { currentSlate: null });
+  // Build 55: a player's line; the admin (below) never sees it.
+  const unpublished = slateState([], { currentSlate: null, owner: "u-host" });
   // A cached "nothing published" may be stale — the host can have published since.
   const cold = mounted({ state: unpublished, confirmed: [] });
   assert.doesNotMatch(cold.text(), /Waiting on your host|No league fixtures selected/);
@@ -168,6 +169,9 @@ test("'Waiting on your host' only once the server has said nothing is published"
   // Pre-season is the same rule.
   const pre = mounted({ state: unpublished, confirmed: [], preseason: true });
   assert.equal(pre.document.querySelector("[data-preseason]"), null);
+  // Build 55: the league's own admin is never told to wait on the host.
+  const admin = mounted({ state: slateState([], { currentSlate: null }), confirmed: ["AAA"] });
+  assert.doesNotMatch(admin.text(), /Waiting on your host/);
   // A published week this device cannot name has been published: the host is not to blame.
   assert.equal(load(["pickActionSummary", "pickCounts", "matchOpen", "closedStatus", "clientLockMs"], {})
     .pickActionSummary([{ id: "x", fixture: null }]), "");
@@ -276,7 +280,8 @@ test("FT rows: exact, right result, miss and no pick — each its own pill", () 
   // It sits under the score ("Full-time" on its left), inside the one disclosure, hidden from the
   // accessibility tree — the row's name says it in words.
   for (const id of [EXACT.id, RESULT.id, MISS.id, NO_PICK.id]) {
-    const head = app.row(id).querySelector("[data-expand-pick]");
+    // 1.11 (build 47): the played card's one button is the mates' sheet door.
+    const head = app.row(id).querySelector("[data-results-game]");
     assert.ok(head.contains(outcome(app, id)));
     assert.equal(outcome(app, id).getAttribute("aria-hidden"), "true");
     // Build 42 · 21: the final score in its two boxes, no "FT" pill; the footer leads with "Full-time".
@@ -311,11 +316,12 @@ test("open, locked, pending, void and postponed rows carry no pick line", () => 
 
 test("VoiceOver: the row's name says the pick and the points in words", () => {
   const app = mounted();
-  const label = (id) => app.row(id).querySelector("[data-expand-pick]").getAttribute("aria-label");
-  assert.match(label(EXACT.id), /, final score 2-2, your pick 2-2, 5 points, exact score$/);
-  assert.match(label(RESULT.id), /, final score 3-1, your pick 1-0, 1 point$/);
-  assert.match(label(MISS.id), /, final score 0-1, your pick 2-0, 0 points$/);
-  assert.match(label(NO_PICK.id), /, final score 1-0, no pick$/);
+  const label = (id) => app.row(id).querySelector(".pick-row-head").getAttribute("aria-label");
+  // 1.11: a played card also says where it goes.
+  assert.match(label(EXACT.id), /, final score 2-2, your pick 2-2, 5 points, exact score\. See your mates' picks$/);
+  assert.match(label(RESULT.id), /, final score 3-1, your pick 1-0, 1 point\. See your mates' picks$/);
+  assert.match(label(MISS.id), /, final score 0-1, your pick 2-0, 0 points\. See your mates' picks$/);
+  assert.match(label(NO_PICK.id), /, final score 1-0, no pick\. See your mates' picks$/);
   assert.match(label(PENDING.id), /your prediction 1-1, result pending$/);
 });
 
@@ -345,9 +351,9 @@ test("display only: scoring, settlement, the table and the exports never see it"
   // Every "pick-pill" in the app is inside the row's builder or (v1.9 Slice 2)
   // the matchday screens' — none in a share card, an export or the table.
   const count = (src) => src.split("pick-pill").length - 1;
-  // v1.10 D: the Results game cards (resultGameD) are display too.
-  // v1.10 E: …and the one points badge they all wear (pointsBadge).
-  assert.equal(count(APP), ["pickRowOutcome", "pointsPill", "dayTableRow", "matchdayRow", "resultGameD", "pointsBadge"].reduce((n, fn) => n + count(sourceOf(fn)), 0));
+  // v1.10 E: …and the one points badge they all wear (pointsBadge). (1.11:
+  // the Results game cards, resultGameD, went with the Results tab.)
+  assert.equal(count(APP), ["pickRowOutcome", "pointsPill", "dayTableRow", "matchdayRow", "pointsBadge"].reduce((n, fn) => n + count(sourceOf(fn)), 0));
   for (const fn of ["drawWeeklyPage", "weeklyCardModel", "drawRevealCard", "shareScorecardNow", "roundTableHtml", "seasonTableHtml"]) {
     assert.doesNotMatch(sourceOf(fn), /pick-pill/, fn);
   }

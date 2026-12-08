@@ -221,12 +221,14 @@ test("C7 · a locked fixture never regains editing controls", () => {
   assert.equal(app.box.pickEditable(LOCKED), false);
 });
 
-test("C7 · a settled fixture opens the mates section, not an editor", () => {
+test("C7 · a settled fixture opens the mates' sheet (1.11), never an editor", () => {
   const app = cardBox({ picks: { [SETTLED.id]: { p1: 2, p2: 1 } } });
   app.box.expandPick(SETTLED.id);
   const body = app.body(SETTLED.id).innerHTML;
   assert.ok(!body.includes("data-picker="), "a settled fixture offered score controls");
-  assert.match(body, /data-reveal="f-settled"/);
+  // 1.11 (build 47): nothing opens in place; the card's button is the sheet's door.
+  assert.equal(body, "");
+  assert.equal(app.row(SETTLED.id).querySelector(".pick-row-head").dataset.resultsGame, SETTLED.id);
   // The row still leads with its result, unchanged by this correction.
   assert.match(app.row(SETTLED.id).className, /pick-row-result/);
 });

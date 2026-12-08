@@ -125,10 +125,15 @@ test("build 41 · 14: the week card — header, MY WEEK +N pts with week and sea
   assert.equal(marks.find((m) => m.text === "=2nd").fill, "#FFC94A", "the week place in gold");
 });
 
-test("build 41 · 14: Share my week is offered only once the week is settled; the tap draws the week card", async () => {
+test("build 41 · 14 / 48: Share my week — the settled week, or (build 48) the week as it stands once a game has finished", async () => {
   assert.match(sourceOf("shareMyWeekNow"), /weekCardModel\(leagueStateFor\(code\), period\)/);
-  assert.match(sourceOf("weekCardModel"), /if \(!state \|\| !roundSettled\(round\)\) return null;/);
-  assert.match(sourceOf("resultsSliceDBody"), /const actions = settled\s*\?/);
+  assert.match(sourceOf("weekCardModel"), /if \(!settled && !finishedOne\) return null;/);
+  // Build 47: a settled round's strip is the podium's door (Adam, 4 Dec); build 48: the
+  // round in play shares from "YOUR WEEK +N pts", and the podium has "Share my week ›".
+  // Build 55: the settled strip is gone; the podium is a Your results row away.
+  assert.match(sourceOf("yourWeekStripD"), /if \(m\.settled\) return "";/);
+  assert.match(sourceOf("yourWeekStripD"), /<button type="button" class="yw-me" data-share-my-week=/);
+  assert.match(sourceOf("roundCompleteView"), /class="link-d podium-myweek" data-share-my-week=/);
 });
 
 // --- 17 · the League tab's Share pill -------------------------------------------------------
@@ -207,11 +212,13 @@ test("build 41 · 17: drawn — gold leader rows (#FFE07A→#F2C14E, #3D2A00), f
   for (const t of ["PLAYER", "🏆", "🥈", "🥉", "PODIUMS", "–"]) assert.ok(ct.includes(t), `cabinet: ${t}`);
 });
 
-test("build 41 · 17: '⇧ Share' at the end of This week / Season / 🏆 Trophy cabinet — pills never wrap (11px, padding 3px 9px)", () => {
-  assert.match(H3, /\.board-pills \{ flex-wrap: nowrap;/);
-  assert.match(H3, /\.board-pill \{ flex: none; min-height: 26px; padding: 3px 9px; font-size: \.6875rem; white-space: nowrap; \}/);
-  assert.match(H3, /\.board-share \{[^}]*min-height: 26px; margin-left: auto; padding: 3px 9px;[^}]*background: #14E77C;/);
-  assert.match(sourceOf("leagueSliceD"), /pill\("cabinet", "🏆 Trophy cabinet"\)\}<button type="button" class="board-share" data-share-board="\$\{leagueBoard\}"/);
+test("build 41 · 17 / 51: '⇧ Share' at the end of This week / Season / 🏆 Cabinet — 44pt pills, 14pt text (build 51)", () => {
+  // Build 41's rules are still there; build 51's last rules win: 44px high, 14px text.
+  assert.match(H3, /\.board-share \{[^}]*margin-left: auto;[^}]*background: #14E77C;/);
+  assert.match(H3, /\.board-pill \{ box-sizing: border-box; height: 44px; min-height: 44px; padding: 0 10px; font-size: 14px; line-height: 1; \}/);
+  assert.match(H3, /\.board-pills \.board-share \{ height: 44px; min-height: 44px; min-width: 44px; padding: 0 12px; font-size: 14px; line-height: 44px; \}/);
+  // Build 53: the cup sits in its own span (so it can shrink at 320pt); Share follows on the same row.
+  assert.match(sourceOf("leagueSliceD"), /pill\("cabinet", '<span class="pill-cup">🏆<\/span> Cabinet'\)\}\s*<button type="button" class="board-share" data-share-board="\$\{leagueBoard\}"/);
 });
 
 /** A league with a settled Matchweek 22 and a published, unplayed 23. */

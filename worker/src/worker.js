@@ -122,6 +122,8 @@ import {
   roundCompletePayload, roundInstance, roundKey,
 } from "./alerts.js";
 import { teamCode } from "./team_codes.js";
+import { nextSnapshot, picksnapKey, seasonPicks, usableSnapshot } from "./season_snapshot.js";
+
 
 // Fixtures, results and intel are cached per competition. Everything that used
 // to be a single module-level slot is now keyed by competition code, which is
@@ -732,6 +734,48 @@ async function allMemberRows(env, code) {
 async function allPicks(env, ids) {
   return Object.fromEntries(await Promise.all(ids.map(async (id) => [id, (await kvGet(env, `picks:${id}`)) || {}])));
 }
+
+/**
+ * The season read's picks (season_snapshot.js): the competition snapshots where
+ * they are still true, live reads for the rest of what the answer reads. With
+ * SEASON_SNAPSHOT = "off" it is allPicks over every fixture, exactly as before.
+ */
+async function seasonPicksFor(env, league, matchList, lineupIds, nowMs) {
+  if (String(env.SEASON_SNAPSHOT || "").toLowerCase() === "off") return allPicks(env, matchList.map((match) => match.id));
+  const competitions = leagueCompetitions(league).filter((code) => competitionConfigured(env, code));
+  const snapshots = (await Promise.all(competitions.map(async (code) => {
+    try { return usableSnapshot(await kvGet(env, picksnapKey(code))); } catch { return null; }
+  }))).filter(Boolean);
+  const { picks } = await seasonPicks({
+    matchList, lineupIds, nowMs, snapshots, readPicks: async (id) => kvGet(env, `picks:${id}`),
+  });
+  return picks;
+}
+
+/**
+ * The cron's snapshot update, one competition at a time: drop what is no
+ * longer true, add fixtures locked at least PICKSNAP_SETTLE_MS ago. Also run
+ * after a manual result correction (not needed for correctness — results are
+ * not in the snapshot — but it keeps the snapshot current). Never throws.
+ */
+export async function refreshPicksSnapshots(env, nowMs = Date.now(), only = null) {
+  if (String(env.SEASON_SNAPSHOT || "").toLowerCase() === "off") return { skipped: true };
+  const out = {};
+  for (const code of Object.keys(COMPETITIONS)) {
+    if (only && !only.includes(code)) continue;
+    if (!competitionConfigured(env, code)) continue;
+    try {
+      const [previous, list] = await Promise.all([kvGet(env, picksnapKey(code)), fixtures(env, code)]);
+      const next = await nextSnapshot({ previous, fixtures: list, nowMs, readPicks: async (id) => kvGet(env, `picks:${id}`) });
+      if (next) await kvPut(env, picksnapKey(code), next);
+      out[code] = { entries: Object.keys((next || usableSnapshot(previous) || { entries: {} }).entries).length, written: !!next };
+    } catch (error) {
+      out[code] = { error: String(error?.message || error) };
+    }
+  }
+  return out;
+}
+
 
 /**
  * The competitions a player actually plays, from their own league list.
@@ -3089,14 +3133,9 @@ async function state(env, url) {
     return serveRound(body);
   }
 
-  const picks = withoutStalePicks(await allPicks(env, matchList.map((match) => match.id)), matchList);
   const slates = slateAware(league) ? await readSlates(env, code) : {};
   const scopedFixtures = applySlates(matchList.map((match) => ({ ...match, period: keyOf(match) })), slates);
   const scopedCompleted = applySlates(completed, slates);
-  // ONE aggregation pass. `wins` has always been the gold count, so it is
-  // derived from these totals rather than walked for a second time — running
-  // both was the same season twice for the same answer.
-  const medals = computePodiumTotals(memberList, matchList, picks, slates, keyOf);
   // "Current" is the earliest period still to be played. Window keys sort
   // chronologically as strings; matchweek numbers need numeric comparison —
   // comparePeriods is the shared ordering the period abstraction exposes.
@@ -3135,6 +3174,15 @@ async function state(env, url) {
   // A fixture dropped and later re-added is not dropped: the league is asking
   // for it again, and the member's original pick stands.
   const dropped = [...droppedFixtureIds].filter((id) => !lineup.includes(id));
+  // The picks the season answer reads — kicked-off fixtures and the line-up —
+  // from the competition's snapshot where it is still true, live where it is
+  // not (season_snapshot.js). Read after the line-up is known; nothing above
+  // this line reads picks.
+  const picks = withoutStalePicks(await seasonPicksFor(env, league, matchList, lineup, serverNow), matchList);
+  // ONE aggregation pass. `wins` has always been the gold count, so it is
+  // derived from these totals rather than walked for a second time — running
+  // both was the same season twice for the same answer.
+  const medals = computePodiumTotals(memberList, matchList, picks, slates, keyOf);
   const body = {
     code,
     name: league.name,
@@ -3345,6 +3393,9 @@ async function settle(env, body) {
     clearFixtureCache(competition);
     written[resultsKey(competition)] = Object.keys(next).length;
   }
+  // The season snapshot after a correction (picks only — results are never in
+  // it, so this is upkeep, not a fix). Nothing it does changes this answer.
+  await refreshPicksSnapshots(env, Date.now(), [...touched]);
   return json({
     ok: true,
     competitions: [...touched],
@@ -4740,6 +4791,9 @@ export default {
     ctx.waitUntil(weeklyLoop(env, nowMs));
     ctx.waitUntil(podiumAnnouncements(env));
     ctx.waitUntil(dailyWeather(env, nowMs));
+    // The season read's picks snapshot: fixtures that locked ≥10 minutes ago
+    // join it each run, so each full time is in it by the next sweep.
+    ctx.waitUntil(refreshPicksSnapshots(env, nowMs));
   },
   async fetch(request, env) {
     if (request.method === "OPTIONS") return applyCors(new Response(null, { headers: cors(env) }), env, request);

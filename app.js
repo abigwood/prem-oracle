@@ -1,11 +1,11 @@
 const SEASON_START = new Date("2026-08-21T20:00:00+01:00");
 const SEASON_START_DATE = "2026-08-21";
-const APP_BUILD = "20261203e";
+const APP_BUILD = "20261207f";
 // v1.10: the marketing version this build reports to the worker. The worker is
 // shared with 1.9 apps, which report none; every v1.10 alert (the 1-hour lock,
 // Round complete, the admin reminder) and the per-type alert preferences go
 // only to a device that reports 1.10 or later.
-const APP_VERSION = "1.10.0";
+const APP_VERSION = "1.11.0";
 const API = window.PREM_API || null;
 // Canonical public home of the web app. Inside the Capacitor shell the page is
 // served from premoracle://localhost, so location.origin can never be used to
@@ -273,7 +273,7 @@ const requestedView = (search = location.search) => {
   const asked = new URLSearchParams(search).get("view");
   if (!asked) return null;
   const view = normaliseView(asked.toLowerCase());
-  return ["picks", "league", "results", "rules"].includes(view) ? view : null;
+  return ["picks", "league", "rules"].includes(view) ? view : null;
 };
 
 function readJSON(key, fallback) {
@@ -322,9 +322,17 @@ const bodyWithAppVersion = (body) => (body && typeof body === "object" && !Array
  * BACKGROUND refresh, when the phone's saved copy is already on screen; up to
  * 15s (API_FIRST_LOAD_MS), then one more try, when nothing is on screen yet.
  * A read is a first load unless its caller says otherwise.
+ *
+ * Build 52: 4s was too short for a background refresh too. Measured against
+ * production on 4 Dec, the season /state takes a median 3.2–3.8s alone and
+ * 4.4s when the League tab refreshes every league at once (60% over 4s, the
+ * slowest 7.9s), so both 4s tries often timed out and "Couldn't refresh ·
+ * Retry" showed on good Wi-Fi. A background refresh holds nothing up — the
+ * saved copy is on screen — so it now waits 12s (then one more try).
  */
-const API_TIMEOUT_MS = 4000;
+const API_TIMEOUT_MS = 12000;
 const API_FIRST_LOAD_MS = 15000;
+
 const API_WRITE_TIMEOUT_MS = 10000;
 async function fetchWithTimeout(url, options, ms) {
   const controller = typeof AbortController === "function" ? new AbortController() : null;
@@ -2678,7 +2686,7 @@ function slateNotice(period) {
     return `<div class="slate-notice slate-notice-host">
       <p>${headline}</p>
       ${draft ? `<p class="slate-draft-note">You have a draft of ${countPhrase(draft.count, draft.count === 1 ? "fixture" : "fixtures")} saved.</p>` : ""}
-      <button class="primary wide" type="button" data-open-picker="${escapeHTML(period)}">${draft ? "Finish your picks" : `Pick fixtures for ${escapeHTML(periodLabelLong(period))}`}</button>
+      ${adminPickButtonD(leagueState, period)}
     </div>`;
   }
   if (setAndForgetActive()) {
@@ -3305,7 +3313,7 @@ const pickEditable = (match) => matchweekRowState(match) === "open";
  * `fixtureRevealSection` answers what may be shown, exactly as it did on
  * Matchweek.
  */
-function pickRow(slot, { expanded }) {
+function pickRow(slot, { expanded, sheet = false }) {
   if (!slot.fixture) return fixturesStatus === "loading" ? pickRowSkeleton() : matchweekUnavailable(slot.id);
   const match = slot.fixture;
   const id = String(match.id);
@@ -3327,10 +3335,13 @@ function pickRow(slot, { expanded }) {
   // The badges are the live ones, unmodified: teamBadge() reads TEAM_MARKERS
   // and TEAM_CODES and nothing else, and the row only sizes them down. The
   // row's spoken name carries the full team names the codes stand for.
+  // 1.11 (build 47): where My Picks draws a settled week's rows (results mode),
+  // a played row opens the mates' sheet, as the cards do.
+  const door = sheet && state === "settled";
   return `<div class="${classes}" data-pick-row="${escapeHTML(id)}" data-row-state="${state}">
-    <button type="button" class="pick-row-head" data-expand-pick="${escapeHTML(id)}"
-      aria-expanded="${expanded ? "true" : "false"}" aria-controls="${bodyId}"
-      aria-label="${escapeHTML(pickRowLabel(match, pick, editable))}">
+    <button type="button" class="pick-row-head" ${door ? `data-results-game="${escapeHTML(id)}" aria-haspopup="dialog"` : `data-expand-pick="${escapeHTML(id)}"
+      aria-expanded="${expanded ? "true" : "false"}" aria-controls="${bodyId}"`}
+      aria-label="${escapeHTML(`${pickRowLabel(match, pick, editable)}${door ? ". See your mates' picks" : ""}`)}">
       <span class="pick-row-when" aria-hidden="true"><span class="pick-row-date">${escapeHTML(when.date)}</span><span class="pick-row-time">${escapeHTML(when.time)}</span></span>
       <span class="pick-row-match" aria-hidden="true">${teamBadge(match.player1)}<span class="pick-row-v">v</span>${teamBadge(match.player2)}</span>
       ${pickRowMark(match, pick, state)}
@@ -3816,6 +3827,10 @@ function picksView() {
   if (!leagueCodes.length) return `${installNotice()}${onboardingState()}`;
   // v1.9 Slice 2: a reveal, a scorecard or Your results, standing on My Picks.
   if (matchdayScreen) return matchdayScreenView();
+  // Build 47: Week complete opened from My Picks' COMPLETE strip stands on My Picks.
+  if (typeof podiumFrom !== "undefined" && podiumFrom === "picks" && roundCompleteOpen != null && leagueStateFor(activeLeague)) {
+    return roundCompleteView(leagueStateFor(activeLeague), roundCompleteOpen);
+  }
 
   // An invitation in hand but not yet joined: said once, at the top, on the
   // screen the viewer actually lands on.
@@ -3873,18 +3888,24 @@ function picksView() {
       // Every league's card, not just this one's: fetch any week not yet held.
       for (const { code, period } of resultsSnapshot().missing) requestResultsRound(code, period);
       const ids = roundIds(results.round);
+      // 1.11 (build 47): the settled week's YOUR WEEK strip (Share my week's
+      // door) leads, and its played rows open the mates' sheet.
+      const sheetOpen = typeof resultsSheetId !== "undefined" && resultsSheetId && ids.map(String).includes(String(resultsSheetId));
       return `${installNotice()}${invite}
-        ${head(state.name, pickActionSummary([], { published: false }), [])}
+        ${head(state.name, state.owner === uid() ? "" : pickActionSummary([], { published: false }), [])}
         ${matchweekContext(state)}
+        ${state.owner === uid() ? slateNotice(state.currentPeriod ?? currentPeriodKey()) : ""}
+        ${typeof yourWeekStripD === "function" ? yourWeekStripD(state, results.period, ids) : ""}
         <div data-results-mode="${escapeHTML(String(results.period))}">${yourResultsBlock(resultsSnapshot().cards)}</div>
         <h3 class="md-subhead">${escapeHTML(weekWording(results.period))} · your picks</h3>
         <div class="pick-list" data-pick-list>${
-          ids.map((id) => pickRow({ id, fixture: fixtureById(id) }, { expanded: expandedPickId === id })).join("")
+          ids.map((id) => pickRow({ id, fixture: fixtureById(id) }, { expanded: expandedPickId === id, sheet: true })).join("")
         }</div>
-        ${scorecardLinks(ids)}`;
+        ${sheetOpen ? picksSheetD(state, results.period, resultsSheetId) : ""}`;
+
     }
     return `${installNotice()}${invite}
-      ${head(state.name, pickActionSummary([], { published: false }), [])}
+      ${head(state.name, state.owner === uid() ? "" : pickActionSummary([], { published: false }), [])}
       ${matchweekContext(state)}
       ${slateNotice(state.currentPeriod ?? currentPeriodKey())}
       ${matchweekEmpty()}`;
@@ -3928,7 +3949,6 @@ function picksView() {
     <div class="pick-list" data-pick-list>${
       slots.map((slot) => pickRow(slot, { expanded: expandedPickId === String(slot.id) })).join("")
     }</div>
-    ${scorecardLinks(slots.map((slot) => slot.id))}
     ${sharePromptHtml(state, slots)}
     ${pickShareRow(state)}`;
 }
@@ -4866,17 +4886,12 @@ function seasonTableHtml(state, isOwner) {
   // lives once, for the whole league, in the trophy cabinet above the table.
   return `<table class="table league-table"><thead><tr><th>Player</th><th></th><th>Pts</th><th class="col-exact">Exact</th>${isOwner ? "<th></th>" : ""}</tr></thead>
     <tbody>${(state.table || []).map((row, index) =>
-      `<tr><td class="player-cell"><span class="player-name">${row.rank || index + 1}. ${escapeHTML(row.nick)}</span></td><td>${movementBadge(row)}</td><td>${row.pts}</td><td class="col-exact">${row.exact}</td>${isOwner ? `<td class="kick-cell">${row.uid && row.uid !== state.owner ? `<button class="kick-btn" type="button" data-kick-league="${state.code}" data-kick-uid="${escapeHTML(row.uid)}" aria-label="Remove ${escapeHTML(row.nick)}">×</button>` : ""}</td>` : ""}</tr>`
+      `<tr><td class="player-cell"><span class="player-name">${typeof pointsPlaces === "function" ? placeText(pointsPlaces(state.table).get(row.uid)?.rank || index + 1, !!pointsPlaces(state.table).get(row.uid)?.tied, { short: true }) : row.rank || index + 1}. ${escapeHTML(row.nick)}</span></td><td>${movementBadge(row)}</td><td>${row.pts}</td><td class="col-exact">${row.exact}</td>${isOwner ? `<td class="kick-cell">${row.uid && row.uid !== state.owner ? `<button class="kick-btn" type="button" data-kick-league="${state.code}" data-kick-uid="${escapeHTML(row.uid)}" aria-label="Remove ${escapeHTML(row.nick)}">×</button>` : ""}</td>` : ""}</tr>`
     ).join("")}</tbody></table>`;
 }
 
 // --- Mates' picks, on the fixture card that raises the question -----------
 
-/**
- * How many rows a fixture shows before it offers the rest. Spec §6: a league of
- * thirty must not turn one fixture into a page of scrolling.
- */
-const MATES_ROWS_SHOWN = 8;
 
 /**
  * The client's own read of a fixture's lock, in the SAME precedence the server
@@ -4991,16 +5006,15 @@ function matesRow(row, card) {
 }
 
 /**
- * The rows, with the tail hidden rather than dropped.
+ * Every league member, always (build 54, Adam 5 Dec: "Show all N" is gone).
  *
- * Everything here has already passed the server's gate, so holding the extra
- * rows in the DOM reveals nothing that is not already revealed — and it makes
- * "Show all" a class change instead of a rebuild.
+ * The server sends every eligible member once the gate has opened, and
+ * revealRows orders them: you first, then everyone with a pick, then the
+ * "No pick" players (greyed) at the bottom. The list is part of the page, so the
+ * whole screen scrolls; there is no inner scroll box and nothing held back.
  */
 function matesRowList(card) {
-  const extra = card.rows.length - MATES_ROWS_SHOWN;
-  return `<ul class="mates-rows" data-mates-rows>${card.rows.map((row) => matesRow(row, card)).join("")}</ul>
-    ${extra > 0 ? `<button class="mates-more" type="button" data-mates-more="${escapeHTML(card.id)}">Show all ${card.rows.length}</button>` : ""}`;
+  return `<ul class="mates-rows" data-mates-rows>${card.rows.map((row) => matesRow(row, card)).join("")}</ul>`;
 }
 
 function matesCardBody(card, viewerPicked) {
@@ -5759,7 +5773,7 @@ function drawWeeklyPage(model, hero, m, page) {
       ctx.textAlign = "center";
       ctx.fillStyle = row.place ? CARD.gold : CARD.muted;
       ctx.font = cardFont(900, m.number);
-      ctx.fillText(String(row.rank), CARD_COL.rank, baseline);
+      ctx.fillText(String(row.place ?? row.rank), CARD_COL.rank, baseline);
       ctx.textAlign = "left";
       // The weekly card carries no tally, so the name has the whole cell.
       drawFitted(ctx, row.nick, CARD_COL.name, baseline, CARD_COL.player - CARD_COL.name,
@@ -5806,7 +5820,11 @@ function seasonCardModel(state) {
     league: state.name,
     headline: `Season table · ${seasonShareFreshness(state)}`,
     rows: (state.table || []).map((row, index) => ({
-      rank: row.rank || index + 1,
+      // Build 51: the place on points only; `place` is how it's drawn ("=1"), through the one formatter.
+      // (Guarded: the worker's suite lifts this function on its own.)
+      rank: typeof pointsPlaces === "function" ? pointsPlaces(state.table).get(row.uid).rank : row.rank || index + 1,
+      place: typeof pointsPlaces === "function" ? placeText(pointsPlaces(state.table).get(row.uid).rank, pointsPlaces(state.table).get(row.uid).tied, { short: true }) : String(row.rank || index + 1),
+
       nick: row.nick,
       pts: row.pts,
       exact: row.exact,
@@ -5902,7 +5920,8 @@ function drawSeasonPage(model, m, page) {
       ctx.textAlign = "center";
       ctx.fillStyle = CARD.muted;
       ctx.font = cardFont(900, m.number);
-      ctx.fillText(String(row.rank), CARD_COL.rank, mid + 4);
+      ctx.fillText(String(row.place ?? row.rank), CARD_COL.rank, mid + 4);
+
       ctx.textAlign = "left";
       // One line, one cell: name then tally. The TALLY is measured and its
       // room taken out of the name's before the name is fitted, so an
@@ -6706,6 +6725,44 @@ function ordinal(rank) {
   return `${rank}${({ 1: "st", 2: "nd", 3: "rd" })[rank % 10] || "th"}`;
 }
 
+/**
+ * Build 49 · THE place formatter. A shared place carries "=" wherever a place
+ * is shown — the strip, Week complete, League, the share cards: "=2nd", or
+ * "=2" in a table's position column (`short`). No place is "–".
+ */
+function placeText(rank, tied = false, { short = false } = {}) {
+  if (!rank) return "–";
+  return `${tied ? "=" : ""}${short ? rank : ordinal(rank)}`;
+}
+
+/**
+ * Build 51 (Adam, 4 Dec) · THE tie rule, everywhere a place is shown: ties are
+ * by POINTS ONLY. Equal points, equal place; the next place skips — 48, 48, 15
+ * is =1, =1, 3. The server's season rank (1.10: points, then exact scores,
+ * then correct results) still orders the rows; it no longer decides the number.
+ * uid → { rank, tied }.
+ */
+function pointsPlaces(table) {
+  const rows = table || [];
+  const pts = (r) => Number(r.pts) || 0;
+  return new Map(rows.map((r) => [r.uid, {
+    rank: rows.filter((o) => pts(o) > pts(r)).length + 1,
+    tied: rows.filter((o) => pts(o) === pts(r)).length > 1,
+  }]));
+}
+
+/** One player's place in a table, on points. { rank, tied, text } */
+function placeIn(table, who) {
+  const place = pointsPlaces(table).get(who);
+  return place ? { ...place, text: placeText(place.rank, place.tied) } : { rank: null, tied: false, text: "–" };
+}
+/** A round's place. */
+const weekPlaceOf = (table, who) => placeIn(table, who);
+/** The season's place — the same rule (build 51). */
+const seasonPlaceOf = (table, who) => placeIn(table, who);
+
+
+
 function cabinetWeek(week) {
   const award = week.place
     ? `<span class="cab-award" aria-label="${week.place}">${PLACE_EMOJI[week.place]}</span>`
@@ -7179,7 +7236,7 @@ function rulesView() {
       ${rule(0, false, "Wrong result or no pick", "2-1", "0-1")}
     </ul>
     <ul class="rules-list">
-      <li>Picks lock at scheduled kick-off and then reveal to the league.</li>
+      <li>Picks lock at scheduled kick-off and then reveal to the league: tap a played game on My Picks to see everyone's pick.</li>
       <li>Postponed or abandoned matches are void until they are rescheduled.</li>
     </ul>
     <p class="rules-attribution">Match data: <a href="https://www.football-data.org/" target="_blank" rel="noopener">football-data.org</a>. Football data provided by the Football-Data.org API.</p>
@@ -7226,7 +7283,6 @@ async function retryOnline() {
     // (Not a startup refresh: the viewer asked, or the connection came back.)
     await Promise.all([activeLeague ? refreshLeague() : null, prefetchLeagueStates()]);
     if (normaliseView(currentView) === "picks") ensurePicksRound();
-    if (normaliseView(currentView) === "results") await ensureResultsRounds();
   } catch { /* still offline: the bar stays */ }
   if (button) { button.disabled = false; button.textContent = "Retry"; }
   render();
@@ -7321,11 +7377,11 @@ function lockRouteFromBlock(block) {
   return league ? { fixtureId, league } : null;
 }
 
-/** v1.10 Round complete: the Results tab, in one of the leagues it names. */
+/** v1.10 Round complete: Week complete (the podium), in one of the leagues it names. 1.11: on League. */
 function roundRouteFromBlock(block) {
   const leagues = (Array.isArray(block.places) ? block.places : [])
     .map((place) => String(place?.l || "").toUpperCase()).filter(Boolean);
-  return leagues.length ? { tab: "results", leagues, slot: block.s == null ? null : String(block.s) } : null;
+  return leagues.length ? { tab: "podium", leagues, slot: block.s == null ? null : String(block.s) } : null;
 }
 
 function safeParseJSON(value) {
@@ -7352,26 +7408,38 @@ async function openNotificationTarget(route) {
   if (!route) { currentView = "picks"; render({ scrollTop: true }); return "fallback:no-route"; }
   if (MATCHDAY_VIEWS.includes(route.view)) return `matchday:${await followLinkRoute(route)}`;
   // v1.10 Round complete: the selected league if it is one of them, else the
-  // first this device plays — on the Results tab.
-  if (route.tab === "results") {
+  // first this device plays. 1.11 (build 47): Results is gone, so Week complete
+  // stands on the League tab, with "‹ League" to step back to the table.
+  if (route.tab === "podium") {
     const played = route.leagues.filter((code) => leagueCodes.includes(code));
     const target = played.includes(activeLeague) ? activeLeague : played.sort()[0];
     if (target && activeLeague !== target) setActiveLeague(target, false);
     matchdayScreen = null;
     resultsSheetId = null;
     podiumListOpen = null;
+    leagueManageOpen = false;
+    adminLiveOpen = null;
     // v1.10 E: the alert's screen is Week complete — the podium of the round it
     // names when this league played that round, else the latest settled one.
     roundCompleteOpen = null;
+    podiumFrom = "league";
     weekCompleteByTap = false;   // P1: an alert's (or launch's) Week complete never asks
-    await navigateToView("results");
+    await navigateToView("league");
+
     const state = target ? leagueStateFor(target) : null;
     if (state) {
       const named = route.slot != null && isSlotKey(route.slot) && isSlotKey(state.currentPeriod) ? route.slot : null;
       roundCompleteOpen = named ?? latestCompletePeriod(state);
-      if (roundCompleteOpen != null) { render({ scrollTop: true }); return "opened:week-complete"; }
+      if (roundCompleteOpen != null) {
+        // "‹ League" steps back to that week's own table (and its podium link).
+        leagueBoard = "week";
+        leagueRoundSel = { ...leagueRoundSel, [target]: String(roundCompleteOpen) === String(state.currentPeriod) ? null : roundCompleteOpen };
+        render({ scrollTop: true });
+        return "opened:week-complete";
+      }
     }
-    return target ? "opened:results" : "fallback:unknown-league";
+    return target ? "opened:league" : "fallback:unknown-league";
+
   }
   const { fixtureId, league } = route;
   // v1.10: the admin reminder (→ the fixture picker) and succession (→ League).
@@ -7403,8 +7471,10 @@ async function openNotificationTarget(route) {
   // genuinely not on this screen — a fallback, exactly as an unknown one is.
   const row = document.querySelector(`[data-pick-row="${cssEscape(fixtureId)}"]`);
   if (!row) return "fallback:not-on-screen";
+  // Build 54: the opened match is its own screen and starts at its top, "‹ All
+  // picks" included, as a tap opens it. (Centring the card here scrolled a long
+  // reveal list so far that the back link sat half under the header.)
   expandPick(fixtureId);
-  row.scrollIntoView({ block: "center", behavior: "smooth" });
   return "opened";
 }
 
@@ -7608,7 +7678,31 @@ function matchdayRowList(rows, key, { pill = true, shown = MATCHDAY_ROWS_SHOWN }
 let matchdayScreen = null;
 let matchdayGeneration = 0;
 
+/**
+ * 1.11 (build 47): Results is folded into My Picks. A day's results (the
+ * Matchday results alert, `?view=scorecard&d=…`) and every old Results door
+ * (`?view=results`, "Week 13 results ›") land on My Picks, on the round that
+ * day's games belong to when this league still shows it, else on the round My
+ * Picks opens on anyway. Never a blank or a screen that no longer exists.
+ */
+async function openPicksForResults(route = {}) {
+  matchdayScreen = null;
+  resultsSheetId = null;
+  whosIn = null;
+  const code = activeLeague;
+  await navigateToView("picks");
+  if (code && code === activeLeague && route.d && UK_DATE_RE.test(String(route.d))) {
+    const hit = picksRounds(code).open.find((entry) => entry.fixtures.some((f) => ukDateOf(f.startAt) === route.d));
+    if (hit) { picksRoundSel = { ...picksRoundSel, [code]: hit.period }; expandedPickId = null; render({ scrollTop: true }); return "picks:round"; }
+  }
+  return "picks";
+}
+
 async function openMatchdayScreen(route) {
+  // 1.11: "Your results" went with the Results tab. (A day's scorecard stays,
+  // from My Picks' own "Tuesday's scorecard ›"; alerts and links skip it — see
+  // followLinkRoute.)
+  if (route?.view === "results") return openPicksForResults(route);
   const screen = { ...route, status: "loading", id: ++matchdayGeneration, openedAt: clockMs() };
   // Build 44 · 26: Mates' picks seen before opens on that answer at once.
   const kept = route.view === "reveal" ? revealCached(route.t) : null;
@@ -8046,8 +8140,9 @@ function scorecardModel(screen) {
     return { id, fixture, entry, settled: !!entry?.settled, rows };
   });
   const table = [...totals.values()].sort((a, b) => b.pts - a.pts || String(a.nick).localeCompare(String(b.nick)));
-  const ranks = sharedRankByUid(table);
-  table.forEach((row) => { row.rank = ranks.get(row.uid); });
+  // Build 51: the day's places on points, "=" where shared (the one formatter).
+  const places = pointsPlaces(table);
+  table.forEach((row) => { row.rank = places.get(row.uid).rank; row.place = placeText(row.rank, places.get(row.uid).tied, { short: true }); });
   const lastDay = roundIds(round).map((id) => ukDateOf(fixtureById(id)?.startAt)).filter(Boolean).sort().pop();
   return { league, round, matches, table, weekComplete: roundSettled(round) && lastDay === screen.d };
 }
@@ -8087,7 +8182,8 @@ function scorecardScreenView(screen, back) {
 function dayTableRow(row, extra) {
   const spoken = `${ordinal(row.rank)}, ${row.you ? "you" : row.nick}, ${pointsWords(row.pts)}`;
   return `<li class="md-row${row.you ? " is-you" : ""}${extra ? " is-extra" : ""}" aria-label="${escapeHTML(spoken)}">
-    <span class="md-rank" aria-hidden="true">${row.rank}</span>
+    <span class="md-rank" aria-hidden="true">${escapeHTML(row.place || String(row.rank))}</span>
+
     <span class="md-nick" aria-hidden="true">${escapeHTML(row.nick)}${row.you ? ` <em class="md-you">YOU</em>` : ""}</span>
     <span class="md-pill" aria-hidden="true"><span class="pick-pill ${row.pts > 0 ? "pick-pill-result" : "pick-pill-miss"}">${row.pts > 0 ? `+${row.pts}` : "0"}</span></span>
   </li>`;
@@ -8181,6 +8277,11 @@ function resultsCard(state, round, period, me) {
     label: weekWording(period),
     weekPts: Number(weekRow.pts || 0),
     weekRank: sharedRankByUid(round.table).get(me),
+    // Build 49: the places as shown, "=" where shared (the season's is the table's own rank).
+    weekPlace: weekPlaceOf(round.table, me).text,
+    // Build 56: the week-finish emoji (the Cabinet's set) from the same place.
+    weekMedal: resultsMedal(weekPlaceOf(round.table, me).rank),
+    seasonPlace: seasonPlaceOf(season, me).text,
     winner: (round.winners || []).includes(me),
     seasonRank,
     seasonMove: seasonRank != null && previous != null ? previous - seasonRank : null,
@@ -8205,6 +8306,11 @@ function resultsMoveBadge(move) {
   return `<span class="movement movement-${mark.dir}">${mark.glyph}${mark.magnitude ? mark.magnitude : ""}</span>`;
 }
 
+/** Build 56: 1st/=1st 🏆, 2nd/=2nd 🥈, 3rd/=3rd 🥉, else none — the Cabinet's emoji. */
+function resultsMedal(rank) {
+  return ({ 1: PLACE_EMOJI.gold, 2: PLACE_EMOJI.silver, 3: PLACE_EMOJI.bronze })[rank] || "";
+}
+
 function yourResultsBlock(cards, { heading = false } = {}) {
   if (!cards.length) return "";
   const s = resultsSummary(cards);
@@ -8219,23 +8325,37 @@ function yourResultsBlock(cards, { heading = false } = {}) {
       <p>${escapeHTML(line)}</p>
     </div>
     ${cards.map((card) => `<button type="button" class="results-league" data-results-league="${escapeHTML(card.code)}" data-results-period="${escapeHTML(card.period)}"
-      aria-label="${escapeHTML(`${card.name}: this week ${ordinal(card.weekRank)} with ${pointsWords(card.weekPts)}${card.winner ? ", week winner" : ""}; season ${card.seasonRank == null ? "unranked" : ordinal(card.seasonRank)}, ${movementMark(card.seasonMove || 0).label.toLowerCase()}. Open the table`)}">
+      aria-label="${escapeHTML(`${card.name}: this week ${ordinal(card.weekRank)} with ${pointsWords(card.weekPts)}${card.winner ? ", week winner" : ""}; season ${card.seasonRank == null ? "unranked" : ordinal(card.seasonRank)}, ${movementMark(card.seasonMove || 0).label.toLowerCase()}. Open this week's table`)}">
       <span class="results-league-name" aria-hidden="true">${escapeHTML(card.name)}${card.winner ? ` <span class="results-winner">WEEK WINNER</span>` : ""}</span>
-      <span class="results-league-line" aria-hidden="true">This week ${ordinal(card.weekRank)} · +${card.weekPts}</span>
-      <span class="results-league-line" aria-hidden="true">Season ${card.seasonRank == null ? "–" : ordinal(card.seasonRank)} ${resultsMoveBadge(card.seasonMove || 0)}</span>
+      <span class="results-league-line" aria-hidden="true">This week ${escapeHTML(card.weekPlace)} · +${card.weekPts}</span>
+      <span class="results-league-line" aria-hidden="true">Season ${escapeHTML(card.seasonPlace)} ${resultsMoveBadge(card.seasonMove || 0)}</span>
+
+      <span class="results-medal" aria-hidden="true">${card.weekMedal || ""}</span>
       <span class="results-go" aria-hidden="true">›</span>
     </button>`).join("")}
   </section>`;
 }
 
-/** A results card opens that league's table on that week, Season one tap away. */
-async function openResultsLeague(code, period) {
+/**
+ * Build 55 (Adam, 7 Dec): a "Your results" row opens League for THAT league, on
+ * "This week", stepped back to the week the row speaks for (the settled one, even
+ * once the next is published) — its table, "🏆 Week N podium ›" and "Week N
+ * games ›" below. Build 56: no back button — the My Picks tab is the way back.
+ */
+
+function openResultsLeague(code, period) {
   matchdayScreen = null;
   if (leagueCodes.includes(code) && activeLeague !== code) setActiveLeague(code, false);
-  leagueTab = "matchday";
-  selectedPeriod = period;
-  roundState = cachedRoundState(code, period);
-  await navigateToView("league");
+  leagueBoard = "week";
+  // Pinned to the row's week, never "the current one": the next week can be
+  // published between this paint and the League tab's own refresh.
+  leagueRoundSel = { ...leagueRoundSel, [code]: String(period) };
+  if (!cachedRoundState(code, period)) requestResultsRound(code, period);
+  roundCompleteOpen = null;
+  weekGamesOpen = null;
+  resultsSheetId = null;
+  podiumListOpen = null;
+  navigateToView("league");
 }
 
 // --- My Picks: results mode, and the slim link ------------------------------
@@ -8290,57 +8410,6 @@ function resultsSlimLink(state) {
   if (!roundSettled(round)) { if (!round) requestResultsRound(state.code, period); return ""; }
   if (Date.now() - resultsLinkSeenAt(state.code, period) > RESULTS_LINK_MS) return "";
   return `<button type="button" class="results-link" data-open-results>${escapeHTML(weekWording(period))} results ›</button>`;
-}
-
-/**
- * "Saturday's scorecard ›" under the rows, for every day in them whose games
- * have all finished — so the scorecard is a tap away without an alert.
- */
-function scorecardLinks(ids) {
-  const days = new Map();
-  for (const id of ids || []) {
-    const match = fixtureById(id);
-    if (!match || isVoidFixture(match) || isPostponed(match)) continue;
-    const day = ukDateOf(match.startAt);
-    if (!day) continue;
-    const settled = !!finalScore(match);
-    days.set(day, (days.get(day) ?? true) && settled);
-  }
-  const done = [...days].filter(([, settled]) => settled).map(([day]) => day).sort();
-  if (!done.length) return "";
-  prefetchScorecards(done);
-  return `<div class="scorecard-links">${done.map((day) =>
-    `<button type="button" class="results-link" data-open-scorecard="${escapeHTML(day)}">${escapeHTML(ukWeekday(day))}'s scorecard ›</button>`).join("")}</div>`;
-}
-
-/**
- * v1.9 build 38: My Picks has drawn a link to a settled day, so the scorecard
- * behind it is fetched quietly — once per league+day per session, after the
- * paint, and not at all when the device copy already holds that day settled.
- */
-const scorecardPrefetched = new Set();
-
-function prefetchScorecards(days) {
-  const wanted = [];
-  for (const day of days) {
-    for (const league of scorecardLeagues(day)) {
-      const key = `${league.code}:${day}`;
-      if (scorecardPrefetched.has(key)) continue;
-      scorecardPrefetched.add(key);
-      if (dayFullySettled(cachedRoundState(league.code, league.period), league)) continue;
-      wanted.push(league);
-    }
-  }
-  if (!wanted.length || !API) return;
-  setTimeout(() => {
-    const periods = new Set();
-    for (const league of wanted) {
-      const once = `${league.code}:${league.period}`;
-      if (periods.has(once)) continue;               // two days of one week: one request
-      periods.add(once);
-      loadMatchdayRound(league.code, league.period).catch(() => {});
-    }
-  }, 600);
 }
 
 // --- shares, drawn only from what the screen holds ---------------------------
@@ -8691,21 +8760,31 @@ function drawRevealCard({ league, fixture }, rows = fixture.rows || []) {
 /* --- 14 · "Share my week" ------------------------------------------------------------ */
 
 /**
- * The settled round, as Results shows it: points, this week's place (shared
- * ranks, "=2nd"), the season place, and every game with its final score, your
- * pick and its points. Null until the round is settled — the card is only
- * offered then.
+ * The round's card: points, this week's place (shared ranks, "=2nd"), the
+ * season place, and every game with its final score, your pick and its points.
+ * Build 48: also AS IT STANDS, once a game in the round has finished (the
+ * strip's "YOUR WEEK +N pts"). Then a game not yet at full time is "v" with
+ * "to play" or "in play" — never your pick (a pick is never shown before its
+ * kick-off, and the card goes anywhere) and never a badge.
  */
 function weekCardModel(state, period, me = uid()) {
   const round = state ? cachedRoundState(state.code, period) : null;
-  if (!state || !roundSettled(round)) return null;
+  if (!state || !round || round.error) return null;
+  const settled = roundSettled(round);
+  const finishedOne = roundIds(round).some((id) => { const f = fixtureById(id); return f && matchweekRowState(f) === "settled"; });
+  if (!settled && !finishedOne) return null;
   const table = round.table || [];
   const mine = table.find((r) => r.uid === me);
-  const rank = weeklyRanks(table).get(me);
-  const tied = mine && table.filter((r) => Number(r.pts) === Number(mine.pts)).length > 1;
+  // Build 49: the one place formatter ("=" where shared).
+  const weekPlace = weekPlaceOf(table, me);
   const label = roundNameD(state, period).split(" · ")[0];
   const games = roundIds(round).map((id) => fixtureById(id)).filter(Boolean).map((match) => {
-    const voided = ["postponed", "void"].includes(matchweekRowState(match));
+    const rowState = matchweekRowState(match);
+    const voided = ["postponed", "void"].includes(rowState);
+    // Build 48: as it stands, a game not yet at full time carries no pick and no points.
+    if (!settled && !voided && rowState !== "settled") {
+      return { home: match.player1, away: match.player2, score: null, voided: false, pending: rowState === "in-progress" || rowState === "locked" ? "in play" : "to play", you: null, pts: 0, exact: false };
+    }
     const actual = voided ? null : finalScore(match);
     const pick = picks[String(match.id)];
     const none = !pick || pick.p1 == null || pick.p2 == null;
@@ -8716,9 +8795,9 @@ function weekCardModel(state, period, me = uid()) {
   const name = mine?.nick || playerName || "My";
   return {
     league: { name: state.name || leagueDisplayName(state.code), code: state.code },
-    tag: roundTag(label), who: name, label,
+    tag: roundTag(label), who: name, label, live: !settled,
     pts: mine ? Number(mine.pts) || 0 : 0,
-    week: rank && mine ? `${tied ? "=" : ""}${ordinal(rank)}` : "–",
+    week: weekPlace.text,
     season: seasonPlaceD(state).place,
     games,
   };
@@ -8728,7 +8807,7 @@ function drawWeekCard(model) {
   const { canvas, ctx } = cardCanvas(CARD_H_PX, { background: RESULT_CARD.body });
   const n = model.games.length;
   drawCardSlimHead(ctx, model.league.name, model.tag, (y) => {
-    drawFitted(ctx, `${model.who}'s week · ${n} ${n === 1 ? "game" : "games"} · full time`, CARD_PAD, y + 10, CARD_W - CARD_PAD * 2,
+    drawFitted(ctx, `${model.who}'s week · ${n} ${n === 1 ? "game" : "games"} · ${model.live ? "as it stands" : "full time"}`, CARD_PAD, y + 10, CARD_W - CARD_PAD * 2,
       { weight: 800, max: 32, min: CARD_TYPE_FLOOR, colour: CARD.muted });
   });
   // MY WEEK +N pts, this week's and the season's place.
@@ -8739,7 +8818,7 @@ function drawWeekCard(model) {
   ctx.fill();
   ctx.fillStyle = CARD.muted;
   ctx.font = cardFont(900, 30);
-  ctx.fillText("MY WEEK", CARD_PAD + 40, heroY + 66);
+  ctx.fillText(model.live ? "MY WEEK SO FAR" : "MY WEEK", CARD_PAD + 40, heroY + 66);
   ctx.fillStyle = CARD.ink;
   ctx.font = cardFont(900, 96);
   ctx.fillText(`+${model.pts} pts`, CARD_PAD + 40, heroY + 168);
@@ -8753,7 +8832,7 @@ function drawWeekCard(model) {
     ctx.fillText(cap, cx, heroY + 156);
     ctx.textAlign = "left";
   };
-  place(CARD_W - CARD_PAD - 330, model.week, "this week", CARD.gold);
+  place(CARD_W - CARD_PAD - 330, model.week, model.live ? "as it stands" : "this week", CARD.gold);
   place(CARD_W - CARD_PAD - 110, model.season, "season", CARD.ink);
   // Every game: (HOME) score (AWAY) · you 2-1 · fixed-width badge.
   const top = heroY + heroH + CARD_GAP;
@@ -8770,15 +8849,15 @@ function drawWeekCard(model) {
     const mid = y + (rowH - 12) / 2;
     drawCardCrest(ctx, CARD_PAD + 32 + r, mid, r, g.home);
     ctx.textAlign = "center";
-    ctx.fillStyle = g.voided ? CARD.muted : CARD.ink;
+    ctx.fillStyle = g.voided || g.pending ? CARD.muted : CARD.ink;
     ctx.font = cardFont(900, Math.round(r * 1.25));
-    ctx.fillText(g.voided ? "P" : `${g.score[0]}-${g.score[1]}`, CARD_PAD + 32 + r * 2 + 80, mid + r * 0.44);
+    ctx.fillText(g.voided ? "P" : g.pending ? "v" : `${g.score[0]}-${g.score[1]}`, CARD_PAD + 32 + r * 2 + 80, mid + r * 0.44);
     ctx.textAlign = "left";
     drawCardCrest(ctx, CARD_PAD + 32 + r * 3 + 160, mid, r, g.away);
     const youX = CARD_PAD + 32 + r * 4 + 196;
-    drawFitted(ctx, g.voided ? "postponed" : g.you ? `you ${g.you}` : "no pick", youX, mid + 12, CARD_W - CARD_PAD - badgeW - 32 - youX,
+    drawFitted(ctx, g.voided ? "postponed" : g.pending ? g.pending : g.you ? `you ${g.you}` : "no pick", youX, mid + 12, CARD_W - CARD_PAD - badgeW - 32 - youX,
       { weight: 800, max: 36, min: CARD_TYPE_FLOOR, colour: CARD.muted });
-    if (!g.voided) drawCardBadge(ctx, CARD_W - CARD_PAD - badgeW - 24, mid - badgeH / 2, badgeW, badgeH, g.pts, g.exact);
+    if (!g.voided && !g.pending) drawCardBadge(ctx, CARD_W - CARD_PAD - badgeW - 24, mid - badgeH / 2, badgeW, badgeH, g.pts, g.exact);
   });
   drawSlimFooter(ctx, footY, { code: model.league.code, link: inviteLinkFor(model.league.code) }, "Think you can beat that next week?");
   return canvas;
@@ -8801,9 +8880,12 @@ function boardCardModel(state, board, me = uid()) {
     return {
       league, kind: "season", tag: "SEASON", sub: "SEASON · AS IT STANDS",
       rows: table.map((row, index) => {
-        const rank = row.rank || index + 1;
-        return { pos: `${table.filter((o) => (o.rank || 0) === rank).length > 1 ? "=" : ""}${rank}`, nick: row.nick, you: row.uid === me,
-          leader: top > 0 && rank === 1, mv: row.previousRank == null && row.movement === 0 ? 0 : row.movement, pts: Number(row.pts) || 0 };
+        // Build 51: places on points only ("=1, =1, 3").
+        const place = pointsPlaces(table).get(row.uid);
+        // Build 49: while a round is open, the arrows are against its start (the screen's own).
+        const standing = typeof seasonStanding === "function" ? seasonStanding(state) : null;
+        return { pos: placeText(place.rank, place.tied, { short: true }), nick: row.nick, you: row.uid === me,
+          leader: top > 0 && (Number(row.pts) || 0) === top, mv: standing ? seasonMovementOf(row, standing) : (row.previousRank == null && row.movement === 0 ? 0 : row.movement), pts: Number(row.pts) || 0 };
       }),
     };
   }
@@ -8813,7 +8895,7 @@ function boardCardModel(state, board, me = uid()) {
     const top = rows[0] ? key(rows[0]) : null;
     return {
       league, kind: "cabinet", tag: "TROPHY CABINET", sub: `TROPHY CABINET · ${rows.length} ${rows.length === 1 ? "PLAYER" : "PLAYERS"}`,
-      rows: rows.map((r) => ({ pos: `${r.tied ? "=" : ""}${r.rank}`, nick: r.nick, you: r.uid === me, leader: !!r.podiums && key(r) === top,
+      rows: rows.map((r) => ({ pos: placeText(r.rank, r.tied, { short: true }), nick: r.nick, you: r.uid === me, leader: !!r.podiums && key(r) === top,
         mv: r.movement, gold: r.gold, silver: r.silver, bronze: r.bronze, podiums: r.podiums })),
     };
   }
@@ -8836,7 +8918,8 @@ function boardCardModel(state, board, me = uid()) {
       const pts = row.pts == null ? null : Number(row.pts) || 0;
       const rank = ranks.get(row.uid);
       const tied = pts != null && table.filter((o) => Number(o.pts) === pts).length > 1;
-      return { pos: pts == null ? "–" : `${tied ? "=" : ""}${rank}`, nick: row.nick, you: row.uid === me,
+      return { pos: pts == null ? "–" : placeText(rank, tied, { short: true }), nick: row.nick, you: row.uid === me,
+
         leader: pts != null && top > 0 && pts === top, medal: medals.get(row.uid) || "", pts: pts == null ? "–" : pts };
     }),
   };
@@ -9041,8 +9124,9 @@ function shareMyWeekNow(code, period) {
   const model = weekCardModel(leagueStateFor(code), period);
   if (!model) return false;
   const canvas = drawWeekCard(model);
-  const title = `${model.league.name} · ${model.who}'s ${model.label}`;
+  const title = `${model.league.name} · ${model.who}'s ${model.label}${model.live ? " so far" : ""}`;
   const text = `${title} — think you can beat that? Join league ${code}: ${inviteLinkFor(code)}`;
+
   shareCardFile([cardPng(canvas, `prem-oracle-week-${code}-${String(period).replace(/[^\w-]/g, "")}.png`)], { title, text });
   return true;
 }
@@ -9560,7 +9644,7 @@ function weekStatusPill(code = activeLeague) {
   return null;
 }
 
-const TAB_TITLES = { league: "My League", picks: "My Picks", results: "Results", rules: "Rules" };
+const TAB_TITLES = { league: "My League", picks: "My Picks", rules: "Rules" };
 
 /** What the header says for the current tab. Pure: everything it needs is passed or held. */
 function tabHeaderModel(view = normaliseView(currentView)) {
@@ -9571,8 +9655,7 @@ function tabHeaderModel(view = normaliseView(currentView)) {
   const tab = TAB_TITLES[view] ? view : "picks";
   const pill = !leagueCodes.length ? null
     : tab === "picks" ? (matchdayScreen ? null : picksPill())
-      // Build 41 · 16: Results says AS IT STANDS · SAT 17:05 until its round settles.
-      : tab === "results" ? resultsHeaderPill() : tab === "league" ? weekStatusPill() : null;
+      : tab === "league" ? weekStatusPill() : null;
   // v1.10 D: under the league name on My Picks, when nobody set this round.
   let auto = "";
   if (tab === "picks" && !matchdayScreen && leagueCodes.length && activeLeague) {
@@ -9581,8 +9664,19 @@ function tabHeaderModel(view = normaliseView(currentView)) {
     const period = selected ? selected.period : state?.currentPeriod;
     if (state && period != null && roundAutoPicked(state, period)) auto = `\ud83c\udfb2 Picked by Prem Oracle this ${isSlotKey(period) ? "round" : "week"}`;
   }
-  // v1.10 E: Week complete is titled by its round, with a green COMPLETE pill.
-  const completeState = tab === "results" && roundCompleteOpen != null && leagueCodes.length ? leagueStateFor(activeLeague) : null;
+  // v1.10 E: Week complete is titled by its round, with a green COMPLETE pill
+  // (1.11: on the League tab, where the podium now stands).
+  // Build 49: League's "Week N games ›" is titled by its week.
+  if (tab === "league" && typeof weekGamesOpen !== "undefined" && weekGamesOpen && leagueCodes.length) {
+    const st = leagueStateFor(activeLeague);
+    if (st) {
+      return { title: `${podiumShortName(weekGamesOpen.period, roundNameD(st, weekGamesOpen.period))} games`, pill: null,
+        league: leagueDisplayName(activeLeague), others: leagueCodes.length > 1 ? otherLeaguesNeedingPicks() : 0, auto: "" };
+    }
+  }
+  const podiumTab = typeof podiumFrom !== "undefined" && podiumFrom === "picks" ? "picks" : "league";
+
+  const completeState = tab === podiumTab && roundCompleteOpen != null && leagueCodes.length ? leagueStateFor(activeLeague) : null;
   if (completeState) {
     const name = roundNameD(completeState, roundCompleteOpen);
     return {
@@ -9647,12 +9741,14 @@ function leagueSheetRow(code) {
   const state = leagueStateFor(code);
   const name = leagueDisplayName(code);
   const table = state?.table || [];
-  const rank = state ? sharedRankByUid(table).get(uid()) : null;
+  // Build 49: the season table's own place, "=" where shared.
+  const place = state ? seasonPlaceOf(table, uid()) : null;
+  const rank = place?.rank ?? null;
   const need = unpickedFor(code).length;
   return {
     code, name, initial: (String(name).trim()[0] || "?").toUpperCase(),
-    line: state ? `Season rank: ${rank == null ? "–" : ordinal(rank)} · ${table.length} ${table.length === 1 ? "player" : "players"}` : "Loading…",
-    rankWords: state ? `season rank ${rank == null ? "not yet ranked" : ordinal(rank)} of ${table.length} ${table.length === 1 ? "player" : "players"}` : "loading",
+    line: state ? `Season rank: ${place.text} · ${table.length} ${table.length === 1 ? "player" : "players"}` : "Loading…",
+    rankWords: state ? `season rank ${rank == null ? "not yet ranked" : `${place.tied ? "joint " : ""}${ordinal(rank)}`} of ${table.length} ${table.length === 1 ? "player" : "players"}` : "loading",
     need,
     selected: code === activeLeague,
   };
@@ -9707,20 +9803,23 @@ async function chooseLeague(code) {
   if (!code || !leagueCodes.includes(code)) return false;
   // v1.10 D: a league switch redoes the whole screen — no sheet or podium carried over.
   resultsSheetId = null;
+  weekGamesOpen = null;
   // …except Week complete, which follows the switch to that league's podium.
-  const onComplete = roundCompleteOpen != null && normaliseView(currentView) === "results";
+  const onComplete = roundCompleteOpen != null && normaliseView(currentView) === "league";
   roundCompleteOpen = null;
   podiumListOpen = null;
   expandedPickId = null;
   if (code === activeLeague) { if (onComplete) roundCompleteOpen = latestCompletePeriod(leagueStateFor(code)); render(); return true; }
-  if (normaliseView(currentView) === "league" && !leagueManageOpen) { await switchLeaguePill(code); return true; }
+  if (normaliseView(currentView) === "league" && !leagueManageOpen) {
+    await switchLeaguePill(code);
+    if (onComplete && activeLeague === code) {
+      roundCompleteOpen = latestCompletePeriod(leagueStateFor(code));
+      if (roundCompleteOpen != null) render({ scrollTop: true });
+    }
+    return true;
+  }
   setActiveLeague(code);
   if (normaliseView(currentView) === "picks") ensurePicksRound();
-  if (normaliseView(currentView) === "results") {
-    await ensureResultsRounds();
-    if (onComplete) roundCompleteOpen = latestCompletePeriod(leagueStateFor(code));
-    render();
-  }
   return true;
 }
 
@@ -9736,23 +9835,6 @@ function renderProfileLeagues() {
       <span class="profile-league-name">${escapeHTML(leagueDisplayName(code))}</span>${on ? `<span class="profile-league-on">Selected</span>` : ""}
     </button>`;
   }).join("");
-}
-
-// --- Results tab -----------------------------------------------------------------
-
-/** Results: every league's latest settled week, the selected league's first. */
-function resultsView() {
-  if (!leagueCodes.length) return onboardingState();
-  const { cards, missing } = resultsSnapshot();
-  for (const { code, period } of missing) requestResultsRound(code, period);
-  const ordered = [...cards].sort((a, b) => (b.code === activeLeague) - (a.code === activeLeague));
-  const name = leagueDisplayName(activeLeague);
-  const mine = ordered.find((card) => card.code === activeLeague);
-  const empty = missing.some((entry) => entry.code === activeLeague)
-    ? pulsingStatus("Loading results…")
-    : `<div class="launch-card"><strong>No settled round yet in ${escapeHTML(name)}.</strong><p>Results land here once a round's last game is final.</p></div>`;
-  return `<div class="section-head tab-dup"><div><span class="eyebrow">${escapeHTML(name)}</span><h2>Results</h2></div></div>
-    ${flash()}${mine ? "" : empty}${yourResultsBlock(ordered)}`;
 }
 
 // --- v1.10 Slice D · the visual layer -------------------------------------------
@@ -9821,6 +9903,12 @@ function lockInText(at, now = Date.now()) {
 }
 /** "🔒 Locks in 1h 37m", "🔒 Locks Sat 12:30", or "🔒 Locked". */
 const lockPillText = (at, now = Date.now()) => (at <= now ? "🔒 Locked" : `🔒 Locks ${lockInText(at, now)}`);
+/** Build 51: Who's in's pill on two lines — "🔒 Locks" over "Sun 14:00" or "18h 36m"; locked, "🔒 Locked" alone. */
+const lockPillLines = (at, now = Date.now()) => (at <= now ? ["🔒 Locked", ""] : ["🔒 Locks", lockInText(at, now).replace(/^in /, "")]);
+function lockPillStackD(at) {
+  const [k, v] = lockPillLines(at);
+  return `<span class="whos-lock is-stacked" data-lock-pill-lines="${at}" role="timer" aria-label="${escapeHTML(lockPillText(at))}"><span class="whos-lock-k" aria-hidden="true">${escapeHTML(k)}</span><span class="whos-lock-v" aria-hidden="true">${escapeHTML(v)}</span></span>`;
+}
 
 let lockTicker = null;
 /** One ticker for every countdown on screen; it edits only the clock text. */
@@ -9831,11 +9919,20 @@ function ensureLockTicker() {
     const clocks = document.querySelectorAll("[data-lock-clock]");
     const pills = document.querySelectorAll("[data-lock-pill]");
     const words = document.querySelectorAll("[data-lock-in]");
-    if (!clocks.length && !pills.length && !words.length) { window.clearInterval(lockTicker); lockTicker = null; return; }
+    const stacks = document.querySelectorAll("[data-lock-pill-lines]");
+    if (!clocks.length && !pills.length && !words.length && !stacks.length) { window.clearInterval(lockTicker); lockTicker = null; return; }
     const now = Date.now();
     for (const clock of clocks) clock.textContent = lockClockText(Number(clock.dataset.lockClock) - now);
     for (const pill of pills) pill.textContent = lockPillText(Number(pill.dataset.lockPill), now);
     for (const word of words) word.textContent = lockInText(Number(word.dataset.lockIn), now);
+    for (const stack of stacks) {
+      const at = Number(stack.dataset.lockPillLines);
+      const [k, v] = lockPillLines(at, now);
+      stack.querySelector(".whos-lock-k").textContent = k;
+      stack.querySelector(".whos-lock-v").textContent = v;
+      stack.setAttribute("aria-label", lockPillText(at, now));
+    }
+
   }, 1000);
 }
 
@@ -9950,13 +10047,16 @@ function pkScoreD(match, pick, rowState) {
  */
 function pkFootD(match, pick) {
   const fullTime = `<span class="pk-fulltime">Full-time</span>`;
+  // 1.11 (build 47): the only change to a played card — a small › after the
+  // points badge: the card opens everyone's picks and points.
+  const chev = `<span class="pk-chev" aria-hidden="true">›</span>`;
   if (!pick) {
-    return `<span class="pk-foot pick-row-outcome" data-pick-outcome="none" aria-hidden="true">${fullTime}<span class="pk-foot-you"><span class="pk-you pick-row-you">No pick</span>${pointsBadge(0, { exact: false, extra: " is-inline" })}</span></span>`;
+    return `<span class="pk-foot pick-row-outcome" data-pick-outcome="none" aria-hidden="true">${fullTime}<span class="pk-foot-you"><span class="pk-you pick-row-you">No pick</span>${pointsBadge(0, { exact: false, extra: " is-inline" })}${chev}</span></span>`;
   }
   const actual = finalScore(match);
   const { pts, exact, hit } = scorePickLocal(pick, { p1: actual[0], p2: actual[1] });
   const kind = exact ? "exact" : hit ? "result" : "miss";
-  return `<span class="pk-foot pick-row-outcome" data-pick-outcome="${kind}" aria-hidden="true">${fullTime}<span class="pk-foot-you"><span class="pk-you pick-row-you">You ${pick.p1}-${pick.p2}</span>${pointsBadge(pts, { exact, short: true, extra: " is-inline" })}</span></span>`;
+  return `<span class="pk-foot pick-row-outcome" data-pick-outcome="${kind}" aria-hidden="true">${fullTime}<span class="pk-foot-you"><span class="pk-you pick-row-you">You ${pick.p1}-${pick.p2}</span>${pointsBadge(pts, { exact, short: true, extra: " is-inline" })}${chev}</span></span>`;
 }
 
 /**
@@ -9987,11 +10087,16 @@ function pickCardD(slot, { state, first, code }) {
   const savedAgo = pick?.savedAt ? Date.now() - pick.savedAt : Infinity;
   const saved = savedAgo < PICK_SAVED_CARD_MS && !played && String(busyMatch) !== id
     ? `<span class="pk-saved" role="status" data-pick-saved style="animation-delay:-${Math.max(0, Math.round(savedAgo))}ms">Pick saved</span>` : "";
+  // 1.11 (build 47): a played card opens the mates' picks sheet (Results' own,
+  // builds 45/46); an unplayed one still opens its match card.
+  const opener = played
+    ? `data-results-game="${escapeHTML(id)}" aria-haspopup="dialog"`
+    : `data-expand-pick="${escapeHTML(id)}" ${voidLike ? "disabled" : ""}
+      aria-expanded="${expanded ? "true" : "false"}" aria-controls="${bodyId}"`;
   return `<div class="${classes}" data-pick-row="${escapeHTML(id)}" data-row-state="${rowState}">
     <div class="pk-face">${saved}
-    <button type="button" class="pick-row-head pk-head" data-expand-pick="${escapeHTML(id)}" ${voidLike ? "disabled" : ""}
-      aria-expanded="${expanded ? "true" : "false"}" aria-controls="${bodyId}"
-      aria-label="${escapeHTML(voidLike ? [`${match.player1} against ${match.player2}`, match.startAt ? shortKickoff(match.startAt) : "", `${rowState === "void" ? "abandoned" : "postponed"}, doesn't count, no pick needed`].filter(Boolean).join(", ") : pickRowLabel(match, pick, editable))}">
+    <button type="button" class="pick-row-head pk-head" ${opener}
+      aria-label="${escapeHTML(voidLike ? [`${match.player1} against ${match.player2}`, match.startAt ? shortKickoff(match.startAt) : "", `${rowState === "void" ? "abandoned" : "postponed"}, doesn't count, no pick needed`].filter(Boolean).join(", ") : `${pickRowLabel(match, pick, editable)}${played ? ". See your mates' picks" : ""}`)}">
       <span class="pk-row" aria-hidden="true">
         <span class="pick-row-when pk-when"><span class="pk-label${voidLike ? " pk-void-note" : ""}">${escapeHTML(label)}</span><span class="pick-row-date">${escapeHTML(when.date)}</span><span class="pick-row-time">${escapeHTML(when.time)}</span></span>
         <span class="pick-row-match pk-teams">${crestD(match.player1, 44)}<span class="pick-row-v pk-v">v</span>${crestD(match.player2, 44)}</span>
@@ -10022,11 +10127,113 @@ function picksSliceD(state) {
   const many = slots.length > 6;
   return `${installNotice()}
     ${lockBarD(first)}
+    ${period == null || typeof yourWeekStripD !== "function" ? "" : yourWeekStripD(state, period, slots.map((slot) => String(slot.id)))}
     ${selected ? roundSwitcherD(state, open, selected) : ""}
     <div class="pk-detail-back"><button type="button" class="link-d" data-pk-back>‹ All picks</button></div>
     <div class="pick-list pk-list${many ? " is-scrolling" : ""}${expandedPickId && slots.some((slot) => slot.fixture && String(slot.id) === expandedPickId) ? " has-detail" : ""}" data-pick-list style="--pk-rows:${Math.min(6, Math.max(1, slots.length))};--pk-n:${Math.max(1, slots.length)}">${
       slots.map((slot) => pickCardD(slot, { state, first, code: activeLeague })).join("")
-    }</div>`;
+    }</div>
+    ${typeof resultsSheetId !== "undefined" && resultsSheetId && period != null && slots.some((slot) => String(slot.id) === String(resultsSheetId)) ? picksSheetD(state, period, resultsSheetId) : ""}`;
+
+}
+
+/**
+ * 1.11 (build 47) · the YOUR WEEK strip, under the lock bar, the lock bar's
+ * height: "YOUR WEEK +N pts ···· [=2nd] as it stands › | [5th] season ›".
+ * Only once a game in the round in view has gone full time. The week's points
+ * and place are the League tab's own (the round's server table, ties shared,
+ * "="); the season place is the League season table's (the server's rank).
+ * Picks are never on it.
+ */
+function yourWeekModel(state, period, ids, me = uid()) {
+  if (!state || period == null) return null;
+  const played = (ids || []).some((id) => { const f = fixtureById(id); return f && matchweekRowState(f) === "settled"; });
+  if (!played) return null;
+  const round = cachedRoundState(state.code, period);
+  if (!round) { requestResultsRound(state.code, period); return null; }
+  if (round.error) return null;
+  const table = round.table || [];
+  const mine = table.find((r) => r.uid === me);
+  const pts = mine ? Number(mine.pts) || 0 : 0;
+  const weekPlace = weekPlaceOf(table, me);
+  const settled = roundSettled(round);
+  // Build 47 (Adam, 4 Dec): a settled round's medal — the server's own award,
+  // the one the podium and the Trophy cabinet show — and its short name.
+  const award = settled ? (round.podium || []).find((entry) => entry.uid === me)?.place : null;
+  const name = roundNameD(state, period).split(" · ")[0];
+  return {
+    period, pts, settled, unit: isSlotKey(period) ? "round" : "week",
+    // Build 49: the one place formatter — League's week and season tables' places.
+    place: weekPlace.text,
+    season: seasonPlaceOf(state.table, me).text,
+    medal: award ? PLACE_EMOJI[award] || "" : "",
+    label: isSlotKey(period) ? name : name.replace(/^Matchweek /, "Week "),
+  };
+}
+
+function yourWeekStripD(state, period, ids) {
+  const m = yourWeekModel(state, period, ids);
+  if (!m) return "";
+  // Build 55: the settled round's "WEEK N COMPLETE · place · Podium ›" strip is
+  // gone; "Your results" (each league row opens its podium) says it.
+  if (m.settled) return "";
+  const me = `<span class="yw-k" aria-hidden="true">YOUR ${m.unit.toUpperCase()}</span><span class="yw-pts" aria-hidden="true">+${m.pts} pts</span>`;
+  const said = `Your ${m.unit}, plus ${m.pts} ${m.pts === 1 ? "point" : "points"}`;
+  const cap = "as it stands";
+  // Build 48: "YOUR WEEK +N pts" is Share my week's door — the week as it stands.
+  return `<div class="yw-strip" role="group" aria-label="${escapeHTML(`Your ${m.unit}`)}">
+    <button type="button" class="yw-me" data-share-my-week="${escapeHTML(String(m.period))}" aria-label="${escapeHTML(`${said} so far. Share my ${m.unit}`)}">${me}</button>
+    <span class="yw-fill" aria-hidden="true"></span>
+
+    <button type="button" class="yw-place" data-open-table="week" data-open-table-period="${escapeHTML(String(m.period))}" aria-label="${escapeHTML(`${m.place === "–" ? "Not placed yet" : m.place} ${cap}. Open this ${m.unit}'s table`)}"><b class="yw-gold" aria-hidden="true">${escapeHTML(m.place)}</b><span class="yw-cap" aria-hidden="true">${escapeHTML(cap)} ›</span></button>
+    <span class="yw-bar" aria-hidden="true"></span>
+    <button type="button" class="yw-place is-season" data-open-table="season" aria-label="${escapeHTML(`${m.season === "–" ? "Not placed yet" : m.season} in the season. Open the season table`)}"><b class="yw-white" aria-hidden="true">${escapeHTML(m.season)}</b><span class="yw-cap" aria-hidden="true">season ›</span></button>
+  </div>`;
+}
+
+/**
+ * Build 49 · "Week N games ›" from League: a settled week's cards, read-only —
+ * My Picks' own played cards (pickCardD), in the round's order; a tap opens
+ * the mates' sheet with ⇧ Share. "‹ League" goes back to that week's table.
+ * My Picks itself stays on the current round.
+ */
+function weekGamesView(state, period) {
+  const round = cachedRoundState(state.code, period);
+  const label = roundNameD(state, period);
+  const back = `<button type="button" class="whos-back is-light" data-week-games-close aria-label="Back to League"><span aria-hidden="true">‹ League</span></button>`;
+  if (!round || round.error) {
+    if (!round) requestResultsRound(state.code, period);
+    return `${back}${!round && API && !offline && !resultsRoundDone.has(`${state.code}:${period}`) ? pulsingStatus("Loading…") : loadFailedD(`Couldn't load the ${label} games`)}`;
+  }
+  const ids = roundIds(round).map(String);
+  const slots = ids.map((id) => ({ id, fixture: fixtureById(id) })).filter((slot) => slot.fixture);
+  const sheetOpen = typeof resultsSheetId !== "undefined" && resultsSheetId && ids.includes(String(resultsSheetId));
+  return `${back}
+    <section class="week-games-d" aria-label="${escapeHTML(`${label} games`)}">
+      <p class="games-head-d">${escapeHTML(`${podiumShortName(period, label).toUpperCase()} · ${slots.length} ${slots.length === 1 ? "GAME" : "GAMES"} · TAP ONE FOR EVERYONE'S PICKS`)}</p>
+      <div class="pick-list pk-list week-games-list" style="--pk-rows:${Math.min(6, Math.max(1, slots.length))};--pk-n:${Math.max(1, slots.length)}">${
+        slots.map((slot) => pickCardD(slot, { state, first: null, code: state.code })).join("")
+      }</div>
+    </section>
+    ${sheetOpen ? picksSheetD(state, period, resultsSheetId) : ""}`;
+}
+
+/** 1.11: the mates' sheet over My Picks — resultsSheetD, fed the round in view. */
+function picksSheetD(state, period, id) {
+  const round = cachedRoundState(state.code, period);
+  if (round && !round.error) return resultsSheetD(id, round, { code: state.code, period });
+  if (!round) requestResultsRound(state.code, period);
+  const match = fixtureById(id);
+  const waiting = !round && API && !offline && !resultsRoundDone.has(`${state.code}:${period}`);
+  const body = waiting ? pulsingStatus("Loading picks…")
+    : `<p class="empty-d" role="status">Couldn't load your mates' picks · <button type="button" class="link-d" data-load-retry>Retry</button></p>`;
+  return `<div class="sheet-d" role="dialog" aria-modal="true" aria-label="${escapeHTML(match ? `${match.player1} v ${match.player2}: picks and points` : "Picks and points")}">
+    <div class="sheet-d-scrim" data-results-sheet-close></div>
+    <div class="sheet-d-panel">
+      <div class="sheet-d-top"><span></span><button type="button" class="sheet-grip" data-results-sheet-close aria-label="Collapse"><span></span></button><button type="button" class="sheet-done sheet-d-done" data-results-sheet-close>Done</button></div>
+      <div class="sheet-d-list">${body}</div>
+    </div>
+  </div>`;
 }
 
 // --- Who's in ------------------------------------------------------------------
@@ -10087,7 +10294,8 @@ function whosInView() {
   const chips = (list, tick) => list.map((r) => `<span class="whos-chip${tick ? " is-in" : " is-out"}${r.uid === uid() ? " is-you" : ""}">${tick ? '<span aria-hidden="true">✓&nbsp;</span>' : ""}${escapeHTML(r.nick)}</span>`).join("");
   return `<section class="whos-in-d" aria-labelledby="whosInTitle">
     <h2 id="whosInTitle" class="sr-only">Who's in, ${escapeHTML(leagueDisplayName(whosIn.code))}</h2>
-    <div class="whos-match">${crestD(match.player1, 40)}<span class="pk-v">v</span>${crestD(match.player2, 40)}<span class="whos-lock" data-lock-pill="${lockAt}">${escapeHTML(lockPillText(lockAt))}</span></div>
+    <div class="whos-match"><span class="whos-teams">${crestD(match.player1, 80)}<span class="pk-v">v</span>${crestD(match.player2, 80)}</span>${lockPillStackD(lockAt)}</div>
+
     <div class="whos-count">
       <p class="whos-headline">${inn.length} of ${total} picked</p>
       <div class="whos-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${inn.length}" aria-label="${escapeHTML(`${inn.length} of ${total} picked`)}"><span style="width:${pct}%"></span></div>
@@ -10345,6 +10553,40 @@ function roundStarted(state, period, round) {
   return ids.some((id) => { const f = fixtureById(id); return f && Date.parse(f.startAt) <= Date.now(); });
 }
 
+/**
+ * Build 49 (Adam, 4 Dec) · the Season table AS IT STANDS. The server's season
+ * table already counts every game at full time, this round's included, so its
+ * points and places are the answer as they are. While the current round is
+ * open (started, not settled) the movement arrows compare against the START of
+ * the round: the season less this round, ranked by the server's own 1.10 rule
+ * (points, then exact scores, then correct results; level on all three shares
+ * a place). Null when no round is open — then the server's own movement stands.
+ * App-side only: a 1.9 app and the worker are untouched.
+ */
+function seasonStanding(state) {
+  const period = state?.currentPeriod;
+  if (period == null) return null;
+  const round = cachedRoundState(state.code, period);
+  if (!round || round.error || roundSettled(round) || !roundStarted(state, period, round)) return null;
+  const inRound = new Map((round.table || []).map((r) => [r.uid, r]));
+  const num = (v) => Number(v) || 0;
+  const before = (state.table || []).map((r) => {
+    const x = inRound.get(r.uid) || {};
+    return { uid: r.uid, pts: num(r.pts) - num(x.pts) };
+  });
+  // Build 51: both ends on points only — the places the table shows.
+  const start = pointsPlaces(before);
+  const now = pointsPlaces(state.table);
+  const movement = new Map((state.table || []).map((r) => [r.uid, (start.get(r.uid)?.rank || 0) - (now.get(r.uid)?.rank || 0)]));
+  return { period, movement };
+}
+
+/** A season row's arrow: against the round's start while it is open, else the server's. */
+function seasonMovementOf(row, standing) {
+  if (standing) return standing.movement.get(row.uid) ?? 0;
+  return row.previousRank == null && row.movement === 0 ? 0 : row.movement;
+}
+
 /** The week table rows (PTS + movement against the previous settled kick-off window). */
 /**
  * v1.10 E: a week no game of which has reached full time has no table yet —
@@ -10386,7 +10628,7 @@ function weekTableD(round, code, period, state = null) {
     const tied = table.filter((o) => o.pts === row.pts).length > 1;
     const medal = awards.has(row.uid) ? ` ${PLACE_EMOJI[awards.get(row.uid)]}` : "";
     const mv = movement.has(row.uid) ? movement.get(row.uid) : 0;
-    return tableRowD({ pos: `${tied ? "=" : ""}${rank}`, nick: `${row.nick}${medal}`, uid: row.uid, mv: movementD(typeof mv === "number" ? mv : 0), pts: row.pts, leader: top > 0 && row.pts === top });
+    return tableRowD({ pos: placeText(rank, tied, { short: true }), nick: `${row.nick}${medal}`, uid: row.uid, mv: movementD(typeof mv === "number" ? mv : 0), pts: row.pts, leader: top > 0 && row.pts === top });
   }).join("");
 }
 
@@ -10401,11 +10643,14 @@ function tableRowD({ pos, nick, uid: rowUid, mv, pts, leader }) {
 function seasonTableD(state) {
   const table = state.table || [];
   const top = Math.max(0, ...table.map((r) => r.pts));
-  // The server's rank (points, then its tie-breaks); "=" only where ranks are shared.
-  return table.map((row, index) => tableRowD({
-    pos: `${table.filter((o) => (o.rank || 0) === (row.rank || index + 1)).length > 1 ? "=" : ""}${row.rank || index + 1}`,
-    nick: row.nick, uid: row.uid, mv: movementD(row.previousRank == null && row.movement === 0 ? 0 : row.movement), pts: row.pts,
-    leader: top > 0 && (row.rank || index + 1) === 1,
+  // Build 49: while a round is open, the arrows are against its start.
+  const standing = typeof seasonStanding === "function" ? seasonStanding(state) : null;
+  // Build 51: rows in the server's order; places on points only — 48, 48, 15 is =1, =1, 3.
+  const places = pointsPlaces(table);
+  return table.map((row) => tableRowD({
+    pos: placeText(places.get(row.uid).rank, places.get(row.uid).tied, { short: true }),
+    nick: row.nick, uid: row.uid, mv: movementD(standing ? seasonMovementOf(row, standing) : (row.previousRank == null && row.movement === 0 ? 0 : row.movement)), pts: row.pts,
+    leader: top > 0 && (Number(row.pts) || 0) === top,
   })).join("");
 }
 
@@ -10434,7 +10679,7 @@ function cabinetD(state) {
     <div class="cab-head" role="row"><span class="tr-pos"></span><span class="tr-name" role="columnheader">PLAYER</span><span class="tr-mv"><span class="sr-only">Movement</span></span>
       <span class="cab-n" role="columnheader" aria-label="Golds">🏆</span><span class="cab-n" role="columnheader" aria-label="Silvers">🥈</span><span class="cab-n" role="columnheader" aria-label="Bronzes">🥉</span><span class="cab-p" role="columnheader">PODIUMS</span></div>
     ${rows.map((r) => `<div class="tr-d${r.uid === uid() ? " is-you" : ""}${leaderKey(r) === top && r.podiums ? " is-leader" : ""}" role="row">
-      <span class="tr-pos" role="cell">${r.tied ? "=" : ""}${r.rank}</span><span class="tr-name" role="cell">${escapeHTML(r.nick)}${r.uid === uid() ? `<span class="sr-only"> (you)</span>` : ""}</span>
+      <span class="tr-pos" role="cell">${placeText(r.rank, r.tied, { short: true })}</span><span class="tr-name" role="cell">${escapeHTML(r.nick)}${r.uid === uid() ? `<span class="sr-only"> (you)</span>` : ""}</span>
       <span class="tr-mv" role="cell">${movementD(r.movement)}</span>
       <span class="cab-n" role="cell" aria-label="${r.gold} gold">${dash(r.gold)}</span><span class="cab-n" role="cell" aria-label="${r.silver} silver">${dash(r.silver)}</span><span class="cab-n" role="cell" aria-label="${r.bronze} bronze">${dash(r.bronze)}</span>
       <span class="cab-p" role="cell">${dash(r.podiums)}</span></div>`).join("")}
@@ -10445,13 +10690,17 @@ function cabinetD(state) {
 function seasonPlaceD(state) {
   const row = (state.table || []).find((r) => r.uid === uid());
   if (!row) return { place: "–", mv: "" };
-  const rank = sharedRankByUid(state.table).get(uid());
-  return { place: ordinal(rank), mv: movementD(row.previousRank == null && row.movement === 0 ? null : row.movement, { size: " is-small" }) };
+  // Build 49: the season table's own place (the server's rank), "=" where shared.
+  return { place: seasonPlaceOf(state.table, uid()).text, mv: movementD(row.previousRank == null && row.movement === 0 ? null : row.movement, { size: " is-small" }) };
 }
 
 function leagueSliceD(state) {
   const code = state.code;
   if (adminLiveOpen && adminLiveOpen.code === code && state.owner === uid()) return adminLiveView(state);
+  // 1.11 (build 47): Week complete — the podium — stands on League now.
+  if (roundCompleteOpen != null && (typeof podiumFrom === "undefined" || podiumFrom !== "picks")) return roundCompleteView(state, roundCompleteOpen);
+  // Build 49: a settled week's played cards, read-only, from "Week N games ›".
+  if (typeof weekGamesOpen !== "undefined" && weekGamesOpen && weekGamesOpen.code === code) return weekGamesView(state, weekGamesOpen.period);
   const isAdmin = state.owner === uid();
   const current = state.currentPeriod;
   const period = leagueRoundPeriod(state);
@@ -10469,9 +10718,8 @@ function leagueSliceD(state) {
   if (prev != null && !prevRound) requestResultsRound(code, prev);
   const curRound = current == null ? null : cachedRoundState(code, current);
   const live = current != null && roundStarted(state, current, curRound) && !roundSettled(curRound);
-  // v1.10 P2: the your-week card is one slim bar (place · points and gap ·
-  // the latest result). Season place and movement live on the Season view.
-  const bar = weekBarD(state, { ids, made });
+  // Build 55: no your-week bar on League in any state — your place is your
+  // highlighted row in the table. (My Picks' YOUR WEEK strip is separate.)
   // v1.10 P2: once the round has kicked off, mates' picks are a tap away.
   const matesBtn = live ? matesPicksButtonD(state, current) : "";
   const pill = (key, text) => `<button type="button" class="board-pill${leagueBoard === key ? " is-on" : ""}" data-board="${key}" aria-pressed="${leagueBoard === key}">${text}</button>`;
@@ -10481,11 +10729,20 @@ function leagueSliceD(state) {
     ? `<div class="round-nav-d"><button type="button" class="round-nav-btn" data-league-round="prev" ${canPrev ? "" : "disabled"} aria-label="Previous ${unit.toLowerCase()}">‹</button>
         <span class="round-nav-label">${escapeHTML(roundLabel)}</span>
         <button type="button" class="round-nav-btn" data-league-round="next" ${isCurrent ? "disabled" : ""} aria-label="Next ${unit.toLowerCase()}">›</button></div>` : "";
+  // Build 51: the Season view while a round is open says so in the table's name (the
+  // header's gold AS IT STANDS badge is the visible one; the in-table chip is gone).
+  const seasonOpen = leagueBoard === "season" && typeof seasonStanding === "function" ? seasonStanding(state) : null;
   const body = leagueBoard === "cabinet" ? cabinetD(state)
     : `<div class="tr-headings" aria-hidden="true"><span class="tr-head-label">${leagueBoard === "season" || !weekTablePending(round, state, period) ? `<span class="tr-updated">Updated at full time</span>` : ""}</span><span class="tr-mv"></span><span class="tr-pts">PTS</span></div>
-       <div class="tr-list" role="table" aria-label="${leagueBoard === "season" ? "Season table" : escapeHTML(`${roundLabel} table`)}">${leagueBoard === "season" ? seasonTableD(state) : weekTableD(round, code, period, state)}</div>`;
+
+       <div class="tr-list" role="table" aria-label="${leagueBoard === "season" ? (seasonOpen ? "Season table, as it stands. Arrows since the round began" : "Season table") : escapeHTML(`${roundLabel} table`)}">${leagueBoard === "season" ? seasonTableD(state) : weekTableD(round, code, period, state)}</div>`;
   // v1.10 E: a week with no full time yet says when its table starts, where the note sits.
   const pendingWeek = leagueBoard === "week" && weekTablePending(round, state, period);
+  // 1.11 (build 47): the podium's door, under the week's table once that week has
+  // settled. Build 49: beside it, "Week N games ›" — that week's played cards.
+  const shortName = period == null ? "" : podiumShortName(period, roundNameD(state, period));
+  const podiumLink = leagueBoard === "week" && period != null && roundSettled(round)
+    ? `<div class="past-week-links"><button type="button" class="podium-link-d is-board" data-round-complete="${escapeHTML(String(period))}" aria-label="${escapeHTML(`${roundNameD(state, period).split(" · ")[0]} podium`)}"><span aria-hidden="true">🏆 ${escapeHTML(shortName)} podium ›</span></button><button type="button" class="week-games-link" data-week-games="${escapeHTML(String(period))}" aria-label="${escapeHTML(`${roundNameD(state, period).split(" · ")[0]} games: everyone's picks and points`)}"><span aria-hidden="true">${escapeHTML(shortName)} games ›</span></button></div>` : "";
   // v1.10 F: the admin's round, as one big door — "Pick games for Week 14"
   // (with when Prem Oracle picks instead), or "Week 14 is live ›".
   const adminCta = isAdmin ? adminRoundCta(state, live) : playerRoundCta(state, { ids, made, live });
@@ -10494,112 +10751,66 @@ function leagueSliceD(state) {
     ? `<button type="button" class="lonely-d" data-share-league="${escapeHTML(code)}">Just you so far · invite mates ›</button>${cabinetEmptyD(state)}` : "";
   return `${lockBarD(next, { whosFrom: "league", code })}
     <div class="league-d">
-      ${bar}
       ${adminCta}
       ${missingCta(state)}
       ${matesBtn}
       ${isAdmin ? adminRoundControls(state) : ""}
       <div class="board-d">
-        <div class="board-pills">${pill("week", isSlotKey(current) ? "This round" : "This week")}${pill("season", "Season")}${pill("cabinet", "🏆 Trophy cabinet")}<button type="button" class="board-share" data-share-board="${leagueBoard}" aria-label="Share this table"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7"/></svg><span class="board-share-word">Share</span></button></div>
+        <div class="board-pills">${pill("week", isSlotKey(current) ? "This round" : "This week")}${pill("season", "Season")}${pill("cabinet", '<span class="pill-cup">🏆</span> Cabinet')}
+<button type="button" class="board-share" data-share-board="${leagueBoard}" aria-label="Share this table"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7"/></svg><span class="board-share-word">Share</span></button></div>
         ${nav}
         <div class="board-body">${body}
         ${lonely}
         ${leagueBoard !== "cabinet" && pendingWeek ? `<p class="board-note tr-pending">Table starts at the first full time.</p>` : ""}
-        <div class="invite-row-d"><span class="invite-code-d">Invite · <b>${escapeHTML(code)}</b></span><button type="button" class="link-d" data-share-league="${escapeHTML(code)}">Share link ›</button><button type="button" class="ghost-pill" data-create-own>＋ New league</button></div></div>
+        ${podiumLink}
+        <div class="invite-row-d"><button type="button" class="invite-pill-d" data-share-league="${escapeHTML(code)}" data-invite-copy="${escapeHTML(code)}" aria-label="${escapeHTML(`Invite mates to ${state.name || "this league"}. Code ${String(code ?? "").split("").join(" ")}. Touch and hold to copy the code`)}"><span class="invite-pill-icon" aria-hidden="true">⇧</span><span aria-hidden="true">Invite · <b>${escapeHTML(code)}</b></span></button><span class="invite-spacer" aria-hidden="true"></span><button type="button" class="ghost-pill" data-create-own>＋ New league</button></div></div>
       </div>
     </div>`;
 }
 
 /**
- * v1.10 P2 · what the your-week bar says. The round it speaks for is the one in
- * play (AS IT STANDS), else the latest settled one; null when neither has a
- * table yet (the bar then says how many games are picked).
- *   place   "=2nd"
- *   line    "6 pts · behind Biggers by 1" / "6 pts · top of the week" / "joint top with Kav"
- *   result  the round's latest full time and your pick on it, or null
+ * Build 55 · League's invite row (leagueSliceD): ONE green pill, "⇧ Invite ·
+ * CODE" — tap: the share sheet with the invite link and code, as "Share link"
+ * did; touch and hold: copies the code — then "＋ New league" at the far right.
  */
-function weekBarModel(state, me = uid()) {
-  const current = state?.currentPeriod;
-  if (current == null) return null;
-  const curRound = cachedRoundState(state.code, current);
-  const live = roundStarted(state, current, curRound) && !roundSettled(curRound) && curRound && !curRound.error;
-  const prev = previousPeriod(current, state);
-  const prevRound = prev == null ? null : cachedRoundState(state.code, prev);
-  const period = live || roundSettled(curRound) ? current : roundSettled(prevRound) ? prev : null;
-  const round = period == null ? null : cachedRoundState(state.code, period);
-  if (!round || round.error) return null;
-  const table = round.table || [];
-  const mine = table.find((r) => r.uid === me);
-  if (!mine) return null;
-  const unit = isSlotKey(period) ? "round" : "week";
-  const finished = roundIds(round).map((id) => fixtureById(id))
-    .filter((f) => f && !isVoidFixture(f) && finalScore(f))
-    .sort((a, b) => (Date.parse(b.startAt) || 0) - (Date.parse(a.startAt) || 0) || String(b.id).localeCompare(String(a.id)));
-  const pts = Number(mine.pts) || 0;
-  let place = "–";
-  let line = `${pts} pts`;
-  if (finished.length) {
-    const rank = weeklyRanks(table).get(me);
-    const tied = table.filter((r) => (Number(r.pts) || 0) === pts).length > 1;
-    place = `${tied ? "=" : ""}${ordinal(rank)}`;
-    const top = Math.max(...table.map((r) => Number(r.pts) || 0));
-    const leaders = table.filter((r) => (Number(r.pts) || 0) === top && r.uid !== me);
-    if (pts === top) {
-      line += leaders.length === 0 ? ` · top of the ${unit}`
-        : leaders.length === 1 ? ` · joint top with ${leaders[0].nick}` : ` · joint top with ${leaders.length} others`;
-    } else {
-      line += ` · behind ${leaders[0].nick} by ${top - pts}`;
-    }
-  }
-  const latest = finished[0];
-  let result = null;
-  if (latest) {
-    const actual = finalScore(latest);
-    const pick = picks[String(latest.id)];
-    const none = !pick || pick.p1 == null || pick.p2 == null;
-    const scored = none ? { pts: 0, exact: false } : scorePickLocal(pick, { p1: actual[0], p2: actual[1] });
-    result = { home: latest.player1, away: latest.player2, score: `${actual[0]}-${actual[1]}`,
-      you: none ? null : `${pick.p1}-${pick.p2}`, pts: scored.pts, exact: scored.exact };
-  }
-  return { period, live: !!live, place, line, result, unit };
+
+/** Hold this long on the invite pill to copy its code instead of sharing. */
+const INVITE_HOLD_MS = 500;
+let invitePress = null;          // { code, at, x, y }
+let inviteCopiedAt = 0;          // the click that follows a copy is swallowed
+
+function inviteCopy(code) {
+  const done = () => { setFlash(`Invite code ${code} copied`); render(); };
+  try {
+    const p = navigator.clipboard?.writeText(code);
+    if (p && p.then) p.then(done, () => { setFlash(`Invite code: ${code}`); render(); });
+    else { setFlash(`Invite code: ${code}`); render(); }
+  } catch { setFlash(`Invite code: ${code}`); render(); }
 }
 
-/** The bar's second line: (MUN) 2-1 (BRE) · you 2-1 [🎯 +5], or · no pick [0]. */
-function weekBarResultD(result) {
-  if (!result) return `<span class="wb-res wb-res-none">No full time yet</span>`;
-  const spoken = `${result.home} ${result.score} ${result.away}, ${result.you ? `you ${result.you}` : "no pick"}`;
-  return `<span class="wb-res" role="group" aria-label="${escapeHTML(`Latest result: ${spoken}`)}"><span class="wb-teams" aria-hidden="true">${crestD(result.home, 20)}<span class="wb-score">${escapeHTML(result.score)}</span>${crestD(result.away, 20)}</span><span class="wb-you" aria-hidden="true">· ${result.you ? `you ${escapeHTML(result.you)}` : "no pick"}</span>${pointsBadge(result.pts, { exact: !!result.exact, short: true, extra: " wb-badge" })}</span>`;
-}
-
-/**
- * The your-week card, build 41: ONE slim line, about 40px.
- *   9 · before the round: "YOUR WEEK · 6 of 6 picked …… Season 15th NEW"
- *  11 · once it is under way: the big place, then the latest game —
- *       (MUN) 2-1 (BRE) · you 2-1 [badge]. No "N pts · behind …" line.
- */
-function weekBarD(state, { ids = [], made = 0 } = {}) {
-  const model = weekBarModel(state);
-  const unit = isSlotKey(state.currentPeriod) ? "ROUND" : "WEEK";
-  if (model?.live) {
-    return `<div class="week-bar-d is-live is-one" data-week-bar>
-      <span class="wb-place">${escapeHTML(model.place)}</span>${weekBarResultD(model.result)}
-    </div>`;
+document.addEventListener("pointerdown", (event) => {
+  const pill = event.target.closest?.("[data-invite-copy]");
+  invitePress = pill ? { code: pill.dataset.inviteCopy, at: Date.now(), x: event.clientX, y: event.clientY } : null;
+}, true);
+document.addEventListener("pointercancel", () => { invitePress = null; }, true);
+document.addEventListener("pointerup", (event) => {
+  const press = invitePress;
+  invitePress = null;
+  if (!press || !event.target.closest?.("[data-invite-copy]")) return;
+  if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > 12) return;   // a scroll, not a hold
+  if (Date.now() - press.at < INVITE_HOLD_MS) return;                                // a tap: share
+  inviteCopiedAt = Date.now();
+  inviteCopy(press.code);                                                            // inside the gesture
+}, true);
+// Capture phase: the click a hold ends in copies, it does not also share.
+document.addEventListener("click", (event) => {
+  if (inviteCopiedAt && Date.now() - inviteCopiedAt < 800 && event.target.closest?.("[data-invite-copy]")) {
+    inviteCopiedAt = 0;
+    event.preventDefault();
+    event.stopImmediatePropagation();
   }
-  const season = seasonPlaceD(state);
-  const seasonHtml = `<span class="wb-season"><span class="wb-season-k">Season</span><span class="wb-season-place">${escapeHTML(season.place)}</span>${season.mv}</span>`;
-  if (ids.length) {
-    return `<div class="week-bar-d is-one" data-week-bar>
-      <span class="wb-k">YOUR ${unit}</span><span class="wb-line">${made} of ${ids.length} picked</span>${seasonHtml}
-    </div>`;
-  }
-  if (model) {
-    // Between rounds: where the last one left you, still on one line.
-    return `<div class="week-bar-d is-one" data-week-bar>
-      <span class="wb-place">${escapeHTML(model.place)}</span>${weekBarResultD(model.result)}${seasonHtml}
-    </div>`;
-  }
-  return `<div class="week-bar-d is-one" data-week-bar><span class="wb-line is-note">${escapeHTML(opensLineShort(state))}</span></div>`;
-}
+}, true);
+document.addEventListener("contextmenu", (event) => { if (event.target.closest?.("[data-invite-copy]")) event.preventDefault(); }, true);
 
 /** v1.10 P2 · "See mates' picks ›": the reveal for the round's latest kick-off. */
 function matesPicksButtonD(state, period) {
@@ -10619,7 +10830,7 @@ function matesPicksButtonD(state, period) {
 function adminRoundControls(state) {
   const others = (state.openSlots || []).filter((slot) => String(slot.period) !== String(state.currentPeriod) && !slot.published && !slot.locked);
   return `${others.map((slot) =>
-    `<button class="secondary wide host-slate-banner" type="button" data-open-picker="${escapeHTML(slot.period)}">Pick the games for ${escapeHTML(slot.label || roundNameD(state, slot.period))}</button>`).join("")}`;
+    `<button class="secondary wide host-slate-banner" type="button" data-open-picker="${escapeHTML(slot.period)}">Set the games for ${escapeHTML(slot.label || roundNameD(state, slot.period))}</button>`).join("")}`;
 }
 
 // --- v1.10 F · the admin's round ---------------------------------------------
@@ -10653,7 +10864,7 @@ function adminPickModel(state, period) {
   const last = dayDate(kicks[kicks.length - 1]);
   const [d1, m1] = [first.split(" ").slice(0, 2).join(" "), first.split(" ")[2]];
   const days = first === last ? first : m1 === last.split(" ")[2] ? `${d1} – ${last}` : `${first} – ${last}`;
-  return { name: roundNameD(state, period).split(" · ")[0], days, usual: count, count, deadline, poolSize: pool.length, draft: adminSavedDraft(state, period, pool) };
+  return { name: roundNameD(state, period).split(" · ")[0], days, usual: count, count, deadline, poolSize: pool.length, draft: adminSavedDraft(state, period, pool), firstKick: kicks[0], lastKick: kicks[kicks.length - 1] };
 }
 
 /**
@@ -10693,16 +10904,90 @@ function adminRoundCta(state, live) {
   if (!slate) {
     const m = adminPickModel(state, period);
     if (!m) return "";
-    // Build 41 · 10: one line, 44px — "Set matches for Week 14", or for a
-    // league that has never published a round, "Set your first matches".
-    const words = leagueIsNew(state) ? "Set your first matches" : `Set matches for ${m.name}`;
-    return `<button type="button" class="cta-d cta-one admin-pick-d" data-open-picker="${escapeHTML(String(period))}" aria-label="${escapeHTML(`${words}, ${m.days}`)}"><span class="cta-d-main" aria-hidden="true">${escapeHTML(words)}</span></button>
+    // Build 55/58: "Set the games for Week 15 · 8–14 Dec" (one centred line; see
+    // adminPickButtonD). A league that has never published a round keeps
+    // "Set your first matches".
+    return `${leagueIsNew(state) ? adminFirstPickButtonD(period, m) : adminPickButtonD(state, period, m)}
       <p class="admin-deadline-d">${m.draft
         ? `Not published by <b>${escapeHTML(dayTime(m.deadline))}</b>? We'll publish your saved draft.`
         : `Not picked by <b>${escapeHTML(dayTime(m.deadline))}</b>? We'll pick a random ${m.count} for you.`}</p>`;
   }
   const name = roundNameD(state, period).split(" · ")[0];
   return `<button type="button" class="cta-d cta-one admin-live-cta" data-admin-live="${escapeHTML(String(period))}"><span class="cta-d-main">${escapeHTML(name)} is live ›</span></button>`;
+}
+
+/**
+ * Build 55 · the admin's "Set the games" button (build 58 wording), the same on League and My
+ * Picks: "Set the games for Week 15 · 8–14 Dec", always ONE centred line.
+ * 16pt by default; fitPickGamesButtons() shrinks it to fit (13pt at least) and,
+ * when even 13pt is too wide, swaps in the short label "Set Week 15 games ·
+ * 8–14 Dec" (data-short).
+ */
+function pickGamesLabels(state, period, m = adminPickModel(state, period)) {
+  const name = roundNameD(state, period).split(" · ")[0];
+  const range = isWindowKey(period) ? weekDateRange(period) : m ? compactDayRange(m.firstKick, m.lastKick) : "";
+  const tail = range ? ` · ${range}` : "";
+  // Build 58: "Set the games for Week 15 · 8–14 Dec" / "Set Week 15 games · 8–14 Dec".
+  return { full: `Set the games for ${name}${tail}`, short: `Set ${name} games${tail}` };
+}
+
+/** "8–14 Dec" / "29 Nov – 5 Dec" / "13 Dec", from two kick-offs (UK dates). */
+function compactDayRange(a, b) {
+  if (!Number.isFinite(a)) return "";
+  const dm = (ms) => dayDate(ms).split(" ").slice(1);       // ["8", "Dec"]
+  const [d1, m1] = dm(a);
+  const [d2, m2] = Number.isFinite(b) ? dm(b) : [d1, m1];
+  if (d1 === d2 && m1 === m2) return `${d1} ${m1}`;
+  return m1 === m2 ? `${d1}–${d2} ${m1}` : `${d1} ${m1} – ${d2} ${m2}`;
+}
+
+function adminPickButtonD(state, period, m = adminPickModel(state, period)) {
+  const { full, short } = pickGamesLabels(state, period, m);
+  return `<button type="button" class="cta-d cta-one admin-pick-d pick-games-d" data-open-picker="${escapeHTML(String(period))}" aria-label="${escapeHTML(full)}"><span class="cta-d-main" aria-hidden="true" data-full="${escapeHTML(full)}" data-short="${escapeHTML(short)}">${escapeHTML(full)}</span></button>`;
+}
+
+function adminFirstPickButtonD(period, m) {
+  const words = "Set your first matches";
+  return `<button type="button" class="cta-d cta-one admin-pick-d" data-open-picker="${escapeHTML(String(period))}" aria-label="${escapeHTML(`${words}, ${m.days}`)}"><span class="cta-d-main" aria-hidden="true">${escapeHTML(words)}</span></button>`;
+}
+
+const PICK_GAMES_MAX_PX = 16;
+const PICK_GAMES_MIN_PX = 13;
+
+/**
+ * One line, centred, never "…": 16pt down to 13pt, then the short label.
+ * Build 59: ONE decision for League and My Picks. My Picks' button sits in the
+ * host card, --pick-games-card-inset (its padding + border) narrower on each
+ * side than League's, which spans the same column. So every button is fitted to
+ * the card's room: League's subtracts the inset first. Same viewport, same room
+ * → the same label and the same size on both tabs.
+ */
+function pickGamesCardInset() {
+  try {
+    const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--pick-games-card-inset"));
+    return Number.isFinite(v) ? v : 16;
+  } catch { return 16; }
+}
+
+function fitPickGamesButtons(root = document) {
+  const inset = pickGamesCardInset();
+  for (const label of root.querySelectorAll(".pick-games-d .cta-d-main[data-full]")) {
+    const button = label.closest(".pick-games-d");
+    if (!button || !button.clientWidth) continue;
+    const cs = getComputedStyle(button);
+    const own = button.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+    const room = own - (button.closest(".slate-notice-host") ? 0 : 2 * inset);
+    const fits = () => label.scrollWidth <= room + 0.5;
+    const tryText = (text) => {
+      if (label.textContent !== text) label.textContent = text;
+      for (let px = PICK_GAMES_MAX_PX; px >= PICK_GAMES_MIN_PX; px -= 0.5) {
+        label.style.fontSize = `${px}px`;
+        if (fits()) return true;
+      }
+      return false;
+    };
+    if (!tryText(label.dataset.full)) tryText(label.dataset.short);
+  }
 }
 
 /** A league that has never published a round (the worker lists every published line-up). */
@@ -10778,19 +11063,12 @@ function nextRoundLine(state) {
 
 // --- Results -------------------------------------------------------------------
 
-/** The round Results shows: the one in play if any result is in, else the last settled. */
-function resultsPeriodFor(state) {
-  const current = state.currentPeriod;
-  const curRound = current == null ? null : cachedRoundState(state.code, current);
-  if (current != null && curRound && !curRound.error && roundIds(curRound).some((id) => {
-    const f = fixtureById(id); return f && (matchweekRowState(f) === "settled" || matchweekRowState(f) === "in-progress");
-  })) return current;
-  const prev = current == null ? null : previousPeriod(current, state);
-  return prev ?? current;
-}
-
-/** Results: the round whose podium (Round complete) is open, or null. */
+/** League (1.11; Results in 1.10): the round whose podium (Week complete) is open, or null. */
 let roundCompleteOpen = null;
+/** Build 47: where Week complete was opened — "league" (its link, an alert) or "picks" (the COMPLETE strip). */
+let podiumFrom = "league";
+/** Build 49: League's "Week N games ›" — { code, period } of the past week whose played cards are open, or null. */
+let weekGamesOpen = null;
 /** v1.10 P1: Week complete was opened by the player's own tap (the second ask's only door). */
 let weekCompleteByTap = false;
 let secondAskScheduled = false;
@@ -10878,6 +11156,8 @@ function youFinishedModel(round, me = uid()) {
   const mine = table.find((r) => r.uid === me);
   if (!mine) return null;
   const rank = weeklyRanks(table).get(me);
+  // Build 49: "You finished =4th" when the place is shared.
+  const placeShown = weekPlaceOf(table, me).text;
   const podium = round.podium || [];
   const place = podium.find((p) => p.uid === me)?.place || null;
   const unit = round.unit || "week";
@@ -10888,7 +11168,7 @@ function youFinishedModel(round, me = uid()) {
   else line = `${mine.pts} pts${lowest != null ? ` · ${Math.max(0, lowest - mine.pts)} off the podium` : ""}`;
   const exact = Number(mine.exact) || 0;
   if (exact > 0) line += ` · 🎯 ${exact} exact`;
-  return { rank, of: table.length, pts: mine.pts, line, won: place === "gold", exact, place };
+  return { rank, placeShown, of: table.length, pts: mine.pts, line, won: place === "gold", exact, place };
 }
 
 /** Week complete (v1.10 E): the podium, your place, share and the full table. */
@@ -10896,7 +11176,9 @@ function roundCompleteView(state, period) {
   const round = cachedRoundState(state.code, period);
   const label = roundNameD(state, period);
   const unit = isSlotKey(period) ? "round" : "week";
-  const back = `<button type="button" class="whos-back is-light" data-round-complete-close aria-label="Back to Results"><span aria-hidden="true">‹ Results</span></button>`;
+  // Build 47: back to the tab it was opened from — "‹ My Picks" from the COMPLETE strip.
+  const from = typeof podiumFrom !== "undefined" && podiumFrom === "picks" ? "My Picks" : "League";
+  const back = `<button type="button" class="whos-back is-light" data-round-complete-close aria-label="Back to ${from}"><span aria-hidden="true">‹ ${from}</span></button>`;
   if (!round) requestResultsRound(state.code, period);
   if (!roundSettled(round)) {
     const waiting = !round && API && !offline && !resultsRoundDone.has(`${state.code}:${period}`);
@@ -10946,8 +11228,10 @@ function roundCompleteView(state, period) {
       ${podium}
     </section>
     ${list}
-    ${you ? `<div class="you-finished${you.won ? " is-won" : ""}"><div class="yf-main"><div class="hero-k2">YOU FINISHED</div><div class="yf-place">${ordinal(you.rank)} <span>of ${you.of}</span></div><div class="yf-line">${escapeHTML(you.line)}</div></div>
-      <div class="yf-season"><div class="hero-k2">Season</div><div class="yf-season-place">${escapeHTML(season.place)}</div>${season.mv}</div></div>` : ""}
+    ${you ? `<div class="you-finished${you.won ? " is-won" : ""}"><div class="yf-main"><div class="hero-k2">YOU FINISHED</div><div class="yf-place">${escapeHTML(you.placeShown)} <span>of ${you.of}</span></div><div class="yf-line">${escapeHTML(you.line)}</div></div>
+      <div class="yf-season"><div class="hero-k2">Season</div><div class="yf-season-place">${escapeHTML(season.place)}</div>${season.mv}</div></div>
+    <button type="button" class="link-d podium-myweek" data-share-my-week="${escapeHTML(String(period))}">Share my ${unit} ›</button>` : ""}
+
     <div class="podium-actions">${shareable
       ? `<button type="button" class="cta-d podium-share-d" data-share-podium="${escapeHTML(state.code)}" data-share-podium-period="${escapeHTML(period)}"><span class="cta-d-main">Share the podium</span></button>` : ""}<button type="button" class="ghost-cta" data-open-table="week" data-open-table-period="${escapeHTML(period)}">Full table ›</button></div>`;
 }
@@ -10972,7 +11256,8 @@ function handleSliceDClick(event) {
   if (t.closest("[data-admin-live-close]")) { adminLiveOpen = null; render({ scrollTop: true }); return true; }
   if (t.closest("[data-pk-back]")) { if (expandedPickId) expandPick(expandedPickId); return true; }
   const roundTab = t.closest("[data-picks-round]");
-  if (roundTab) { picksRoundSel = { ...picksRoundSel, [activeLeague]: roundTab.dataset.picksRound }; expandedPickId = null; render(); return true; }
+  if (roundTab) { picksRoundSel = { ...picksRoundSel, [activeLeague]: roundTab.dataset.picksRound }; expandedPickId = null; resultsSheetId = null; render(); return true; }
+
   const board = t.closest("[data-board]");
   if (board) { leagueBoard = board.dataset.board; render(); return true; }
   const nav = t.closest("[data-league-round]");
@@ -11004,6 +11289,7 @@ function handleSliceDClick(event) {
     if (state && period) leagueRoundSel = { ...leagueRoundSel, [activeLeague]: String(period) === String(state.currentPeriod) ? null : period };
     roundCompleteOpen = null;
     resultsSheetId = null;
+    weekGamesOpen = null;
     navigateToView("league");
     return true;
   }
@@ -11016,8 +11302,11 @@ function handleSliceDClick(event) {
     loadMatchdayScreen(screen);
     return true;
   }
+  const weekGames = t.closest("[data-week-games]");
+  if (weekGames) { weekGamesOpen = { code: activeLeague, period: weekGames.dataset.weekGames }; resultsSheetId = null; render({ scrollTop: true }); return true; }
+  if (t.closest("[data-week-games-close]")) { weekGamesOpen = null; resultsSheetId = null; render({ scrollTop: true }); return true; }
   const complete = t.closest("[data-round-complete]");
-  if (complete) { roundCompleteOpen = complete.dataset.roundComplete; weekCompleteByTap = true; resultsSheetId = null; podiumListOpen = null; render({ scrollTop: true }); return true; }
+  if (complete) { roundCompleteOpen = complete.dataset.roundComplete; podiumFrom = complete.dataset.podiumFrom === "picks" ? "picks" : "league"; weekCompleteByTap = true; resultsSheetId = null; podiumListOpen = null; render({ scrollTop: true }); return true; }
   if (t.closest("[data-round-complete-close]")) { roundCompleteOpen = null; podiumListOpen = null; render({ scrollTop: true }); return true; }
   const all = t.closest("[data-podium-all]");
   if (all) { const i = Number(all.dataset.podiumAll); podiumListOpen = podiumListOpen === i ? null : i; render(); return true; }
@@ -11038,172 +11327,11 @@ function handleSliceDClick(event) {
   return false;
 }
 
-function resultsSliceD() {
-  if (!leagueCodes.length) return onboardingState();
-  // The heading stays in the page for VoiceOver; the header carries it visually.
-  return `<div class="section-head tab-dup tab-dup-all"><div><span class="eyebrow">${escapeHTML(leagueDisplayName(activeLeague))}</span><h2>Results</h2></div></div>${flash()}${resultsSliceDBody()}`;
-}
-
 /** "Week 14 opens when Biggers picks the games" — build 41 · 7: one line, no "we'll ping you". */
 const opensLineShort = (state) => nextRoundLine(state).replace(" · we'll ping you", "");
 
-/**
- * Build 41 · 16 · Results "as it stands". Results fills in WINDOW BY WINDOW,
- * on the League tab's own settle events: settlementWindows() over the round's
- * reveal, the same windows the week table's movement is measured against. A
- * game counts once its kick-off window has COMPLETED (every game in it final
- * or void); until the last window does, the round is as it stands and its
- * points and places are the completed windows' alone. Once the server calls
- * the round complete, its own table is the answer.
- */
-function resultsStanding(round) {
-  const settled = roundSettled(round);
-  const windows = settlementWindows(round?.reveal, slateIdsOf(round));
-  const complete = windows.filter((w) => w.complete);
-  const counted = new Set(complete.flatMap((w) => w.entries.map((e) => String(e.id))));
-  const points = new Map();
-  for (const w of complete) for (const [who, pts] of windowPointsByUid(w)) points.set(who, (points.get(who) || 0) + pts);
-  const table = (round?.table || []).map((row) => ({ uid: row.uid, nick: row.nick, pts: settled ? Number(row.pts) || 0 : points.get(row.uid) || 0 }));
-  const next = settled ? null : windows.find((w) => !w.complete) || null;
-  return {
-    settled,
-    counts: (id) => settled || counted.has(String(id)),
-    table,
-    next,
-    lastWindow: !!next && next === windows[windows.length - 1],
-  };
-}
-
-/** "Next results after the 17:30 game · LIV v AVL" / "Week settles after the last game · TOT v BHA 16:30" */
-function standingLockLine(state, period, standing) {
-  const next = standing.next;
-  if (!next) return "";
-  const games = next.entries.map((e) => fixtureById(e.id)).filter(Boolean);
-  const at = Date.parse(next.kickoff);
-  const time = Number.isFinite(at) ? ukPart(at, { hour: "2-digit", minute: "2-digit" }) : "";
-  const teams = games.length === 1 ? `${teamCode(games[0].player1)} v ${teamCode(games[0].player2)}` : `${games.length} games`;
-  if (standing.lastWindow) {
-    const unit = isSlotKey(period) ? "Round" : "Week";
-    return games.length === 1 ? `${unit} settles after the last game · ${teams} ${time}` : `${unit} settles after the last ${time} games`;
-  }
-  return games.length === 1 ? `Next results after the ${time} game · ${teams}` : `Next results after the ${time} games`;
-}
-
-/** The Results header pill: gold "AS IT STANDS · SAT 17:05", or green "WEEK 13 SETTLED". */
-function resultsHeaderPill(code = activeLeague) {
-  const state = leagueStateFor(code);
-  if (!state || roundCompleteOpen != null) return null;
-  const period = resultsPeriodFor(state);
-  const round = period == null ? null : cachedRoundState(code, period);
-  if (!round || round.error || !roundIds(round).length) return weekStatusPill(code);
-  const label = roundNameD(state, period);
-  if (roundSettled(round)) return { text: `${label.split(" · ")[0].toUpperCase()} SETTLED`, tone: "done", spoken: `${label} settled` };
-  const read = round.readAt;
-  const when = read ? ` · ${dayTime(read).toUpperCase()}` : "";
-  return { text: `AS IT STANDS${when}`, tone: "standing", spoken: `${label}, as it stands${read ? ` at ${dayTime(read)}` : ""}` };
-}
-
 /** "Week 14" (the spec's "🏆 Week 13 podium ›"), short enough for half a row; a round slot is "Round". */
 const podiumShortName = (period, label) => (isSlotKey(period) ? "Round" : String(label.split(" · ")[0]).replace(/^Matchweek /, "Week "));
-
-function resultsSliceDBody() {
-  const state = leagueStateFor(activeLeague);
-  if (!state) return pulsingStatus("Loading results…");
-  if (roundCompleteOpen != null) return roundCompleteView(state, roundCompleteOpen);
-  const period = resultsPeriodFor(state);
-  const round = period == null ? null : cachedRoundState(state.code, period);
-  if (period != null && !round) requestResultsRound(state.code, period);
-  if (state.currentPeriod != null && !cachedRoundState(state.code, state.currentPeriod)) requestResultsRound(state.code, state.currentPeriod);
-  const bar = (text) => `<div class="lock-bar-d is-note is-one"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>${escapeHTML(text)}</span></div>`;
-  const opensLine = state.currentSlate ? "" : bar(opensLineShort(state));
-  // Nothing played yet in this league (or nothing this phone holds, offline):
-  // say so, and what comes next — never a loader that waits on nothing.
-  const none = () => `${opensLine}<div class="empty-d" role="status"><strong>No results yet in ${escapeHTML(state.name || leagueDisplayName(state.code))}.</strong><p>${escapeHTML(state.currentSlate
-    ? `${roundNameD(state, state.currentPeriod)} results land here once its games are played.` : opensLineShort(state))}</p></div>`;
-  const inFlight = period != null && !round && API && !offline && !resultsRoundDone.has(`${state.code}:${period}`);
-  if (period == null || !round) {
-    if (inFlight) return `${opensLine}${pulsingStatus("Loading results…")}`;
-    // Build 46 · 32: the read failed with nothing saved — Retry, not "No results yet".
-    if (period != null && !offline && roundLoadFailed.has(`${state.code}:${period}`)) return loadFailedD(`Couldn't load ${state.name || leagueDisplayName(state.code)} results`);
-    return none();
-  }
-  if (round.error || !roundIds(round).length) return none();
-  const ids = roundIds(round);
-  const standing = resultsStanding(round);
-  const settled = standing.settled;
-  const ranks = weeklyRanks(standing.table);
-  const mine = standing.table.find((r) => r.uid === uid());
-  const season = seasonPlaceD(state);
-  const total = mine ? mine.pts : 0;
-  const unit = isSlotKey(period) ? "ROUND" : "WEEK";
-  const label = roundNameD(state, period);
-  const myRank = ranks.get(uid());
-  const tied = mine && standing.table.filter((r) => r.pts === mine.pts).length > 1;
-  const anyCounted = settled || ids.some((id) => standing.counts(id));
-  const place = myRank && anyCounted ? `${tied ? "=" : ""}${ordinal(myRank)}` : "–";
-  const cap = settled ? `this ${unit.toLowerCase()} ›` : "as it stands ›";
-  const top = `<div class="hero-d results-hero">
-      <div class="hero-main"><div class="hero-k">YOUR ${unit}${settled ? "" : " SO FAR"}</div><div class="hero-big">+${total} pts</div></div>
-      <div class="results-places">
-        <button type="button" class="place-link" data-open-table="week" data-open-table-period="${escapeHTML(period)}" aria-label="${escapeHTML(`${place === "–" ? "Not placed yet" : place} ${settled ? `this ${unit.toLowerCase()}` : "as it stands"}. Open this ${unit.toLowerCase()}'s table`)}"><span class="place-gold" aria-hidden="true">${escapeHTML(place)}</span><span class="place-cap" aria-hidden="true">${cap}</span></button>
-        <button type="button" class="place-link is-season" data-open-table="season" aria-label="${escapeHTML(`${season.place} in the season. Open the season table`)}"><span class="place-white" aria-hidden="true">${escapeHTML(season.place)}</span><span class="place-cap" aria-hidden="true">season ›</span>${season.mv}</button>
-      </div></div>`;
-  // The lock bar: when the round is settled, when the next one opens; while it
-  // stands, which window brings the next results.
-  const lock = settled ? opensLine : bar(standingLockLine(state, period, standing) || opensLineShort(state));
-  // Build 41 · 7: one row of two equal buttons, only once the round is settled.
-  const actions = settled
-    ? `<div class="results-actions-d"><button type="button" class="podium-link-d" data-round-complete="${escapeHTML(period)}" aria-label="${escapeHTML(`${label.split(" · ")[0]} podium`)}"><span aria-hidden="true">🏆 ${escapeHTML(podiumShortName(period, label))} podium ›</span></button><button type="button" class="cta-d results-share-d" data-share-my-week="${escapeHTML(period)}"><span class="cta-d-main">Share my ${unit.toLowerCase()}</span></button></div>`
-    : "";
-  const games = ids.map((id) => resultGameD(id, round, standing)).join("");
-  return `${savedRefreshLineD(state.code, period)}${lock}${top}
-    <p class="games-head-d">YOUR ${ids.length} ${ids.length === 1 ? "GAME" : "GAMES"} · TAP ONE FOR YOUR MATES' PICKS</p>
-    <div class="results-games-d">${games}</div>
-    ${actions}
-    ${resultsSheetId ? resultsSheetD(resultsSheetId, round, { code: state.code, period }) : ""}`;
-}
-
-function resultGameD(id, round, standing = resultsStanding(round)) {
-  const match = fixtureById(id);
-  if (!match) return "";
-  const pick = picks[String(id)];
-  const state = matchweekRowState(match);
-  const voidLike = state === "postponed" || state === "void";
-  // Build 41 · 16: a game's result shows once its WINDOW has settled.
-  const counted = standing.counts(id);
-  const actual = state === "settled" && counted ? finalScore(match) : null;
-  const mine = pick ? `you ${pick.p1}-${pick.p2}` : "no pick";
-  if (!voidLike && !actual) {
-    // Still to come (or its window still open): "v", and its kick-off where the badge goes.
-    const kick = Date.parse(match.startAt);
-    const when = Number.isFinite(kick) ? dayTime(kick) : "";
-    const spoken = `${match.player1} v ${match.player2}, kicks off ${when}, ${pick ? mine : "no pick yet"}`;
-    return `<div class="rg-card is-tocome" role="group" aria-label="${escapeHTML(spoken)}">
-    <span class="rg-score" aria-hidden="true">${crestD(match.player1)}<b>v</b>${crestD(match.player2)}</span>
-    <span class="rg-you" aria-hidden="true">${escapeHTML(pick ? mine : "you –")}</span>
-    <span class="rg-pill" aria-hidden="true"><span class="rg-kick">${escapeHTML(when)}</span></span><span class="rg-chev" aria-hidden="true"></span>
-  </div>`;
-  }
-  let pillHtml;
-  let you;
-  let earned = "";
-  if (voidLike) { pillHtml = `<span class="pick-pill pick-pill-none rg-void-pill">Postponed · doesn’t count</span>`; you = ""; }
-  else if (!pick) { pillHtml = pointsBadge(0, { short: true }); you = "no pick"; earned = pointsSpoken(0, false); }
-  else {
-    const { pts, exact } = scorePickLocal(pick, { p1: actual[0], p2: actual[1] });
-    // Build 41 · 7: "🎯 +5", never "🎯 +5 exact", on the game cards.
-    pillHtml = pointsBadge(pts, { exact, short: true });
-    you = mine;
-    earned = pointsSpoken(pts, exact);
-  }
-  const score = actual ? `${actual[0]}-${actual[1]}` : "P";
-  const spoken = `${match.player1} ${actual ? actual[0] : ""} ${match.player2} ${actual ? actual[1] : ""}${voidLike ? ", postponed, doesn't count" : ""}, ${pick ? `${you}${earned ? `, ${earned}` : ""}` : "no pick, 0 points"}. See your mates' picks`;
-  return `<button type="button" class="rg-card${voidLike ? " is-void" : ""}" data-results-game="${escapeHTML(id)}" aria-label="${escapeHTML(spoken.replace(/\s+/g, " "))}">
-    <span class="rg-score" aria-hidden="true">${crestD(match.player1)}<b>${score}</b>${crestD(match.player2)}</span>
-    <span class="rg-you" aria-hidden="true">${escapeHTML(you)}</span>
-    <span class="rg-pill" aria-hidden="true">${pillHtml}</span><span class="rg-chev" aria-hidden="true">›</span>
-  </button>`;
-}
 
 /**
  * Every pick on one game with its points, highest first (then by name) — the
@@ -11259,7 +11387,7 @@ function render(options = {}) {
   // Held, not dropped: the newest request wins and lands when the tap is done.
   if (tapInProgress) { heldRender = options; traceTap("render-held", {}); return; }
   const app = document.getElementById("app");
-  const views = { picks: picksView, league: leagueView, results: resultsSliceD, rules: rulesView };
+  const views = { picks: picksView, league: leagueView, rules: rulesView };
   // My Picks is the fallback as well as the default: an unknown route lands
   // somewhere real rather than on a blank screen.
   // v1.10 D: Who's in stands on the tab it was opened from.
@@ -11288,6 +11416,7 @@ function render(options = {}) {
   // Re-centring a strip nobody rebuilt would only fight a viewer who has
   // scrolled it themselves.
   if (changed) centreWeekStrip();
+  fitPickGamesButtons(app);
   if (options.anchorMatchId) {
     requestAnimationFrame(() => document.querySelector(`[data-match-card="${CSS.escape(options.anchorMatchId)}"]`)?.scrollIntoView({ block: "center" }));
   } else if (options.scrollTop) {
@@ -11333,7 +11462,10 @@ function showUpdatePrompt(registration) {
 // notifications, and all three resolve to the screen that now owns the
 // answer — never to a blank or unreachable route.
 const LEGACY_VIEWS = { schedule: "picks", today: "picks", mates: "picks" };
-const normaliseView = (view) => LEGACY_VIEWS[view] || view;
+// 1.11 (build 47): `results` — the Results tab, folded into My Picks — goes
+// there too: a stored view, `?view=results` or an old shell's button.
+const normaliseView = (view) => LEGACY_VIEWS[view] || (view === "results" ? "picks" : view);
+
 
 const VIEW_SHELLS = {
   // LITERAL markup only. The old Schedule shell called scheduleFilters(), which
@@ -11344,7 +11476,6 @@ const VIEW_SHELLS = {
   picks: () => `<div class="section-head tab-dup"><div><span class="eyebrow">Your league</span><h2>My Picks</h2></div></div>${pulsingStatus("Loading this week…")}`,
   league: () => `<div class="section-head tab-dup"><div><span class="eyebrow">Private predictor leagues</span><h2>League table</h2></div></div>${pulsingStatus("Loading your leagues…")}`,
   today: () => pulsingStatus("Loading fixtures…"),
-  results: () => `<div class="section-head tab-dup"><div><span class="eyebrow">Your leagues</span><h2>Results</h2></div></div>${pulsingStatus("Loading results…")}`,
   // Static and cheap, but it goes through the same door so the rule has no
   // exceptions to drift out of.
   rules: () => `<div class="rules-card"><span class="eyebrow">Scoring</span><h2>How Prem Oracle works</h2>${loadingLine("Loading…")}</div>`,
@@ -11458,15 +11589,6 @@ async function navigateToView(requested) {
     // the read gets its one chance with the week it was waiting for. Already
     // holding it, or already asking, both answer here without a second read.
     ensurePicksRound();
-  }
-  if (currentView === "results") {
-    hydrateCachedLeague();
-    // Every league's state and latest settled week, then the paint.
-    await Promise.allSettled([refreshLeague(generation), prefetchLeagueStates()]);
-    if (!navCurrent(generation, view)) return;
-    await ensureResultsRounds();
-    if (!navCurrent(generation, view)) return;
-    render();
   }
 }
 
@@ -11707,6 +11829,9 @@ document.addEventListener("visibilitychange", () => {
 // …and when the network returns.
 window.addEventListener("online", () => { if (anyLoadFailed()) retryFailedLoads(); });
 
+// Build 55: a rotation or a new width refits the "Set the games" button.
+window.addEventListener("resize", () => fitPickGamesButtons());
+
 // The keyboard closing shows up here as the visual viewport returning to full
 // height; that is the moment to put the page back.
 if (window.visualViewport) {
@@ -11921,9 +12046,15 @@ document.addEventListener("click", async (event) => {
   if (event.target.closest("[data-alert-examples-close]") || event.target.id === "alertExamples") { document.getElementById("alertExamples")?.close(); return; }
   const nav = event.target.closest("[data-view]");
   if (nav) {
-    // A tab tap always lands on that tab itself, never on a matchday screen.
+    // A tab tap always lands on that tab itself, never on a matchday screen
+    // (1.11: nor under a mates' sheet or the podium).
     matchdayScreen = null;
     adminLiveOpen = null;
+    resultsSheetId = null;
+    roundCompleteOpen = null;
+    podiumListOpen = null;
+    weekGamesOpen = null;
+
     // The onboarding CTA lands on the League tab with the wizard already open.
     if (nav.hasAttribute("data-launch-create")) openWizard();
     navigateToView(nav.dataset.view);
@@ -11945,16 +12076,6 @@ document.addEventListener("click", async (event) => {
   const fold = event.target.closest("[data-season-toggle]");
   if (fold) {
     toggleSeasonSection(fold.dataset.seasonToggle);
-    return;
-  }
-  const matesMore = event.target.closest("[data-mates-more]");
-  if (matesMore) {
-    const card = matesMore.closest("[data-mates-fixture]");
-    const rows = card?.querySelector("[data-mates-rows]");
-    if (rows) {
-      rows.classList.add("is-all");
-      matesMore.remove();
-    }
     return;
   }
   const leagueCountStep = event.target.closest("[data-league-count-step]");
@@ -13280,10 +13401,14 @@ function linkRoute(url) {
 async function followLinkRoute(route) {
   if (!route) return "none";
   externallyRouted = true;
+  // 1.11 (build 47): the Matchday results alert and every old Results link
+  // (`?view=results`, `?view=scorecard&d=…`) open My Picks on that day's round.
+  if (route.view === "results" || route.view === "scorecard") return openPicksForResults(route);
   if (MATCHDAY_VIEWS.includes(route.view)) {
     await openMatchdayScreen(route);
     return "matchday";
   }
+
   const { league, view } = route;
   if (leagueCodes.includes(league)) {
     if (activeLeague !== league) setActiveLeague(league);

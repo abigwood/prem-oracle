@@ -1,0 +1,18 @@
+Production reads from this machine, 10 runs each, 2026-12-04T18:41:31.577Z
+
+   min median    p90    max  status   bytes  read
+    45     66    269    269     200     166  /me
+  2259   2474   2789   2789     200   19242  /picks
+  3041   3209   4569   4569     200   37179  /state season · Burtons Premier
+   256    490    701    701     200    7309  /state round w2026-12-01 · Burtons Premier
+  2986   3380   4801   4801     200   26893  /state season · BVW Premier
+   240    350    507    507     200    4429  /state round w2026-12-01 · BVW Premier
+  2904   3472   4377   4377     200   16783  /state season · Barasti Prem
+   229    308    522    522     200    4122  /state round w2026-12-01 · Barasti Prem
+  2901   3395   6311   6311     200   51066  /state season · Massive Prem
+   256    289    435    435     200    4529  /state round w2026-12-01 · Massive Prem
+  2977   3841   6598   6598     200   34012  /state season · Dob3 Conf.
+   243    315    513    513     200    5736  /state round w2026-12-01 · Dob3 Conf.
+  2944   3290   7412   7412     200   25052  /state season · Sports Media Prem
+   204    274    526    526     200    5381  /state round w2026-12-01 · Sports Media Prem
+  2800   3033   8784   8784     200    1130  /reveal-slot

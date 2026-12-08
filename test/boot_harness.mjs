@@ -109,8 +109,9 @@ export async function bootDevice(server, { storage = {}, pushTap = null, launchU
     requests.push(href.replace(API, ""));
     if (!isOnline) throw new win.TypeError("Load failed");
     if (href.startsWith(API)) {
-      let named = /[?&]appVersion=1\.10\.0(&|$)/.test(href);
-      if (!named && init.body) { try { named = JSON.parse(init.body).appVersion === "1.10.0"; } catch { /* not JSON */ } }
+      // 1.10.0, or 1.11.0 from build 47 on (an older build booted by buildFromGit still says 1.10.0).
+      let named = /[?&]appVersion=1\.1[01]\.0(&|$)/.test(href);
+      if (!named && init.body) { try { named = ["1.10.0", "1.11.0"].includes(JSON.parse(init.body).appVersion); } catch { /* not JSON */ } }
       if (!named) unversioned.push(`${init.method || "GET"} ${href.replace(API, "")}`);
       inflight++;
       const started = Date.now();

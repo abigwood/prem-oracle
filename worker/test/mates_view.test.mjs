@@ -90,7 +90,6 @@ function view({ state = roundState(), ownPicks = {}, slate = null, viewer = VIEW
         || new Date(Date.now() + 864e5).toISOString(),
     });
 
-    ${liftConst("MATES_ROWS_SHOWN")}
     ${liftConst("MATES_STATE_LINE")}
     ${lift("function clientLockMs(fixture)")}
     ${lift("function sharedRankByUid(table)")}
@@ -314,18 +313,20 @@ test("a void keeps its picks but shows no score and no points", () => {
 
 // --- big leagues -----------------------------------------------------------
 
-test("a big league shows eight rows and offers the rest", () => {
+test("a big league shows every row — no Show all (build 54)", () => {
   const app = view({ state: roundState({ revealedCount: 1, members: 10 }) });
   const html = app.html();
-  assert.equal((html.match(/class="mates-row[ "]/g) || []).length, 10, "all ten are in the document");
-  assert.match(html, /Show all 10/);
-  // The tail is hidden by stylesheet rather than by rebuilding on tap.
+  assert.equal((html.match(/class="mates-row[ "]/g) || []).length, 10, "all ten are on the screen");
+  assert.doesNotMatch(html, /Show all|mates-more/);
+  // Nothing hides rows past the eighth any more.
   const css = fs.readFileSync(new URL("../../styles.css", import.meta.url), "utf8");
-  assert.match(css, /\.mates-rows:not\(\.is-all\) \.mates-row:nth-child\(n\+9\)/);
+  assert.doesNotMatch(css, /nth-child\(n\+9\)/);
 });
 
-test("a league of eight needs no Show all", () => {
-  assert.doesNotMatch(view({ state: roundState({ revealedCount: 1, members: 8 }) }).html(), /Show all/);
+test("a league of eight: every row, no Show all", () => {
+  const html = view({ state: roundState({ revealedCount: 1, members: 8 }) }).html();
+  assert.equal((html.match(/class="mates-row[ "]/g) || []).length, 8);
+  assert.doesNotMatch(html, /Show all/);
 });
 
 // --- empty states and fallbacks --------------------------------------------
@@ -359,7 +360,6 @@ test("an old worker's answer is unavailable after kick-off, normal before it", (
       id, player1: "H", player2: "A",
       startAt: new Date(Date.now() + (id === "past" ? -3600000 : 3600000)).toISOString(),
     });
-    ${liftConst("MATES_ROWS_SHOWN")}
     ${liftConst("MATES_STATE_LINE")}
     ${lift("function clientLockMs(fixture)")}
     ${lift("function sharedRankByUid(table)")}

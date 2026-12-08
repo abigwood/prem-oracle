@@ -228,3 +228,27 @@ npx wrangler rollback 1385d4a5-6c55-4389-bf8b-a94334fd23a5 --message "roll back 
 
 - **To the previous darts:** `npx wrangler rollback 4959c3c2-f78c-44ef-8344-f43f7727a446` (keep the trigger).
 - **To 1.11:** drop the `*/2` trigger first, then roll back to `1385d4a5`.
+
+## 8 December 2026: darts 25, Who's in (Adam's go)
+
+| | Version | Source |
+|---|---|---|
+| Before | `03c9c14d-37dc-4c97-b18f-168d0b142879` | `f0dbe07` |
+| **Live** | **`0cc26479-d39a-4fd7-bb7a-df8d464e1a71`** | `43b208d` |
+
+### What changes
+
+- **25:** before a match locks, the darts day view lists who has picked it (`mates[matchId].picked`, uids only), never what they picked. After the lock, picks are shown as before.
+- Football is not touched.
+
+### Checks
+
+- **Parity:** flags off, 137 of 137 identical. Darts on plus `TENNIS_HOME`, the same 17 darts-only differences.
+- **Football:** 36 of 36 identical across 1.9, 1.10 and 1.11 (`before-b66.json`, `after-b66.json`).
+- **Darts reads:** `/darts/event`, `/darts/me`, an unknown league, `/admin/darts` and `/sports` are all byte-identical before and after.
+- Worker tests: 1,058 of 1,058.
+
+### Rollback
+
+- **To the previous darts:** `npx wrangler rollback 03c9c14d-37dc-4c97-b18f-168d0b142879` (keep the trigger). Builds with 25 then show only your own pick under "Picked".
+- **To 1.11:** drop the `*/2` trigger first, then roll back to `1385d4a5`.

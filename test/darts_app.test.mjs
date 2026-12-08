@@ -35,7 +35,7 @@ function sandbox({ storage = {}, view = "home", name = "Adam", codes = [], api =
     api: async (path, body) => { calls.push([body ? "POST" : "GET", path, body]); return api(path, body); },
   };
   vm.createContext(ctx);
-  vm.runInContext(`${SRC}\n;globalThis.__d = { darts, currentSport, setSport, sportOnLaunch, dartsOwns, sportHomeView, homeHeaderHtml, dartsTabHeaderHtml, dartsView, setChips, dartsRulesView, dartsPickerView, dartsLinkFromUrl, pickTonight, dartsPicksView, dartsLeagueView, dartsMatchView, currentDayView, dartsLockIn, dartsSyncDialog, dartsSheetBody, tennisSoonCard, tennisStartsText, dartsSessionLive, dartsInviteLink, dartsShareText };`, ctx);
+  vm.runInContext(`${SRC}\n;globalThis.__d = { darts, currentSport, setSport, sportOnLaunch, dartsOwns, sportHomeView, homeHeaderHtml, dartsTabHeaderHtml, dartsView, setChips, dartsRulesView, dartsPickerView, dartsLinkFromUrl, pickTonight, dartsPicksView, dartsLeagueView, dartsMatchView, currentDayView, dartsLockIn, dartsSyncDialog, dartsSheetBody, tennisSoonCard, tennisStartsText, dartsSessionLive, dartsInviteLink, dartsShareText, dartsWhosInView, dartsWhosInModel };`, ctx);
   return { d: ctx.__d, ctx, store, calls, dom };
 }
 
@@ -555,4 +555,39 @@ test("24 · football's share cards and links are untouched (guard)", () => {
   assert.match(APP, /function inviteLinkFor\(code\) \{\n  const base = isNativeApp\(\) \? WEB_BASE : `\$\{location\.origin\}\$\{location\.pathname\}`;\n  return `\$\{base\}\?league=\$\{code\}`;\n\}/);
   assert.match(APP, /ctx\.fillText\("PREM ORACLE", CARD_PAD, y \+ 62\);/);
   assert.ok(!/DARTS ORACLE|darts\/\?join/.test(APP), "no darts in football's cards");
+});
+
+test("25 · 'N of M mates picked' opens Who's in: Picked / Still to pick (names only), the day overall, the lock countdown, 'Nudge the rest' with the darts link; after the lock, everyone's picks", () => {
+  const shares = [];
+  const { d, ctx } = sandbox({ view: "picks" });
+  ctx.shareNow = (x) => shares.push(x);
+  seeded(d);
+  d.darts.summary.DDDDDD.members = [{ uid: "me", nick: "Adam" }, { uid: "o1", nick: "Biggers" }, { uid: "x", nick: "Kav" }];
+  const v = d.currentDayView();
+  const m = v.matches.find((x) => x.p1.name === "Luke Littler");      // Adam has picked it
+  v.mates[m.id] = { count: 1, picked: ["o1"] };
+  v.mates["worlds-2027-005"] = { count: 1, picked: ["o1"] };
+  d.darts.matchOpen = m.id;
+  assert.match(d.dartsMatchView(), new RegExp(`<button type="button" class="dk-mates" data-darts-whos="${m.id}"[^>]*>1 of 3 <span class="dk-wide">mates </span>picked ›</button>`));
+  d.darts.whosIn = m.id;
+  const html = d.dartsView("picks");
+  assert.match(html, /2 of 3 picked/);                                   // Biggers + me
+  assert.match(html, /PICKED · 2<\/p>.*Adam \(you\).*Biggers/s);
+  assert.match(html, /STILL TO PICK · 1<\/p>.*Kav/s);
+  assert.match(html, /Day 2: 1 of 3 mates have picked everything/);    // Biggers picked both; Adam only one
+  assert.match(html, /NUDGE THE REST/);
+  assert.match(html, /abigwood\.github\.io\/prem-oracle\/darts\/\?join=DDDDDD/);
+  assert.doesNotMatch(html, /3–1|3-1/, "never a pick before the lock");
+  assert.match(d.dartsTabHeaderHtml("picks"), /‹ Match.*Who's in/s);
+  const doc = d.dartsView;
+  // Nudge → the share sheet with the darts link.
+  const b = ctx.document.createElement("button"); b.setAttribute("data-darts-nudge", ""); ctx.document.body.appendChild(b); b.click();
+  assert.equal(shares.length, 1);
+  assert.equal(shares[0].url, "https://abigwood.github.io/prem-oracle/darts/?join=DDDDDD");
+  assert.match(shares[0].text, /^Kav: Littler v Kist locks .* and you're not in\. 2 of 3 picked so far/);
+  // After the lock: the chip shows everyone's picks.
+  m.locked = true;
+  v.mates[m.id] = [{ uid: "o1", nick: "Biggers", a: 3, b: 0, points: null }];
+  d.darts.whosIn = null;
+  assert.match(d.dartsMatchView(), /data-darts-reveal[^>]*>See everyone's picks ›/);
 });

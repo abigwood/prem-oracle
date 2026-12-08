@@ -4115,3 +4115,16 @@ body.view-home.tennis-soon .bottom-nav button.active { color: var(--t-header, #0
 .dk-tbody .past-week-links { margin-top: 6px; }
 /* 24 · the darts share links (a match, my day): quiet red text, 44pt tall. */
 .dk-share-link { display: block; min-height: 44px; margin: 6px auto 0; padding: 0 12px; border: 0; background: none; color: #E2231A; font: inherit; font-size: .875rem; font-weight: 800; cursor: pointer; }
+/* 25 · darts Who's in: football's screen, darts colours. The "picked" ticks stay green (a tick is a tick). */
+.dk-whos .whos-match { display: flex; align-items: center; gap: 10px; }
+.dk-whos-players { display: flex; flex: 1 1 auto; flex-direction: column; gap: 2px; min-width: 0; color: #16181D; font-size: 1rem; }
+.dk-whos-players b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 900; }
+.dk-whos-players .pk-v { color: #8A857C; font-size: .75rem; font-weight: 800; }
+.dk-whos .whos-bar > span { background: #E2231A; }
+.dk-whos .whos-lists { border-color: #E2DED5; }
+.dk-whos-day { margin: 6px 0 0; color: #6B6760; font-size: .75rem; font-weight: 800; }
+.dk-whos .whos-bubble { background: #F3EFE8; color: #17150F; }
+.dk-whos .whos-link { color: #A3140F; }
+.cta-d.whos-share.dk-whos-share { border-bottom-color: #A3140F; background: #E2231A; color: #fff; }
+.dk-whos .whos-chip.is-you.is-in { color: #16181D; }
+button.dk-mates { border: 0; font: inherit; cursor: pointer; }

@@ -35,6 +35,7 @@ const darts = {
   pending: {},        // `${code}:${matchId}` → { a, b, at }: picks this phone saved, until the server's copy shows them    // the day League's Day table shows (football's ‹ Week N ›); null = the current day
   tableTab: "tonight",
   matchOpen: null,    // match id
+  whosIn: null,       // match id: football's Who's in for it (25)
   tennisOpen: false,  // Home shows the tennis "soon" screen (1.12: no tennis gameplay)
   picker: null,       // { day, options, matches, selection: Set, busy, error, preTicked, confirm }
   sheet: null,        // "leagues" | "create" | "join" | "add"
@@ -258,6 +259,7 @@ function dartsOnNavigate(view) {
   if (view === "home") { loadSports(); return; }
   darts.tennisOpen = false;
   darts.matchOpen = null;
+  darts.whosIn = null;
   // Each visit to a darts tab starts on the current day (the first day with play
   // still to settle) — a day browsed earlier on My Picks never carries over.
   const code = dartsCode();
@@ -456,6 +458,10 @@ function homeHeaderHtml() {
 
 function dartsTabHeaderHtml(view) {
   if (view === "home") return homeHeaderHtml();
+  if (view === "picks" && darts.whosIn) {
+    return `<div class="tab-title-row is-back"><button type="button" class="tab-back" data-darts-whos-back aria-label="Back to the match"><span aria-hidden="true">‹ Match</span></button>
+      <span class="tab-title">Who's in</span></div><span class="tab-league-static">${dEsc(String(dartsLeague()?.name || "").toUpperCase())}</span>`;
+  }
   const league = dartsLeague();
   const titles = { picks: "My Picks", league: "My League", rules: "Rules" };
   let pill = "";
@@ -476,6 +482,7 @@ function dartsView(view) {
   if (view === "rules") return dartsRulesView();
   if (!darts.me) return `${dartsFlash()}<p class="view-loading is-pulsing" role="status">${dEsc(darts.error || "Loading darts…")}</p>${darts.error ? `<button type="button" class="dk-cta" data-darts-retry>Try again</button>` : ""}`;
   if (!darts.me.leagues.length) return dartsWelcome();
+  if (view === "picks" && darts.whosIn) return dartsWhosInView();
   if (view === "picks" && darts.matchOpen) return dartsMatchView();
   return view === "league" ? dartsLeagueView() : dartsPicksView();
 }
@@ -665,6 +672,72 @@ function sessionIndex(view, m) {
   return (view?.matches || []).filter((x) => x.session === m.session).sort((a, b) => a.order - b.order).findIndex((x) => x.id === m.id);
 }
 
+/**
+ * 25 · Who's in for a darts match — football's model: who has picked (names
+ * only, never a pick before the lock), who hasn't, the day overall, the lock.
+ */
+function dartsWhosInModel(matchId) {
+  const code = dartsCode();
+  const view = currentDayView();
+  const m = (view?.matches || []).find((x) => x.id === matchId);
+  if (!m) return null;
+  const me = uid();
+  const members = darts.summary[code]?.members || [];
+  const pickedBy = (id) => {
+    const mm = view.mates?.[id];
+    const list = Array.isArray(mm) ? mm.filter((r) => r.a != null).map((r) => r.uid) : Array.isArray(mm?.picked) ? mm.picked : [];
+    return new Set([...list, ...(view.myPicks?.[id] ? [me] : [])]);
+  };
+  const set = pickedBy(m.id);
+  const rows = members.map((x) => ({ uid: x.uid, name: x.nick || "", nick: x.uid === me ? `${x.nick || "You"} (you)` : x.nick || "", picked: set.has(x.uid) }));
+  const inn = rows.filter((r) => r.picked), out = rows.filter((r) => !r.picked);
+  const playable = (view.matches || []).filter((x) => !x.void && x.status !== "walkover");
+  const sets = playable.map((x) => pickedBy(x.id));
+  const allDone = members.filter((x) => sets.every((st) => st.has(x.uid))).length;
+  const sess = (view.sessions || []).find((x) => x.session === m.session);
+  const lockAt = Date.parse(m.lockUtc || sess?.lockUtc || "");
+  const others = out.filter((r) => r.uid !== me);
+  const link = dartsInviteLink(code);
+  const names = others.map((r) => r.name).join(", ");
+  const lockWord = Number.isFinite(lockAt) && typeof lockInText === "function" ? lockInText(lockAt, Date.now()) : `at ${sess?.start || m.sessionStart}`;
+  const message = others.length ? `${names}: ${lastName(m.p1?.name)} v ${lastName(m.p2?.name)} locks ${lockWord} and you're not in. ${inn.length} of ${rows.length} picked so far 🎯` : "";
+  return { view, match: m, inn, out, others, total: rows.length, allDone, dayName: dayName(view), lockAt, message, link, locked: !!m.locked };
+}
+
+function dartsWhosInView() {
+  const model = dartsWhosInModel(darts.whosIn);
+  if (!model) { darts.whosIn = null; return dartsMatchView(); }
+  const { match: m, inn, out, total, lockAt } = model;
+  if (typeof ensureLockTicker === "function") ensureLockTicker();
+  const pct = total ? Math.round((inn.length / total) * 100) : 0;
+  const chips = (list, tick) => list.map((r) => `<span class="whos-chip${tick ? " is-in" : " is-out"}${r.uid === uid() ? " is-you" : ""}">${tick ? '<span aria-hidden="true">✓&nbsp;</span>' : ""}${dEsc(r.nick)}</span>`).join("");
+  const pill = Number.isFinite(lockAt) && typeof lockPillStackD === "function" ? lockPillStackD(lockAt) : "";
+  return `<section class="whos-in-d dk-whos" aria-labelledby="dkWhosTitle">
+    <h2 id="dkWhosTitle" class="sr-only">Who's in, ${dEsc(dartsLeague()?.name || "")}</h2>
+    <div class="whos-match"><span class="dk-whos-players"><b>${dEsc(m.p1?.name || "")}</b><span class="pk-v">v</span><b>${dEsc(m.p2?.name || "")}</b></span>${pill}</div>
+    <div class="whos-count">
+      <p class="whos-headline">${inn.length} of ${total} picked</p>
+      <div class="whos-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${inn.length}" aria-label="${dEsc(`${inn.length} of ${total} picked`)}"><span style="width:${pct}%"></span></div>
+      <p class="dk-whos-day">${dEsc(`${model.dayName}: ${model.allDone} of ${total} ${total === 1 ? "mate has" : "mates have"} picked everything`)}</p>
+    </div>
+    <div class="whos-lists">
+      <p class="whos-tag is-in">PICKED · ${inn.length}</p>
+      <div class="whos-chips">${inn.length ? chips(inn, true) : '<span class="whos-none">Nobody yet</span>'}</div>
+      ${out.length ? `<hr class="whos-divider">
+      <p class="whos-tag is-out">STILL TO PICK · ${out.length}</p>
+      <div class="whos-chips">${chips(out, false)}</div>` : ""}
+    </div>
+    ${model.others.length ? `<div class="whos-nudge">
+      <p class="whos-nudge-head">NUDGE THE REST</p>
+      <div class="whos-bubble"><p class="whos-msg">${dEsc(model.message)}</p><span class="whos-link">${dEsc(model.link.replace(/^https?:\/\//, ""))}</span></div>
+    </div>
+    <div class="whos-bottom">
+      <button type="button" class="cta-d whos-share dk-whos-share" data-darts-nudge aria-label="Nudge the rest, opens your share sheet">Nudge the rest</button>
+      <p class="whos-foot">Darts Oracle never messages your mates itself.</p>
+    </div>` : ""}
+  </section>`;
+}
+
 function dartsMatchView() {
   const view = currentDayView();
   const m = (view?.matches || []).find((x) => x.id === darts.matchOpen);
@@ -681,9 +754,10 @@ function dartsMatchView() {
     const on = !!shown && shown.a === c.a && shown.b === c.b;
     return `<button type="button" class="dk-chip${on ? " is-on" : ""}" data-darts-select="${dEsc(m.id)}" data-a="${c.a}" data-b="${c.b}"${m.locked || m.void || saving ? " disabled" : ""} aria-pressed="${on}">${dEsc(c.label)}</button>`;
   }).join("");
+  // 25: the count opens Who's in (football's); after the lock it shows everyone's picks.
   const matesHtml = !m.locked
-    ? `<span class="dk-mates">${mates?.count ?? 0} of ${people} <span class="dk-wide">${people === 1 ? "mate" : "mates"} </span>picked</span>`
-    : "";
+    ? `<button type="button" class="dk-mates" data-darts-whos="${dEsc(m.id)}" aria-label="${dEsc(`${mates?.count ?? 0} of ${people} ${people === 1 ? "mate" : "mates"} picked. See who's in`)}">${mates?.count ?? 0} of ${people} <span class="dk-wide">${people === 1 ? "mate" : "mates"} </span>picked ›</button>`
+    : Array.isArray(mates) ? `<button type="button" class="dk-mates" data-darts-reveal aria-label="See everyone's picks">See everyone's picks ›</button>` : "";
   const reveal = m.locked && Array.isArray(mates)
     ? `<div class="dk-card dk-reveal"><span class="dk-lb">EVERYONE'S PICKS</span>${mates.map((r) => `<div class="dk-rrow"><span>${dEsc(r.nick)}</span><span>${r.a == null ? "—" : `${r.a}–${r.b}`}</span>${pointsBadgeD(r)}</div>`).join("") || "<p>Just you in this league.</p>"}</div>` : "";
   const resultLine = m.status === "final" ? `<div class="dk-final">${m.provisional ? "Result" : "Final"}: ${dEsc(m.p1?.name)} ${m.s1}–${m.s2} ${dEsc(m.p2?.name)}${m.provisional ? ` <span class="dk-prov">provisional</span>` : ""}</div>`
@@ -1208,6 +1282,15 @@ document.addEventListener("click", (event) => {
     return;
   }
   if (on("[data-darts-share-table]")) { stop(); dartsShareTable(); return; }
+  if ((el = on("[data-darts-whos]"))) { stop(); darts.whosIn = el.dataset.dartsWhos; render({ scrollTop: true }); return; }
+  if (on("[data-darts-whos-back]")) { stop(); darts.whosIn = null; render({ scrollTop: true }); return; }
+  if (on("[data-darts-reveal]")) { stop(); document.querySelector(".dk-reveal")?.scrollIntoView?.({ behavior: "smooth", block: "start" }); return; }
+  if (on("[data-darts-nudge]")) {
+    stop();
+    const model = darts.whosIn && dartsWhosInModel(darts.whosIn);
+    if (model) shareNow({ title: "Darts Oracle", text: model.message, url: model.link });
+    return;
+  }
   if ((el = on("[data-darts-share-match]"))) { stop(); dartsShareMatch(el.dataset.dartsShareMatch); return; }
   if (on("[data-darts-share-day]")) { stop(); dartsShareMyDay(); return; }
   if ((el = on("[data-darts-match]"))) { stop(); darts.matchOpen = el.dataset.dartsMatch; if (normaliseView(currentView) !== "picks") { navigateToView("picks"); darts.matchOpen = el.dataset.dartsMatch; } render({ scrollTop: true }); return; }

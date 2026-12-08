@@ -308,7 +308,7 @@ test("replay: per-session locks and reveals on the mixed R3/R4 night (29 Dec)", 
   assert.ok(c.view.matches.every((m) => m.needSets === 4));
   assert.deepEqual(c.view.sessions.map((s) => [s.label, s.locked]), [["AFTERNOON · 12:30", true], ["EVENING · 19:00", false]]);
   for (const m of c.aft) { assert.equal(m.locked, true); assert.ok(Array.isArray(c.view.mates[m.id])); }
-  for (const m of c.eve) { assert.equal(m.locked, false); assert.deepEqual(Object.keys(c.view.mates[m.id]), ["count"]); }
+  for (const m of c.eve) { assert.equal(m.locked, false); assert.deepEqual(Object.keys(c.view.mates[m.id]), ["count", "picked"]); assert.ok(!("a" in c.view.mates[m.id])); }
   const evening = log.rejected.filter((r) => r.kind === "evening-before-lock");
   assert.ok(evening.length > 0 && evening.every((r) => r.status === 200));
   const afternoon = log.rejected.find((r) => r.kind === "afternoon-after-lock");
@@ -611,4 +611,19 @@ test("Option A · an existing league's day published under the old rules stays o
   const kept = await w.post("/darts/league/publish", { uid: "r1", code, day: d1.day, matchIds: ids.slice(0, 2) });
   assert.deepEqual([kept.status, kept.body.source], [200, "admin"]);
   assert.equal((await w.get(`/darts/league/${code}/day/${d1.day}?uid=r2`)).body.myPicks[ids[0]].a, 3, "a kept match keeps its picks");
+});
+
+test("25 · before a match locks the day view says WHO has picked it (uids), never what; after the lock the picks as before", async () => {
+  const w = makeWorld();
+  w.clock = Date.parse("2025-12-09T12:00:00Z");
+  await w.tick(w.clock);
+  const c = await w.post("/darts/league", { uid: "w1", nickname: "Wyn", event: "worlds", year: 2026 });
+  await w.post("/darts/join", { uid: "w2", code: c.body.code, nick: "Wil", nickname: "Wil" });
+  const d1 = DAYS[0];
+  const v = await w.get(`/darts/league/${c.body.code}/day/${d1.day}?uid=w1`);
+  const m = v.body.matches[0];
+  await w.post("/darts/pick", { uid: "w2", code: c.body.code, matchId: m.id, a: 3, b: 1 });
+  const v2 = await w.get(`/darts/league/${c.body.code}/day/${d1.day}?uid=w1`);
+  assert.deepEqual(v2.body.mates[m.id], { count: 1, picked: ["w2"] });
+  assert.ok(!JSON.stringify(v2.body.mates).includes('"a"'), "no pick before the lock");
 });

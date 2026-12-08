@@ -546,7 +546,8 @@ async function dayView(S, env, league, day, uid, deps, nowMs) {
     const mLocked = mLock ? nowMs >= Date.parse(mLock) : false;
     if (p[uid]) my[m.id] = { a: p[uid].a, b: p[uid].b, ...(mLocked ? S.score(p[uid], m) : {}) };
     if (!mLocked) {
-      mates[m.id] = { count: people.filter((x) => p[x.uid]).length };
+      // Who has picked (members' uids — never their picks) for darts' Who's in.
+      mates[m.id] = { count: people.filter((x) => p[x.uid]).length, ...(S.whoPicked ? { picked: people.filter((x) => p[x.uid]).map((x) => x.uid) } : {}) };
     } else {
       mates[m.id] = people.filter((x) => x.uid !== uid).map((x) => (p[x.uid]
         ? { uid: x.uid, nick: x.nick, a: p[x.uid].a, b: p[x.uid].b, ...S.score(p[x.uid], m) }

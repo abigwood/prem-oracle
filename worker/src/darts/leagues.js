@@ -62,6 +62,7 @@ export const DARTS = {
   leagueExtras,
   publicExtras: () => ({ perDay: LEGACY_PER_DAY }),   // builds 61–63 show "N a day"
   perMatchLock: true,
+  provisional: true,  // results count provisionally at once; a day re-settles when one is revised
   daySummary: (groups, nowMs) => ({
     sessions: groups.map((g) => ({
       session: g.group, name: g.ms[0]?.sessionName ?? null, start: g.ms[0]?.sessionStart ?? null,

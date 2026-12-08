@@ -35,10 +35,10 @@ export const ROUND_COUNTS = { 1: 64, 2: 32, 3: 16, 4: 8, 5: 4, 6: 2, 7: 1 };
 export const WIKI_API = "https://en.wikipedia.org/w/api.php";
 export const USER_AGENT = "PremOracle/1.12 (https://abigwood.github.io/prem-oracle/support.html)";
 
-/** A result is settled only after it has stood unchanged this long. */
-export const HOLD_MS = 10 * 60_000;
-/** When the Draw has not caught up, a legal Schedule final unchanged this long settles on its own (flagged). */
-export const SCHEDULE_ONLY_MS = 30 * 60_000;
+/** A result counts PROVISIONALLY at once (Schedule and Draw agree) and is final after standing unchanged this long. */
+export const HOLD_MS = 5 * 60_000;
+/** When the Draw has not caught up, a legal Schedule final counts provisionally at once and is final after this long (flagged). */
+export const SCHEDULE_ONLY_MS = 15 * 60_000;
 /** Poll every 2 minutes during a session (from 30 minutes before it to 6 hours after its start), 30 minutes otherwise. */
 export const SESSION_POLL_MS = 2 * 60_000;
 export const IDLE_POLL_MS = 30 * 60_000;

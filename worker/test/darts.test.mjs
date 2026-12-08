@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseSchedule, parseDraw, nameKey } from "../src/darts/parse.js";
-import { validateParse, normalise, parsePage } from "../src/darts/ingest.js";
+import { validateParse, normalise, parsePage, dsnapKey } from "../src/darts/ingest.js";
 import { eventYears, currentOrNextEvent, ukToUtc, NEED_SETS } from "../src/darts/config.js";
 import { validatePick, score, dayRule, autoPick } from "../src/darts/logic.js";
 import { dselKey, ddayKey, dpicksKey, dleagueKey } from "../src/darts/leagues.js";
@@ -95,34 +95,34 @@ test("rules: every match of a day by default, the admin may choose fewer (1 to a
 
 // ── the hold ─────────────────────────────────────────────────────────────
 
-test("hold: a result settles only when legal, on both Schedule and Draw, and unchanged for 10 minutes", () => {
+test("settle: provisional at once (Schedule and Draw agree), final after 5 unchanged minutes; Schedule-only provisional at once, final after 15; a disagreement is held", () => {
   const m = byNo.get(13); // Vandenbogaerde 0-3 Davies, 13 Dec
-  const { pageAt } = { pageAt: null };
   const parsedAt = async (t) => parsePage((await import("./darts_harness.mjs")).pageAt(t), E26);
   return (async () => {
-    const t1 = m.end + MIN; // Schedule final, Draw not yet
+    const t1 = m.end + MIN; // Schedule final, Draw not yet: provisional on the Schedule alone
     let r = normalise(await parsedAt(t1), E26, {}, {}, t1);
     const a = r.matches.find((x) => x.no === 13);
-    assert.deepEqual([a.status, a.held, a.heldReason], ["live", true, "waiting for the draw"]);
-    const t2 = m.end + DRAW_LAG_MS + MIN; // both agree: held
+    assert.deepEqual([a.status, a.s1, a.s2, a.provisional, a.scheduleOnly, a.held], ["final", 0, 3, true, true, undefined]);
+    const t2 = m.end + DRAW_LAG_MS + MIN; // both agree: provisional, final 5 minutes on
     r = normalise(await parsedAt(t2), E26, r.obs, {}, t2);
     const b = r.matches.find((x) => x.no === 13);
-    assert.deepEqual([b.status, b.held, b.holdUntil], ["live", true, new Date(t2 + 10 * MIN).toISOString()]);
-    const t3 = t2 + 9 * MIN;
+    assert.deepEqual([b.status, b.provisional, b.finalAt, b.scheduleOnly], ["final", true, new Date(t2 + 5 * MIN).toISOString(), undefined]);
+    assert.deepEqual(r.logs, []);   // the same score, now confirmed by the Draw: not a revision
+    const t3 = t2 + 4 * MIN;
     r = normalise(await parsedAt(t3), E26, r.obs, {}, t3);
-    assert.equal(r.matches.find((x) => x.no === 13).status, "live");
-    const t4 = t2 + 10 * MIN;
+    assert.equal(r.matches.find((x) => x.no === 13).provisional, true);
+    const t4 = t2 + 5 * MIN;
     r = normalise(await parsedAt(t4), E26, r.obs, {}, t4);
     const c = r.matches.find((x) => x.no === 13);
-    assert.deepEqual([c.status, c.s1, c.s2, c.winner, c.held], ["final", 0, 3, 2, undefined]);
-    // The Draw never catches up: after 30 unchanged minutes the Schedule settles alone, flagged and logged.
-    const lagPage = (await import("./darts_harness.mjs")).pageAt(m.end + MIN); // Schedule final, Draw blank — frozen
+    assert.deepEqual([c.status, c.s1, c.s2, c.winner, c.provisional, c.held], ["final", 0, 3, 2, undefined, undefined]);
+    // The Draw never catches up: provisional at once, final after 15 unchanged minutes, flagged and logged.
+    const lagPage = (await import("./darts_harness.mjs")).pageAt(m.end + MIN);
     let lag = normalise(parsePage(lagPage, E26), E26, {}, {}, m.end + MIN);
-    lag = normalise(parsePage(lagPage, E26), E26, lag.obs, {}, m.end + MIN + 29 * MIN);
-    assert.equal(lag.matches.find((x) => x.no === 13).status, "live");
-    lag = normalise(parsePage(lagPage, E26), E26, lag.obs, {}, m.end + MIN + 30 * MIN);
+    lag = normalise(parsePage(lagPage, E26), E26, lag.obs, {}, m.end + MIN + 14 * MIN);
+    assert.deepEqual([lag.matches.find((x) => x.no === 13).status, lag.matches.find((x) => x.no === 13).provisional], ["final", true]);
+    lag = normalise(parsePage(lagPage, E26), E26, lag.obs, {}, m.end + MIN + 15 * MIN);
     const lm = lag.matches.find((x) => x.no === 13);
-    assert.deepEqual([lm.status, lm.s1, lm.s2, lm.scheduleOnly], ["final", 0, 3, true]);
+    assert.deepEqual([lm.status, lm.s1, lm.s2, lm.scheduleOnly, lm.provisional], ["final", 0, 3, true, undefined]);
     assert.deepEqual(lag.logs.map((l) => l.event), ["darts.settle.schedule_only"]);
     // A Draw showing a DIFFERENT score is a conflict, not lag: held however long.
     const parsedConflict = parsePage(lagPage, E26);
@@ -137,6 +137,34 @@ test("hold: a result settles only when legal, on both Schedule and Draw, and unc
     const live = normalise(await parsedAt(t0), E26, {}, {}, t0 + HOUR).matches.find((x) => x.no === 13);
     assert.deepEqual([live.status, live.held, live.sets.length > 0], ["live", undefined, true]);
   })();
+});
+
+test("settle: a provisional score that changes or vanishes is revised (logged); a final one is only flagged", async () => {
+  const m = byNo.get(13);
+  const page = (await import("./darts_harness.mjs")).pageAt(m.end + DRAW_LAG_MS + MIN);
+  const t = m.end + DRAW_LAG_MS + MIN;
+  let r = normalise(parsePage(page, E26), E26, {}, {}, t);
+  assert.equal(r.matches.find((x) => x.no === 13).provisional, true);
+  // An editor changes it to 1-3 on both: provisional 1-3, logged as revised.
+  const edited = parsePage(page, E26);
+  const row = edited.schedule.find((x) => x.no === 13);
+  Object.assign(row, { s1: 1, s2: 3 });
+  const dm = edited.draw.find((x) => x.round === 1 && [x.p1, x.p2].includes("David Davies"));
+  Object.assign(dm, dm.p1 === "David Davies" ? { s1: 3, s2: 1 } : { s1: 1, s2: 3 });
+  r = normalise(edited, E26, r.obs, {}, t + MIN);
+  const x = r.matches.find((y) => y.no === 13);
+  assert.deepEqual([x.status, x.s1, x.s2, x.provisional], ["final", 1, 3, true]);
+  assert.deepEqual(r.logs.map((l) => [l.event, l.from.s1, l.to.s1]), [["darts.settle.revised", 0, 1]]);
+  // Then removed from both: back to live, logged.
+  const gone = parsePage(page, E26);
+  Object.assign(gone.schedule.find((y) => y.no === 13), { s1: null, s2: null });
+  Object.assign(gone.draw.find((y) => y.round === 1 && [y.p1, y.p2].includes("David Davies")), { s1: null, s2: null });
+  r = normalise(gone, E26, r.obs, {}, t + 2 * MIN);
+  assert.notEqual(r.matches.find((y) => y.no === 13).status, "final");
+  assert.deepEqual(r.logs.map((l) => [l.event, l.to]), [["darts.settle.revised", null]]);
+  // The operator's override still wins over everything.
+  const ov = normalise(gone, E26, r.obs, { 13: { result: { s1: 0, s2: 3 } } }, t + 3 * MIN).matches.find((y) => y.no === 13);
+  assert.deepEqual([ov.status, ov.s1, ov.s2, ov.overridden, ov.provisional], ["final", 0, 3, true, undefined]);
 });
 
 // ── the replay ───────────────────────────────────────────────────────────
@@ -288,16 +316,20 @@ test("replay: per-session locks and reveals on the mixed R3/R4 night (29 Dec)", 
   assert.deepEqual([afternoon.status, afternoon.body.error], [403, "picks are locked for this session"]);
 });
 
-test("replay: results are held while in doubt and settle after 10 unchanged minutes", async () => {
+test("replay: results count provisionally at once and are final after 5 unchanged minutes", async () => {
   const { log, vandal } = await replay();
-  const held = log.hold.filter((h) => h.phase === "held" && h.no !== vandal.no);
+  const first = log.hold.filter((h) => h.phase === "held" && h.no !== vandal.no);
   const after = log.hold.filter((h) => h.phase === "after" && h.no !== vandal.no);
-  assert.equal(held.length, 126);
-  for (const h of held) assert.deepEqual([h.match.status, h.match.held], ["live", true], `#${h.no} held`);
+  assert.equal(first.length, 126);
+  for (const h of first) {
+    const f = byNo.get(h.no);
+    if (f.walkover) continue;
+    assert.deepEqual([h.match.status, h.match.provisional, h.match.s1, h.match.s2], ["final", true, f.s1, f.s2], `#${h.no} provisional`);
+  }
   for (const h of after) {
     const f = byNo.get(h.no);
     if (f.walkover) assert.equal(h.match.status, "walkover");
-    else assert.deepEqual([h.match.status, h.match.s1, h.match.s2], ["final", f.s1, f.s2], `#${h.no} settled`);
+    else assert.deepEqual([h.match.status, h.match.s1, h.match.s2, h.match.provisional], ["final", f.s1, f.s2, undefined], `#${h.no} final`);
   }
 });
 
@@ -510,4 +542,50 @@ test("/sports: TENNIS_HOME=soon adds a Tennis placeholder after Darts (Oz colour
   assert.deepEqual((await w.get("/sports")).body.sports.map((s) => s.id), ["football", "tennis"]);
   w.env.TENNIS_HOME = "on";
   assert.deepEqual(await w.get("/sports"), plain);
+});
+
+test("settle: a day settles provisionally on its first results (tables as it stands, no podium), then final (podium, day_settled once)", async () => {
+  const w = makeWorld();
+  w.clock = Date.parse("2025-12-09T12:00:00Z");
+  const c = await w.post("/darts/league", { uid: "p1", nickname: "Pat", event: "worlds", year: 2026 });
+  const d = DAYS.find((x) => x.date === "2025-12-14");
+  await w.tick(d.first - 2 * HOUR + MIN);
+  const view = await w.get(`/darts/league/${c.body.code}/day/${d.day}?uid=p1`);
+  for (const m of view.body.matches) assert.equal((await w.post("/darts/pick", { uid: "p1", code: c.body.code, matchId: m.id, a: m.needSets, b: 0 })).status, 200);
+  for (const s of d.sessions) await w.tick(s + MIN);
+  const last = Math.max(...d.matches.map((m) => m.end));
+  for (const m of [...d.matches].sort((a, b) => a.end - b.end)) await w.tick(m.end + DRAW_LAG_MS + MIN);
+  const prov = await w.get(`/darts/league/${c.body.code}/table?uid=p1&day=${d.day}`);
+  assert.deepEqual([prov.body.settled, prov.body.today.provisional, prov.body.podium, prov.body.dayNumber], [true, true, null, 4]);
+  // A provisional score revised (an editor's fix): the day re-scores at once, on the next tick.
+  const T = last + DRAW_LAG_MS + MIN;
+  const before = w.kvJson(ddayKey(c.body.code, d.day)).points.p1;
+  const snapK = dsnapKey("worlds", 2026);
+  const snap = w.kvJson(snapK);
+  const lastM = snap.matches.find((m) => m.provisional && view.body.matches.some((v) => v.id === m.id));
+  assert.ok(lastM, "a provisional match in the day");
+  const flip = (m) => ({ ...m, s1: m.s2, s2: m.s1, winner: m.winner === 1 ? 2 : 1 });
+  w.kv.store.set(snapK, JSON.stringify({ ...snap, matches: snap.matches.map((m) => (m.id === lastM.id ? flip(m) : m)) }));
+  await w.tick(T + 20_000);
+  const revised = w.kvJson(ddayKey(c.body.code, d.day));
+  assert.notEqual(revised.points.p1, before);
+  assert.equal(revised.provisional, true);
+  // …and vanished (back to live): the day is unsettled until it returns.
+  w.kv.store.set(snapK, JSON.stringify({ ...snap, matches: snap.matches.map((m) => (m.id === lastM.id ? { ...m, status: "live", s1: null, s2: null, provisional: undefined } : m)) }));
+  await w.tick(T + 40_000);
+  assert.equal(w.kvJson(ddayKey(c.body.code, d.day)), null);
+  w.kv.store.set(snapK, JSON.stringify(snap));
+  await w.tick(T + 60_000);
+  assert.equal(w.kvJson(ddayKey(c.body.code, d.day)).points.p1, before);
+  const sum = await w.get(`/darts/league/${c.body.code}?uid=p1`);
+  assert.equal(sum.body.days.find((x) => x.day === d.day).provisional, true);
+  let events = (await w.get(`/darts/league/${c.body.code}/events?uid=p1`)).body.events;
+  assert.equal(events.filter((e) => e.type === "day_settled" && e.day === d.day).length, 0);
+  await w.tick(last + DRAW_LAG_MS + 7 * MIN);
+  await w.tick(last + DRAW_LAG_MS + 9 * MIN);
+  const fin = await w.get(`/darts/league/${c.body.code}/table?uid=p1&day=${d.day}`);
+  assert.deepEqual([fin.body.today.provisional, !!fin.body.podium], [undefined, true]);
+  await w.tick(last + DRAW_LAG_MS + 20 * MIN);
+  events = (await w.get(`/darts/league/${c.body.code}/events?uid=p1`)).body.events;
+  assert.equal(events.filter((e) => e.type === "day_settled" && e.day === d.day).length, 1);
 });

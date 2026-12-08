@@ -5,8 +5,12 @@
 // it changed (two requests at most, a second apart). A parse that fails its
 // count checks is never used: the last good one is kept, darts.parse.bad is
 // logged, and nothing settles. A result SETTLES only when it is a legal final
-// for that match's round, the Schedule and the Draw agree on it, and it has
-// stood unchanged for 10 minutes; until then it is held. Once settled a result
+// for that match's round and the Schedule and the Draw agree on it: it counts
+// PROVISIONALLY at once (points and tables as it stands, `provisional: true`) and
+// is final once unchanged for 5 minutes. With the Draw lagging, a legal Schedule
+// result is provisional at once and final after 15 minutes (schedule_only). A
+// provisional result that changes or vanishes is revised (darts.settle.revised)
+// and the day re-settles. Once final a result
 // stays settled (a later edit is flagged as disputed for the operator); an
 // operator override (/admin/darts) always wins.
 //
@@ -149,6 +153,7 @@ export function normalise(parsed, e, prevObs = {}, overrides = {}, nowMs = Date.
       ...(was.settled ? { settled: was.settled, settledAt: was.settledAt, ...(was.scheduleOnly ? { scheduleOnly: true } : {}) } : {}),
       ...(was.loggedIllegal ? { loggedIllegal: was.loggedIllegal } : {}), ...(was.loggedChanged ? { loggedChanged: was.loggedChanged } : {}),
     };
+    let shown = null;   // the provisional result on show after this pass (its JSON), if any
     const illegal = r.s1 != null && r.s2 != null && !legal(r.s1, r.s2, need) && Math.max(r.s1, r.s2) >= need;
     if (illegal && o.loggedIllegal !== `${r.s1}-${r.s2}`) { logs.push({ event: "darts.result.illegal", no: r.no, score: `${r.s1}-${r.s2}`, need }); o.loggedIllegal = `${r.s1}-${r.s2}`; }
     let status = "scheduled", result = null, extra = {};
@@ -167,11 +172,24 @@ export function normalise(parsed, e, prevObs = {}, overrides = {}, nowMs = Date.
       o.settled = result; o.settledAt = nowMs; extra.confirmed = true;
     } else if (cand && nowMs - o.since >= HOLD_MS) {
       result = cand; o.settled = cand; o.settledAt = nowMs;
+    } else if (cand) {
+      // Schedule and Draw agree: it counts now, provisionally, until it has stood 5 minutes.
+      result = cand; shown = sig;
+      extra = { ...extra, provisional: true, finalAt: new Date(o.since + HOLD_MS).toISOString() };
     } else if (!cand && sCand && drawLagging && nowMs - o.ssince >= SCHEDULE_ONLY_MS) {
-      // The Draw hasn't caught up: a legal Schedule result that has stood 30 minutes settles on its own.
+      // The Draw hasn't caught up: a legal Schedule result that has stood 15 minutes is final on its own.
       result = sCand; o.settled = sCand; o.settledAt = nowMs; o.scheduleOnly = true;
       logs.push({ event: "darts.settle.schedule_only", no: r.no, result: sCand });
+    } else if (!cand && sCand && drawLagging) {
+      result = sCand; shown = ssig; o.scheduleOnly = true;
+      extra = { ...extra, provisional: true, finalAt: new Date(o.ssince + SCHEDULE_ONLY_MS).toISOString() };
     }
+    if (!o.settled && !shown) delete o.scheduleOnly;
+    // A provisional result that changed or vanished: the day re-settles from the snapshot.
+    if (was.shown && was.shown !== shown && !(o.settled && JSON.stringify(o.settled) === was.shown) && !ov.result) {
+      logs.push({ event: "darts.settle.revised", no: r.no, from: JSON.parse(was.shown), to: shown ? JSON.parse(shown) : (o.settled || null) });
+    }
+    if (shown) o.shown = shown;
     if (o.scheduleOnly && result && !ov.result) extra.scheduleOnly = true;
     if (result) {
       status = result.kind === "walkover" ? "walkover" : "final";

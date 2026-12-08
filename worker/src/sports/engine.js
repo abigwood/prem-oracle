@@ -29,6 +29,8 @@ const upper = (v) => String(v || "").trim().toUpperCase();
 const NOT_FOUND = { error: "not found" };
 const EVENT_TTL_S = 120 * 24 * 3600;
 const DONE = new Set(["final", "retired", "walkover"]);
+/** The results a settled day was scored on: a change (a provisional score revised, or final) re-settles it. */
+const resultsKey = (ms) => ms.map((m) => `${m.id}:${m.status}:${m.s1 ?? ""}-${m.s2 ?? ""}:${m.provisional ? "p" : "f"}`).join("|");
 const idsKey = (ids) => [...ids].sort().join(",");
 
 export function keysFor(S) {
@@ -364,6 +366,12 @@ async function sportMe(S, env, url, deps, nowMs) {
 const loadLeague = (S, env, code) => (code ? getJ(env, keysFor(S).league(code)) : null);
 const isMember = async (env, deps, code, uid) => !!uid && !!(await env.KV.get(deps.leagueMemberKey(code, uid)));
 
+/** A day's settled state for the summary: settled, and provisional while any of its results is. */
+async function settledFlags(env, key) {
+  const d = await getJ(env, key);
+  return { settled: !!d, ...(d?.provisional ? { provisional: true } : {}) };
+}
+
 async function leagueSummary(S, env, league, uid, deps, nowMs) {
   const { key: ev, year } = S.ev(league);
   const data = await eventData(S, env, ev, year);
@@ -375,7 +383,7 @@ async function leagueSummary(S, env, league, uid, deps, nowMs) {
     const lockUtc = firstLock(S, data, day);
     const sel = await getJ(env, K.sel(league.code, day));
     days.push({ day, dayNumber: dayNumberOf(data, day), date: ms[0].tournamentDay, rule: S.rule(ms, league), lockUtc, locked: lockUtc ? nowMs >= Date.parse(lockUtc) : false,
-      published: !!sel, source: sel?.source || null, settled: !!(await env.KV.get(K.day(league.code, day))),
+      published: !!sel, source: sel?.source || null, ...(await settledFlags(env, K.day(league.code, day))),
       ...(S.daySummary ? S.daySummary(groupsOf(S, data, day), nowMs) : {}) });
   }
   return { code: league.code, name: league.name, sport: S.id, ...S.evFields(S.ev(league)), ...(S.publicExtras ? S.publicExtras(league) : {}), owner: league.owner,
@@ -581,12 +589,13 @@ async function tables(S, env, league, dayParam, deps) {
   const dayPeople = today ? Object.keys(today.points).map((u) => ({ uid: u, nick: nickNow.get(u) ?? today.nicks?.[u] ?? "Anon" })) : people;
   const todayRows = todayTable(dayPeople, today?.points || {}, today?.exact || {});
   const tour = tournamentTable(people, settled, day);
-  const finalDone = data.finalDay != null && settled.some((d) => d.day === data.finalDay) && day >= data.finalDay;
+  const finalDone = data.finalDay != null && settled.some((d) => d.day === data.finalDay && !d.provisional) && day >= data.finalDay;
+  const provisional = !!today?.provisional;
   return { status: 200, body: {
     code: league.code, day, dayNumber: dayNumberOf(data, day), settled: !!today,
-    today: { day, dayNumber: dayNumberOf(data, day), settled: !!today, voided: today?.voided || [], rows: todayRows },
+    today: { day, dayNumber: dayNumberOf(data, day), settled: !!today, ...(provisional ? { provisional: true } : {}), voided: today?.voided || [], rows: todayRows },
     tournament: tour,
-    podium: today ? podium(todayRows) : null,
+    podium: today && !provisional ? podium(todayRows) : null,
     champion: finalDone ? champions(tour.rows) : null,
   } };
 }
@@ -792,7 +801,18 @@ export async function leaguesTick(S, rawEnv, ev, year, nowMs, deps, { budget = T
     const leagueStub = { code, ...S.metaLeague(metaOf.get(code), ev, year) };
     for (const d of days) {
       const k = String(d.day);
-      if (st.set.includes(d.day)) continue;
+      // A settled day is done with — unless (S.provisional) it was scored on provisional results.
+      if (st.set.includes(d.day) && (!S.provisional || (st.fin || []).includes(d.day))) {
+        continue;
+      }
+      if (st.set.includes(d.day)) {
+        const byId = new Map(d.ms.map((m) => [m.id, m]));
+        const chosen = (st.pub[String(d.day)] || []).map((id) => byId.get(id)).filter(Boolean);
+        const allDone = chosen.length && chosen.every((m) => DONE.has(m.status));
+        if (!allDone) items.push({ code, rank, d, rule: S.rule(d.ms, leagueStub), leagueStub, kind: "unsettle", prio: 2 });
+        else if ((st.fp || {})[String(d.day)] !== resultsKey(chosen)) items.push({ code, rank, d, rule: S.rule(d.ms, leagueStub), leagueStub, kind: "settle", prio: 2 });
+        continue;
+      }
       const rule = S.rule(d.ms, leagueStub);
       const add = (kind, prio, extra = {}) => items.push({ code, rank, d, rule, leagueStub, kind, prio: d.urgent ? 0 : prio, ...extra });
       if (nowMs < d.lockMs) {
@@ -896,6 +916,11 @@ export async function leaguesTick(S, rawEnv, ev, year, nowMs, deps, { budget = T
         }
         st.void[k] = sel.voided || [];
       }
+    } else if (it.kind === "unsettle") {
+      // A provisional result vanished (or went back to live): the day is no longer settled.
+      await env.KV.delete(K.day(it.code, d.day));
+      st.set = st.set.filter((x) => x !== d.day);
+      if (st.fp) delete st.fp[k];
     } else if (it.kind === "settle") {
       st.pub[k] = sel.matchIds;
       const chosen = sel.matchIds.map((id) => d.ms.find((m) => m.id === id)).filter(Boolean);
@@ -916,10 +941,17 @@ export async function leaguesTick(S, rawEnv, ev, year, nowMs, deps, { budget = T
         }
         const voided = chosen.filter((m) => S.isVoid(m)).map((m) => m.id);
         const nicks = Object.fromEntries(people.map((p) => [p.uid, p.nick]));
-        await putJ(env, K.day(it.code, d.day), { code: it.code, day: d.day, points, exact, nicks, voided, matchIds: chosen.map((m) => m.id), settledAt: new Date(nowMs).toISOString() });
-        st.set.push(d.day);
-        await recordEvent(S, env, it.code, "day_settled", d.day, { podium: podium(todayTable(people, points, exact)), notify: ["members"] }, nowMs);
-        if (d.day === data.finalDay && !st.champ) {
+        const provisional = !!S.provisional && chosen.some((m) => m.provisional);
+        const again = st.set.includes(d.day);
+        await putJ(env, K.day(it.code, d.day), { code: it.code, day: d.day, points, exact, nicks, voided, matchIds: chosen.map((m) => m.id), settledAt: new Date(nowMs).toISOString(), ...(provisional ? { provisional: true } : {}) });
+        if (!again) st.set.push(d.day);
+        if (S.provisional) {
+          (st.fp ||= {})[k] = resultsKey(chosen);
+          if (!provisional) (st.fin ||= []).push(d.day);
+        }
+        // The day's podium (and the champion) only once every one of its results is final.
+        if (!provisional) await recordEvent(S, env, it.code, "day_settled", d.day, { podium: podium(todayTable(people, points, exact)), notify: ["members"] }, nowMs);
+        if (!provisional && d.day === data.finalDay && !st.champ) {
           const all = await settledDays(S, env, it.code, data.days);
           const champs = champions(tournamentTable(people, all, d.day).rows);
           st.champ = true;

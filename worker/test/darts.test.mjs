@@ -589,3 +589,35 @@ test("settle: a day settles provisionally on its first results (tables as it sta
   events = (await w.get(`/darts/league/${c.body.code}/events?uid=p1`)).body.events;
   assert.equal(events.filter((e) => e.type === "day_settled" && e.day === d.day).length, 1);
 });
+
+test("21 · an automatic selection written before the cut-off (old rules) is never reported before the cut-off: hidden, the admin may set the day, it returns at the cut-off", async () => {
+  const w = makeWorld();
+  w.clock = Date.parse("2025-12-09T12:00:00Z");
+  await w.tick(w.clock);
+  const c = await w.post("/darts/league", { uid: "r1", nickname: "Ria", event: "worlds", year: 2026 });
+  const code = c.body.code;
+  await w.post("/darts/join", { uid: "r2", code, nick: "Rob", nickname: "Rob" });
+  const d1 = DAYS[0];
+  // As the 7 Dec server did for a short day: an "auto" selection days before the cut-off.
+  const ids = d1.matches.filter((m) => !m.walkover).map((m) => `worlds-2026-${String(m.no).padStart(3, "0")}`);
+  w.kv.store.set(dselKey(code, d1.day), JSON.stringify({ matchIds: ids, source: "auto", version: 1, publishedAt: new Date(w.clock).toISOString() }));
+  const view = await w.get(`/darts/league/${code}/day/${d1.day}?uid=r2`);
+  assert.deepEqual([view.body.selection, view.body.matches.length], [null, 0]);
+  const sum = await w.get(`/darts/league/${code}?uid=r1`);
+  assert.deepEqual([sum.body.days[0].published, sum.body.days[0].source], [false, null]);
+  assert.equal((await w.post("/darts/pick", { uid: "r2", code, matchId: ids[0], a: 3, b: 0 })).status, 409);
+  const opts = await w.get(`/darts/league/${code}/day/${d1.day}/options?uid=r1`);
+  assert.deepEqual([opts.body.canPublish, opts.body.selection], [true, null]);
+  // The admin sets all of them: a real publish (source admin), not "unchanged".
+  const pub = await w.post("/darts/league/publish", { uid: "r1", code, day: d1.day, matchIds: ids });
+  assert.deepEqual([pub.status, pub.body.source, pub.body.unchanged], [200, "admin", undefined]);
+  // Another league with a stale auto and no admin choice: it returns at the cut-off.
+  const c2 = await w.post("/darts/league", { uid: "q1", nickname: "Quin", event: "worlds", year: 2026 });
+  w.kv.store.set(dselKey(c2.body.code, d1.day), JSON.stringify({ matchIds: ids, source: "auto", version: 1, publishedAt: new Date(w.clock).toISOString() }));
+  w.clock = d1.first - 2 * HOUR - MIN;
+  assert.equal((await w.get(`/darts/league/${c2.body.code}/day/${d1.day}?uid=q1`)).body.selection, null);
+  await w.tick(d1.first - 2 * HOUR + MIN);
+  const after = await w.get(`/darts/league/${c2.body.code}/day/${d1.day}?uid=q1`);
+  assert.equal(after.body.selection.source, "auto");
+  assert.equal(after.body.matches.length, ids.length);
+});

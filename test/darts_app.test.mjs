@@ -119,7 +119,7 @@ test("My Picks: session headers, a card per match with its set boxes, the day se
   assert.ok(html.indexOf("AFTERNOON") < html.indexOf("EVENING"));
   assert.match(html, /Ian White/);
   assert.match(html, /Luke Littler <span class="dk-seed">\[1\]<\/span><\/span><span class="dk-bx">3<\/span>/);
-  assert.match(html, /✓ Day 2's matches are set/);
+  assert.doesNotMatch(html, /dk-notice|matches are set|Oracle set|Waiting on your admin/);   // 21: no day notice bar
   assert.match(html, /Pick 1 more/);
   assert.match(html, /Picks lock 12:30<span class="dk-strip-extra"> · afternoon session<\/span>/);
   assert.match(d.dartsTabHeaderHtml("picks"), /My Picks.*1 OF 2.*Oche Club/s);
@@ -191,13 +191,24 @@ test("admin: 'Set Day N's matches' on League and My Picks alike before the cut-o
   const { d: d2 } = sandbox({ view: "picks" });
   seeded(d2, day({ selection: null }));
   assert.doesNotMatch(d2.dartsPicksView(), /Set Day 2's matches/);
-  assert.match(d2.dartsPicksView(), /Waiting on your admin.*They set Day 2's matches by .*If they don't, every match counts\./s);
+  assert.doesNotMatch(d2.dartsPicksView(), /Waiting on your admin|dk-notice/);
+  // 21: once set, the admin keeps the button until the cut-off — then it goes.
+  const { d: d3 } = sandbox({ view: "picks" });
+  seeded(d3, day({ canSwap: true }), { code: "DDDDDD", name: "Oche Club", isAdmin: true, owner: "me" });
+  assert.match(d3.dartsPicksView(), btn);
+  assert.match(d3.dartsLeagueView(), btn);
+  const { d: d4 } = sandbox({ view: "picks", now: Date.parse("2099-12-12T10:31:00Z") });
+  seeded(d4, day({ canSwap: true }), { code: "DDDDDD", name: "Oche Club", isAdmin: true, owner: "me" });
+  assert.doesNotMatch(d4.dartsPicksView(), /data-darts-picker=/);
 });
 
-test("the cut-off notice: 'Oracle set Day N: all N matches'", () => {
-  const { d } = sandbox({ view: "picks" });
-  seeded(d, day({ selection: { matchIds: ["worlds-2027-005", "worlds-2027-009"], source: "auto", version: 1, voided: [] } }));
-  assert.match(d.dartsPicksView(), /🔮 Oracle set Day 2: all 2 matches/);
+test("21 · no day notice bar for anyone: not 'Oracle set', not 'matches are set', not 'Waiting on your admin'; the day tab status stays", () => {
+  for (const [source, isAdmin] of [["auto", false], ["admin", false], ["admin", true], [null, false], [null, true]]) {
+    const { d } = sandbox({ view: "picks" });
+    seeded(d, day({ selection: source ? { matchIds: ["worlds-2027-005", "worlds-2027-009"], source, version: 1, voided: [] } : null }), { code: "DDDDDD", name: "Oche Club", isAdmin, owner: isAdmin ? "me" : "o1" });
+    for (const html of [d.dartsPicksView(), d.dartsLeagueView()]) assert.doesNotMatch(html, /dk-notice|Oracle set|matches are set|Waiting on your admin|weren't set/, `${source} ${isAdmin}`);
+    assert.match(d.dartsPicksView(), /<span class="dk-dno">DAY 2<\/span><b>Sat 12 Dec<\/b><span>All matches<\/span>/);
+  }
 });
 
 test("League: Day N · Tournament · Podiums · Share, 'Day N is live ›', and the football invite row", () => {

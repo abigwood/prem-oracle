@@ -196,8 +196,21 @@ function adminCanSet(S, rule, sel, co, lockUtc, nowMs) {
  * an admin day past its cut-off gets the Oracle's choice, an all-matches day
  * whose players are known gets every match.
  */
+/**
+ * Darts (S.autoAtCutOff): an automatic selection counts only once the cut-off has
+ * passed. One written earlier (under the old rules, when a short day published at
+ * once) is treated as not published yet: no "Oracle set", the admin may still set
+ * the day, and it comes back at the cut-off.
+ */
+function beforeAutoCutOff(S, sel, ms, lockUtc, nowMs) {
+  if (!S.autoAtCutOff || sel?.source !== "auto" || !ms?.length || !lockUtc) return false;
+  return nowMs < Date.parse(S.cutOff(ms, lockUtc).cutOffUtc);
+}
+
 async function ensureSelection(S, env, league, day, data, nowMs) {
-  const sel = await getJ(env, keysFor(S).sel(league.code, day));
+  const sel0 = await getJ(env, keysFor(S).sel(league.code, day));
+  const sel = sel0 && beforeAutoCutOff(S, sel0, data.byDay.get(day), firstLock(S, data, day), nowMs) ? null : sel0;
+  if (!sel && sel0) return null;
   if (sel && !(S.autoPartial && sel.source === "auto")) return sel;
   const ms = data.byDay.get(day);
   if (sel) {
@@ -381,7 +394,8 @@ async function leagueSummary(S, env, league, uid, deps, nowMs) {
   for (const day of data.days) {
     const ms = data.byDay.get(day);
     const lockUtc = firstLock(S, data, day);
-    const sel = await getJ(env, K.sel(league.code, day));
+    const raw = await getJ(env, K.sel(league.code, day));
+    const sel = raw && beforeAutoCutOff(S, raw, ms, lockUtc, nowMs) ? null : raw;
     days.push({ day, dayNumber: dayNumberOf(data, day), date: ms[0].tournamentDay, rule: S.rule(ms, league), lockUtc, locked: lockUtc ? nowMs >= Date.parse(lockUtc) : false,
       published: !!sel, source: sel?.source || null, count: sel ? sel.matchIds.length : null, ...(await settledFlags(env, K.day(league.code, day))),
       ...(S.daySummary ? S.daySummary(groupsOf(S, data, day), nowMs) : {}) });
@@ -467,7 +481,8 @@ async function publishDay(S, env, body, deps, nowMs) {
   // A published day keeps its own shape: a swap changes WHICH matches, never how
   // many (a later change of a league setting applies from the next unpublished day).
   const base = S.rule(ms, league);
-  if (trims(S, base)) return publishTrimmed(S, env, league, day, ms, lockUtc, prev, body, uid, deps, nowMs);
+  // An automatic selection from before the cut-off doesn't count yet: this is the admin's first set.
+  if (trims(S, base)) return publishTrimmed(S, env, league, day, ms, lockUtc, beforeAutoCutOff(S, prev, ms, lockUtc, nowMs) ? null : prev, body, uid, deps, nowMs);
   const rule = !prev ? base
     : prev.source === "auto" ? { mode: "all", count: prev.matchIds.length }
     : { mode: "admin", count: prev.matchIds.length };

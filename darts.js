@@ -293,11 +293,15 @@ function picksMade(view) {
   return (view?.matches || []).filter((m) => view.myPicks?.[m.id]).length;
 }
 
-/** "Set Day N's matches" — the same button on League and My Picks (football's "Set the games"). */
+/**
+ * "Set Day N's matches" — the same button on League and My Picks (football's "Set
+ * the games"), for the admin until the cut-off, set or not; it opens the picker
+ * with the current selection ticked.
+ */
 function dartsAdminButton(view, league) {
+  if (!league?.isAdmin || !view || !view.cutOffUtc || Date.now() >= Date.parse(view.cutOffUtc)) return "";
   // The server says whether the day can still be set (its clock, not the phone's).
-  const open = view?.canPublish ?? (!!view?.cutOffUtc && Date.now() < Date.parse(view.cutOffUtc));
-  if (!league?.isAdmin || !view || view.selection || !open) return "";
+  if (!(view.canPublish || (view.selection && view.canSwap !== false))) return "";
   return `<button type="button" class="dk-admin-cta" data-darts-picker="${view.day}"><span class="dk-admin-main">${dEsc(`Set ${dayName(view)}'s matches`)}</span><span class="dk-admin-sub">${dEsc(ukDayLabel(view.date))} · publish by ${dEsc(ukTime(view.cutOffUtc))}</span></button>`;
 }
 
@@ -307,28 +311,6 @@ function dartsLiveBar(view) {
   return `<button type="button" class="dk-live-cta" data-darts-live="${view.day}"><span>${dEsc(dayName(view))} is live ›</span></button>`;
 }
 
-/** "Day N's matches are set" / "Oracle set Day N: all N matches" / waiting for the admin. */
-function dartsDayNotice(view, league) {
-  if (!view) return "";
-  const lock = nextLock(view);
-  const by = lock ? ` Make your picks before <b>${dEsc(lock.start)}</b>, when everyone's picks are revealed.` : "";
-  const name = dayName(view);
-  const n = view.selection?.matchIds?.length ?? 0;
-  const change = league?.isAdmin && view.canSwap ? ` <button type="button" class="link-d dk-change" data-darts-picker="${view.day}">Change</button>` : "";
-  if (view.selection?.source === "oracle" || view.selection?.source === "auto") {
-    // Shown once the admin's cut-off has passed without a choice (an all-matches day publishes then).
-    return `<div class="dk-notice is-oracle"><b>🔮 ${dEsc(`Oracle set ${name}: all ${n} ${n === 1 ? "match" : "matches"}`)}</b><p>${view.cutOffUtc ? `The matches weren't set by ${dEsc(ukTime(view.cutOffUtc))}, so every match counts.` : "Every match counts."}${by}${change}</p></div>`;
-  }
-  if (view.selection?.source === "admin") {
-    return `<div class="dk-notice"><b>✓ ${dEsc(`${name}'s matches are set`)}</b><p>${dEsc(league?.isAdmin ? "You" : "Your admin")} picked ${n} ${n === 1 ? "match" : "matches"}.${by}${change}</p></div>`;
-  }
-  if (!view.selection && league?.isAdmin && view.canPublish !== false && view.cutOffUtc && Date.now() < Date.parse(view.cutOffUtc)) return "";
-  if (!view.selection && !league?.isAdmin && view.cutOffUtc && Date.now() < Date.parse(view.cutOffUtc)) {
-    return `<div class="dk-notice is-wait"><b>Waiting on your admin</b><p>${dEsc(`They set ${name}'s matches by ${ukTime(view.cutOffUtc)}. If they don't, every match counts.`)}</p></div>`;
-  }
-  if (!view.selection) return `<div class="dk-notice is-wait"><b>${dEsc(`${name}'s matches are on their way`)}</b><p>They appear as soon as the players are known.</p></div>`;
-  return "";
-}
 
 // --- Home -------------------------------------------------------------------
 
@@ -544,7 +526,6 @@ function dartsPicksView() {
     ${dayChips(summary)}
     <p class="dk-sub">${dEsc(dayRounds(view.matches))}${view.matches?.length ? ` · ${picksMade(view)} of ${view.matches.length} picked` : ""}</p>
     ${dartsAdminButton(view, league)}
-    ${dartsDayNotice(view, league)}
     ${dartsSessions(view)}
     ${left ? `<button type="button" class="dk-cta" data-darts-match="${dEsc((view.matches || []).find((m) => !view.myPicks?.[m.id] && !m.locked && !m.void).id)}">Pick ${left} more</button>` : ""}
   </div>`;
@@ -703,7 +684,7 @@ function dartsLeagueView() {
       : `${head}${tableRows(zeroRows(code, "points"), "points", false)}<p class="dk-empty">${dEsc(`${view ? dayName(view) : "Today"}'s`)} table starts at 0 for everyone and fills in as the matches finish.</p>`;
   }
   const left = view ? (view.matches || []).filter((m) => !view.myPicks?.[m.id] && !m.locked && !m.void).length : 0;
-  const cta = dartsAdminButton(view, league) || dartsLiveBar(view) || (!view?.selection ? dartsDayNotice(view, league) : "") || (left ? `<button type="button" class="dk-admin-cta" data-view="picks"><span class="dk-admin-main">Pick ${left} more ${left === 1 ? "match" : "matches"}</span><span class="dk-admin-sub">${dEsc(view ? `${ukDayLabel(view.date)} · ${dayRounds(view.matches)}` : "")}</span></button>` : "");
+  const cta = dartsAdminButton(view, league) || dartsLiveBar(view) || (left ? `<button type="button" class="dk-admin-cta" data-view="picks"><span class="dk-admin-main">Pick ${left} more ${left === 1 ? "match" : "matches"}</span><span class="dk-admin-sub">${dEsc(view ? `${ukDayLabel(view.date)} · ${dayRounds(view.matches)}` : "")}</span></button>` : "");
   return `${dartsLockStrip(view)}${dartsFlash()}<div class="dk-page">
     ${cta}
     <div class="dk-card dk-board"><div class="dk-tabs">${pills}<button type="button" class="dk-tab is-share" data-darts-share-table aria-label="Share this table">⇧<span class="dk-share-word"> Share</span></button></div>

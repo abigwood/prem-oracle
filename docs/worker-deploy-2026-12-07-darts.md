@@ -196,3 +196,35 @@ npx wrangler rollback 1385d4a5-6c55-4389-bf8b-a94334fd23a5 --message "roll back 
   - A day an admin cut down stays as published.
   - A league created after this deploy has `perDay: 8`, so it plays 8 a day on the old rules.
 - **Back to 1.11:** as above, drop the `*/2` trigger first, then roll back to `1385d4a5`.
+
+## 8 December 2026: darts days Option A, plus 22 and 23 (Adam's go), 15:35 UTC
+
+| | Version | Source |
+|---|---|---|
+| Before | `4959c3c2-f78c-44ef-8344-f43f7727a446` | `d5534c1` |
+| **Live** | **`03c9c14d-37dc-4c97-b18f-168d0b142879`** | `f0dbe07` |
+
+### What changes
+
+**Option A (Adam's decision, 15:30).**
+- A day opens for picks with all of its matches as soon as its draw is known. The admin doesn't need to do anything.
+- The admin may untick or re-tick matches until the cut-off. Picks on a match that is removed are dropped. After the cut-off the day's selection stands.
+- There is no "Oracle" event.
+- Existing leagues keep their open days and their picks.
+- **Rolled back from item 21:** the server change that hid automatic days until the cut-off. It was never deployed.
+
+**The admin's edit window ends at the cut-off** (it used to run to the first lock). Both the app's button and the server's publish route enforce this.
+
+**22 and 23:** these are app fixes. The server work they needed is the cut-off window above.
+
+### Checks
+
+- **Parity:** flags off, 137 of 137 identical. Darts on plus `TENNIS_HOME`, the same 17 darts-only differences.
+- **Football:** 36 of 36 identical across 1.9, 1.10 and 1.11 (`before-optA.json`, `after-optA.json`).
+- **Darts reads:** `/darts/event`, `/darts/me`, an unknown league, `/admin/darts` and `/sports` are all byte-identical before and after.
+- **Review League (WK4EDQ):** unchanged. Day 1 is still the admin's 4 matches.
+
+### Rollback
+
+- **To the previous darts:** `npx wrangler rollback 4959c3c2-f78c-44ef-8344-f43f7727a446` (keep the trigger).
+- **To 1.11:** drop the `*/2` trigger first, then roll back to `1385d4a5`.

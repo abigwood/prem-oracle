@@ -5,8 +5,9 @@
 //           the admin (the app's player, "Taff") has not set it (cut-off 10:30)
 //   set     the same morning, tonight set by Taff
 //   live    Sat 20 Dec 2025 19:20 UK — the afternoon settled, the evening in play
+//   prov    the evening's first result 2 minutes in (provisional, not yet final)
 //
-//   node scripts/sim/darts_server.mjs [admin|set|live] [port] [perDay]
+//   node scripts/sim/darts_server.mjs [admin|set|live|prov] [port] [stats] [tennis]
 // Demo data only: player names are last year's public results; the league and its
 // members (Biggers, Kav, Duey …) are made up.
 import http from "node:http";
@@ -17,11 +18,12 @@ import { forecast } from "../../worker/src/darts/forecast.js";
 
 const STAGE = process.argv[2] || "admin";
 const PORT = Number(process.argv[3] || 8787);
-const PER_DAY = Number(process.argv[4] || 4);
 // "stats": add MADE-UP head to head and our forecast (on invented averages) to day views, to see the panels.
 const STATS = process.argv.includes("stats");
 const MATES = ["Biggers", "Kav", "Duey", "Hoops", "Sully", "Rich", "Big Jim", "Gaz"];
-const FROZEN = { admin: "2025-12-20T09:30:00Z", set: "2025-12-20T09:40:00Z", live: "2025-12-20T19:20:00Z" }[STAGE];
+const D20 = DAYS.find((x) => x.date === "2025-12-20");
+const PROV_AT = (() => { const eve = Math.max(...D20.sessions); const ev = D20.matches.filter((m) => m.sessionStart === eve).sort((a, b) => a.end - b.end)[0]; return new Date(ev.end + DRAW_LAG_MS + 2 * MIN).toISOString(); })();
+const FROZEN = { admin: "2025-12-20T09:30:00Z", set: "2025-12-20T09:40:00Z", live: "2025-12-20T19:20:00Z", prov: PROV_AT }[STAGE];
 
 const w = makeWorld();
 w.env.FIXTURES_URL = undefined;
@@ -45,7 +47,7 @@ const pickFor = (i, m) => {
 
 async function enrol(uid) {
   w.clock = Date.parse("2025-12-09T12:00:00Z");
-  const c = await w.post("/darts/league", { uid, nickname: "Taff", name: "Oche Club", event: "worlds", year: 2026, perDay: PER_DAY });
+  const c = await w.post("/darts/league", { uid, nickname: "Taff", name: "Oche Club", event: "worlds", year: 2026 });
   code = c.body.code;
   const members = [[uid, "Taff"], ...MATES.map((n, i) => [`m${i}`, n])];
   for (const [mid, nick] of members.slice(1)) await w.post("/darts/join", { uid: mid, code, nick, nickname: nick });
@@ -74,13 +76,14 @@ async function enrol(uid) {
   // For the sheet tests: a football league Taff runs (so "Add darts" offers it)
   // and a darts league a mate runs (a code to join). Made-up names.
   await w.post("/league", { uid, nickname: "Taff", name: "Sunday Five" });
-  const pub = await w.post("/darts/league", { uid: "m0", nickname: MATES[0], name: "Pub League", event: "worlds", year: 2026, perDay: 4 });
+  const pub = await w.post("/darts/league", { uid: "m0", nickname: MATES[0], name: "Pub League", event: "worlds", year: 2026 });
   pubCode = pub.body.code;
   if (STAGE === "set") {
-    const o = await w.get(`/darts/league/${code}/day/10/options?uid=${uid}`);
-    await w.post("/darts/league/publish", { uid, code, day: 10, matchIds: o.body.preTicked });
+    // Taff unticks two of the day's eight.
+    const o = await w.get(`/darts/league/${code}/day/${D20.day}/options?uid=${uid}`);
+    await w.post("/darts/league/publish", { uid, code, day: D20.day, matchIds: o.body.preTicked.slice(0, 6) });
   }
-  console.log(`enrolled ${uid} as Taff in ${code} (${PER_DAY} a day), clock ${new Date(w.clock).toISOString()}`);
+  console.log(`enrolled ${uid} as Taff in ${code}, clock ${new Date(w.clock).toISOString()}`);
 }
 
 const server = http.createServer(async (req, res) => {

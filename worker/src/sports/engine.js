@@ -383,7 +383,7 @@ async function leagueSummary(S, env, league, uid, deps, nowMs) {
     const lockUtc = firstLock(S, data, day);
     const sel = await getJ(env, K.sel(league.code, day));
     days.push({ day, dayNumber: dayNumberOf(data, day), date: ms[0].tournamentDay, rule: S.rule(ms, league), lockUtc, locked: lockUtc ? nowMs >= Date.parse(lockUtc) : false,
-      published: !!sel, source: sel?.source || null, ...(await settledFlags(env, K.day(league.code, day))),
+      published: !!sel, source: sel?.source || null, count: sel ? sel.matchIds.length : null, ...(await settledFlags(env, K.day(league.code, day))),
       ...(S.daySummary ? S.daySummary(groupsOf(S, data, day), nowMs) : {}) });
   }
   return { code: league.code, name: league.name, sport: S.id, ...S.evFields(S.ev(league)), ...(S.publicExtras ? S.publicExtras(league) : {}), owner: league.owner,

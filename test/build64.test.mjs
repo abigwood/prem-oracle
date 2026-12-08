@@ -17,3 +17,12 @@ test("14 · date and time share one style: 15px, regular, primary ink, one line,
   const after = block.slice(block.indexOf(rule));
   assert.doesNotMatch(after.slice(rule.length), /pick-row-(date|time)[^{]*\{[^}]*(ellipsis|font-weight: (8|9)00)/);
 });
+
+test("20 · at 320pt (≤340px) a closed card grows to fit Locks next + date + time + Full-time — never above 340px", () => {
+  const i = CSS.indexOf("Build 65 · 20");
+  assert.ok(i > 0);
+  const block65 = CSS.slice(i, CSS.indexOf("\n}\n", i) + 3);
+  assert.match(block65, /@media \(max-width: 340px\) \{/);
+  assert.match(block65, /> \.pk-face \{\n\s+height: auto; min-height: clamp\([^;]+\); overflow: visible;/);
+  assert.match(block65, /\.pick-row-time \{ line-height: 1\.15; \}/);
+});

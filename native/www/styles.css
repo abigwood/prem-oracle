@@ -4099,3 +4099,12 @@ body.view-home.tennis-soon .bottom-nav button.active { color: var(--t-header, #0
 /* The card's tag sits in its bottom-right corner, so the names keep their room. */
 .dk-match { position: relative; }
 .dk-match .dk-side .dk-prov { position: absolute; right: 10px; bottom: 6px; }
+/* Build 65 · 20 — 320pt (Display Zoom): a card grows to fit "Locks next" + date +
+   kick-off and the Full-time row; nothing is clipped. Never above 340pt. */
+@media (max-width: 340px) {
+  .pk-list:not(.has-detail) .pk-card:not(.is-open) > .pk-face, .pk-list.is-scrolling .pk-card:not(.is-open) > .pk-face {
+    height: auto; min-height: clamp(4rem, calc((100cqh - (var(--pk-n, 6) - 1) * 6px) / var(--pk-n, 6)), 6.25rem); overflow: visible;
+  }
+  .pk-card:not(.is-open) .pk-when .pick-row-date, .pk-card:not(.is-open) .pk-when .pick-row-time { line-height: 1.15; }
+  .pk-card:not(.is-open) .pk-when .pk-label { line-height: 1.1; }
+}

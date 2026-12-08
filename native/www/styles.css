@@ -3977,3 +3977,51 @@ main:has(.dk-picks) > :not(.dk-picks) { flex: none; }
 .dk-fc-row .is-top { color: #E2231A; }
 .dk-fc-likely { font-size: .75rem; text-align: center; }
 @media (max-width: 360px) { .dk-fc-row { font-size: .8125rem; } .dk-fc-likely { font-size: .6875rem; } }
+.dk-fc-basis { margin: 0; font-size: .6875rem; font-weight: 700; color: #8A857C; }
+
+/* Build 62 · 9: the opened match fits one 393pt screen (football's MatchCard). */
+.dk-matchpage { gap: 6px; padding: 2px 0 8px; }
+.dk-matchpage .dk-back { padding: 0; font-size: .9375rem; }
+.dk-matchpage .dk-card { padding: 8px 12px; }
+.dk-matchpage .dk-mhead { gap: 3px; }
+.dk-matchpage .dk-mwhen { font-size: .6875rem; }
+.dk-matchpage .dk-mrow .dk-pname { font-size: .9375rem; }
+.dk-matchpage .dk-bx.is-big { width: 36px; height: 36px; font-size: 1.125rem; border-radius: 8px; }
+.dk-matchpage .dk-mrule { font-size: .6875rem; }
+.dk-panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.dk-matchpage .dk-h2h, .dk-matchpage .dk-fc { gap: 4px; padding: 7px 12px; }
+.dk-matchpage .dk-h2h-row { min-height: 22px; }
+.dk-matchpage .dk-h2h-name { font-size: .9375rem; }
+.dk-matchpage .dk-h2h-n { width: 28px; font-size: 1.25rem; line-height: 1; }
+.dk-matchpage .dk-h2h-line { font-size: .6875rem; font-weight: 700; color: #8A857C; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dk-matchpage .dk-bar span { height: 6px; }
+.dk-matchpage .dk-fc-row { font-size: .8125rem; }
+.dk-matchpage .dk-fc-likely { font-size: .6875rem; }
+.dk-matchpage .dk-tapline { font-size: .8125rem; white-space: nowrap; gap: 8px; }
+.dk-matchpage .dk-tapline > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.dk-matchpage .dk-mates { flex: none; padding: 4px 10px; font-size: .75rem; }
+.dk-matchpage .dk-chips { gap: 6px; }
+.dk-matchpage .dk-chip { min-height: 40px; font-size: .8125rem; padding: 0 4px; }
+.dk-matchpage > .dk-cta { min-height: 50px; height: 50px; padding: 0; font-size: 1.125rem; }
+@media (max-width: 360px) { .dk-matchpage .dk-chip { font-size: .75rem; } .dk-matchpage .dk-fc-row { font-size: .75rem; } }
+.dk-narrow { display: none; }
+@media (max-width: 360px) {
+  .dk-wide, .dk-wide-block { display: none; }
+  .dk-narrow { display: inline; }
+  .dk-matchpage .dk-fc-likely { display: none; }
+  .dk-day b { font-size: .875rem; }
+  .dk-day { padding-left: 8px; padding-right: 8px; }
+}
+
+/* Build 62 · 12: the darts league sheet — names in darts black, Done as red text only. */
+#dartsDialog .dk-lrow, #dartsDialog .dk-lrow b, #dartsDialog .dk-add-row, #dartsDialog .dk-add-name { color: #16181D; }
+#dartsDialog .sheet-done { border: 0; box-shadow: none; outline: none; background: none; color: #E2231A; }
+#dartsDialog .sheet-done:focus, #dartsDialog .sheet-done:focus-visible, #dartsDialog .icon-button:focus { outline: none; box-shadow: none; }
+/* Build 62 · 9: 320pt — tighter still; the page may then scroll only the last row. */
+@media (max-width: 360px) {
+  .dk-matchpage .dk-bx.is-big { width: 32px; height: 32px; font-size: 1rem; }
+  .dk-matchpage .dk-card, .dk-matchpage .dk-h2h, .dk-matchpage .dk-fc { padding: 6px 10px; }
+  .dk-matchpage .dk-mrow .dk-pname, .dk-matchpage .dk-h2h-name { font-size: .875rem; }
+  .dk-matchpage .dk-h2h-n { font-size: 1.125rem; }
+  .dk-matchpage .dk-h2h-row { min-height: 20px; }
+}

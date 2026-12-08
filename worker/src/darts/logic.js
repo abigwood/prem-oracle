@@ -1,7 +1,7 @@
 // v1.12 darts: the pure rules for the Worlds.
 //   picks   the winner on the round's sets-to-win (N), the loser on 0..N-1, either player
 //   score   5 exact · 2 right winner · 0 otherwise · void (0 for all) for a walkover/withdrawal
-//   a day   the league's matches-a-day (4 or 6, default 4) chosen by the admin; a day with no
+//   a day   the league's matches-a-day (4, 6 or 8, default 4) chosen by the admin; a day with no
 //           more matches than that, or with any match from the fourth round on, plays them all
 //   Oracle  the top seeds: best seed in the match, then combined seeds, unseeded last, then
 //           the earlier session and the order of play

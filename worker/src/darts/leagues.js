@@ -1,6 +1,6 @@
 // v1.12 darts leagues: the shared league engine (../sports/engine.js) with the
 // darts DESCRIPTION — the Worlds, per-session locks and reveals, a league's
-// matches-a-day (4 or 6), the top-seeds Oracle, sets-to-win by round, and
+// matches-a-day (4, 6 or 8), the top-seeds Oracle, sets-to-win by round, and
 // walkovers void (never replaced). Every route sits behind DARTS_ENABLED.
 //
 // KV: dleague:, dlink:, dsel:, dday:, dcron:, dtrace:, dev:, dpicks:,

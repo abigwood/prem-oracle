@@ -1,6 +1,6 @@
 const SEASON_START = new Date("2026-08-21T20:00:00+01:00");
 const SEASON_START_DATE = "2026-08-21";
-const APP_BUILD = "20261208b";
+const APP_BUILD = "20261208c";
 // v1.10: the marketing version this build reports to the worker. The worker is
 // shared with 1.9 apps, which report none; every v1.10 alert (the 1-hour lock,
 // Round complete, the admin reminder) and the per-type alert preferences go
@@ -3493,7 +3493,7 @@ function pickDetailD(match) {
     ${forecastD(match)}
     <div class="pd-state">
       <span class="pd-lock">${pick ? `<span class="pd-lock-icon" aria-hidden="true">🔒</span>Your pick is locked in` : `<span class="pd-muted">Tap + or − to set each score</span>`}</span>
-      ${total ? `<button type="button" class="pk-mates pd-mates" data-whos-in="${escapeHTML(id)}" data-whos-from="picks" aria-label="${escapeHTML(`${picked} of ${total} mates picked. See who's in`)}"><span aria-hidden="true">${picked} of ${total} mates picked ›</span></button>` : ""}
+      ${total ? `<button type="button" class="pk-mates pd-mates" data-whos-in="${escapeHTML(id)}" data-whos-from="picks" aria-label="${escapeHTML(`${picked} of ${total} ${total === 1 ? "mate" : "mates"} picked. See who's in`)}"><span aria-hidden="true">${picked} of ${total} ${total === 1 ? "mate" : "mates"} picked ›</span></button>` : ""}
     </div>
     <div class="pd-steppers" role="group" aria-label="Choose score for ${escapeHTML(match.player1)} against ${escapeHTML(match.player2)}">
         ${step("p1", -1, match.player1)}<span class="pd-value score-value" data-score-value="p1">${p1}</span>${step("p1", 1, match.player1)}

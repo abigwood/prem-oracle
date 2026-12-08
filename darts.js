@@ -170,7 +170,7 @@ function dayWord(date) {
 /** "Fri" — the weekday alone. */
 const dWeekday = (date) => new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short" }).format(new Date(`${date}T12:00:00Z`));
 
-/** Tonight: today's play if any is still to settle, else the next day with play, else the last day. */
+/** Today: today's play if any is still to settle, else the next day with play, else the last day. */
 function pickTonight(days) {
   if (!days?.length) return null;
   const today = ukToday();
@@ -277,7 +277,7 @@ function picksMade(view) {
 
 /** "Set today's matches" — the same button on League and My Picks. */
 function dartsAdminButton(view, league) {
-  // The server says whether tonight can still be set (its clock, not the phone's).
+  // The server says whether today can still be set (its clock, not the phone's).
   const open = view?.canPublish ?? (!!view?.cutOffUtc && Date.now() < Date.parse(view.cutOffUtc));
   if (!league?.isAdmin || !view || view.selection || view.rule?.mode !== "admin" || !open) return "";
   return `<button type="button" class="dk-admin-cta" data-darts-picker="${view.day}"><span class="dk-admin-main">${dEsc(dayPossessive(view.date) ? `Set ${dayPossessive(view.date)} matches` : `Set the matches for ${ukDayLabel(view.date)}`)}</span><span class="dk-admin-sub">${dEsc(ukDayLabel(view.date))} · publish by ${dEsc(ukTime(view.cutOffUtc))}</span></button>`;
@@ -370,7 +370,7 @@ function dartsWelcome() {
   const add = darts.me?.canAddDarts || [];
   return `${dartsFlash()}<div class="dk-page">
     <div class="dk-hero"><span class="dk-hero-badge" aria-hidden="true">🎯</span><div><b>Darts Oracle</b><span>the Worlds${dates ? ` · ${dEsc(dates)}` : ""}</span></div></div>
-    <p class="dk-lede">Pick the score in sets for each night's featured matches. Exact score 5, right winner 2.</p>
+    <p class="dk-lede">Pick the score in sets for each day's featured matches. Exact score 5, right winner 2.</p>
     <button type="button" class="dk-cta" data-darts-sheet="create">Start a darts league</button>
     <button type="button" class="dk-cta is-secondary" data-darts-sheet="join">Join with a code</button>
     ${add.length ? `<div class="dk-card dk-add"><span class="dk-lb">BRING YOUR FOOTBALL MATES</span><p>Same mates, same nicknames, a new darts table.</p>${add.map((l) => `<button type="button" class="dk-add-row" data-darts-add="${dEsc(l.code)}"><span class="dk-add-name">${dEsc(l.name)}</span><span class="dk-add-n">${l.members} ${l.members === 1 ? "mate" : "mates"}</span><span class="dk-add-go">Add darts ›</span></button>`).join("")}</div>` : ""}
@@ -603,7 +603,7 @@ function podiumsHtml(code) {
     const medal = (p) => (p === 1 ? "🥇" : p === 2 ? "🥈" : "🥉");
     rows.push(`<div class="dk-podday"><span class="dk-lb">${dEsc(ukDayLabel(d.date)).toUpperCase()}</span>${t.podium.map((r) => `<div class="dk-podrow"><span>${medal(r.place)}</span><span class="dk-tname">${dEsc(r.nick)}</span><span class="dk-tpts">${r.points}</span></div>`).join("")}</div>`);
   }
-  return rows.length ? rows.join("") : `<p class="dk-empty">The first podium appears when the first night settles.</p>`;
+  return rows.length ? rows.join("") : `<p class="dk-empty">The first podium appears when the first day settles.</p>`;
 }
 
 function dartsLeagueView() {
@@ -621,7 +621,7 @@ function dartsLeagueView() {
     const rows = latest?.tournament?.rows || [];
     const head = `<div class="dk-thead"><span class="dk-tpos">#</span><span class="dk-tname">PLAYER</span><span class="dk-tmove">MOVE</span><span class="dk-tpts">PTS</span></div>`;
     body = rows.length ? `${head}${tableRows(rows, "total", true)}`
-      : `${head}${tableRows(zeroRows(code, "total"), "total", false)}<p class="dk-empty">Everyone starts at 0. The table moves when the first night settles.</p>`;
+      : `${head}${tableRows(zeroRows(code, "total"), "total", false)}<p class="dk-empty">Everyone starts at 0. The table moves when the first day settles.</p>`;
     if (latest?.champion?.length) body = `<div class="dk-champ">🏆 Champion: ${latest.champion.map((c) => dEsc(c.nick)).join(" & ")}</div>${body}`;
   } else {
     const rows = t?.today?.rows || [];
@@ -651,11 +651,11 @@ function dartsRulesView() {
       <div class="dk-rule">${voidBadge(" score-badge")}<span>Walkover or withdrawal</span><small>0 for everyone</small></div>
     </div>
     <div class="dk-card"><span class="dk-lb">HOW THE LEAGUE WORKS</span>
-      <p>🎯 <b>Featured matches.</b> Your admin picks 4 or 6 a day (the league's setting). Forget, and Oracle picks the top seeds 2 hours before the first session. On a short day, and from round 4 on, every match counts.</p>
+      <p>🎯 <b>Featured matches.</b> Your admin picks 4, 6 or 8 a day (the league's setting). Forget, and Oracle picks the top seeds 2 hours before the first session. On a short day, and from round 4 on, every match counts.</p>
       <p>🔒 <b>Picks lock when each session starts.</b> Afternoon at 12:30, evening at 19:00 (UK). Everyone's picks for that session are revealed then.</p>
       <p>📊 <b>Tables update when each match ends.</b> Never mid-match.</p>
       <p>🗓️ <b>Today table:</b> everyone starts on 0. <b>Tournament table:</b> all your days added up.</p>
-      <p>🏆 <b>Nightly podium and champion.</b> The top 3 each day win 🥇 🥈 🥉. Top of the table after the final is champion.</p>
+      <p>🏆 <b>Daily podium and champion.</b> The top 3 each day win 🥇 🥈 🥉. Top of the table after the final is champion.</p>
       <p>🎄 <b>Christmas break.</b> No play on 24, 25, 26 and 31 December; the table carries over.</p>
     </div>
     <div class="dk-card"><span class="dk-lb">SETS TO WIN</span><p>Rounds 1–2: 3 · Rounds 3–4: 4 · Quarter-finals: 5 · Semi-finals: 6 · Final: 7</p></div>

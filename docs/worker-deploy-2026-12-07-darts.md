@@ -115,3 +115,20 @@ npx wrangler rollback 1385d4a5-6c55-4389-bf8b-a94334fd23a5 --message "roll back 
     - Littler v Kist: 88% · 3–0;
     - two first meetings: head to head only, forecast hidden.
 - **Rollback:** unchanged. Drop the `*/2` trigger, then `npx wrangler rollback 1385d4a5-6c55-4389-bf8b-a94334fd23a5`. To go back only to darts without stats, roll back to `7f43519d-637b-4126-8e34-64abfccf2d65` (keep the trigger). The `dstats:` and `dapi:` keys can stay.
+
+## 8 December 2026: matches a day 4 / 6 / 8 (Adam's go), 05:14 UTC
+
+| | Version | Source |
+|---|---|---|
+| Before | `4e391174-1e65-41bc-8e3a-5022ec08dbc0` | `6fb051c` |
+| **Live** | **`88c439ee-495e-4492-900b-dcae33d8d19f`** | `85f06c7` (the `24fc139` server change, plus comment-only wording) |
+
+- **What it changes:** darts leagues accept 8 matches a day. Publishing still requires exactly the league's number of matches, and a day with that many matches or fewer fills itself. `/darts/event` now lists `perDayChoices` `[4,6,8]`, where before it listed `[4,6]`. Nothing else changes.
+- **Parity on the exact build**, against the live 1.11 source:
+  - flags off: 137 of 137 identical, with KV, the queue and APNs identical;
+  - darts on: the same 17 darts-only differences as before.
+- **Football:** a fresh before-snapshot was taken at 05:13. Afterwards, 36 of 36 reads were identical across 1.9, 1.10 and 1.11 (`before-perday.json`, `after-perday.json`).
+- **Darts:** `/sports` returns 200. `/darts/event` and `/darts/me` both answer normally, and the read wrote no user record. `/admin/darts` without the token still returns 404.
+- **Rollback:**
+  - **Undo this change only:** `npx wrangler rollback 4e391174-1e65-41bc-8e3a-5022ec08dbc0` (keep the trigger). A league already set to 8 would then fail validation on publish until it is changed back to 4 or 6.
+  - **Undo everything to 1.11:** as above, drop the `*/2` trigger first, then roll back to `1385d4a5`.

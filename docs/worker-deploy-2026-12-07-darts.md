@@ -133,7 +133,7 @@ npx wrangler rollback 1385d4a5-6c55-4389-bf8b-a94334fd23a5 --message "roll back 
   - **Undo this change only:** `npx wrangler rollback 4e391174-1e65-41bc-8e3a-5022ec08dbc0` (keep the trigger). A league already set to 8 would then fail validation on publish until it is changed back to 4 or 6.
   - **Undo everything to 1.11:** as above, drop the `*/2` trigger first, then roll back to `1385d4a5`.
 
-## 8 December 2026: Tennis placeholder on Home (Adam's go), 05:41 UTC
+## 8 December 2026: Tennis placeholder on Home (Adam's go), 05:21 UTC
 
 | | Version | Source |
 |---|---|---|

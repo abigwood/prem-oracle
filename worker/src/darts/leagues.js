@@ -1,8 +1,8 @@
 // v1.12 darts leagues: the shared league engine (../sports/engine.js) with the
 // darts DESCRIPTION — the Worlds, per-session locks and reveals, every match of
-// a day by default (the admin may untick some before the cut-off; unset, the
-// day publishes in full at the cut-off), sets-to-win by round, and walkovers
-// void (never replaced). Every route sits behind DARTS_ENABLED.
+// a day open for picks as soon as its draw is known (the admin may untick and
+// re-tick until the cut-off, then the selection stands), sets-to-win by round,
+// and walkovers void (never replaced). Every route sits behind DARTS_ENABLED.
 //
 // KV: dleague:, dlink:, dsel:, dday:, dcron:, dtrace:, dev:, dpicks:,
 // dintent:account:, user:<uid>.dartsLeagues — see the engine's header.
@@ -43,8 +43,7 @@ export const DARTS = {
   groupLock: (ms) => sessionLock(ms),
   rule: (ms) => dayRule(ms),
   autoPick: (ms) => autoPick(ms),
-  adminTrim: true,    // an all-matches day the admin may cut down before the cut-off (and change until the lock)
-  autoAtCutOff: true, // …so nothing publishes on its own before the cut-off
+  adminTrim: true,    // an all-matches day (open as soon as its draw is known) the admin may change until the cut-off
   cutOff: (ms, lockUtc) => cutOff(ms, lockUtc),
   walkovers: null, // a walkover or withdrawal is void, never replaced
   autoPartial: true, // an all-matches day publishes each match once both its players are known

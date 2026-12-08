@@ -1,10 +1,10 @@
 // v1.12 darts: the pure rules for the Worlds.
 //   picks   the winner on the round's sets-to-win (N), the loser on 0..N-1, either player
 //   score   5 exact · 2 right winner · 0 otherwise · void (0 for all) for a walkover/withdrawal
-//   a day   every match counts by default (8 in R1–R2 … 1 on the final); the admin may untick
-//           any before the cut-off (football's "Set the games": at least one, at most all)
-//   cut-off 2 hours before the day's first session: a day the admin hasn't set publishes all
-//           of its matches then (each as soon as both its players are known)
+//   a day   every match counts, open for picks as soon as both its players are known (8 in
+//           R1–R2 … 1 on the final); the admin may untick / re-tick until the cut-off
+//           (football's "Set the games": at least one, at most all); picks on a removed match drop
+//   cut-off 2 hours before the day's first session: the day's selection then stands
 
 // Leagues made by builds 61–63 carry a perDay (4 / 6 / 8): it is ignored. Those builds
 // read a league's perDay for "N a day", so the server still sends one (LEGACY_PER_DAY).

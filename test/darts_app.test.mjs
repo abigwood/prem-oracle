@@ -142,7 +142,7 @@ test("the opened match: chips from the round, '‹ All picks', mates' count befo
 });
 
 test("football's pick flow: a chip only selects; 'Lock it in' saves, returns to My Picks and the card says 'Pick saved'", async () => {
-  const { d, calls } = sandbox({ view: "picks" });
+  const { d, calls } = sandbox({ view: "picks", api: async (path) => (path === "/darts/pick" ? { ok: true } : {}) });
   seeded(d);
   const open = (d.currentDayView().matches || []).find((m) => !d.currentDayView().myPicks?.[m.id] && !m.locked);
   d.darts.matchOpen = open.id;
@@ -469,4 +469,59 @@ test("22 · League's Day table: football's ‹ Day N · date › stepper over th
   // Tournament: no stepper.
   d.darts.tableTab = "tournament";
   assert.doesNotMatch(d.dartsLeagueView(), /round-nav-d/);
+});
+
+test("23 · a saved pick never vanishes on a stale read (KV lag), and a failed save says 'Couldn't save your pick, try again' and never looks saved", async () => {
+  // The server's copy of the day, read straight after the save, doesn't show the pick yet.
+  let serverDay = null;
+  const { d, ctx } = sandbox({ view: "picks", api: async (path, body) => {
+    if (path === "/darts/pick") return { ok: true, matchId: body.matchId, pick: { a: body.a, b: body.b } };
+    if (path.includes("/day/")) return serverDay;
+    return {};
+  } });
+  seeded(d);
+  const open = d.currentDayView().matches.find((m) => !d.currentDayView().myPicks?.[m.id] && !m.locked);
+  serverDay = JSON.parse(JSON.stringify(d.currentDayView()));          // stale: no pick for `open`
+  d.darts.matchOpen = open.id;
+  d.darts.draft = { matchId: open.id, a: 3, b: 2 };
+  await d.dartsLockIn(open.id);
+  await new Promise((r) => setTimeout(r, 0));
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual([d.currentDayView().myPicks[open.id].a, d.currentDayView().myPicks[open.id].b], [3, 2], "kept over the stale read");
+  assert.match(d.dartsTabHeaderHtml("picks"), /2 OF 2/);
+  // Once the server's copy shows it, the phone's note is dropped.
+  serverDay = JSON.parse(JSON.stringify(serverDay));
+  serverDay.myPicks[open.id] = { a: 3, b: 2 };
+  ctx.__d = null;
+
+  // A failed save: an error, the boxes as they were, the choice kept to retry.
+  const flashes = [];
+  const { d: d2, ctx: ctx2 } = sandbox({ view: "picks", api: async (path) => {
+    if (path === "/darts/pick") { const e = new Error("Request failed (500)"); e.status = 500; throw e; }
+    return {};
+  } });
+  ctx2.setFlash = (m, kind) => flashes.push([m, kind]);
+  seeded(d2);
+  const m2 = d2.currentDayView().matches.find((m) => !d2.currentDayView().myPicks?.[m.id] && !m.locked);
+  d2.darts.matchOpen = m2.id;
+  d2.darts.draft = { matchId: m2.id, a: 3, b: 0 };
+  await d2.dartsLockIn(m2.id);
+  assert.deepEqual(flashes, [["Couldn't save your pick, try again", "error"]]);
+  assert.equal(d2.currentDayView().myPicks[m2.id], undefined, "not saved");
+  assert.equal(d2.darts.matchOpen, m2.id, "still on the match");
+  assert.deepEqual([d2.darts.draft.a, d2.darts.draft.b], [3, 0], "the choice is kept to retry");
+  d2.darts.matchOpen = null;
+  assert.doesNotMatch(d2.dartsPicksView(), /Pick saved/);
+  // Locked: the reason is given.
+  const { d: d3, ctx: ctx3 } = sandbox({ view: "picks", api: async (path) => {
+    if (path === "/darts/pick") { const e = new Error("picks are locked for this session"); e.status = 403; throw e; }
+    return {};
+  } });
+  const f3 = [];
+  ctx3.setFlash = (m) => f3.push(m);
+  seeded(d3);
+  const m3 = d3.currentDayView().matches.find((m) => !d3.currentDayView().myPicks?.[m.id]);
+  d3.darts.draft = { matchId: m3.id, a: 3, b: 0 };
+  await d3.dartsLockIn(m3.id);
+  assert.deepEqual(f3, ["Couldn't save your pick, try again — picks are locked for this session"]);
 });

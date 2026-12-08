@@ -211,7 +211,7 @@ async function replay() {
         const uid = name === "L4" ? "a1" : "b1";
         const opts = await w.get(`/darts/league/${L[name]}/day/${d.day}/options?uid=${uid}`);
         assert.equal(opts.status, 200, JSON.stringify(opts.body));
-        assert.equal(opts.body.canPublish, true);
+        assert.equal(opts.body.canPublish || opts.body.canSwap, true);   // Option A: often already open in full; the admin may still change it
         assert.deepEqual(opts.body.preTicked.length, opts.body.rule.max);   // every match pre-ticked
         // The admin unticks some: L4 keeps 4, L6 keeps 6.
         let ids = opts.body.preTicked.slice(0, name === "L4" ? 4 : 6);
@@ -278,7 +278,7 @@ async function replay() {
   return REPLAY;
 }
 
-test("replay: 20 days settle in both leagues; the admin's days as they chose them, every other day in full from the cut-off", async () => {
+test("replay: 20 days settle in both leagues; the admin's days as they chose them, every other day in full", async () => {
   const { w, L, log } = await replay();
   for (const d of DAYS) {
     for (const name of ["L4", "L6"]) {
@@ -292,7 +292,6 @@ test("replay: 20 days settle in both leagues; the admin's days as they chose the
         // Every match that was played (a walkover drops out), and nothing before the cut-off.
         const played = d.matches.filter((m) => !m.walkover).map((m) => `worlds-2026-${String(m.no).padStart(3, "0")}`);
         for (const id of played) assert.ok(sel.matchIds.includes(id), `${name} day ${d.day} holds ${id}`);
-        assert.ok(Date.parse(sel.publishedAt) >= d.first - 2 * HOUR, `${name} day ${d.day} not before the cut-off`);
       }
       assert.ok(w.kvJson(ddayKey(L[name], d.day)), `${name} day ${d.day} settled`);
     }
@@ -402,7 +401,7 @@ test("replay: Wikipedia — the revision checked first, the page re-parsed only 
 
 // ── leagues, flags, settings ─────────────────────────────────────────────
 
-test("leagues: no matches-a-day setting — a perDay from builds 61–63 is accepted and ignored; the admin sets 1 to all of a day before the cut-off, and may change it until then", async () => {
+test("leagues: no matches-a-day setting — a perDay from builds 61–63 is accepted and ignored; a day opens in full once its draw is known; the admin may untick / re-tick (1 to all) until the cut-off, then it stands", async () => {
   const w = makeWorld();
   w.clock = Date.parse("2025-12-09T12:00:00Z");
   await w.tick(w.clock);
@@ -413,34 +412,35 @@ test("leagues: no matches-a-day setting — a perDay from builds 61–63 is acce
   const s = await w.post("/darts/league/settings", { uid: "s1", code: c.body.code, perDay: 6 });
   assert.deepEqual([s.status, s.body.perDay], [200, 8]);
   assert.equal((await w.get("/darts/event")).body.perDayChoices, undefined);
+  await w.post("/darts/join", { uid: "s3", code: c.body.code, nick: "Gaz", nickname: "Gaz" });
   const d2 = DAYS.find((x) => x.date === "2025-12-13");
+  // Open at once with every match (no admin action): a member can pick now.
+  const view0 = await w.get(`/darts/league/${c.body.code}/day/${d2.day}?uid=s3`);
+  assert.deepEqual([view0.body.selection.source, view0.body.matches.length, view0.body.dayNumber], ["auto", 8, 3]);
+  const all = view0.body.selection.matchIds;
+  assert.equal((await w.post("/darts/pick", { uid: "s3", code: c.body.code, matchId: all[7], a: 3, b: 1 })).status, 200);
   const opts = await w.get(`/darts/league/${c.body.code}/day/${d2.day}/options?uid=s1`);
   assert.deepEqual(opts.body.rule, { mode: "all", count: 8, choose: true, min: 1, max: 8 });
-  assert.deepEqual([opts.body.preTicked.length, opts.body.canPublish, opts.body.canSwap, opts.body.dayNumber], [8, true, false, 3]);
-  // Nothing publishes on its own before the cut-off.
-  assert.equal((await w.get(`/darts/league/${c.body.code}/day/${d2.day}?uid=s1`)).body.selection, null);
+  assert.deepEqual([opts.body.preTicked.length, opts.body.canPublish, opts.body.canSwap], [8, false, true]);
   const pub = (ids) => w.post("/darts/league/publish", { uid: "s1", code: c.body.code, day: d2.day, matchIds: ids });
   assert.equal((await pub([])).status, 400);
-  assert.equal((await w.post("/darts/league/publish", { uid: "s2", code: c.body.code, day: d2.day, matchIds: opts.body.preTicked.slice(0, 2) })).status, 403);
-  const three = await pub(opts.body.preTicked.slice(0, 3));
+  assert.equal((await w.post("/darts/league/publish", { uid: "s3", code: c.body.code, day: d2.day, matchIds: all.slice(0, 2) })).status, 403);
+  // Untick to three: Gaz's pick on a removed match is dropped.
+  const three = await pub(all.slice(0, 3));
   assert.deepEqual([three.status, three.body.source, three.body.matchIds.length], [200, "admin", 3]);
-  // Changed before the lock: to five (a different count is fine, as in football).
-  const five = await pub(opts.body.preTicked.slice(2, 7));
-  assert.deepEqual([five.status, five.body.swapped, five.body.matchIds.length], [200, true, 5]);
-  const view = await w.get(`/darts/league/${c.body.code}/day/${d2.day}?uid=s1`);
-  assert.deepEqual([view.body.selection.source, view.body.matches.length, view.body.canPublish, view.body.canSwap], ["admin", 5, false, true]);
-  // The cut-off passes and the tick runs: the admin's five stand (never topped up to eight).
+  assert.equal((await w.get(`/darts/league/${c.body.code}/day/${d2.day}?uid=s3`)).body.myPicks[all[7]], undefined);
+  // Re-tick to five.
+  const five = await pub(all.slice(0, 5));
+  assert.deepEqual([five.status, five.body.matchIds.length], [200, 5]);
+  // The cut-off passes and the tick runs: the admin's five stand (never topped up), and no more changes.
   await w.tick(d2.first - 2 * HOUR + MIN);
   assert.equal(w.kvJson(dselKey(c.body.code, d2.day)).matchIds.length, 5);
-  // Another day, unset at its cut-off: all of it, from the Oracle.
-  const d3 = DAYS.find((x) => x.date === "2025-12-14");
-  const late = await w.post("/darts/league/publish", { uid: "s1", code: c.body.code, day: d3.day, matchIds: ["worlds-2026-001"] });
-  assert.equal(late.status, 400);   // not a match of that day
-  await w.tick(d3.first - 2 * HOUR + MIN);
-  const auto = w.kvJson(dselKey(c.body.code, d3.day));
-  assert.deepEqual([auto.source, auto.matchIds.length], ["auto", d3.matches.length]);
-  const afterCut = await w.post("/darts/league/publish", { uid: "s1", code: c.body.code, day: d3.day, matchIds: auto.matchIds.slice(0, 2) });
-  assert.equal(afterCut.status, 409);   // 21: after the cut-off the day is fixed
+  assert.equal((await pub(all.slice(0, 2))).status, 409);
+  const after = await w.get(`/darts/league/${c.body.code}/day/${d2.day}/options?uid=s1`);
+  assert.deepEqual([after.body.canPublish, after.body.canSwap], [false, false]);
+  // No Oracle event, ever.
+  const events = (await w.get(`/darts/league/${c.body.code}/events?uid=s1`)).body.events;
+  assert.equal(events.filter((e) => /oracle/.test(e.type)).length, 0);
   const meta = w.kv.meta.get(dleagueKey(c.body.code));
   assert.deepEqual(meta, { event: "worlds", year: 2026 });
 });
@@ -502,24 +502,25 @@ test("darts cron: flag off does nothing; outside the window never polls; in the 
   assert.equal(w.calls.revisions, 4);
 });
 
-test("a day unset at its cut-off publishes in full then (each match once both its players are known); nothing before; picks open then", async () => {
+test("a day opens as its draw becomes known: each match as soon as both its players are known; picks for it open then; an unknown one can't be picked", async () => {
   const w = makeWorld();
   w.clock = Date.parse("2025-12-27T09:00:00Z");
   const c = await w.post("/darts/league", { uid: "g1", nickname: "Gil", event: "worlds", year: 2026 });
   const d30 = DAYS.find((x) => x.date === "2025-12-30");
-  const ids = (ms) => ms.map((m) => m.no).sort((a, b) => a - b);
-  // Partway through round 3, and well before the cut-off: nothing yet (the admin may still choose).
+  const r4 = d30.matches;
   await w.tick(Date.parse("2025-12-28T18:00:00Z"));
-  const early = await w.get(`/darts/league/${c.body.code}/day/${d30.day}?uid=g1`);
-  assert.deepEqual([early.body.selection, early.body.matches.length, early.body.canPublish], [null, 0, true]);
-  // The cut-off: every match of the day.
-  await w.tick(d30.first - 2 * HOUR + MIN);
+  const partial = await w.get(`/darts/league/${c.body.code}/day/${d30.day}?uid=g1`);
+  const knownNow = partial.body.matches.map((m) => m.no);
+  assert.ok(knownNow.length > 0 && knownNow.length < r4.length, `known ${knownNow.length} of ${r4.length}`);
+  assert.equal(partial.body.selection.source, "auto");
+  const m0 = partial.body.matches[0];
+  assert.equal((await w.post("/darts/pick", { uid: "g1", code: c.body.code, matchId: m0.id, a: 4, b: 2 })).status, 200);
+  const unknown = r4.find((m) => !knownNow.includes(m.no));
+  assert.equal((await w.post("/darts/pick", { uid: "g1", code: c.body.code, matchId: `worlds-2026-${String(unknown.no).padStart(3, "0")}`, a: 4, b: 2 })).status, 409);
+  await w.tick(Date.parse("2025-12-30T08:00:00Z"));
   const full = await w.get(`/darts/league/${c.body.code}/day/${d30.day}?uid=g1`);
-  assert.deepEqual([full.body.selection.source, ids(full.body.matches)], ["auto", ids(d30.matches)]);
-  const m0 = full.body.matches[0];
-  assert.equal((await w.post("/darts/pick", { uid: "g1", code: c.body.code, matchId: m0.id, a: m0.needSets, b: 0 })).status, 200);
-  const events = (await w.get(`/darts/league/${c.body.code}/events?uid=g1`)).body.events;
-  assert.ok(events.some((e) => e.type === "day_auto_published" && e.day === d30.day));
+  assert.deepEqual(full.body.matches.map((m) => m.no).sort((a, b) => a - b), r4.map((m) => m.no).sort((a, b) => a - b));
+  assert.ok(full.body.selection.version >= 2);
 });
 
 test("/sports: TENNIS_HOME=soon adds a Tennis placeholder after Darts (Oz colours, public names only) while every /tennis route stays off", async () => {
@@ -590,7 +591,7 @@ test("settle: a day settles provisionally on its first results (tables as it sta
   assert.equal(events.filter((e) => e.type === "day_settled" && e.day === d.day).length, 1);
 });
 
-test("21 · an automatic selection written before the cut-off (old rules) is never reported before the cut-off: hidden, the admin may set the day, it returns at the cut-off", async () => {
+test("Option A · an existing league's day published under the old rules stays open with its picks; the admin may change it until the cut-off", async () => {
   const w = makeWorld();
   w.clock = Date.parse("2025-12-09T12:00:00Z");
   await w.tick(w.clock);
@@ -598,26 +599,16 @@ test("21 · an automatic selection written before the cut-off (old rules) is nev
   const code = c.body.code;
   await w.post("/darts/join", { uid: "r2", code, nick: "Rob", nickname: "Rob" });
   const d1 = DAYS[0];
-  // As the 7 Dec server did for a short day: an "auto" selection days before the cut-off.
   const ids = d1.matches.filter((m) => !m.walkover).map((m) => `worlds-2026-${String(m.no).padStart(3, "0")}`);
   w.kv.store.set(dselKey(code, d1.day), JSON.stringify({ matchIds: ids, source: "auto", version: 1, publishedAt: new Date(w.clock).toISOString() }));
+  assert.equal((await w.post("/darts/pick", { uid: "r2", code, matchId: ids[0], a: 3, b: 0 })).status, 200);
   const view = await w.get(`/darts/league/${code}/day/${d1.day}?uid=r2`);
-  assert.deepEqual([view.body.selection, view.body.matches.length], [null, 0]);
+  assert.deepEqual([view.body.selection.source, view.body.matches.length, view.body.myPicks[ids[0]].a], ["auto", ids.length, 3]);
   const sum = await w.get(`/darts/league/${code}?uid=r1`);
-  assert.deepEqual([sum.body.days[0].published, sum.body.days[0].source], [false, null]);
-  assert.equal((await w.post("/darts/pick", { uid: "r2", code, matchId: ids[0], a: 3, b: 0 })).status, 409);
+  assert.deepEqual([sum.body.days[0].published, sum.body.days[0].source], [true, "auto"]);
   const opts = await w.get(`/darts/league/${code}/day/${d1.day}/options?uid=r1`);
-  assert.deepEqual([opts.body.canPublish, opts.body.selection], [true, null]);
-  // The admin sets all of them: a real publish (source admin), not "unchanged".
-  const pub = await w.post("/darts/league/publish", { uid: "r1", code, day: d1.day, matchIds: ids });
-  assert.deepEqual([pub.status, pub.body.source, pub.body.unchanged], [200, "admin", undefined]);
-  // Another league with a stale auto and no admin choice: it returns at the cut-off.
-  const c2 = await w.post("/darts/league", { uid: "q1", nickname: "Quin", event: "worlds", year: 2026 });
-  w.kv.store.set(dselKey(c2.body.code, d1.day), JSON.stringify({ matchIds: ids, source: "auto", version: 1, publishedAt: new Date(w.clock).toISOString() }));
-  w.clock = d1.first - 2 * HOUR - MIN;
-  assert.equal((await w.get(`/darts/league/${c2.body.code}/day/${d1.day}?uid=q1`)).body.selection, null);
-  await w.tick(d1.first - 2 * HOUR + MIN);
-  const after = await w.get(`/darts/league/${c2.body.code}/day/${d1.day}?uid=q1`);
-  assert.equal(after.body.selection.source, "auto");
-  assert.equal(after.body.matches.length, ids.length);
+  assert.deepEqual([opts.body.canPublish, opts.body.canSwap], [false, true]);
+  const kept = await w.post("/darts/league/publish", { uid: "r1", code, day: d1.day, matchIds: ids.slice(0, 2) });
+  assert.deepEqual([kept.status, kept.body.source], [200, "admin"]);
+  assert.equal((await w.get(`/darts/league/${code}/day/${d1.day}?uid=r2`)).body.myPicks[ids[0]].a, 3, "a kept match keeps its picks");
 });

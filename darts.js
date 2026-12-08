@@ -31,7 +31,8 @@ const darts = {
   day: {},            // `${code}:${day}` → day view
   table: {},          // `${code}:${day}` → table
   selDay: null,
-  leagueDay: null,    // the day League's Day table shows (football's ‹ Week N ›); null = the current day
+  leagueDay: null,
+  pending: {},        // `${code}:${matchId}` → { a, b, at }: picks this phone saved, until the server's copy shows them    // the day League's Day table shows (football's ‹ Week N ›); null = the current day
   tableTab: "tonight",
   matchOpen: null,    // match id
   tennisOpen: false,  // Home shows the tennis "soon" screen (1.12: no tennis gameplay)
@@ -210,9 +211,32 @@ async function dartsRefresh({ quiet = false } = {}) {
   if (dartsOwns(normaliseView(currentView))) render();
 }
 
+/** How long a pick this phone saved outranks a day read that doesn't show it yet (KV can lag a write by ~60s). */
+const PENDING_PICK_MS = 3 * 60_000;
+
+/**
+ * Put back any pick this phone has just saved that the server's copy doesn't show
+ * yet. Reads come from Cloudflare KV, which can lag a fresh write; without this a
+ * saved pick vanished from the screen (build 65, "Darts Test", 8 Dec 15:26).
+ */
+function mergePendingPicks(code, view) {
+  if (!view?.matches) return view;
+  const now = Date.now();
+  for (const m of view.matches) {
+    const k = `${code}:${m.id}`;
+    const p = darts.pending[k];
+    if (!p) continue;
+    const server = view.myPicks?.[m.id];
+    if (server && server.a === p.a && server.b === p.b) { delete darts.pending[k]; continue; }
+    if (now - p.at > PENDING_PICK_MS || m.locked) { delete darts.pending[k]; continue; }
+    view.myPicks = { ...(view.myPicks || {}), [m.id]: { ...(server || {}), a: p.a, b: p.b, ...(p.savedAt ? { savedAt: p.savedAt } : {}) } };
+  }
+  return view;
+}
+
 async function dartsLoadDay(code, day) {
   if (!code || day == null) return null;
-  const view = await api(`/darts/league/${code}/day/${day}?uid=${encodeURIComponent(uid())}`);
+  const view = mergePendingPicks(code, await api(`/darts/league/${code}/day/${day}?uid=${encodeURIComponent(uid())}`));
   darts.day[`${code}:${day}`] = view;
   return view;
 }
@@ -1011,12 +1035,16 @@ async function dartsLockIn(matchId) {
   if (!view || !sel || darts.busyMatch) return;
   const { a, b } = sel;
   const prev = view.myPicks?.[matchId];
-  view.myPicks = { ...(view.myPicks || {}), [matchId]: { a, b, savedAt: Date.now() } };
+  // Nothing looks saved until the server says so: the draft shows while saving.
+  darts.draft = { matchId, a, b };
   darts.busyMatch = matchId;
   render();
   try {
-    await api("/darts/pick", { uid: uid(), code, matchId, a, b });
-    view.myPicks[matchId] = { ...view.myPicks[matchId], savedAt: Date.now() };
+    const res = await api("/darts/pick", { uid: uid(), code, matchId, a, b });
+    if (!res || res.ok !== true) throw new Error("not saved");
+    const savedAt = Date.now();
+    view.myPicks = { ...(view.myPicks || {}), [matchId]: { a, b, savedAt } };
+    darts.pending[`${code}:${matchId}`] = { a, b, at: savedAt, savedAt };
     darts.draft = null;
     darts.matchOpen = null;
     darts.busyMatch = "";
@@ -1034,10 +1062,13 @@ async function dartsLockIn(matchId) {
     setTimeout(() => render(), savedMs + 50);
     return;
   } catch (error) {
-    view.myPicks = { ...view.myPicks };
+    // Never look saved: the last saved pick (if any) stands, the new choice stays as a draft to retry.
+    view.myPicks = { ...(view.myPicks || {}) };
     if (prev) view.myPicks[matchId] = prev; else delete view.myPicks[matchId];
     darts.draft = { matchId, a, b };
-    setFlash(error?.message || "That pick didn't save", "error");
+    // A lock or a removed match is a reason worth giving; anything else is just "try again".
+    const why = (error?.status === 403 || error?.status === 409) && error?.message ? ` — ${error.message}` : "";
+    setFlash(`Couldn't save your pick, try again${why}`, "error");
   }
   darts.busyMatch = "";
   render();

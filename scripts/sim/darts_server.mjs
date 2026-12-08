@@ -6,6 +6,7 @@
 //   set     the same morning, tonight set by Taff
 //   live    Sat 20 Dec 2025 19:20 UK — the afternoon settled, the evening in play
 //   prov    the evening's first result 2 minutes in (provisional, not yet final)
+//   asc     Sat 20 Dec 2025 10:40 UK — after the cut-off, before the 12:30 lock (App Store shots)
 //
 //   node scripts/sim/darts_server.mjs [admin|set|live|prov] [port] [stats] [tennis]
 // Demo data only: player names are last year's public results; the league and its
@@ -23,7 +24,7 @@ const STATS = process.argv.includes("stats");
 const MATES = ["Biggers", "Kav", "Duey", "Hoops", "Sully", "Rich", "Big Jim", "Gaz"];
 const D20 = DAYS.find((x) => x.date === "2025-12-20");
 const PROV_AT = (() => { const eve = Math.max(...D20.sessions); const ev = D20.matches.filter((m) => m.sessionStart === eve).sort((a, b) => a.end - b.end)[0]; return new Date(ev.end + DRAW_LAG_MS + 2 * MIN).toISOString(); })();
-const FROZEN = { admin: "2025-12-20T09:30:00Z", set: "2025-12-20T09:40:00Z", live: "2025-12-20T19:20:00Z", prov: PROV_AT }[STAGE];
+const FROZEN = { admin: "2025-12-20T09:30:00Z", set: "2025-12-20T09:40:00Z", live: "2025-12-20T19:20:00Z", prov: PROV_AT, asc: "2025-12-20T10:40:00Z" }[STAGE];
 
 const w = makeWorld();
 w.env.FIXTURES_URL = undefined;

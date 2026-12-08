@@ -4094,3 +4094,8 @@ body.view-home.tennis-soon .bottom-nav button.active { color: var(--t-header, #0
 .dk-change { margin-left: 4px; padding: 0; border: 0; background: none; color: #E2231A; font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; }
 /* 19 · a result still provisional: a small grey tag on the result and its points. */
 .dk-prov { display: inline-block; padding: 1px 6px; border-radius: 999px; background: #ECE9E3; color: #6B6760; font-size: .625rem; font-weight: 800; line-height: 1.4; letter-spacing: .02em; vertical-align: middle; }
+.dk-picker .picker-confirm .primary { background: #E2231A; border-color: #E2231A; border-bottom: 3px solid #A3140F; color: #fff; }
+.dk-picker .picker-confirm .secondary { border-color: #16181D; color: #16181D; }
+/* The card's tag sits in its bottom-right corner, so the names keep their room. */
+.dk-match { position: relative; }
+.dk-match .dk-side .dk-prov { position: absolute; right: 10px; bottom: 6px; }

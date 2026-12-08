@@ -527,7 +527,8 @@ function yourNightBar(code) {
   const date = (darts.summary[code]?.days || []).find((d) => d.day === darts.selDay)?.date;
   const ahead = date && date > ukToday();
   const nightText = t?.settled && night ? `${night.points} pts · ${night.placeLabel}`
-    : ahead ? `starts ${date === nextDate(ukToday()) ? "tomorrow" : dWeekday(date)}` : "not started";
+    : ahead ? `starts ${date === nextDate(ukToday()) ? "tomorrow" : dWeekday(date)}`
+    : (currentDayView()?.sessions || []).some((x) => x.locked) ? (t?.today?.provisional ? "in play · provisional" : "in play") : "not started";
   return `<button type="button" class="dk-night" data-view="league"><span class="dk-night-lb">${dEsc(`DAY ${dayNo(darts.selDay, code)}`)}</span><span>${dEsc(nightText)}</span><span class="dk-grow"></span>${tour ? `<span class="dk-night-place">${dEsc(ordinalD(tour.place, tour.tied))}</span><span class="dk-night-lb dk-night-tour">tournament</span><span class="dk-night-lb">›</span>` : ""}</button>`;
 }
 const ordinalD = (n, tied) => `${tied ? "=" : ""}${n}${["th", "st", "nd", "rd"][(n % 100 >= 11 && n % 100 <= 13) ? 0 : Math.min(n % 10, 4) % 4] || "th"}`;
@@ -796,7 +797,7 @@ function dartsPickerView() {
     <div class="dk-phead"><button type="button" class="dk-pback" data-darts-picker-close>‹ League</button><div class="dk-ptitle"><b>${dEsc(`Set ${label}'s matches`)}</b><span>${o ? dEsc(`${label} · ${ukDayLabel(o.date)} · ${dayRounds(o.matches)}`.toUpperCase()) : ""}</span></div></div>
     ${o ? `<div class="dk-pinfo">Every match counts unless you untick it. Publish by <b>${dEsc(ukTime(o.cutOffUtc))}</b>; picks lock at <b>${dEsc(ukTime(o.lockUtc))}</b>, the first session. Not set by then? Every match counts.</div>` : ""}
     <div class="dk-plist">${p.loading ? `<p class="view-loading is-pulsing">Loading the matches…</p>` : p.error ? `<p class="dk-error">${dEsc(p.error)}</p>` : sessions.join("")}</div>
-    <div class="dk-pbar"><div class="dk-pcount picker-counter"><strong>${dEsc(counter)}</strong><button type="button" class="dk-reset" data-darts-picker-reset>Tick all</button></div>
+    <div class="dk-pbar"><div class="dk-pcount"><strong>${dEsc(counter)}</strong><button type="button" class="dk-reset" data-darts-picker-reset>Tick all</button></div>
       <button type="button" class="dk-cta" data-darts-set${ready && !p.busy ? "" : " disabled"}>${amending ? "Update line-up" : "Publish to league"}</button></div>
     ${confirm}
   </div>`;

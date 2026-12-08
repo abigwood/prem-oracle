@@ -4108,3 +4108,8 @@ body.view-home.tennis-soon .bottom-nav button.active { color: var(--t-header, #0
   .pk-card:not(.is-open) .pk-when .pick-row-date, .pk-card:not(.is-open) .pk-when .pick-row-time { line-height: 1.15; }
   .pk-card:not(.is-open) .pk-when .pk-label { line-height: 1.1; }
 }
+/* 22 · football's ‹ Day N › stepper (same sizes and disabled state), in darts colours. */
+.dk-round-nav { padding-left: 0; padding-right: 0; }
+.dk-round-nav .round-nav-btn:not(:disabled) { background: #EDE9E2; color: #16181D; }
+.dk-round-nav .round-nav-label { color: #16181D; }
+.dk-tbody .past-week-links { margin-top: 6px; }

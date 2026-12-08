@@ -197,8 +197,8 @@ test("admin: 'Set Day N's matches' on League and My Picks alike before the cut-o
   seeded(d3, day({ canSwap: true }), { code: "DDDDDD", name: "Oche Club", isAdmin: true, owner: "me" });
   assert.match(d3.dartsPicksView(), btn);
   assert.match(d3.dartsLeagueView(), btn);
-  const { d: d4 } = sandbox({ view: "picks", now: Date.parse("2099-12-12T10:31:00Z") });
-  seeded(d4, day({ canSwap: true }), { code: "DDDDDD", name: "Oche Club", isAdmin: true, owner: "me" });
+  const { d: d4 } = sandbox({ view: "picks" });
+  seeded(d4, day({ canSwap: false, canPublish: false }), { code: "DDDDDD", name: "Oche Club", isAdmin: true, owner: "me" });   // the server: past the cut-off
   assert.doesNotMatch(d4.dartsPicksView(), /data-darts-picker=/);
 });
 
@@ -282,9 +282,15 @@ test("day numbers: tabs 'DAY N' over 'Fri 11 Dec' over the state; the lock bar n
   d.darts.summary.DDDDDD.days[1] = { ...d.darts.summary.DDDDDD.days[1], published: false };
   assert.match(d.dartsPicksView(), /DAY 2<\/span><b>Sat 12 Dec<\/b><span>Not set yet<\/span>/);
   d.darts.tableTab = "tonight";
+  // 22: League is on the CURRENT day (Day 1, Thu 10 Dec) even though My Picks was browsed to Day 2.
+  d.darts.day["DDDDDD:1"] = day({ day: 1, dayNumber: 1, date: "2026-12-11" });
   const league = d.dartsLeagueView();
-  assert.match(league, /data-darts-tab="tonight"[^>]*>Day 2</);
-  assert.match(league, /<p class="dk-tsub">Day 2 · Sat 12 Dec<\/p>/);
+  assert.match(league, /data-darts-tab="tonight"[^>]*>Day 1</);
+  assert.match(league, /<span class="round-nav-label">Day 1 · Fri 11 Dec<\/span>/);
+  assert.match(league, /data-darts-step="-1" disabled/);
+  assert.match(league, /data-darts-step="1" disabled/);
+  assert.match(league, /Day 1 is live ›/);
+  assert.doesNotMatch(league, /Day 2 is live|Picks lock Sat/);
   // Days of play: the server's dayNumber, not the calendar (25 Dec is not a day).
   d.darts.summary.DDDDDD.days = [{ day: 17, dayNumber: 14, date: "2026-12-27", settled: true, published: true }];
   d.darts.table["DDDDDD:17"] = { podium: [{ place: 1, nick: "Adam", points: 9 }] };
@@ -429,4 +435,38 @@ test("19 · a provisional result: a small grey 'provisional' tag on the card's r
   const { d: d2 } = sandbox({ view: "picks" });
   seeded(d2);
   assert.equal(d2.dartsSessionLive(), false);
+});
+
+test("22 · League's Day table: football's ‹ Day N · date › stepper over the days of play — back to a finished day (its final table, movement, 🏆 Day N podium ›), forward no further than the current day; Tournament has none", () => {
+  const { d, ctx } = sandbox({ view: "league", now: Date.parse("2026-12-13T09:00:00Z") });
+  seeded(d);
+  d.darts.summary.DDDDDD.days = [
+    { day: 1, dayNumber: 1, date: "2026-12-11", settled: true, published: true },
+    { day: 2, dayNumber: 2, date: "2026-12-12", settled: true, published: true },
+    { day: 3, dayNumber: 3, date: "2026-12-13", settled: false, published: true },
+  ];
+  d.darts.summary.DDDDDD.members = [{ uid: "me", nick: "Adam" }, { uid: "o1", nick: "Biggers" }];
+  d.darts.selDay = 3;
+  d.darts.day["DDDDDD:3"] = day({ day: 3, dayNumber: 3, date: "2026-12-13" });
+  d.darts.tableTab = "tonight";
+  let html = d.dartsLeagueView();
+  assert.match(html, /<span class="round-nav-label">Day 3 · today<\/span>/);
+  assert.match(html, /data-darts-step="-1" aria-label="Previous day"/);
+  assert.match(html, /data-darts-step="1" disabled/);
+  // Back one: Day 2, settled — final table with movement and the podium link.
+  d.darts.leagueDay = 2;
+  d.darts.table["DDDDDD:2"] = { settled: true, today: { rows: [{ uid: "o1", nick: "Biggers", points: 7, placeLabel: "1" }, { uid: "me", nick: "Adam", points: 5, placeLabel: "2" }] } };
+  d.darts.day["DDDDDD:2"] = day({ day: 2, dayNumber: 2, date: "2026-12-12",
+    sessions: [{ session: "A", locked: true }, { session: "E", locked: true }],
+    matches: [{ id: "a", session: "A", status: "final" }, { id: "e", session: "E", status: "final" }],
+    myPicks: { a: { points: 5 }, e: { points: 0 } }, mates: { a: [{ uid: "o1", points: 2 }], e: [{ uid: "o1", points: 5 }] } });
+  html = d.dartsLeagueView();
+  assert.match(html, /<span class="round-nav-label">Day 2 · Sat 12 Dec · settled<\/span>/);
+  assert.match(html, /data-darts-step="1" aria-label="Next day"/);
+  assert.match(html, /Biggers.*▲1.*7/s);      // overtook Adam in the evening session
+  assert.match(html, /Adam \(you\).*▼1.*5/s);
+  assert.match(html, /🏆 Day 2 podium ›/);
+  // Tournament: no stepper.
+  d.darts.tableTab = "tournament";
+  assert.doesNotMatch(d.dartsLeagueView(), /round-nav-d/);
 });

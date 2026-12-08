@@ -187,7 +187,8 @@ export const dayNumberOf = (data, day) => (data.days.indexOf(day) + 1) || null;
 /** The admin may set (or change) the day: before the cut-off unpublished; until the lock once set. */
 function adminCanSet(S, rule, sel, co, lockUtc, nowMs) {
   if (rule.mode === "admin") return { canPublish: !sel && !!co && nowMs < Date.parse(co.cutOffUtc), canSwap: !!sel && !!lockUtc && nowMs < Date.parse(lockUtc) };
-  if (trims(S, rule)) return { canPublish: !sel && !!co && nowMs < Date.parse(co.cutOffUtc), canSwap: !!sel && !!lockUtc && nowMs < Date.parse(lockUtc) };
+  // Darts: set or changed only until the cut-off (then the day is fixed).
+  if (trims(S, rule)) { const open = !!co && nowMs < Date.parse(co.cutOffUtc); return { canPublish: !sel && open, canSwap: !!sel && open }; }
   return { canPublish: false, canSwap: false };
 }
 
@@ -455,6 +456,8 @@ async function publishTrimmed(S, env, league, day, ms, lockUtc, prev, body, uid,
     await recordEvent(S, env, league.code, "day_published", day, { by: uid, matchIds: ids, notify: ["members"] }, nowMs);
     return deps.json({ ok: true, day, matchIds: sel.matchIds, source: sel.source, version: sel.version }, 200, env);
   }
+  const co2 = S.cutOff(ms, lockUtc);
+  if (nowMs >= Date.parse(co2.cutOffUtc)) return deps.json({ error: "the cut-off has passed; the day's matches are fixed", cutOffUtc: co2.cutOffUtc }, 409, env);
   const removed = prev.matchIds.filter((id) => !ids.includes(id));
   const added = ids.filter((id) => !prev.matchIds.includes(id));
   if (!removed.length && !added.length) return deps.json({ ok: true, unchanged: true, day, matchIds: prev.matchIds, source: prev.source, version: prev.version }, 200, env);

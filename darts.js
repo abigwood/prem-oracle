@@ -31,6 +31,7 @@ const darts = {
   day: {},            // `${code}:${day}` → day view
   table: {},          // `${code}:${day}` → table
   selDay: null,
+  leagueDay: null,    // the day League's Day table shows (football's ‹ Week N ›); null = the current day
   tableTab: "tonight",
   matchOpen: null,    // match id
   tennisOpen: false,  // Home shows the tennis "soon" screen (1.12: no tennis gameplay)
@@ -135,6 +136,7 @@ const dartsLeague = () => (darts.me?.leagues || []).find((l) => l.code === darts
 function setDartsLeague(code) {
   try { localStorage.setItem(DARTS_LEAGUE_KEY, code); } catch { /* none */ }
   darts.selDay = null;
+  darts.leagueDay = null;
   darts.matchOpen = null;
 }
 
@@ -232,7 +234,62 @@ function dartsOnNavigate(view) {
   if (view === "home") { loadSports(); return; }
   darts.tennisOpen = false;
   darts.matchOpen = null;
+  // Each visit to a darts tab starts on the current day (the first day with play
+  // still to settle) — a day browsed earlier on My Picks never carries over.
+  const code = dartsCode();
+  const summary = code ? darts.summary[code] : null;
+  darts.leagueDay = null;
+  if (summary?.days?.length) {
+    const cur = pickTonight(summary.days);
+    if (cur !== darts.selDay) {
+      darts.selDay = cur;
+      if (!darts.day[`${code}:${cur}`]) Promise.all([dartsLoadDay(code, cur), dartsLoadTables(code)]).then(() => render(), () => render());
+    }
+  }
   if (!darts.me || Date.now() - darts.loadedAt > 30_000) dartsRefresh({ quiet: !!darts.me });
+}
+
+/** The current day of play for a league: the first with play still to settle (pickTonight). */
+const currentDayOf = (code = dartsCode()) => { const s = darts.summary[code]; return s?.days?.length ? pickTonight(s.days) : null; };
+
+/** Step League's Day table to the previous / next day of play (never past the current day). */
+function dartsLeagueStep(dir) {
+  const code = dartsCode();
+  const days = (darts.summary[code]?.days || []).map((d) => d.day);
+  const cur = currentDayOf(code);
+  const at = days.indexOf(darts.leagueDay ?? cur);
+  const to = days[at + dir];
+  if (to == null || (dir > 0 && days.indexOf(to) > days.indexOf(cur))) return;
+  darts.leagueDay = to === cur ? null : to;
+  render();
+  const need = [];
+  if (!darts.table[`${code}:${to}`]) need.push(api(`/darts/league/${code}/table?uid=${encodeURIComponent(uid())}&day=${to}`).then((t) => { darts.table[`${code}:${to}`] = t; }));
+  if (!darts.day[`${code}:${to}`]) need.push(dartsLoadDay(code, to));
+  if (need.length) Promise.all(need).then(() => render(), () => render());
+}
+
+/**
+ * A settled day's movement, as football's week table: each player's place before
+ * the day's last session that has results, against their place now (▲ / ▼ / –).
+ */
+function dayMovement(rows, view) {
+  const out = new Map();
+  if (!rows?.length || !view?.matches?.length) return out;
+  const done = (m) => m.status === "final" || m.status === "walkover";
+  const sessions = (view.sessions || []).map((x) => x.session).filter((sid) => view.matches.some((m) => m.session === sid && done(m)));
+  const last = sessions[sessions.length - 1];
+  if (!last) return out;
+  const late = new Map();
+  for (const m of view.matches.filter((x) => x.session === last)) {
+    for (const r of Array.isArray(view.mates?.[m.id]) ? view.mates[m.id] : []) late.set(r.uid, (late.get(r.uid) || 0) + (r.points || 0));
+    const mine = view.myPicks?.[m.id];
+    if (mine?.points) late.set(uid(), (late.get(uid()) || 0) + mine.points);
+  }
+  const rank = (list) => { const m = new Map(); const sorted = [...list].sort((a, b) => b.pts - a.pts); sorted.forEach((r) => m.set(r.uid, 1 + sorted.filter((x) => x.pts > r.pts).length)); return m; };
+  const now = rank(rows.map((r) => ({ uid: r.uid, pts: r.points })));
+  const before = rank(rows.map((r) => ({ uid: r.uid, pts: r.points - (late.get(r.uid) || 0) })));
+  for (const r of rows) out.set(r.uid, (before.get(r.uid) ?? 0) - (now.get(r.uid) ?? 0));
+  return out;
 }
 
 // --- shared bits ------------------------------------------------------------
@@ -299,9 +356,8 @@ function picksMade(view) {
  * with the current selection ticked.
  */
 function dartsAdminButton(view, league) {
-  if (!league?.isAdmin || !view || !view.cutOffUtc || Date.now() >= Date.parse(view.cutOffUtc)) return "";
-  // The server says whether the day can still be set (its clock, not the phone's).
-  if (!(view.canPublish || (view.selection && view.canSwap !== false))) return "";
+  // The server says whether the day can still be set or changed (its clock, not the phone's): until the cut-off.
+  if (!league?.isAdmin || !view || !(view.canPublish || view.canSwap)) return "";
   return `<button type="button" class="dk-admin-cta" data-darts-picker="${view.day}"><span class="dk-admin-main">${dEsc(`Set ${dayName(view)}'s matches`)}</span><span class="dk-admin-sub">${dEsc(ukDayLabel(view.date))} · publish by ${dEsc(ukTime(view.cutOffUtc))}</span></button>`;
 }
 
@@ -662,11 +718,18 @@ function podiumsHtml(code) {
 function dartsLeagueView() {
   const code = dartsCode();
   const league = dartsLeague();
-  const view = currentDayView();
-  const t = darts.table[`${code}:${darts.selDay}`];
+  const cur = currentDayOf(code) ?? darts.selDay;
+  // The current day's own view — never a day browsed on My Picks (that showed Day 2 for Day 1).
+  const view = darts.day[`${code}:${cur}`] || null;
+  if (!view && cur != null && code) dartsLoadDay(code, cur).then(() => render(), () => {});
+  const shown = darts.leagueDay ?? cur;
+  const shownView = darts.day[`${code}:${shown}`] || null;
+  const shownDay = (darts.summary[code]?.days || []).find((d) => d.day === shown) || null;
+  const t = darts.table[`${code}:${shown}`];
   const latest = darts.table[`${code}:latest`];
   const tab = darts.tableTab;
-  const pills = [["tonight", view ? dayName(view) : "Today"], ["tournament", "Tournament"], ["podiums", "Podiums"]].map(([k, label]) =>
+  const curDay = (darts.summary[code]?.days || []).find((d) => d.day === cur);
+  const pills = [["tonight", `Day ${Number.isInteger(curDay?.dayNumber) ? curDay.dayNumber : dayNo(cur, code)}`], ["tournament", "Tournament"], ["podiums", "Podiums"]].map(([k, label]) =>
     `<button type="button" class="dk-tab${tab === k ? " is-on" : ""}" data-darts-tab="${k}" aria-pressed="${tab === k}">${label}</button>`).join("");
   let body = "";
   if (tab === "podiums") body = podiumsHtml(code);
@@ -678,10 +741,23 @@ function dartsLeagueView() {
     if (latest?.champion?.length) body = `<div class="dk-champ">🏆 Champion: ${latest.champion.map((c) => dEsc(c.nick)).join(" & ")}</div>${body}`;
   } else {
     const rows = t?.today?.rows || [];
-    const sub = view ? `<p class="dk-tsub">${dEsc(`${dayName(view)} · ${ukDayLabel(view.date)}`)}${t?.today?.provisional ? ` <span class="dk-prov">provisional</span>` : ""}</p>` : "";
-    const head = `${sub}<div class="dk-thead"><span class="dk-tpos">#</span><span class="dk-tname">PLAYER</span><span class="dk-tmove"></span><span class="dk-tpts">PTS</span></div>`;
-    body = rows.length && t?.settled ? `${head}${tableRows(rows, "points", false)}`
-      : `${head}${tableRows(zeroRows(code, "points"), "points", false)}<p class="dk-empty">${dEsc(`${view ? dayName(view) : "Today"}'s`)} table starts at 0 for everyone and fills in as the matches finish.</p>`;
+    // Football's ‹ Week N › row: back through the days of play, forward to the current day.
+    const days = (darts.summary[code]?.days || []).map((d) => d.day);
+    const at = days.indexOf(shown);
+    const no = Number.isInteger(shownDay?.dayNumber) ? shownDay.dayNumber : dayNo(shown, code);
+    const isCur = shown === cur;
+    const date = shownDay?.date || shownView?.date;
+    const final = !!shownDay?.settled && !shownDay?.provisional && !!t?.settled && !t?.today?.provisional;
+    const label = `Day ${no} · ${isCur ? (date === ukToday() ? "today" : (date ? ukDayLabel(date) : "")) : (date ? ukDayLabel(date) : "")}${!isCur && final ? " · settled" : ""}`;
+    const nav = `<div class="round-nav-d dk-round-nav"><button type="button" class="round-nav-btn" data-darts-step="-1"${at > 0 ? "" : " disabled"} aria-label="Previous day">‹</button>
+        <span class="round-nav-label">${dEsc(label)}${t?.today?.provisional ? ` <span class="dk-prov">provisional</span>` : ""}</span>
+        <button type="button" class="round-nav-btn" data-darts-step="1"${isCur || at < 0 ? " disabled" : ""} aria-label="Next day">›</button></div>`;
+    const mv = final ? dayMovement(rows, shownView) : null;
+    const head = `<div class="dk-thead"><span class="dk-tpos">#</span><span class="dk-tname">PLAYER</span><span class="dk-tmove"></span><span class="dk-tpts">PTS</span></div>`;
+    const podium = final ? `<div class="past-week-links"><button type="button" class="podium-link-d is-board" data-darts-tab="podiums" aria-label="${dEsc(`Day ${no} podium`)}"><span aria-hidden="true">🏆 Day ${no} podium ›</span></button></div>` : "";
+    body = rows.length && t?.settled
+      ? `${nav}${head}${tableRows(rows.map((r) => ({ ...r, move: mv ? (mv.get(r.uid) > 0 ? "up" : mv.get(r.uid) < 0 ? "down" : "same") : null, moveBy: mv?.get(r.uid) ?? 0 })), "points", !!mv)}${podium}`
+      : `${nav}${head}${tableRows(zeroRows(code, "points"), "points", false)}<p class="dk-empty">${dEsc(`Day ${no}'s`)} table starts at 0 for everyone and fills in as the matches finish.</p>`;
   }
   const left = view ? (view.matches || []).filter((m) => !view.myPicks?.[m.id] && !m.locked && !m.void).length : 0;
   const cta = dartsAdminButton(view, league) || dartsLiveBar(view) || (left ? `<button type="button" class="dk-admin-cta" data-view="picks"><span class="dk-admin-main">Pick ${left} more ${left === 1 ? "match" : "matches"}</span><span class="dk-admin-sub">${dEsc(view ? `${ukDayLabel(view.date)} · ${dayRounds(view.matches)}` : "")}</span></button>` : "");
@@ -1048,6 +1124,7 @@ document.addEventListener("click", (event) => {
     Promise.all([dartsLoadDay(dartsCode(), darts.selDay), dartsLoadTables(dartsCode())]).then(() => render(), () => render());
     return;
   }
+  if ((el = on("[data-darts-step]"))) { stop(); dartsLeagueStep(Number(el.dataset.dartsStep)); return; }
   if ((el = on("[data-darts-tab]"))) { stop(); darts.tableTab = el.dataset.dartsTab; render(); if (darts.tableTab === "podiums") loadPodiums(); return; }
   if ((el = on("[data-darts-podium]"))) { stop(); loadPodiums(); return; }
   if ((el = on("[data-darts-picker]"))) { stop(); openDartsPicker(Number(el.dataset.dartsPicker)); return; }

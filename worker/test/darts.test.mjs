@@ -402,7 +402,7 @@ test("replay: Wikipedia — the revision checked first, the page re-parsed only 
 
 // ── leagues, flags, settings ─────────────────────────────────────────────
 
-test("leagues: no matches-a-day setting — a perDay from builds 61–63 is accepted and ignored; the admin sets 1 to all of a day before the cut-off, changes it until the lock", async () => {
+test("leagues: no matches-a-day setting — a perDay from builds 61–63 is accepted and ignored; the admin sets 1 to all of a day before the cut-off, and may change it until then", async () => {
   const w = makeWorld();
   w.clock = Date.parse("2025-12-09T12:00:00Z");
   await w.tick(w.clock);
@@ -440,7 +440,7 @@ test("leagues: no matches-a-day setting — a perDay from builds 61–63 is acce
   const auto = w.kvJson(dselKey(c.body.code, d3.day));
   assert.deepEqual([auto.source, auto.matchIds.length], ["auto", d3.matches.length]);
   const afterCut = await w.post("/darts/league/publish", { uid: "s1", code: c.body.code, day: d3.day, matchIds: auto.matchIds.slice(0, 2) });
-  assert.equal(afterCut.status, 200);   // still before the lock: the admin may change the day
+  assert.equal(afterCut.status, 409);   // 21: after the cut-off the day is fixed
   const meta = w.kv.meta.get(dleagueKey(c.body.code));
   assert.deepEqual(meta, { event: "worlds", year: 2026 });
 });

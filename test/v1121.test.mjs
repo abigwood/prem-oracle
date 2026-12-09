@@ -91,3 +91,30 @@ test("1.12.1 · 6 — share/export picture cards, football and darts: no '(you)'
   // In-app: still "(you)" on the darts table, and football's sr-only "(you)".
   assert.match(sourceIn(DARTS, "tableRows"), /\(you\)/);
 });
+
+test("1.12.1 · 7 — share cards with short tables: rows grow to 140px, then the card gets shorter (never below square) and what's left is split above and below; a table that fills the frame is as before", async () => {
+  const { load } = await import("./harness.mjs");
+  const made = [];
+  const ctx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : k === "measureText" ? (s) => ({ width: String(s).length * 12 }) : k === "createLinearGradient" ? () => ({ addColorStop() {} }) : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
+  const document = { createElement: () => { const c = { width: 0, height: 0, getContext: () => ctx }; made.push(c); return c; } };
+  const b = load(["CARD_W", "CARD_PAD", "CARD_W_PX", "CARD_H_PX", "CARD_H_45", "CARD_H_SQUARE", "CARD", "CARD_TYPE_FLOOR", "CARD_GAP", "TEAM_MARKERS", "TEAM_CODES",
+    "cardFont", "fitText", "ellipsise", "drawFitted", "roundedRect", "cardCanvas", "teamInitials", "teamCode", "drawCardCrest", "roundTag",
+    "RESULT_CARD", "RESULT_45", "BADGE_STYLE", "drawCardBadge", "drawSlimFooter", "drawCardSlimHead", "resultCardLayout", "shortCardHeight", "finalScore",
+    "drawResultCard", "CARD_PICKS_WASH", "drawRevealCard", "BOARD_GOLD", "drawBoardCard"], { document, inviteLinkFor: (c) => `https://x/?league=${c}` });
+  const names = (n) => Array.from({ length: n }, (_, i) => `Mate ${i + 1}`);
+  const board = (n) => { b.drawBoardCard({ league: { name: "L", code: "AAAAAA" }, kind: "season", tag: "SEASON", sub: "SEASON", rows: names(n).map((nick, i) => ({ pos: String(i + 1), nick, leader: !i, mv: 0, pts: 100 - i })) }); return made.at(-1).height; };
+  const result = (n) => { b.drawResultCard({ league: { name: "L", code: "AAAAAA" }, fixture: { player1: "Arsenal", player2: "Chelsea", matchday: 1, result: [1, 0] }, model: { rows: names(n).map((nick) => ({ nick, p1: 1, p2: 0, pts: 5, exact: true })), summary: "" } }); return made.at(-1).height; };
+  const picks = (n) => { const rows = names(n).map((nick) => ({ nick, p1: 1, p2: 0 })); b.drawRevealCard({ league: { name: "L", code: "AAAAAA", weekLabel: "Matchweek 1" }, fixture: { id: "f", player1: "Arsenal", player2: "Chelsea", total: n, rows } }, rows); return made.at(-1).height; };
+  // A short table: a shorter card, down to square, never an empty band.
+  assert.equal(board(3), 1080);
+  assert.equal(picks(3), 1080);
+  assert.equal(result(3), 1086);   // 4:5 → as tall as three 180px rows need
+  assert.ok(board(6) < 1920 && board(6) > 1080);
+  // A table that fills the frame: exactly as before (1920; the result card 4:5).
+  for (const n of [12, 20]) { assert.equal(board(n), 1920); assert.equal(picks(n), 1920); }
+  assert.equal(result(7), 1350);
+  assert.equal(result(20), 1350);
+  const DARTS = readFileSync(new URL("../darts.js", import.meta.url), "utf8");
+  assert.match(DARTS, /const H = fullRow < ROW \? DCARD_H : Math\.max\(1080, Math\.min\(DCARD_H,/, "the darts table card");
+  assert.match(DARTS, /const H = fullRow < ROW \? DCARD_H_45 : Math\.max\(1080, Math\.min\(DCARD_H_45,/, "the darts match card");
+});

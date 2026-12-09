@@ -258,7 +258,7 @@ function recorder() {
   }, { get: (t, k) => (k in t ? t[k] : state[k]), set: (t, k, v) => { state[k] = v; return true; } });
   return { canvas: { width: 0, height: 0, getContext: () => ctx, toDataURL: () => "data:image/png;base64,AAAA" }, marks, fills };
 }
-const CARD_NAMES = ["CARD_H_45", "drawResultCard", "resultCardLayout", "drawCardCrest", "drawCardBadge", "drawSlimFooter", "RESULT_CARD", "BADGE_STYLE",
+const CARD_NAMES = ["CARD_H_45", "drawResultCard", "resultCardLayout", "shortCardHeight", "CARD_H_SQUARE", "drawCardCrest", "drawCardBadge", "drawSlimFooter", "RESULT_CARD", "BADGE_STYLE",
   "cardCanvas", "drawFitted", "fitText", "ellipsise", "roundedRect", "cardFont", "CARD", "CARD_W", "CARD_W_PX", "CARD_H_PX", "CARD_PAD",
   "CARD_GAP", "CARD_TYPE_FLOOR", "finalScore", "teamCode", "teamInitials", "RESULT_45"];
 
@@ -292,7 +292,7 @@ test("build 41 · 15: the result card — purple, slim header 'League · MW23 ·
 });
 
 test("build 41 · 15: one card up to 22 players, two columns above — never a second image", () => {
-  const b = load(["resultCardLayout", "RESULT_CARD", "CARD_W", "CARD_PAD"]);
+  const b = load(["resultCardLayout", "shortCardHeight", "CARD_H_SQUARE", "CARD_H_45", "RESULT_CARD", "CARD_W", "CARD_PAD"]);
   assert.equal(b.resultCardLayout(22, 258, 1742).columns, 1);
   assert.equal(b.resultCardLayout(23, 258, 1742).columns, 2);
   assert.equal(b.resultCardLayout(40, 258, 1742).perColumn, 20);

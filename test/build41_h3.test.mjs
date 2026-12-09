@@ -31,7 +31,7 @@ function recorder() {
   }, { get: (t, k) => (k in t ? t[k] : state[k]), set: (t, k, v) => { state[k] = v; return true; } });
   return { canvas: { width: 0, height: 0, getContext: () => ctx, toDataURL: () => "data:image/png;base64,AAAA" }, marks, fills };
 }
-const DRAW = ["drawCardSlimHead", "roundTag", "drawCardCrest", "drawCardBadge", "drawSlimFooter", "resultCardLayout", "RESULT_CARD", "BADGE_STYLE",
+const DRAW = ["drawCardSlimHead", "roundTag", "drawCardCrest", "drawCardBadge", "drawSlimFooter", "resultCardLayout", "shortCardHeight", "CARD_H_SQUARE", "CARD_H_45", "RESULT_CARD", "BADGE_STYLE",
   "cardCanvas", "drawFitted", "fitText", "ellipsise", "roundedRect", "cardFont", "CARD", "CARD_W", "CARD_W_PX", "CARD_H_PX", "CARD_PAD",
   "CARD_GAP", "CARD_TYPE_FLOOR", "CARD_PICKS_WASH", "BOARD_GOLD"];
 function box(names, stubs = {}) {
@@ -96,7 +96,7 @@ test("build 41 · 8: rows come from the round's own reveal (every eligible pick,
 // --- 15 · the result card fills the frame ------------------------------------------------
 
 test("build 41 · 15 tidy: the result card's rows grow to fill the frame (14 players: no empty band), capped for a small league", () => {
-  const b = load(["resultCardLayout", "RESULT_CARD", "CARD_W", "CARD_PAD"]);
+  const b = load(["resultCardLayout", "shortCardHeight", "CARD_H_SQUARE", "CARD_H_45", "RESULT_CARD", "CARD_W", "CARD_PAD"]);
   const [top, bottom] = [258, 1742];
   const fourteen = b.resultCardLayout(14, top, bottom);
   assert.ok(fourteen.rowH * 14 >= (bottom - top) * 0.95, `14 rows fill the card (${fourteen.rowH * 14} of ${bottom - top})`);

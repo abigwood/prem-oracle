@@ -1582,14 +1582,19 @@ function dCardFooter(ctx, y, code) {
 
 /** A table card: the Day table or the Tournament table, every member, rank order. */
 function drawDartsTableCard({ league, code, title, rows, key, showMove }) {
-  const { canvas, ctx } = cardCanvas(DCARD_H, { background: DCARD.bg });
-  dCardHeader(ctx, league, title);
-  // Football's table: rows fill the room (up to a roomy 110px), the table centred in what's left.
+  // Football's table: rows fill the room (up to a roomy 140px), the table centred in what's left.
+  // v1.12.1 · 7: a short table makes a shorter card (down to square) rather than an empty band.
   const headH = 56;
-  const room = DCARD_H - DCARD_FOOT_H - 28 - (DCARD_HEAD_H + 40);
-  const rowH = Math.max(32, Math.min(110, Math.floor((room - headH) / Math.max(1, rows.length))));
+  const ROW = 140;
+  const n = Math.max(1, rows.length);
+  const fullRow = Math.max(32, Math.min(ROW, Math.floor((DCARD_H - DCARD_FOOT_H - 28 - (DCARD_HEAD_H + 40) - headH) / n)));
+  const H = fullRow < ROW ? DCARD_H : Math.max(1080, Math.min(DCARD_H, DCARD_HEAD_H + 40 + headH + n * ROW + 28 + DCARD_FOOT_H));
+  const { canvas, ctx } = cardCanvas(H, { background: DCARD.bg, height: H });
+  dCardHeader(ctx, league, title);
+  const room = H - DCARD_FOOT_H - 28 - (DCARD_HEAD_H + 40);
+  const rowH = Math.max(32, Math.min(ROW, Math.floor((room - headH) / n)));
   const top = DCARD_HEAD_H + 40 + Math.max(0, Math.round((room - headH - rowH * rows.length) / 2));
-  const type = Math.max(18, Math.round(rowH * 0.42));
+  const type = Math.min(48, Math.max(18, Math.round(rowH * 0.42)));
   ctx.fillStyle = DCARD.muted;
   ctx.font = dFont(900, 24);
   ctx.fillText("#", DCARD_PAD + 8, top + 36);
@@ -1622,7 +1627,7 @@ function drawDartsTableCard({ league, code, title, rows, key, showMove }) {
     ctx.fillText(String(r[key]), DCARD_W - DCARD_PAD - 16, base);
     ctx.textAlign = "left";
   });
-  dCardFooter(ctx, DCARD_H - DCARD_FOOT_H, code);
+  dCardFooter(ctx, H - DCARD_FOOT_H, code);
   return canvas;
 }
 
@@ -1668,7 +1673,12 @@ function drawDartsPodiumCard({ league, code, title, podium }) {
 
 /** A match: the players and the result in sets, then everyone's pick and points (4:5, as football's result card). */
 function drawDartsMatchCard({ league, code, dayLine, match, rows }) {
-  const H = DCARD_H_45;
+  // v1.12.1 · 7: rows to 130px; a short list makes a shorter card (down to square), never an empty band.
+  const ROW = 130;
+  const n = Math.max(1, rows.length);
+  const listTop = DCARD_HEAD_H + 90 + 110;
+  const fullRow = Math.max(40, Math.min(ROW, Math.floor((DCARD_H_45 - 150 - 20 - listTop) / n)));
+  const H = fullRow < ROW ? DCARD_H_45 : Math.max(1080, Math.min(DCARD_H_45, listTop + n * ROW + 20 + 150));
   const { canvas, ctx } = cardCanvas(H, { background: DCARD.bg, height: H });
   dCardHeader(ctx, league, `${dayLine} · ${ROUND_NAMES[match.round] || ""}`);
   const done = match.status === "final";
@@ -1684,10 +1694,11 @@ function drawDartsMatchCard({ league, code, dayLine, match, rows }) {
   ctx.font = dFont(800, 26);
   ctx.fillText(done ? `${match.provisional ? "Result (provisional)" : "Final"} · in sets` : `First to ${match.needSets} sets`, DCARD_W / 2, midY + 60);
   ctx.textAlign = "left";
-  const top = midY + 110;
   const bottom = H - 150 - 20;
-  const rowH = Math.max(40, Math.min(110, Math.floor((bottom - top) / Math.max(1, rows.length))));
-  const type = Math.max(20, Math.round(rowH * 0.36));
+  const rowH = Math.max(40, Math.min(ROW, Math.floor((bottom - (midY + 110)) / n)));
+  // Whatever a short list leaves is split above and below it.
+  const top = midY + 110 + Math.max(0, Math.floor((bottom - (midY + 110) - rowH * n) / 2));
+  const type = Math.min(44, Math.max(20, Math.round(rowH * 0.36)));
   rows.forEach((r, i) => {
     const y = top + i * rowH;
     ctx.fillStyle = i % 2 ? DCARD.rowAlt : DCARD.row;

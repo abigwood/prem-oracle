@@ -278,11 +278,13 @@ test("build 41 · 15: the result card — purple, slim header 'League · MW23 ·
   assert.ok(fills.some((f) => f.fill === "#38003C"), "the header");
   assert.ok(fills.some((f) => f.fill === "#00FF87" && f.h === 8), "the green bar");
   for (const t of ["Sports Media Prem", "MW23 · FT", "2 – 0", "MUN", "BRE", "🎯 1 exact · 3 of 4 got the result",
-    "Biggers", "Kav", "Taff (you)", "Hoops", "2-0", "3-1", "2-1", "No pick", "🎯 +5", "+2", "+1", "0",
+    "Biggers", "Kav", "Taff", "Hoops", "2-0", "3-1", "2-1", "No pick", "🎯 +5", "+2", "+1", "0",
     "PREM ORACLE", " · Think you can call it?", "Join league AAAAAA · https://abigwood.github.io/prem-oracle/?league=AAAAAA"]) {
     assert.ok(text.includes(t), `missing: ${t}`);
   }
-  assert.equal(marks.find((m) => m.text === "Taff (you)").fill, "#00FF87", "'you' in green");
+  // v1.12.1 · 6: every name alike on a shared card — no "(you)", no own-name colour.
+  assert.ok(!text.some((t) => /\(you\)/.test(t)), "no '(you)'");
+  assert.equal(marks.find((m) => m.text === "Taff").fill, marks.find((m) => m.text === "Kav").fill, "you, like everyone");
   // The join line is fitted inside the margins (seen running off the edge on the Simulator).
   assert.match(sourceOf("drawSlimFooter"), /drawFitted\(ctx, `Join league \$\{code\} · \$\{link\}`, CARD_PAD, y \+ 110, CARD_W - CARD_PAD \* 2,/);
   // One fixed badge size for every row.

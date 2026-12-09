@@ -144,7 +144,7 @@ test("build 46 · 30: the result card is 4:5, keeps 'MWN · FT', with bigger hea
   assert.equal(big[0].x + big[1].x, 1080, "centred either side of the score");
   assert.equal(at("3 – 0").x, 540);
   assert.equal(at("🎯 1 exact · 1 of 7 got the result").x, 540);
-  for (const t of ["LEE", "COV", "Massive Prem", "Mate 3 (you)", "PREM ORACLE", " · Think you can call it?"]) assert.ok(at(t), t);
+  for (const t of ["LEE", "COV", "Massive Prem", "Mate 3", "PREM ORACLE", " · Think you can call it?"]) assert.ok(at(t), t);
 });
 
 test("build 46 · 30: rows grow to fill the card — 7 players leave no empty bottom third; big leagues shrink, two columns past 16", () => {

@@ -8594,8 +8594,9 @@ function drawResultCard({ league, fixture, model }) {
     const base = y + (lay.rowH - 4) / 2;
     const type = Math.round(Math.min(44, lay.rowH * 0.44));
     const pickW = lay.columns === 1 ? 120 : 96;
-    drawFitted(ctx, row.you ? `${row.nick} (you)` : row.nick, x + 20, base + type * 0.36, lay.colW - badgeW - pickW - 56,
-      { max: type, min: CARD_TYPE_FLOOR, colour: row.you ? CARD.green : CARD.ink });
+    // v1.12.1 · 6: every name the same on a shared card — no own tag, no own-name colour.
+    drawFitted(ctx, row.nick, x + 20, base + type * 0.36, lay.colW - badgeW - pickW - 56,
+      { max: type, min: CARD_TYPE_FLOOR, colour: CARD.ink });
     ctx.textAlign = "center";
     ctx.fillStyle = row.none ? CARD.muted : CARD.ink;
     ctx.font = cardFont(900, row.none ? Math.round(type * 0.7) : type);
@@ -8707,7 +8708,7 @@ function revealCardRows(league, fixture) {
   if (entry?.revealed && Array.isArray(entry.picks) && entry.picks.length >= total) {
     const me = uid();
     return entry.picks.map((p) => ({ nick: p.nick, you: p.uid === me, p1: p.p1, p2: p.p2, noPick: p.p1 == null || p.p2 == null }))
-      .sort((a, b) => (b.you - a.you) || a.nick.localeCompare(b.nick));
+      .sort((a, b) => a.nick.localeCompare(b.nick));   // v1.12.1 · 6: nobody first
   }
   return fixture.rows || [];
 }
@@ -8740,10 +8741,10 @@ function drawRevealCard({ league, fixture }, rows = fixture.rows || []) {
     const type = Math.round(Math.min(40, lay.rowH * 0.46));
     const base = y + (lay.rowH - 4) / 2 + type * 0.36;
     const pickW = lay.columns === 1 ? 170 : 130;
-    drawFitted(ctx, row.you ? `${row.nick} (you)` : row.nick, x + 20, base, lay.colW - pickW - 40,
-      { max: type, min: CARD_TYPE_FLOOR, colour: row.you ? CARD.green : CARD.ink });
+    drawFitted(ctx, row.nick, x + 20, base, lay.colW - pickW - 40,
+      { max: type, min: CARD_TYPE_FLOOR, colour: CARD.ink });
     ctx.textAlign = "right";
-    ctx.fillStyle = row.noPick ? CARD.muted : row.you ? CARD.green : CARD.ink;
+    ctx.fillStyle = row.noPick ? CARD.muted : CARD.ink;
     ctx.font = cardFont(row.noPick ? 700 : 900, row.noPick ? Math.round(type * 0.8) : type);
     ctx.fillText(row.noPick ? "No pick" : `${row.p1}-${row.p2}`, x + lay.colW - 20, base);
     ctx.textAlign = "left";
@@ -8974,12 +8975,11 @@ function drawBoardCard(model) {
     ctx.fillRect(CARD_PAD, y, CARD_W - CARD_PAD * 2, rowH - 4);
     const base = y + (rowH - 4) / 2 + type * 0.36;
     const ink = row.leader ? "#3D2A00" : CARD.ink;
-    const youInk = row.leader ? "#0B6B3A" : CARD.green;
     ctx.fillStyle = row.leader ? ink : CARD.muted;
     ctx.font = cardFont(800, Math.round(type * 0.85));
     ctx.fillText(row.pos, CARD_PAD + 20, base);
-    drawFitted(ctx, row.you ? `${row.nick} (you)` : row.nick, CARD_PAD + 110, base, nameEnd - CARD_PAD - 110,
-      { weight: row.leader ? 900 : 800, max: type, min: CARD_TYPE_FLOOR, colour: row.you ? youInk : ink });
+    drawFitted(ctx, row.nick, CARD_PAD + 110, base, nameEnd - CARD_PAD - 110,
+      { weight: row.leader ? 900 : 800, max: type, min: CARD_TYPE_FLOOR, colour: ink });
     ctx.textAlign = "center";
     if (model.kind === "week") {
       if (row.medal) { ctx.font = cardFont(900, type); ctx.fillStyle = ink; ctx.fillText(row.medal, cols.medal, base); }
@@ -9069,7 +9069,7 @@ function drawPodiumCard({ league, label, steps }) {
     ctx.fillText(`${step.pts} pts`, centre, y);
     y -= type.line;
     [...names].reverse().forEach((name) => {
-      drawFitted(ctx, name.text, centre, y, colW - 8, { max: type.name, min: 30, colour: step.you ? PODIUM_CARD_STYLE.you : CARD.ink, align: "center", keep: name.keep });
+      drawFitted(ctx, name.text, centre, y, colW - 8, { max: type.name, min: 30, colour: CARD.ink, align: "center", keep: name.keep });
       y -= type.line;
     });
     if (step.medal) {

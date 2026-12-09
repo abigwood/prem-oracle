@@ -349,7 +349,7 @@ test("build 45 · 28: Share sends item 15's card (the same renderer) and 'MUN 2-
   const text = r.marks.map((m) => m.text);
   assert.ok(text.includes("MW14 · FT"), "item 15's header");
   assert.ok(text.includes("Sports Media Prem"));
-  assert.ok(text.includes("Taff (you)"), "you, on the card");
+  assert.ok(text.includes("Taff") && !text.some((t) => /\(you\)/.test(t)), "you, on the card, like everyone (v1.12.1 · 6)");
   assert.ok(text.some((t) => /^Think you can call it\?|· Think you can call it\?$/.test(t)), "item 15's footer");
   assert.equal(s.queued.length + s.apns.length, before, "nothing sent by the app");
   // One renderer, not two.

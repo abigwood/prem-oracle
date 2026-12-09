@@ -72,3 +72,22 @@ test("1.12.1 · 4 — a member (not the admin) gets the same footer; their Leagu
   assert.ok(settings?.open);
   assert.equal(settings.querySelector("[data-delete-league]"), null);
 });
+
+test("1.12.1 · 6 — share/export picture cards, football and darts: no '(you)', no own-name colour (and no own-row wash); the leader keeps the gold row; personal cards keep the name in the title; in-app screens unchanged", async () => {
+  const { sourceOf, sourceIn } = await import("./harness.mjs");
+  const DARTS = readFileSync(new URL("../darts.js", import.meta.url), "utf8");
+  const football = ["drawResultCard", "drawRevealCard", "revealCardRows", "drawBoardCard", "drawPodiumCard", "drawWeekCard"].map((n) => [n, sourceOf(n)]);
+  const darts = ["drawDartsTableCard", "drawDartsPodiumCard", "drawDartsMatchCard", "drawDartsMyDayCard", "drawDartsChampionCard", "dartsShareMatch"].map((n) => [n, sourceIn(DARTS, n)]);
+  for (const [n, src] of [...football, ...darts]) {
+    assert.doesNotMatch(src, /\(you\)/, `${n}: no '(you)'`);
+    assert.doesNotMatch(src, /CARD\.you|PODIUM_CARD_STYLE\.you|youInk|row\.you \?|step\.you \?|=== me \?|=== uid\(\) \?/, `${n}: no own-name colour or row`);
+  }
+  assert.doesNotMatch(sourceOf("revealCardRows"), /b\.you - a\.you/, "nobody first on the picks card");
+  assert.match(sourceIn(DARTS, "dartsShareMatch"), /\.sort\(\(a, b\) => String\(a\.nick\)\.localeCompare/);
+  assert.match(sourceIn(DARTS, "drawDartsTableCard"), /leader \? DCARD\.goldWash :/, "the darts leader's gold row");
+  assert.match(sourceOf("drawBoardCard"), /BOARD_GOLD/, "football's gold leader row");
+  assert.match(sourceOf("drawWeekCard"), /\$\{model\.who\}'s week/, "the personal card names its player");
+  assert.match(sourceIn(DARTS, "drawDartsMyDayCard"), /\$\{nick\}'s/);
+  // In-app: still "(you)" on the darts table, and football's sr-only "(you)".
+  assert.match(sourceIn(DARTS, "tableRows"), /\(you\)/);
+});

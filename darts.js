@@ -1368,8 +1368,10 @@ function dartsShareMatch(matchId) {
   const m = (view?.matches || []).find((x) => x.id === matchId);
   if (!m) return;
   const mine = view.myPicks?.[m.id];
-  const me = { uid: uid(), nick: (typeof playerName !== "undefined" && playerName) || "You", a: mine?.a ?? null, b: mine?.b ?? null, points: mine?.points ?? null, exact: !!mine?.exact };
-  const rows = [me, ...(Array.isArray(view.mates?.[m.id]) ? view.mates[m.id] : [])];
+  const nick = (darts.summary[code]?.members || []).find((x) => x.uid === uid())?.nick || (typeof playerName !== "undefined" && playerName) || "You";
+  const me = { uid: uid(), nick, a: mine?.a ?? null, b: mine?.b ?? null, points: mine?.points ?? null, exact: !!mine?.exact };
+  // v1.12.1 · 6: everyone alike — by name, nobody first.
+  const rows = [me, ...(Array.isArray(view.mates?.[m.id]) ? view.mates[m.id] : [])].sort((a, b) => String(a.nick).localeCompare(String(b.nick)));
   const line = dCardDayLine(dayNo(view.day, code), view.date);
   dartsShareCard(drawDartsMatchCard({ league: dartsLeague()?.name || code, code, dayLine: line, match: m, rows }), `darts-oracle-${m.id}.png`,
     `Darts Oracle · ${dartsLeague()?.name || ""} · ${line.split(" · ")[0]}\n${m.p1?.name} ${m.status === "final" ? `${m.s1}–${m.s2}` : "v"} ${m.p2?.name}\n${dartsInviteLink(code)}`);
@@ -1596,18 +1598,18 @@ function drawDartsTableCard({ league, code, title, rows, key, showMove }) {
   if (showMove) ctx.fillText("MOVE", DCARD_W - DCARD_PAD - 150, top + 36);
   ctx.fillText("PTS", DCARD_W - DCARD_PAD - 16, top + 36);
   ctx.textAlign = "left";
-  const me = uid();
   rows.forEach((r, i) => {
     const y = top + headH + i * rowH;
     const leader = i === 0 && r[key] > 0;
-    ctx.fillStyle = leader ? DCARD.goldWash : r.uid === me ? "rgba(226, 35, 26, .18)" : i % 2 ? DCARD.rowAlt : DCARD.row;
+    // v1.12.1 · 6: every name the same on a shared card; the leader keeps the gold row.
+    ctx.fillStyle = leader ? DCARD.goldWash : i % 2 ? DCARD.rowAlt : DCARD.row;
     ctx.fillRect(DCARD_PAD, y, DCARD_W - DCARD_PAD * 2, rowH - 4);
     const base = y + rowH / 2 + type * 0.35;
     ctx.fillStyle = leader ? DCARD.gold : DCARD.ink;
     ctx.font = dFont(900, type);
     ctx.fillText(String(r.placeLabel ?? i + 1), DCARD_PAD + 8, base);
-    drawFitted(ctx, `${r.nick}${r.uid === me ? " (you)" : ""}`, DCARD_PAD + 110, base, DCARD_W - DCARD_PAD * 2 - 110 - (showMove ? 300 : 160),
-      { max: type, min: 18, colour: r.uid === me ? DCARD.you : DCARD.ink });
+    drawFitted(ctx, r.nick, DCARD_PAD + 110, base, DCARD_W - DCARD_PAD * 2 - 110 - (showMove ? 300 : 160),
+      { max: type, min: 18, colour: DCARD.ink });
     ctx.textAlign = "right";
     if (showMove) {
       const mv = r.move === "up" ? [`▲${r.moveBy}`, DCARD.rise] : r.move === "down" ? [`▼${-r.moveBy}`, DCARD.fall] : ["–", DCARD.muted];
@@ -1691,7 +1693,7 @@ function drawDartsMatchCard({ league, code, dayLine, match, rows }) {
     ctx.fillStyle = i % 2 ? DCARD.rowAlt : DCARD.row;
     ctx.fillRect(DCARD_PAD, y, DCARD_W - DCARD_PAD * 2, rowH - 6);
     const base = y + rowH / 2 + type * 0.35;
-    drawFitted(ctx, r.nick, DCARD_PAD + 24, base, 420, { max: type, min: 18, colour: r.uid === uid() ? DCARD.you : DCARD.ink });
+    drawFitted(ctx, r.nick, DCARD_PAD + 24, base, 420, { max: type, min: 18, colour: DCARD.ink });
     ctx.fillStyle = DCARD.ink;
     ctx.font = dFont(900, type);
     ctx.fillText(r.a == null ? "No pick" : `${r.a}–${r.b}`, DCARD_PAD + 520, base);

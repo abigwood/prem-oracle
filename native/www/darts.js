@@ -294,28 +294,65 @@ function dartsLeagueStep(dir) {
   if (need.length) Promise.all(need).then(() => render(), () => render());
 }
 
+/** v1.12.1 · 1: places as the server gives them — points down, then nick, then uid; ties share ("=2"). */
+function placeRowsD(rows, key) {
+  const sorted = [...rows].sort((a, b) => (b[key] - a[key]) || String(a.nick).localeCompare(String(b.nick)) || String(a.uid).localeCompare(String(b.uid)));
+  const counts = new Map();
+  for (const r of sorted) counts.set(r[key], (counts.get(r[key]) || 0) + 1);
+  return sorted.map((r) => {
+    const place = 1 + sorted.filter((x) => x[key] > r[key]).length;
+    const tied = counts.get(r[key]) > 1;
+    return { ...r, place, tied, placeLabel: `${tied ? "=" : ""}${place}` };
+  });
+}
+
 /**
- * A settled day's movement, as football's week table: each player's place before
- * the day's last session that has results, against their place now (▲ / ▼ / –).
+ * v1.12.1 · 1: the Day and Tournament tables as they stand after every settled
+ * match of `view`'s day (a provisional result counts), each row's ▲ / ▼ against
+ * the standings before the last match that scored. From the day view's points,
+ * so no server change: { day, tour (null when the day is behind the latest
+ * table), moved, provisional } — or null before the day's first result.
  */
-function dayMovement(rows, view) {
-  const out = new Map();
-  if (!rows?.length || !view?.matches?.length) return out;
-  const done = (m) => m.status === "final" || m.status === "walkover";
-  const sessions = (view.sessions || []).map((x) => x.session).filter((sid) => view.matches.some((m) => m.session === sid && done(m)));
-  const last = sessions[sessions.length - 1];
-  if (!last) return out;
-  const late = new Map();
-  for (const m of view.matches.filter((x) => x.session === last)) {
-    for (const r of Array.isArray(view.mates?.[m.id]) ? view.mates[m.id] : []) late.set(r.uid, (late.get(r.uid) || 0) + (r.points || 0));
-    const mine = view.myPicks?.[m.id];
-    if (mine?.points) late.set(uid(), (late.get(uid()) || 0) + mine.points);
+function dartsLiveTables(code, view) {
+  const members = darts.summary[code]?.members || [];
+  if (!view?.matches?.length || !members.length) return null;
+  const me = uid();
+  const sessions = (view.sessions || []).map((s) => s.session);
+  const order = (m) => [sessions.indexOf(m.session), Number(m.order) || 0];
+  const done = view.matches.filter((m) => !m.void && (m.status === "final" || m.status === "walkover"))
+    .sort((a, b) => { const [s1, o1] = order(a); const [s2, o2] = order(b); return (s1 - s2) || (o1 - o2); })
+    .map((m) => {
+      const pts = new Map();
+      for (const r of Array.isArray(view.mates?.[m.id]) ? view.mates[m.id] : []) pts.set(r.uid, r.points || 0);
+      pts.set(me, view.myPicks?.[m.id]?.points || 0);
+      return { m, pts, scored: m.status === "final" };
+    });
+  if (!done.length) return null;
+  const sum = (list, start) => {
+    const t = new Map(members.map((x) => [x.uid, start?.get(x.uid) || 0]));
+    for (const d of list) for (const [u, p] of d.pts) if (t.has(u)) t.set(u, t.get(u) + p);
+    return t;
+  };
+  const last = done.map((d) => d.scored).lastIndexOf(true);
+  const without = last >= 0 ? done.filter((_, i) => i !== last) : done;
+  const rows = (now, before, key) => {
+    const was = new Map(placeRowsD(members.map((x) => ({ uid: x.uid, nick: x.nick || "", [key]: before.get(x.uid) })), key).map((r) => [r.uid, r.place]));
+    return placeRowsD(members.map((x) => ({ uid: x.uid, nick: x.nick || "", [key]: now.get(x.uid) })), key).map((r) => {
+      const moveBy = last >= 0 ? was.get(r.uid) - r.place : 0;
+      return { ...r, move: last < 0 ? null : moveBy > 0 ? "up" : moveBy < 0 ? "down" : "same", moveBy };
+    });
+  };
+  // The Tournament: the settled days before this one, plus this day as it stands.
+  const latest = darts.table[`${code}:latest`];
+  const through = latest?.tournament?.throughDay;
+  let tour = null;
+  if (through == null || through <= view.day) {
+    const base = new Map();
+    for (const r of latest?.tournament?.rows || []) base.set(r.uid, r.total || 0);
+    if (through === view.day) for (const r of latest?.today?.rows || []) base.set(r.uid, (base.get(r.uid) || 0) - (r.points || 0));
+    tour = rows(sum(done, base), sum(without, base), "total");
   }
-  const rank = (list) => { const m = new Map(); const sorted = [...list].sort((a, b) => b.pts - a.pts); sorted.forEach((r) => m.set(r.uid, 1 + sorted.filter((x) => x.pts > r.pts).length)); return m; };
-  const now = rank(rows.map((r) => ({ uid: r.uid, pts: r.points })));
-  const before = rank(rows.map((r) => ({ uid: r.uid, pts: r.points - (late.get(r.uid) || 0) })));
-  for (const r of rows) out.set(r.uid, (before.get(r.uid) ?? 0) - (now.get(r.uid) ?? 0));
-  return out;
+  return { day: rows(sum(done), sum(without), "points"), tour, moved: last >= 0, provisional: done.some((d) => d.m.provisional) };
 }
 
 // --- shared bits ------------------------------------------------------------
@@ -571,6 +608,7 @@ function dartsMatchCard(m, view, index) {
     <span class="dk-when"><span class="dk-first">${index === 0 ? "First on" : "Then"}</span><span class="dk-time">${index === 0 ? dEsc(m.sessionStart) : dEsc(ordinalD(m.order))}</span><span class="dk-bo">Best of ${m.bestOf}</span></span>
     <span class="dk-players">
       <span class="dk-prow"><span class="dk-pname">${dEsc(m.p1?.name || "To be decided")}${seedTag(m.p1)}</span>${setBox(mine ? mine.a : null)}</span>
+      <span class="dk-v" aria-hidden="true">v</span>
       <span class="dk-prow"><span class="dk-pname">${dEsc(m.p2?.name || "To be decided")}${seedTag(m.p2)}</span>${setBox(mine ? mine.b : null)}</span>
     </span>
     ${side ? `<span class="dk-side">${side}</span>` : ""}
@@ -591,11 +629,12 @@ function yourNightBar(code) {
   const t = darts.table[`${code}:${darts.selDay}`];
   const latest = darts.table[`${code}:latest`];
   const me = uid();
-  const night = t?.today?.rows?.find((r) => r.uid === me);
-  const tour = latest?.tournament?.rows?.find((r) => r.uid === me);
+  const live = dartsLiveTables(code, darts.day[`${code}:${darts.selDay}`]);
+  const night = (live?.day || t?.today?.rows)?.find((r) => r.uid === me);
+  const tour = (live?.tour || latest?.tournament?.rows)?.find((r) => r.uid === me);
   const date = (darts.summary[code]?.days || []).find((d) => d.day === darts.selDay)?.date;
   const ahead = date && date > ukToday();
-  const nightText = t?.settled && night ? `${night.points} pts · ${night.placeLabel}`
+  const nightText = (live || t?.settled) && night ? `${night.points} pts · ${night.placeLabel}`
     : ahead ? `starts ${date === nextDate(ukToday()) ? "tomorrow" : dWeekday(date)}`
     : (currentDayView()?.sessions || []).some((x) => x.locked) ? (t?.today?.provisional ? "in play · provisional" : "in play") : "not started";
   return `<button type="button" class="dk-night" data-view="league"><span class="dk-night-lb">${dEsc(`DAY ${dayNo(darts.selDay, code)}`)}</span><span>${dEsc(nightText)}</span><span class="dk-grow"></span>${tour ? `<span class="dk-night-place">${dEsc(ordinalD(tour.place, tour.tied))}</span><span class="dk-night-lb dk-night-tour">tournament</span><span class="dk-night-lb">›</span>` : ""}</button>`;
@@ -768,6 +807,7 @@ function dartsMatchView() {
     <div class="dk-card dk-mhead">
       <span class="dk-mwhen">${sessionIndex(view, m) === 0 ? "First on" : `${ordinalD(sessionIndex(view, m) + 1)} match`} · ${dEsc(`${dayName(view)} · ${ukDayLabel(m.tournamentDay)}`)} · ${dEsc(sess?.start || m.sessionStart)}</span>
       <div class="dk-mrow"><span class="dk-pname">${dEsc(m.p1?.name || "To be decided")}${seedTag(m.p1)}</span>${setBox(shown ? shown.a : null, "dk-bx is-big")}</div>
+      <span class="dk-v" aria-hidden="true">v</span>
       <div class="dk-mrow"><span class="dk-pname">${dEsc(m.p2?.name || "To be decided")}${seedTag(m.p2)}</span>${setBox(shown ? shown.b : null, "dk-bx is-big")}</div>
       <span class="dk-mrule">${dEsc(ROUND_NAMES[m.round] || "")} · First to ${m.needSets} sets<span class="dk-wide"> · Each set first to 3 legs</span></span>
       ${resultLine}
@@ -796,7 +836,8 @@ function zeroRows(code, key) {
 function tableRows(rows, key, showMove) {
   const me = uid();
   return rows.map((r, i) => {
-    const move = !showMove ? "" : r.move === "up" ? `<span class="dk-up">▲${r.moveBy}</span>` : r.move === "down" ? `<span class="dk-down">▼${-r.moveBy}</span>` : "–";
+    // Football's ▲N / ▼N / – (movementD), against the standings before the last settled match.
+    const move = !showMove ? "" : movementD(r.move === "up" || r.move === "down" ? r.moveBy : 0);
     const cls = r.uid === me ? " is-you" : i === 0 && r[key] > 0 ? " is-top" : "";
     return `<div class="dk-trow${cls}"><span class="dk-tpos">${dEsc(r.placeLabel)}</span><span class="dk-tname">${dEsc(r.nick)}${r.uid === me ? " (you)" : ""}</span><span class="dk-tmove">${move}</span><span class="dk-tpts">${r[key]}</span></div>`;
   }).join("");
@@ -834,7 +875,7 @@ function dartsLeagueView() {
   let body = "";
   if (tab === "podiums") body = podiumsHtml(code);
   else if (tab === "tournament") {
-    const rows = latest?.tournament?.rows || [];
+    const rows = dartsLiveTables(code, view)?.tour || latest?.tournament?.rows || [];
     const head = `<div class="dk-thead"><span class="dk-tpos">#</span><span class="dk-tname">PLAYER</span><span class="dk-tmove">MOVE</span><span class="dk-tpts">PTS</span></div>`;
     body = rows.length ? `${head}${tableRows(rows, "total", true)}`
       : `${head}${tableRows(zeroRows(code, "total"), "total", false)}<p class="dk-empty">Everyone starts at 0. The table moves when the first day settles.</p>`;
@@ -848,15 +889,18 @@ function dartsLeagueView() {
     const isCur = shown === cur;
     const date = shownDay?.date || shownView?.date;
     const final = !!shownDay?.settled && !shownDay?.provisional && !!t?.settled && !t?.today?.provisional;
+    // v1.12.1 · 1: the table as it stands after every settled match, ▲ / ▼ against before the last one.
+    const live = dartsLiveTables(code, shownView);
     const label = `Day ${no} · ${isCur ? (date === ukToday() ? "today" : (date ? ukDayLabel(date) : "")) : (date ? ukDayLabel(date) : "")}${!isCur && final ? " · settled" : ""}`;
     const nav = `<div class="round-nav-d dk-round-nav"><button type="button" class="round-nav-btn" data-darts-step="-1"${at > 0 ? "" : " disabled"} aria-label="Previous day">‹</button>
-        <span class="round-nav-label">${dEsc(label)}${t?.today?.provisional ? ` <span class="dk-prov">provisional</span>` : ""}</span>
+        <span class="round-nav-label">${dEsc(label)}${(live ? live.provisional : t?.today?.provisional) ? ` <span class="dk-prov">provisional</span>` : ""}</span>
         <button type="button" class="round-nav-btn" data-darts-step="1"${isCur || at < 0 ? " disabled" : ""} aria-label="Next day">›</button></div>`;
-    const mv = final ? dayMovement(rows, shownView) : null;
     const head = `<div class="dk-thead"><span class="dk-tpos">#</span><span class="dk-tname">PLAYER</span><span class="dk-tmove"></span><span class="dk-tpts">PTS</span></div>`;
     const podium = final ? `<div class="past-week-links"><button type="button" class="podium-link-d is-board" data-darts-tab="podiums" aria-label="${dEsc(`Day ${no} podium`)}"><span aria-hidden="true">🏆 Day ${no} podium ›</span></button></div>` : "";
-    body = rows.length && t?.settled
-      ? `${nav}${head}${tableRows(rows.map((r) => ({ ...r, move: mv ? (mv.get(r.uid) > 0 ? "up" : mv.get(r.uid) < 0 ? "down" : "same") : null, moveBy: mv?.get(r.uid) ?? 0 })), "points", !!mv)}${podium}`
+    body = live
+      ? `${nav}${head}${tableRows(live.day, "points", live.moved)}${podium}`
+      : rows.length && t?.settled
+      ? `${nav}${head}${tableRows(rows, "points", false)}${podium}`
       : `${nav}${head}${tableRows(zeroRows(code, "points"), "points", false)}<p class="dk-empty">${dEsc(`Day ${no}'s`)} table starts at 0 for everyone and fills in as the matches finish.</p>`;
   }
   const left = view ? (view.matches || []).filter((m) => !view.myPicks?.[m.id] && !m.locked && !m.void).length : 0;
@@ -865,7 +909,7 @@ function dartsLeagueView() {
     ${cta}
     <div class="dk-card dk-board"><div class="dk-tabs">${pills}<button type="button" class="dk-tab is-share" data-darts-share-table aria-label="Share this table">⇧<span class="dk-share-word"> Share</span></button></div>
       <div class="dk-tbody">${body}</div>
-      <div class="invite-row-d"><button type="button" class="invite-pill-d" data-darts-invite="${dEsc(code)}" data-invite-copy="${dEsc(code)}" aria-label="${dEsc(`Invite mates to ${league?.name || "this league"}. Code ${code.split("").join(" ")}. Touch and hold to copy the code`)}"><span class="invite-pill-icon" aria-hidden="true">⇧</span><span aria-hidden="true">Invite · <b>${dEsc(code)}</b></span></button><span class="invite-spacer" aria-hidden="true"></span><button type="button" class="ghost-pill dk-ghost" data-darts-sheet="create">＋ New league</button></div>
+      <div class="invite-row-d"><button type="button" class="invite-pill-d" data-darts-invite="${dEsc(code)}" data-invite-copy="${dEsc(code)}" aria-label="${dEsc(`Invite mates to ${league?.name || "this league"}. Code ${code.split("").join(" ")}. Touch and hold to copy the code`)}"><span class="invite-pill-icon" aria-hidden="true">⇧</span><span aria-hidden="true"><span class="invite-word">Invite · </span><b>${dEsc(code)}</b></span></button><button type="button" class="ghost-pill foot-pill dk-ghost" data-darts-sheet="manage" aria-label="Manage leagues">⚙ Manage</button><button type="button" class="ghost-pill foot-pill dk-ghost" data-darts-sheet="create" aria-label="New league">＋ New</button></div>
     </div>
   </div>`;
 }
@@ -997,6 +1041,42 @@ function dartsSheetBody(kind) {
       <label for="dartsJoinCode">League code</label><input id="dartsJoinCode" name="dartsJoinCode" maxlength="6" autocomplete="off" autocapitalize="characters" value="${dEsc(darts.joinCode)}" placeholder="ABC123" enterkeyhint="next">
       ${nameField}${tail("Join")}</form>`;
   }
+  // v1.12.1 · 3/4: Manage leagues, League settings expanded — football's, for darts.
+  if (kind === "manage") {
+    const l = dartsLeague();
+    const code = dartsCode();
+    const n = darts.summary[code]?.members?.length || 0;
+    const settings = l ? `<details class="league-settings dk-settings" open>
+        <summary class="league-settings-head"><span class="league-settings-title"><span>League settings</span><span class="league-settings-config">${dEsc(`${l.name} · ${n} ${n === 1 ? "member" : "members"}`)}</span></span></summary>
+        <div class="league-settings-body">
+          <div class="league-code"><span>League code</span><strong>${dEsc(code)}</strong></div>
+          <button class="secondary wide" type="button" data-darts-invite="${dEsc(code)}">Invite mates</button>
+          <button class="secondary wide" type="button" data-darts-sheet="nick">Change my name in this league</button>
+          ${l.isAdmin ? `<button class="link-danger" type="button" data-darts-sheet="delete">Delete league</button>` : ""}
+        </div>
+      </details>` : "";
+    return `<div class="sheet-grip" aria-hidden="true"></div><div class="sheet-head"><h2>Manage leagues</h2><button type="button" class="sheet-done" data-darts-sheet-close>Done</button></div>
+      <div class="dk-sheet-list">${settings}
+      <button type="button" class="dk-cta" data-darts-sheet="create">Start a darts league</button>
+      <button type="button" class="dk-cta is-secondary" data-darts-sheet="join">Join with a code</button></div>`;
+  }
+  if (kind === "nick") {
+    const l = dartsLeague();
+    const mine = (darts.summary[dartsCode()]?.members || []).find((m) => m.uid === uid())?.nick || (typeof playerName !== "undefined" ? playerName : "");
+    return `<form method="dialog" data-darts-form="nick">${head("Change my name", l?.name || "Darts Oracle")}
+      <label for="dartsNick">Your name in this league</label><input id="dartsNick" name="dartsNick" maxlength="24" autocomplete="nickname" value="${dEsc(mine)}" placeholder="Your name">
+      <p class="field-hint">${dEsc(`Only your mates in ${l?.name || "this league"} see it.`)}</p>${tail("Save")}</form>`;
+  }
+  // v1.12.1 · 3: the admin's Delete league, confirmed.
+  if (kind === "delete") {
+    const l = dartsLeague();
+    const n = darts.summary[dartsCode()]?.members?.length || 0;
+    return `<form method="dialog" data-darts-form="delete" class="dk-delete">${head(`Delete ${l?.name || "this league"}?`)}
+      <p class="dk-delete-text">${dEsc(`Removes the league and its tables for all ${n} ${n === 1 ? "member" : "members"}. Can't be undone.`)}</p>
+      <p class="dk-error" role="alert" data-darts-sheet-error hidden></p>
+      <button class="primary wide dk-danger" type="submit" data-darts-submit data-label="Delete league">Delete league</button>
+      <button class="secondary wide" type="button" data-darts-sheet="manage">Cancel</button></form>`;
+  }
   if (kind === "add") {
     const l = (darts.me?.canAddDarts || []).find((x) => x.code === darts.addCode);
     return `<form method="dialog" data-darts-form="add">${head(`Add darts to ${l?.name || "your league"}`)}
@@ -1045,9 +1125,9 @@ function dartsSyncDialog(active) {
     return;
   }
   const dialog = dartsDialogEl();
-  const key = `${kind}|${kind === "add" ? darts.addCode : ""}|${kind === "leagues" ? JSON.stringify([darts.me?.leagues, darts.me?.canAddDarts, dartsCode()]) : ""}`;
+  const key = `${kind}|${kind === "add" ? darts.addCode : ""}|${kind === "leagues" ? JSON.stringify([darts.me?.leagues, darts.me?.canAddDarts, dartsCode()]) : ""}|${kind === "manage" || kind === "delete" ? JSON.stringify([dartsLeague(), darts.summary[dartsCode()]?.members?.length]) : ""}`;
   if (key !== dartsDialogKey) {
-    dialog.className = kind === "leagues" ? "sheet dk-dialog" : "dk-dialog";
+    dialog.className = kind === "leagues" || kind === "manage" ? "sheet dk-dialog" : "dk-dialog";
     dialog.innerHTML = dartsSheetBody(kind);
     dartsDialogKey = key;
   }
@@ -1070,6 +1150,8 @@ function rememberAccount(data) {
 
 async function dartsSubmit(kind) {
   if (darts.busy) return;
+  if (kind === "delete") return dartsDeleteLeague();
+  if (kind === "nick") return dartsRename();
   const nick = sheetValue("dartsNick") || (typeof playerName !== "undefined" ? playerName : "");
   if ((kind === "create" || kind === "join") && !nick) { darts.sheetError = "Add your name first."; render(); return; }
   darts.busy = true;
@@ -1095,6 +1177,83 @@ async function dartsSubmit(kind) {
     darts.busy = false;
     render();
   }
+}
+
+/** v1.12.1 · 3: the admin deletes the darts league (the engine's delete: tables, days, picks' league data). */
+async function dartsDeleteLeague() {
+  const code = dartsCode();
+  const name = dartsLeague()?.name || code;
+  if (!code || !dartsLeague()?.isAdmin) return;
+  darts.busy = true;
+  darts.sheetError = "";
+  render();
+  try {
+    await api("/darts/league/delete", { uid: uid(), code });
+    if (darts.me?.leagues) darts.me.leagues = darts.me.leagues.filter((l) => l.code !== code);
+    delete darts.summary[code];
+    for (const k of Object.keys(darts.day)) if (k.startsWith(`${code}:`)) delete darts.day[k];
+    for (const k of Object.keys(darts.table)) if (k.startsWith(`${code}:`)) delete darts.table[k];
+    setDartsLeague(dartsCode());
+    darts.sheet = null;
+    dartsFlashOnce(`Deleted ${name}`);
+    await dartsRefresh({ quiet: true });
+  } catch (error) {
+    darts.sheetError = error?.message || "Couldn't delete the league. Try again.";
+  } finally {
+    darts.busy = false;
+    render();
+  }
+}
+
+/** v1.12.1 · 4: Change my name in this league (the engine's /league/nick). */
+async function dartsRename() {
+  const code = dartsCode();
+  const nick = sheetValue("dartsNick").slice(0, 24);
+  if (!nick) { darts.sheetError = "Name can't be empty"; render(); return; }
+  darts.busy = true;
+  darts.sheetError = "";
+  render();
+  try {
+    const res = await api("/darts/league/nick", { uid: uid(), code, nick });
+    const now = res?.nick || nick;
+    // Write through at once: the summary's read can lag the write (KV).
+    for (const m of darts.summary[code]?.members || []) if (m.uid === uid()) m.nick = now;
+    darts.sheet = null;
+    dartsFlashOnce(`Now showing as ${now} in this league`);
+    render();
+    await dartsRefresh({ quiet: true });
+    for (const m of darts.summary[code]?.members || []) if (m.uid === uid()) m.nick = now;
+  } catch (error) {
+    darts.sheetError = error?.message || "Couldn't change your name. Try again.";
+  } finally {
+    darts.busy = false;
+    render();
+  }
+}
+
+/**
+ * v1.12.1: a darts alert's tap — { s: "darts", v: 1, k: "open" | "lock", c: CODE, d: day }.
+ * The server can start sending them without another build: the tap opens that
+ * league's My Picks on that day (or darts My Picks, if this phone isn't in it).
+ */
+function dartsNotificationRoute(block) {
+  if (Number(block?.v) !== 1) return null;
+  const code = String(block.c || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+  const day = Number(block.d);
+  return { sport: "darts", code, day: Number.isInteger(day) ? day : null, kind: block.k === "lock" ? "lock" : "open" };
+}
+
+async function openDartsNotification(route) {
+  setSport("darts");
+  if (!darts.me) { try { await dartsRefresh({ quiet: true }); } catch { /* shown as darts' own error */ } }
+  const mine = (darts.me?.leagues || []).some((l) => l.code === route.code);
+  if (mine && route.code !== dartsCode()) setDartsLeague(route.code);
+  if (mine && route.day != null) darts.selDay = route.day;
+  darts.matchOpen = null;
+  darts.whosIn = null;
+  navigateToView("picks");
+  dartsRefresh({ quiet: true });
+  return `darts:${mine ? route.code : "picks"}:${route.day ?? "-"}`;
 }
 
 // --- actions ----------------------------------------------------------------
@@ -1198,7 +1357,8 @@ function dartsShareTable() {
   const name = dartsLeague()?.name || code;
   const latest = darts.table[`${code}:latest`];
   if (darts.tableTab === "tournament") {
-    const rows = latest?.tournament?.rows?.length ? latest.tournament.rows : zeroRows(code, "total");
+    const liveTour = dartsLiveTables(code, currentDayView())?.tour;
+    const rows = liveTour || (latest?.tournament?.rows?.length ? latest.tournament.rows : zeroRows(code, "total"));
     const text = dartsShareText(code, "Tournament", rows, "total");
     if (latest?.champion?.length) {
       const top = rows[0]?.total;
@@ -1219,8 +1379,10 @@ function dartsShareTable() {
   }
   const shown = dartsShownDay(code);
   const t = darts.table[`${code}:${shown.day}`];
-  const rows = t?.settled && t?.today?.rows?.length ? t.today.rows : zeroRows(code, "points");
-  dartsShareCard(drawDartsTableCard({ league: name, code, title: `${shown.line}${t?.today?.provisional ? " · as it stands" : ""}`, rows, key: "points", showMove: false }),
+  const live = dartsLiveTables(code, darts.day[`${code}:${shown.day}`]);
+  const rows = live?.day || (t?.settled && t?.today?.rows?.length ? t.today.rows : zeroRows(code, "points"));
+  const asItStands = live ? live.provisional || !(t?.settled && !t?.today?.provisional) : t?.today?.provisional;
+  dartsShareCard(drawDartsTableCard({ league: name, code, title: `${shown.line}${asItStands ? " · as it stands" : ""}`, rows, key: "points", showMove: false }),
     `darts-oracle-day-${shown.no}-${code}.png`, dartsShareText(code, `Day ${shown.no}`, rows, "points"));
 }
 
@@ -1231,8 +1393,10 @@ function dartsShareMatch(matchId) {
   const m = (view?.matches || []).find((x) => x.id === matchId);
   if (!m) return;
   const mine = view.myPicks?.[m.id];
-  const me = { uid: uid(), nick: (typeof playerName !== "undefined" && playerName) || "You", a: mine?.a ?? null, b: mine?.b ?? null, points: mine?.points ?? null, exact: !!mine?.exact };
-  const rows = [me, ...(Array.isArray(view.mates?.[m.id]) ? view.mates[m.id] : [])];
+  const nick = (darts.summary[code]?.members || []).find((x) => x.uid === uid())?.nick || (typeof playerName !== "undefined" && playerName) || "You";
+  const me = { uid: uid(), nick, a: mine?.a ?? null, b: mine?.b ?? null, points: mine?.points ?? null, exact: !!mine?.exact };
+  // v1.12.1 · 6: everyone alike — by name, nobody first.
+  const rows = [me, ...(Array.isArray(view.mates?.[m.id]) ? view.mates[m.id] : [])].sort((a, b) => String(a.nick).localeCompare(String(b.nick)));
   const line = dCardDayLine(dayNo(view.day, code), view.date);
   dartsShareCard(drawDartsMatchCard({ league: dartsLeague()?.name || code, code, dayLine: line, match: m, rows }), `darts-oracle-${m.id}.png`,
     `Darts Oracle · ${dartsLeague()?.name || ""} · ${line.split(" · ")[0]}\n${m.p1?.name} ${m.status === "final" ? `${m.s1}–${m.s2}` : "v"} ${m.p2?.name}\n${dartsInviteLink(code)}`);
@@ -1443,14 +1607,19 @@ function dCardFooter(ctx, y, code) {
 
 /** A table card: the Day table or the Tournament table, every member, rank order. */
 function drawDartsTableCard({ league, code, title, rows, key, showMove }) {
-  const { canvas, ctx } = cardCanvas(DCARD_H, { background: DCARD.bg });
-  dCardHeader(ctx, league, title);
-  // Football's table: rows fill the room (up to a roomy 110px), the table centred in what's left.
+  // Football's table: rows fill the room (up to a roomy 140px), the table centred in what's left.
+  // v1.12.1 · 7: a short table makes a shorter card (down to square) rather than an empty band.
   const headH = 56;
-  const room = DCARD_H - DCARD_FOOT_H - 28 - (DCARD_HEAD_H + 40);
-  const rowH = Math.max(32, Math.min(110, Math.floor((room - headH) / Math.max(1, rows.length))));
+  const ROW = 140;
+  const n = Math.max(1, rows.length);
+  const fullRow = Math.max(32, Math.min(ROW, Math.floor((DCARD_H - DCARD_FOOT_H - 28 - (DCARD_HEAD_H + 40) - headH) / n)));
+  const H = fullRow < ROW ? DCARD_H : Math.max(1080, Math.min(DCARD_H, DCARD_HEAD_H + 40 + headH + n * ROW + 28 + DCARD_FOOT_H));
+  const { canvas, ctx } = cardCanvas(H, { background: DCARD.bg, height: H });
+  dCardHeader(ctx, league, title);
+  const room = H - DCARD_FOOT_H - 28 - (DCARD_HEAD_H + 40);
+  const rowH = Math.max(32, Math.min(ROW, Math.floor((room - headH) / n)));
   const top = DCARD_HEAD_H + 40 + Math.max(0, Math.round((room - headH - rowH * rows.length) / 2));
-  const type = Math.max(18, Math.round(rowH * 0.42));
+  const type = Math.min(48, Math.max(18, Math.round(rowH * 0.42)));
   ctx.fillStyle = DCARD.muted;
   ctx.font = dFont(900, 24);
   ctx.fillText("#", DCARD_PAD + 8, top + 36);
@@ -1459,18 +1628,18 @@ function drawDartsTableCard({ league, code, title, rows, key, showMove }) {
   if (showMove) ctx.fillText("MOVE", DCARD_W - DCARD_PAD - 150, top + 36);
   ctx.fillText("PTS", DCARD_W - DCARD_PAD - 16, top + 36);
   ctx.textAlign = "left";
-  const me = uid();
   rows.forEach((r, i) => {
     const y = top + headH + i * rowH;
     const leader = i === 0 && r[key] > 0;
-    ctx.fillStyle = leader ? DCARD.goldWash : r.uid === me ? "rgba(226, 35, 26, .18)" : i % 2 ? DCARD.rowAlt : DCARD.row;
+    // v1.12.1 · 6: every name the same on a shared card; the leader keeps the gold row.
+    ctx.fillStyle = leader ? DCARD.goldWash : i % 2 ? DCARD.rowAlt : DCARD.row;
     ctx.fillRect(DCARD_PAD, y, DCARD_W - DCARD_PAD * 2, rowH - 4);
     const base = y + rowH / 2 + type * 0.35;
     ctx.fillStyle = leader ? DCARD.gold : DCARD.ink;
     ctx.font = dFont(900, type);
     ctx.fillText(String(r.placeLabel ?? i + 1), DCARD_PAD + 8, base);
-    drawFitted(ctx, `${r.nick}${r.uid === me ? " (you)" : ""}`, DCARD_PAD + 110, base, DCARD_W - DCARD_PAD * 2 - 110 - (showMove ? 300 : 160),
-      { max: type, min: 18, colour: r.uid === me ? DCARD.you : DCARD.ink });
+    drawFitted(ctx, r.nick, DCARD_PAD + 110, base, DCARD_W - DCARD_PAD * 2 - 110 - (showMove ? 300 : 160),
+      { max: type, min: 18, colour: DCARD.ink });
     ctx.textAlign = "right";
     if (showMove) {
       const mv = r.move === "up" ? [`▲${r.moveBy}`, DCARD.rise] : r.move === "down" ? [`▼${-r.moveBy}`, DCARD.fall] : ["–", DCARD.muted];
@@ -1483,7 +1652,7 @@ function drawDartsTableCard({ league, code, title, rows, key, showMove }) {
     ctx.fillText(String(r[key]), DCARD_W - DCARD_PAD - 16, base);
     ctx.textAlign = "left";
   });
-  dCardFooter(ctx, DCARD_H - DCARD_FOOT_H, code);
+  dCardFooter(ctx, H - DCARD_FOOT_H, code);
   return canvas;
 }
 
@@ -1529,7 +1698,12 @@ function drawDartsPodiumCard({ league, code, title, podium }) {
 
 /** A match: the players and the result in sets, then everyone's pick and points (4:5, as football's result card). */
 function drawDartsMatchCard({ league, code, dayLine, match, rows }) {
-  const H = DCARD_H_45;
+  // v1.12.1 · 7: rows to 130px; a short list makes a shorter card (down to square), never an empty band.
+  const ROW = 130;
+  const n = Math.max(1, rows.length);
+  const listTop = DCARD_HEAD_H + 90 + 110;
+  const fullRow = Math.max(40, Math.min(ROW, Math.floor((DCARD_H_45 - 150 - 20 - listTop) / n)));
+  const H = fullRow < ROW ? DCARD_H_45 : Math.max(1080, Math.min(DCARD_H_45, listTop + n * ROW + 20 + 150));
   const { canvas, ctx } = cardCanvas(H, { background: DCARD.bg, height: H });
   dCardHeader(ctx, league, `${dayLine} · ${ROUND_NAMES[match.round] || ""}`);
   const done = match.status === "final";
@@ -1545,16 +1719,17 @@ function drawDartsMatchCard({ league, code, dayLine, match, rows }) {
   ctx.font = dFont(800, 26);
   ctx.fillText(done ? `${match.provisional ? "Result (provisional)" : "Final"} · in sets` : `First to ${match.needSets} sets`, DCARD_W / 2, midY + 60);
   ctx.textAlign = "left";
-  const top = midY + 110;
   const bottom = H - 150 - 20;
-  const rowH = Math.max(40, Math.min(110, Math.floor((bottom - top) / Math.max(1, rows.length))));
-  const type = Math.max(20, Math.round(rowH * 0.36));
+  const rowH = Math.max(40, Math.min(ROW, Math.floor((bottom - (midY + 110)) / n)));
+  // Whatever a short list leaves is split above and below it.
+  const top = midY + 110 + Math.max(0, Math.floor((bottom - (midY + 110) - rowH * n) / 2));
+  const type = Math.min(44, Math.max(20, Math.round(rowH * 0.36)));
   rows.forEach((r, i) => {
     const y = top + i * rowH;
     ctx.fillStyle = i % 2 ? DCARD.rowAlt : DCARD.row;
     ctx.fillRect(DCARD_PAD, y, DCARD_W - DCARD_PAD * 2, rowH - 6);
     const base = y + rowH / 2 + type * 0.35;
-    drawFitted(ctx, r.nick, DCARD_PAD + 24, base, 420, { max: type, min: 18, colour: r.uid === uid() ? DCARD.you : DCARD.ink });
+    drawFitted(ctx, r.nick, DCARD_PAD + 24, base, 420, { max: type, min: 18, colour: DCARD.ink });
     ctx.fillStyle = DCARD.ink;
     ctx.font = dFont(900, type);
     ctx.fillText(r.a == null ? "No pick" : `${r.a}–${r.b}`, DCARD_PAD + 520, base);

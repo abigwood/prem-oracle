@@ -1,11 +1,11 @@
 const SEASON_START = new Date("2026-08-21T20:00:00+01:00");
 const SEASON_START_DATE = "2026-08-21";
-const APP_BUILD = "20261208g";
+const APP_BUILD = "20261209a";
 // v1.10: the marketing version this build reports to the worker. The worker is
 // shared with 1.9 apps, which report none; every v1.10 alert (the 1-hour lock,
 // Round complete, the admin reminder) and the per-type alert preferences go
 // only to a device that reports 1.10 or later.
-const APP_VERSION = "1.12.0";
+const APP_VERSION = "1.12.1";
 // v1.12: darts.js (loaded first) owns Home and the darts tabs. Every hook into it
 // checks `typeof dartsOwns === "function"` inline, so app.js still runs on its
 // own (its tests lift functions out of it one at a time).
@@ -7332,6 +7332,8 @@ function readNotificationRoute(data) {
   const route = data?.po ?? data?.notification?.data?.po ?? null;
   const block = typeof route === "string" ? safeParseJSON(route) : route;
   if (!block) return null;
+  // v1.12.1: a darts alert (Darts Oracle's day open / picks lock) is darts' to route.
+  if (block.s === "darts" && typeof dartsNotificationRoute === "function") return dartsNotificationRoute(block);
   // v1.9 Slice 2: a reveal or a day's results. The same route a link carries,
   // so a tap and a shared link land on the same screen by the same path.
   if (Number(block.v) === NOTIFY_MATCHDAY_VERSION) {
@@ -7409,6 +7411,7 @@ async function openNotificationTarget(route) {
   // already kept) or a fixture picker (its selection kept as a draft).
   await clearOverlaysForRoute(route);
   if (!route) { currentView = "picks"; render({ scrollTop: true }); return "fallback:no-route"; }
+  if (route.sport === "darts" && typeof openDartsNotification === "function") return openDartsNotification(route);
   if (MATCHDAY_VIEWS.includes(route.view)) return `matchday:${await followLinkRoute(route)}`;
   // v1.10 Round complete: the selected league if it is one of them, else the
   // first this device plays. 1.11 (build 47): Results is gone, so Week complete
@@ -8529,6 +8532,18 @@ function drawSlimFooter(ctx, y, { code, link }, tagline) {
 }
 
 /** Rows into one or two columns: one up to 22 players, then two, always one card. */
+/**
+ * v1.12.1 · 7: a share card with a short table leaves no big empty band. The rows
+ * grow to their cap first; when even capped rows can't fill the frame, the card
+ * gets shorter — never below `min` (square) — and whatever is left is split above and below the rows. A table
+ * that fills the frame is drawn exactly as before.
+ */
+function shortCardHeight(n, rowH, cap, { top, below, full, min }) {
+  if (rowH < cap) return full;            // the rows already fill the frame: as before
+  return Math.max(min, Math.min(full, Math.ceil(top + n * rowH + below)));
+}
+const CARD_H_SQUARE = 1080;
+
 function resultCardLayout(count, top, bottom, { maxRow = RESULT_CARD.maxRow, single = RESULT_CARD.single } = {}) {
   const columns = count > single ? 2 : 1;
   const perColumn = Math.max(1, Math.ceil(count / columns));
@@ -8548,7 +8563,9 @@ function resultCardLayout(count, top, bottom, { maxRow = RESULT_CARD.maxRow, sin
 const RESULT_45 = { h: CARD_H_45, headH: 340, footH: 150, maxRow: 180, single: 16, r: 60 };
 function drawResultCard({ league, fixture, model }) {
   const R = RESULT_45;
-  const H = R.h;
+  // v1.12.1 · 7: a short table makes a shorter card (down to square), never an empty band.
+  const fit = resultCardLayout(model.rows.length, R.headH + CARD_GAP, R.h - R.footH - CARD_GAP, { maxRow: R.maxRow, single: R.single });
+  const H = fit.columns === 1 ? shortCardHeight(fit.perColumn, fit.rowH, R.maxRow, { top: R.headH + CARD_GAP, below: CARD_GAP + R.footH, full: R.h, min: CARD_H_SQUARE }) : R.h;
   const { canvas, ctx } = cardCanvas(H, { background: RESULT_CARD.body, height: H });
   const actual = finalScore(fixture);
   ctx.fillStyle = CARD.brand;
@@ -8579,10 +8596,11 @@ function drawResultCard({ league, fixture, model }) {
   drawFitted(ctx, model.summary, cx, 304, CARD_W - CARD_PAD * 2, { weight: 800, max: 32, min: CARD_TYPE_FLOOR, colour: CARD.muted, align: "center" });
   ctx.textAlign = "left";
   // Rows, grown to fill the space between header and footer.
-  const top = R.headH + CARD_GAP;
+  let top = R.headH + CARD_GAP;
   const footY = H - R.footH;
   const rows = model.rows;
   const lay = resultCardLayout(rows.length, top, footY - CARD_GAP, { maxRow: R.maxRow, single: R.single });
+  top += Math.max(0, Math.floor((footY - CARD_GAP - top - lay.perColumn * lay.rowH) / 2));
   const badgeW = lay.columns === 1 ? 140 : 112;
   const badgeH = Math.round(Math.min(60, lay.rowH * 0.58));
   rows.forEach((row, index) => {
@@ -8594,8 +8612,9 @@ function drawResultCard({ league, fixture, model }) {
     const base = y + (lay.rowH - 4) / 2;
     const type = Math.round(Math.min(44, lay.rowH * 0.44));
     const pickW = lay.columns === 1 ? 120 : 96;
-    drawFitted(ctx, row.you ? `${row.nick} (you)` : row.nick, x + 20, base + type * 0.36, lay.colW - badgeW - pickW - 56,
-      { max: type, min: CARD_TYPE_FLOOR, colour: row.you ? CARD.green : CARD.ink });
+    // v1.12.1 · 6: every name the same on a shared card — no own tag, no own-name colour.
+    drawFitted(ctx, row.nick, x + 20, base + type * 0.36, lay.colW - badgeW - pickW - 56,
+      { max: type, min: CARD_TYPE_FLOOR, colour: CARD.ink });
     ctx.textAlign = "center";
     ctx.fillStyle = row.none ? CARD.muted : CARD.ink;
     ctx.font = cardFont(900, row.none ? Math.round(type * 0.7) : type);
@@ -8707,15 +8726,19 @@ function revealCardRows(league, fixture) {
   if (entry?.revealed && Array.isArray(entry.picks) && entry.picks.length >= total) {
     const me = uid();
     return entry.picks.map((p) => ({ nick: p.nick, you: p.uid === me, p1: p.p1, p2: p.p2, noPick: p.p1 == null || p.p2 == null }))
-      .sort((a, b) => (b.you - a.you) || a.nick.localeCompare(b.nick));
+      .sort((a, b) => a.nick.localeCompare(b.nick));   // v1.12.1 · 6: nobody first
   }
   return fixture.rows || [];
 }
 
 function drawRevealCard({ league, fixture }, rows = fixture.rows || []) {
   // v1.10 E: the picks card's body runs #180020 → #420A42; build 41 · 8: one image for everyone.
-  const { canvas, ctx } = cardCanvas(CARD_H_PX, { background: CARD_PICKS_WASH });
   const more = Math.max(0, (Number(fixture.total) || 0) - rows.length);
+  // v1.12.1 · 7: roomier rows (to 140), and a short list makes a shorter card (down to square).
+  const REVEAL_ROW = 140;
+  const fit = resultCardLayout(rows.length + (more ? 1 : 0), RESULT_CARD.headH + CARD_GAP, CARD_H_PX - RESULT_CARD.footH - CARD_GAP, { maxRow: REVEAL_ROW });
+  const H = fit.columns === 1 ? shortCardHeight(fit.perColumn, fit.rowH, REVEAL_ROW, { top: RESULT_CARD.headH + CARD_GAP, below: CARD_GAP + RESULT_CARD.footH, full: CARD_H_PX, min: CARD_H_SQUARE }) : CARD_H_PX;
+  const { canvas, ctx } = cardCanvas(H, { background: CARD_PICKS_WASH, height: H });
   const players = rows.length + more;
   drawCardSlimHead(ctx, league.name || league.code, roundTag(league.weekLabel), (y) => {
     drawCardCrest(ctx, CARD_PAD + 28, y - 2, 28, fixture.player1);
@@ -8728,22 +8751,23 @@ function drawRevealCard({ league, fixture }, rows = fixture.rows || []) {
     drawFitted(ctx, `picks locked · ${players} ${players === 1 ? "player" : "players"}`, CARD_PAD + 190, y + 10, CARD_W - CARD_PAD * 2 - 190,
       { weight: 800, max: 30, min: CARD_TYPE_FLOOR, colour: CARD.muted });
   });
-  const top = RESULT_CARD.headH + CARD_GAP;
-  const footY = CARD_H_PX - RESULT_CARD.footH;
-  const lay = resultCardLayout(rows.length + (more ? 1 : 0), top, footY - CARD_GAP, { maxRow: 96 });
+  let top = RESULT_CARD.headH + CARD_GAP;
+  const footY = H - RESULT_CARD.footH;
+  const lay = resultCardLayout(rows.length + (more ? 1 : 0), top, footY - CARD_GAP, { maxRow: REVEAL_ROW });
+  top += Math.max(0, Math.floor((footY - CARD_GAP - top - lay.perColumn * lay.rowH) / 2));
   rows.forEach((row, index) => {
     const col = Math.floor(index / lay.perColumn);
     const x = CARD_PAD + col * (lay.colW + lay.colGap);
     const y = top + (index % lay.perColumn) * lay.rowH;
     ctx.fillStyle = index % 2 ? CARD.rowAlt : CARD.row;
     ctx.fillRect(x, y, lay.colW, lay.rowH - 4);
-    const type = Math.round(Math.min(40, lay.rowH * 0.46));
+    const type = Math.round(Math.min(44, lay.rowH * 0.46));
     const base = y + (lay.rowH - 4) / 2 + type * 0.36;
     const pickW = lay.columns === 1 ? 170 : 130;
-    drawFitted(ctx, row.you ? `${row.nick} (you)` : row.nick, x + 20, base, lay.colW - pickW - 40,
-      { max: type, min: CARD_TYPE_FLOOR, colour: row.you ? CARD.green : CARD.ink });
+    drawFitted(ctx, row.nick, x + 20, base, lay.colW - pickW - 40,
+      { max: type, min: CARD_TYPE_FLOOR, colour: CARD.ink });
     ctx.textAlign = "right";
-    ctx.fillStyle = row.noPick ? CARD.muted : row.you ? CARD.green : CARD.ink;
+    ctx.fillStyle = row.noPick ? CARD.muted : CARD.ink;
     ctx.font = cardFont(row.noPick ? 700 : 900, row.noPick ? Math.round(type * 0.8) : type);
     ctx.fillText(row.noPick ? "No pick" : `${row.p1}-${row.p2}`, x + lay.colW - 20, base);
     ctx.textAlign = "left";
@@ -8931,7 +8955,16 @@ function boardCardModel(state, board, me = uid()) {
 const BOARD_GOLD = ["#FFE07A", "#F2C14E"];
 
 function drawBoardCard(model) {
-  const { canvas, ctx } = cardCanvas(CARD_H_PX, { background: RESULT_CARD.body });
+  // v1.12.1 · 7: roomier rows (to 140), and a short table makes a shorter card (down to square).
+  const BOARD_ROW = 140;
+  const boardTop = RESULT_CARD.headH + CARD_GAP + 52;
+  const n0 = Math.max(1, model.rows.length);
+  const H = shortCardHeight(n0, Math.min(BOARD_ROW, Math.floor((CARD_H_PX - RESULT_CARD.footH - CARD_GAP - boardTop) / n0)), BOARD_ROW,
+    { top: boardTop, below: CARD_GAP + RESULT_CARD.footH, full: CARD_H_PX, min: CARD_H_SQUARE });
+  const boardRowH = Math.min(BOARD_ROW, Math.floor((H - RESULT_CARD.footH - CARD_GAP - boardTop) / n0));
+  // What a short table leaves is split above and below it (column heads and rows together).
+  const boardShift = Math.max(0, Math.floor((H - RESULT_CARD.footH - CARD_GAP - boardTop - boardRowH * n0) / 2));
+  const { canvas, ctx } = cardCanvas(H, { background: RESULT_CARD.body, height: H });
   drawCardSlimHead(ctx, model.league.name, model.tag, (y) => {
     drawFitted(ctx, model.sub, CARD_PAD, y + 10, CARD_W - CARD_PAD * 2, { weight: 900, max: 32, min: CARD_TYPE_FLOOR, colour: CARD.muted });
   });
@@ -8941,7 +8974,7 @@ function drawBoardCard(model) {
     : { mv: R - 200, medal: R - 200, last: R };
   const nameEnd = (model.kind === "cabinet" ? cols.mv : cols.mv) - 50;
   // Column heads.
-  const headY = RESULT_CARD.headH + CARD_GAP;
+  const headY = RESULT_CARD.headH + CARD_GAP + boardShift;
   ctx.fillStyle = CARD.muted;
   ctx.font = cardFont(900, 24);
   ctx.fillText("PLAYER", CARD_PAD + 110, headY + 30);
@@ -8957,11 +8990,11 @@ function drawBoardCard(model) {
   ctx.fillText(model.kind === "cabinet" ? "PODIUMS" : "PTS", cols.last, headY + 30);
   ctx.textAlign = "left";
   // Rows: one column, every player, filling the card (capped for small leagues).
-  const top = headY + 52;
-  const footY = CARD_H_PX - RESULT_CARD.footH;
+  const footY = H - RESULT_CARD.footH;
   const n = model.rows.length;
-  const rowH = Math.min(96, Math.floor((footY - CARD_GAP - top) / Math.max(1, n)));
-  const type = Math.round(Math.min(40, Math.max(CARD_TYPE_FLOOR, rowH * 0.46)));
+  const rowH = boardRowH;
+  const top = headY + 52;
+  const type = Math.round(Math.min(44, Math.max(CARD_TYPE_FLOOR, rowH * 0.46)));
   const dash = (v) => (v ? String(v) : "–");
   model.rows.forEach((row, i) => {
     const y = top + i * rowH;
@@ -8974,12 +9007,11 @@ function drawBoardCard(model) {
     ctx.fillRect(CARD_PAD, y, CARD_W - CARD_PAD * 2, rowH - 4);
     const base = y + (rowH - 4) / 2 + type * 0.36;
     const ink = row.leader ? "#3D2A00" : CARD.ink;
-    const youInk = row.leader ? "#0B6B3A" : CARD.green;
     ctx.fillStyle = row.leader ? ink : CARD.muted;
     ctx.font = cardFont(800, Math.round(type * 0.85));
     ctx.fillText(row.pos, CARD_PAD + 20, base);
-    drawFitted(ctx, row.you ? `${row.nick} (you)` : row.nick, CARD_PAD + 110, base, nameEnd - CARD_PAD - 110,
-      { weight: row.leader ? 900 : 800, max: type, min: CARD_TYPE_FLOOR, colour: row.you ? youInk : ink });
+    drawFitted(ctx, row.nick, CARD_PAD + 110, base, nameEnd - CARD_PAD - 110,
+      { weight: row.leader ? 900 : 800, max: type, min: CARD_TYPE_FLOOR, colour: ink });
     ctx.textAlign = "center";
     if (model.kind === "week") {
       if (row.medal) { ctx.font = cardFont(900, type); ctx.fillStyle = ink; ctx.fillText(row.medal, cols.medal, base); }
@@ -9069,7 +9101,7 @@ function drawPodiumCard({ league, label, steps }) {
     ctx.fillText(`${step.pts} pts`, centre, y);
     y -= type.line;
     [...names].reverse().forEach((name) => {
-      drawFitted(ctx, name.text, centre, y, colW - 8, { max: type.name, min: 30, colour: step.you ? PODIUM_CARD_STYLE.you : CARD.ink, align: "center", keep: name.keep });
+      drawFitted(ctx, name.text, centre, y, colW - 8, { max: type.name, min: 30, colour: CARD.ink, align: "center", keep: name.keep });
       y -= type.line;
     });
     if (step.medal) {
@@ -10769,7 +10801,7 @@ function leagueSliceD(state) {
         ${lonely}
         ${leagueBoard !== "cabinet" && pendingWeek ? `<p class="board-note tr-pending">Table starts at the first full time.</p>` : ""}
         ${podiumLink}
-        <div class="invite-row-d"><button type="button" class="invite-pill-d" data-share-league="${escapeHTML(code)}" data-invite-copy="${escapeHTML(code)}" aria-label="${escapeHTML(`Invite mates to ${state.name || "this league"}. Code ${String(code ?? "").split("").join(" ")}. Touch and hold to copy the code`)}"><span class="invite-pill-icon" aria-hidden="true">⇧</span><span aria-hidden="true">Invite · <b>${escapeHTML(code)}</b></span></button><span class="invite-spacer" aria-hidden="true"></span><button type="button" class="ghost-pill" data-create-own>＋ New league</button></div></div>
+        <div class="invite-row-d"><button type="button" class="invite-pill-d" data-share-league="${escapeHTML(code)}" data-invite-copy="${escapeHTML(code)}" aria-label="${escapeHTML(`Invite mates to ${state.name || "this league"}. Code ${String(code ?? "").split("").join(" ")}. Touch and hold to copy the code`)}"><span class="invite-pill-icon" aria-hidden="true">⇧</span><span aria-hidden="true"><span class="invite-word">Invite · </span><b>${escapeHTML(code)}</b></span></button><button type="button" class="ghost-pill foot-pill" data-manage-settings aria-label="Manage leagues">⚙ Manage</button><button type="button" class="ghost-pill foot-pill" data-create-own aria-label="New league">＋ New</button></div></div>
       </div>
     </div>`;
 }
@@ -12124,6 +12156,15 @@ document.addEventListener("click", async (event) => {
     return;
   }
   if (event.target.closest("[data-manage-open]")) { leagueManageOpen = true; render(); return; }
+  // v1.12.1 · 4: the League card's ⚙ Manage — Manage leagues, League settings expanded.
+  if (event.target.closest("[data-manage-settings]")) {
+    leagueManageOpen = true;
+    leagueSettingsOpen = true;
+    try { localStorage.setItem(STORAGE.leagueSettings, JSON.stringify(true)); } catch { /* none */ }
+    render({ scrollTop: true });
+    requestAnimationFrame(() => document.querySelector("[data-league-settings]")?.scrollIntoView?.({ block: "start" }));
+    return;
+  }
   if (event.target.closest("[data-manage-close]")) {
     leagueManageOpen = false;
     if (wizard) closeWizard();

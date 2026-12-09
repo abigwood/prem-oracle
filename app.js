@@ -1,11 +1,11 @@
 const SEASON_START = new Date("2026-08-21T20:00:00+01:00");
 const SEASON_START_DATE = "2026-08-21";
-const APP_BUILD = "20261208g";
+const APP_BUILD = "20261209a";
 // v1.10: the marketing version this build reports to the worker. The worker is
 // shared with 1.9 apps, which report none; every v1.10 alert (the 1-hour lock,
 // Round complete, the admin reminder) and the per-type alert preferences go
 // only to a device that reports 1.10 or later.
-const APP_VERSION = "1.12.0";
+const APP_VERSION = "1.12.1";
 // v1.12: darts.js (loaded first) owns Home and the darts tabs. Every hook into it
 // checks `typeof dartsOwns === "function"` inline, so app.js still runs on its
 // own (its tests lift functions out of it one at a time).

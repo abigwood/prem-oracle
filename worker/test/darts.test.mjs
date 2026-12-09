@@ -627,3 +627,25 @@ test("25 · before a match locks the day view says WHO has picked it (uids), nev
   assert.deepEqual(v2.body.mates[m.id], { count: 1, picked: ["w2"] });
   assert.ok(!JSON.stringify(v2.body.mates).includes('"a"'), "no pick before the lock");
 });
+
+test("1.12.1 · 3: the admin's Delete league (the engine's /darts/league/delete) — a member can't; the admin's removes the league, its picks' league data and tables for everyone; nickname change works", async () => {
+  const w = makeWorld();
+  w.clock = Date.parse("2025-12-09T12:00:00Z");
+  await w.tick(w.clock);
+  const c = await w.post("/darts/league", { uid: "a1", nickname: "Ada", name: "Oche Club", event: "worlds", year: 2026 });
+  const code = c.body.code;
+  await w.post("/darts/join", { uid: "b1", code, nick: "Bo", nickname: "Bo" });
+  // Change my name in this league.
+  const n = await w.post("/darts/league/nick", { uid: "b1", code, nick: "Bobby" });
+  assert.equal(n.status, 200);
+  assert.ok((await w.get(`/darts/league/${code}?uid=b1`)).body.members.some((m) => m.uid === "b1" && m.nick === "Bobby"));
+  // A member's delete is refused; the league stands.
+  const no = await w.post("/darts/league/delete", { uid: "b1", code });
+  assert.ok(no.status >= 400 && no.status < 500, String(no.status));
+  assert.equal((await w.get(`/darts/league/${code}?uid=a1`)).status, 200);
+  // The admin's: gone for both.
+  assert.equal((await w.post("/darts/league/delete", { uid: "a1", code })).status, 200);
+  assert.equal((await w.get(`/darts/league/${code}?uid=a1`)).status, 404);
+  for (const u of ["a1", "b1"]) assert.equal(((await w.get(`/darts/me?uid=${u}`)).body.leagues || []).some((l) => l.code === code), false);
+  assert.equal([...w.env.KV.store.keys()].some((k) => k.includes(code) && /^darts|^dsel|^dday|day:|sel:/.test(k)), false);
+});

@@ -178,13 +178,14 @@ test("55 · invite row: '⇧ Invite · CODE' pill (tap shares, hold copies), '�
   assert.equal(pillEl.dataset.shareLeague, "AAAAAA");
   assert.equal(pillEl.dataset.inviteCopy, "AAAAAA");
   assert.match(pillEl.getAttribute("aria-label"), /Touch and hold to copy the code/);
-  assert.deepEqual([...row.children].map((el) => el.className), ["invite-pill-d", "invite-spacer", "ghost-pill"]);
+  // v1.12.1 · 4: ONE row — the invite fills, then ⚙ Manage and ＋ New.
+  assert.deepEqual([...row.children].map((el) => el.className), ["invite-pill-d", "ghost-pill foot-pill", "ghost-pill foot-pill"]);
   assert.doesNotMatch(text(row), /Share link/);
   assert.equal(row.querySelector(".invite-code-d"), null);
   const rule = (sel) => [...CSS.matchAll(new RegExp(`(^|\\n)${sel.replace(/[.]/g, "\\.")} \\{([^}]*)\\}`, "g"))].at(-1)?.[2] || "";
   const p = rule(".invite-pill-d");
   for (const want of [/height: 44px; min-height: 44px;/, /background: #E8F8EE;/, /border: 1\.5px solid #9FE3BD;/, /font-size: 14px;/, /white-space: nowrap;/]) assert.match(p, want);
-  assert.match(rule(".invite-row-d .invite-spacer"), /flex: 1 1 auto;/);
+  assert.match(rule(".invite-row-d .invite-pill-d"), /flex: 1 1 auto; min-width: 0;/);
   assert.match(CSS, /@media \(max-width: 340px\) \{[^@]*\.invite-row-d \.invite-pill-d \{ gap: 4px; padding: 0 11px; font-size: 13px; \}/);
   // Hold: copies the code, and the click it ends in does not also share.
   const copied = [];

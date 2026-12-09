@@ -10769,7 +10769,7 @@ function leagueSliceD(state) {
         ${lonely}
         ${leagueBoard !== "cabinet" && pendingWeek ? `<p class="board-note tr-pending">Table starts at the first full time.</p>` : ""}
         ${podiumLink}
-        <div class="invite-row-d"><button type="button" class="invite-pill-d" data-share-league="${escapeHTML(code)}" data-invite-copy="${escapeHTML(code)}" aria-label="${escapeHTML(`Invite mates to ${state.name || "this league"}. Code ${String(code ?? "").split("").join(" ")}. Touch and hold to copy the code`)}"><span class="invite-pill-icon" aria-hidden="true">⇧</span><span aria-hidden="true">Invite · <b>${escapeHTML(code)}</b></span></button><span class="invite-spacer" aria-hidden="true"></span><button type="button" class="ghost-pill" data-create-own>＋ New league</button></div></div>
+        <div class="invite-row-d"><button type="button" class="invite-pill-d" data-share-league="${escapeHTML(code)}" data-invite-copy="${escapeHTML(code)}" aria-label="${escapeHTML(`Invite mates to ${state.name || "this league"}. Code ${String(code ?? "").split("").join(" ")}. Touch and hold to copy the code`)}"><span class="invite-pill-icon" aria-hidden="true">⇧</span><span aria-hidden="true"><span class="invite-word">Invite · </span><b>${escapeHTML(code)}</b></span></button><button type="button" class="ghost-pill foot-pill" data-manage-settings aria-label="Manage leagues">⚙ Manage</button><button type="button" class="ghost-pill foot-pill" data-create-own aria-label="New league">＋ New</button></div></div>
       </div>
     </div>`;
 }
@@ -12124,6 +12124,15 @@ document.addEventListener("click", async (event) => {
     return;
   }
   if (event.target.closest("[data-manage-open]")) { leagueManageOpen = true; render(); return; }
+  // v1.12.1 · 4: the League card's ⚙ Manage — Manage leagues, League settings expanded.
+  if (event.target.closest("[data-manage-settings]")) {
+    leagueManageOpen = true;
+    leagueSettingsOpen = true;
+    try { localStorage.setItem(STORAGE.leagueSettings, JSON.stringify(true)); } catch { /* none */ }
+    render({ scrollTop: true });
+    requestAnimationFrame(() => document.querySelector("[data-league-settings]")?.scrollIntoView?.({ block: "start" }));
+    return;
+  }
   if (event.target.closest("[data-manage-close]")) {
     leagueManageOpen = false;
     if (wizard) closeWizard();

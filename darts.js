@@ -907,7 +907,7 @@ function dartsLeagueView() {
     ${cta}
     <div class="dk-card dk-board"><div class="dk-tabs">${pills}<button type="button" class="dk-tab is-share" data-darts-share-table aria-label="Share this table">⇧<span class="dk-share-word"> Share</span></button></div>
       <div class="dk-tbody">${body}</div>
-      <div class="invite-row-d"><button type="button" class="invite-pill-d" data-darts-invite="${dEsc(code)}" data-invite-copy="${dEsc(code)}" aria-label="${dEsc(`Invite mates to ${league?.name || "this league"}. Code ${code.split("").join(" ")}. Touch and hold to copy the code`)}"><span class="invite-pill-icon" aria-hidden="true">⇧</span><span aria-hidden="true">Invite · <b>${dEsc(code)}</b></span></button><span class="invite-spacer" aria-hidden="true"></span><button type="button" class="ghost-pill dk-ghost" data-darts-sheet="create">＋ New league</button></div>
+      <div class="invite-row-d"><button type="button" class="invite-pill-d" data-darts-invite="${dEsc(code)}" data-invite-copy="${dEsc(code)}" aria-label="${dEsc(`Invite mates to ${league?.name || "this league"}. Code ${code.split("").join(" ")}. Touch and hold to copy the code`)}"><span class="invite-pill-icon" aria-hidden="true">⇧</span><span aria-hidden="true"><span class="invite-word">Invite · </span><b>${dEsc(code)}</b></span></button><button type="button" class="ghost-pill foot-pill dk-ghost" data-darts-sheet="manage" aria-label="Manage leagues">⚙ Manage</button><button type="button" class="ghost-pill foot-pill dk-ghost" data-darts-sheet="create" aria-label="New league">＋ New</button></div>
     </div>
   </div>`;
 }
@@ -1039,6 +1039,42 @@ function dartsSheetBody(kind) {
       <label for="dartsJoinCode">League code</label><input id="dartsJoinCode" name="dartsJoinCode" maxlength="6" autocomplete="off" autocapitalize="characters" value="${dEsc(darts.joinCode)}" placeholder="ABC123" enterkeyhint="next">
       ${nameField}${tail("Join")}</form>`;
   }
+  // v1.12.1 · 3/4: Manage leagues, League settings expanded — football's, for darts.
+  if (kind === "manage") {
+    const l = dartsLeague();
+    const code = dartsCode();
+    const n = darts.summary[code]?.members?.length || 0;
+    const settings = l ? `<details class="league-settings dk-settings" open>
+        <summary class="league-settings-head"><span class="league-settings-title"><span>League settings</span><span class="league-settings-config">${dEsc(`${l.name} · ${n} ${n === 1 ? "member" : "members"}`)}</span></span></summary>
+        <div class="league-settings-body">
+          <div class="league-code"><span>League code</span><strong>${dEsc(code)}</strong></div>
+          <button class="secondary wide" type="button" data-darts-invite="${dEsc(code)}">Invite mates</button>
+          <button class="secondary wide" type="button" data-darts-sheet="nick">Change my name in this league</button>
+          ${l.isAdmin ? `<button class="link-danger" type="button" data-darts-sheet="delete">Delete league</button>` : ""}
+        </div>
+      </details>` : "";
+    return `<div class="sheet-grip" aria-hidden="true"></div><div class="sheet-head"><h2>Manage leagues</h2><button type="button" class="sheet-done" data-darts-sheet-close>Done</button></div>
+      <div class="dk-sheet-list">${settings}
+      <button type="button" class="dk-cta" data-darts-sheet="create">Start a darts league</button>
+      <button type="button" class="dk-cta is-secondary" data-darts-sheet="join">Join with a code</button></div>`;
+  }
+  if (kind === "nick") {
+    const l = dartsLeague();
+    const mine = (darts.summary[dartsCode()]?.members || []).find((m) => m.uid === uid())?.nick || (typeof playerName !== "undefined" ? playerName : "");
+    return `<form method="dialog" data-darts-form="nick">${head("Change my name", l?.name || "Darts Oracle")}
+      <label for="dartsNick">Your name in this league</label><input id="dartsNick" name="dartsNick" maxlength="24" autocomplete="nickname" value="${dEsc(mine)}" placeholder="Your name">
+      <p class="field-hint">${dEsc(`Only your mates in ${l?.name || "this league"} see it.`)}</p>${tail("Save")}</form>`;
+  }
+  // v1.12.1 · 3: the admin's Delete league, confirmed.
+  if (kind === "delete") {
+    const l = dartsLeague();
+    const n = darts.summary[dartsCode()]?.members?.length || 0;
+    return `<form method="dialog" data-darts-form="delete" class="dk-delete">${head(`Delete ${l?.name || "this league"}?`)}
+      <p class="dk-delete-text">${dEsc(`Removes the league and its tables for all ${n} ${n === 1 ? "member" : "members"}. Can't be undone.`)}</p>
+      <p class="dk-error" role="alert" data-darts-sheet-error hidden></p>
+      <button class="primary wide dk-danger" type="submit" data-darts-submit data-label="Delete league">Delete league</button>
+      <button class="secondary wide" type="button" data-darts-sheet="manage">Cancel</button></form>`;
+  }
   if (kind === "add") {
     const l = (darts.me?.canAddDarts || []).find((x) => x.code === darts.addCode);
     return `<form method="dialog" data-darts-form="add">${head(`Add darts to ${l?.name || "your league"}`)}
@@ -1087,9 +1123,9 @@ function dartsSyncDialog(active) {
     return;
   }
   const dialog = dartsDialogEl();
-  const key = `${kind}|${kind === "add" ? darts.addCode : ""}|${kind === "leagues" ? JSON.stringify([darts.me?.leagues, darts.me?.canAddDarts, dartsCode()]) : ""}`;
+  const key = `${kind}|${kind === "add" ? darts.addCode : ""}|${kind === "leagues" ? JSON.stringify([darts.me?.leagues, darts.me?.canAddDarts, dartsCode()]) : ""}|${kind === "manage" || kind === "delete" ? JSON.stringify([dartsLeague(), darts.summary[dartsCode()]?.members?.length]) : ""}`;
   if (key !== dartsDialogKey) {
-    dialog.className = kind === "leagues" ? "sheet dk-dialog" : "dk-dialog";
+    dialog.className = kind === "leagues" || kind === "manage" ? "sheet dk-dialog" : "dk-dialog";
     dialog.innerHTML = dartsSheetBody(kind);
     dartsDialogKey = key;
   }
@@ -1112,6 +1148,8 @@ function rememberAccount(data) {
 
 async function dartsSubmit(kind) {
   if (darts.busy) return;
+  if (kind === "delete") return dartsDeleteLeague();
+  if (kind === "nick") return dartsRename();
   const nick = sheetValue("dartsNick") || (typeof playerName !== "undefined" ? playerName : "");
   if ((kind === "create" || kind === "join") && !nick) { darts.sheetError = "Add your name first."; render(); return; }
   darts.busy = true;
@@ -1133,6 +1171,58 @@ async function dartsSubmit(kind) {
     await dartsRefresh({ quiet: true });
   } catch (error) {
     darts.sheetError = error?.message || "That didn't work. Try again.";
+  } finally {
+    darts.busy = false;
+    render();
+  }
+}
+
+/** v1.12.1 · 3: the admin deletes the darts league (the engine's delete: tables, days, picks' league data). */
+async function dartsDeleteLeague() {
+  const code = dartsCode();
+  const name = dartsLeague()?.name || code;
+  if (!code || !dartsLeague()?.isAdmin) return;
+  darts.busy = true;
+  darts.sheetError = "";
+  render();
+  try {
+    await api("/darts/league/delete", { uid: uid(), code });
+    if (darts.me?.leagues) darts.me.leagues = darts.me.leagues.filter((l) => l.code !== code);
+    delete darts.summary[code];
+    for (const k of Object.keys(darts.day)) if (k.startsWith(`${code}:`)) delete darts.day[k];
+    for (const k of Object.keys(darts.table)) if (k.startsWith(`${code}:`)) delete darts.table[k];
+    setDartsLeague(dartsCode());
+    darts.sheet = null;
+    dartsFlashOnce(`Deleted ${name}`);
+    await dartsRefresh({ quiet: true });
+  } catch (error) {
+    darts.sheetError = error?.message || "Couldn't delete the league. Try again.";
+  } finally {
+    darts.busy = false;
+    render();
+  }
+}
+
+/** v1.12.1 · 4: Change my name in this league (the engine's /league/nick). */
+async function dartsRename() {
+  const code = dartsCode();
+  const nick = sheetValue("dartsNick").slice(0, 24);
+  if (!nick) { darts.sheetError = "Name can't be empty"; render(); return; }
+  darts.busy = true;
+  darts.sheetError = "";
+  render();
+  try {
+    const res = await api("/darts/league/nick", { uid: uid(), code, nick });
+    const now = res?.nick || nick;
+    // Write through at once: the summary's read can lag the write (KV).
+    for (const m of darts.summary[code]?.members || []) if (m.uid === uid()) m.nick = now;
+    darts.sheet = null;
+    dartsFlashOnce(`Now showing as ${now} in this league`);
+    render();
+    await dartsRefresh({ quiet: true });
+    for (const m of darts.summary[code]?.members || []) if (m.uid === uid()) m.nick = now;
+  } catch (error) {
+    darts.sheetError = error?.message || "Couldn't change your name. Try again.";
   } finally {
     darts.busy = false;
     render();

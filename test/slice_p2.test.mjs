@@ -194,7 +194,7 @@ test("P2 · the table card takes the rest: invite and create scroll with the row
   assert.ok(body.querySelector(".invite-row-d"), "invite row inside the scroller");
   // Build 55: ONE row after the last player — the "⇧ Invite · CODE" pill, a spacer, ＋ New league.
   const row = body.querySelector(".invite-row-d");
-  assert.deepEqual([...row.children].map((el) => el.textContent.trim()), ["⇧Invite · AAAAAA", "", "＋ New league"]);
+  assert.deepEqual([...row.children].map((el) => el.textContent.trim()), ["⇧Invite · AAAAAA", "⚙ Manage", "＋ New"]);   // v1.12.1 · 4
   assert.ok(row.querySelector("[data-share-league]") && row.querySelector("[data-create-own]"));
   assert.equal(body.lastElementChild, row, "after the last player");
   assert.equal(body.querySelector(".create-row-d"), null);

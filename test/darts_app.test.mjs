@@ -40,7 +40,7 @@ function sandbox({ storage = {}, view = "home", name = "Adam", codes = [], api =
     api: async (path, body) => { calls.push([body ? "POST" : "GET", path, body]); return api(path, body); },
   };
   vm.createContext(ctx);
-  vm.runInContext(`${FOOTBALL}\n${SRC}\n;globalThis.__d = { darts, currentSport, setSport, sportOnLaunch, dartsOwns, sportHomeView, homeHeaderHtml, dartsTabHeaderHtml, dartsView, setChips, dartsRulesView, dartsPickerView, dartsLinkFromUrl, pickTonight, dartsPicksView, dartsLeagueView, dartsMatchView, currentDayView, dartsLockIn, dartsSyncDialog, dartsSheetBody, tennisSoonCard, tennisStartsText, dartsSessionLive, dartsInviteLink, dartsShareText, dartsWhosInView, dartsWhosInModel, dartsLiveTables };`, ctx);
+  vm.runInContext(`${FOOTBALL}\n${SRC}\n;globalThis.__d = { darts, currentSport, setSport, sportOnLaunch, dartsOwns, sportHomeView, homeHeaderHtml, dartsTabHeaderHtml, dartsView, setChips, dartsRulesView, dartsPickerView, dartsLinkFromUrl, pickTonight, dartsPicksView, dartsLeagueView, dartsMatchView, currentDayView, dartsLockIn, dartsSyncDialog, dartsSheetBody, tennisSoonCard, tennisStartsText, dartsSessionLive, dartsInviteLink, dartsShareText, dartsWhosInView, dartsWhosInModel, dartsLiveTables, dartsDeleteLeague };`, ctx);
   return { d: ctx.__d, ctx, store, calls, dom };
 }
 
@@ -227,9 +227,9 @@ test("League: Day N · Tournament · Podiums · Share, 'Day N is live ›', and 
   assert.ok(html.indexOf("dk-strip") < html.indexOf("dk-live-cta") && html.indexOf("dk-live-cta") < html.indexOf("dk-board"), "under the lock bar, over the table");
   assert.match(html, /Biggers.*▲1.*12/s);
   assert.match(html, /Adam \(you\).*▼1/s);
-  assert.match(html, /Invite · <b>DDDDDD<\/b>/);
+  assert.match(html, /<span class="invite-word">Invite · <\/span><b>DDDDDD<\/b>/);
   assert.match(html, /data-invite-copy="DDDDDD"/);
-  assert.match(html, /＋ New league/);
+  assert.match(html, /＋ New<\/button>/);
 });
 
 test("Rules: per-session locks, sets to win per round, and the credit 'Draw & results: Wikipedia (CC BY-SA)'", () => {
@@ -321,7 +321,7 @@ test("League before any result lists every member on 0, all equal; football's in
   assert.equal((html.match(/class="dk-trow/g) || []).length, 3);
   assert.match(html, /class="invite-pill-d" data-darts-invite/);
   assert.doesNotMatch(html, /dk-invite/);
-  assert.match(html, /class="ghost-pill dk-ghost"/);
+  assert.match(html, /class="ghost-pill foot-pill dk-ghost" data-darts-sheet="create"/);
   const card = d.dartsPicksView();
   assert.doesNotMatch(card, /Match \d/);
 });
@@ -514,6 +514,43 @@ test("1.12.1 · 1 — Day N and Tournament ▲▼ after every settled match (a p
   // A walkover alone moves nobody.
   d.darts.day["DDDDDD:3"].matches[0].status = "walkover";
   assert.equal(d.dartsLiveTables("DDDDDD", d.darts.day["DDDDDD:3"]).moved, false);
+});
+
+test("1.12.1 · 3/4 — darts ⚙ Manage: Manage leagues with League settings expanded (code, Invite mates, Change my name; Delete league for the admin only); the confirm sheet; delete and rename call the engine", async () => {
+  const calls = [];
+  const { d, ctx } = sandbox({ view: "league", api: async (path, body) => { calls.push([path, body]); return path.endsWith("/nick") ? { ok: true, nick: body.nick } : path.endsWith("/delete") ? { ok: true } : {}; } });
+  seeded(d, undefined, { code: "DDDDDD", name: "Oche Club", isAdmin: true, owner: "me" });
+  d.darts.summary.DDDDDD.members = [{ uid: "me", nick: "Adam" }, { uid: "o1", nick: "Biggers" }, { uid: "o2", nick: "Kav" }];
+  const league = d.dartsLeagueView();
+  assert.match(league, /<button type="button" class="ghost-pill foot-pill dk-ghost" data-darts-sheet="manage" aria-label="Manage leagues">⚙ Manage<\/button><button type="button" class="ghost-pill foot-pill dk-ghost" data-darts-sheet="create" aria-label="New league">＋ New<\/button><\/div>/);
+  let html = d.dartsSheetBody("manage");
+  assert.match(html, /<h2>Manage leagues<\/h2>/);
+  assert.match(html, /<details class="league-settings dk-settings" open>/);
+  assert.match(html, /League settings<\/span><span class="league-settings-config">Oche Club · 3 members/);
+  assert.match(html, /League code<\/span><strong>DDDDDD/);
+  assert.match(html, /data-darts-invite="DDDDDD">Invite mates/);
+  assert.match(html, /data-darts-sheet="nick">Change my name in this league/);
+  assert.match(html, /data-darts-sheet="delete">Delete league/);
+  html = d.dartsSheetBody("delete");
+  assert.match(html, /<h2>Delete Oche Club\?<\/h2>/);
+  assert.match(html, /Removes the league and its tables for all 3 members\. Can&#39;t be undone\.|Removes the league and its tables for all 3 members\. Can't be undone\./);
+  assert.match(html, /data-darts-sheet="manage">Cancel/);
+  assert.match(d.dartsSheetBody("nick"), /value="Adam"/);
+  // A member sees nothing of it.
+  const { d: m } = sandbox({ view: "league" });
+  seeded(m, undefined, { code: "DDDDDD", name: "Oche Club", isAdmin: false, owner: "o1" });
+  assert.doesNotMatch(m.dartsSheetBody("manage"), /Delete league|data-darts-sheet="delete"/);
+  assert.match(m.dartsSheetBody("manage"), /Change my name in this league/);
+  // Delete: the engine's /darts/league/delete, the league gone from this phone.
+  d.darts.sheet = "delete";
+  await d.dartsDeleteLeague();
+  assert.deepEqual(J(calls.find(([p]) => p === "/darts/league/delete")), ["/darts/league/delete", { uid: "me", code: "DDDDDD" }]);
+  assert.equal((d.darts.me.leagues || []).some((l) => l.code === "DDDDDD"), false);
+  assert.equal(d.darts.sheet, null);
+  // A member's delete never reaches the server.
+  const before = calls.length;
+  await m.dartsDeleteLeague();
+  assert.equal(calls.length, before);
 });
 
 test("23 · a saved pick never vanishes on a stale read (KV lag), and a failed save says 'Couldn't save your pick, try again' and never looks saved", async () => {

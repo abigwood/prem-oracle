@@ -876,7 +876,7 @@ function dartsLeagueView() {
   if (tab === "podiums") body = podiumsHtml(code);
   else if (tab === "tournament") {
     const rows = dartsLiveTables(code, view)?.tour || latest?.tournament?.rows || [];
-    const head = `<div class="dk-thead"><span class="dk-tpos">#</span><span class="dk-tname">PLAYER</span><span class="dk-tmove">MOVE</span><span class="dk-tpts">PTS</span></div>`;
+    const head = `<div class="dk-thead"><span class="dk-tpos">#</span><span class="dk-tname">PLAYER</span><span class="dk-tmove"></span><span class="dk-tpts">PTS</span></div>`;   // 1.12.1: no MOVE heading, as football
     body = rows.length ? `${head}${tableRows(rows, "total", true)}`
       : `${head}${tableRows(zeroRows(code, "total"), "total", false)}<p class="dk-empty">Everyone starts at 0. The table moves when the first day settles.</p>`;
     if (latest?.champion?.length) body = `<div class="dk-champ">🏆 Champion: ${latest.champion.map((c) => dEsc(c.nick)).join(" & ")}</div>${body}`;
@@ -1624,9 +1624,10 @@ function drawDartsTableCard({ league, code, title, rows, key, showMove }) {
   ctx.font = dFont(900, 24);
   ctx.fillText("#", DCARD_PAD + 8, top + 36);
   ctx.fillText("PLAYER", DCARD_PAD + 110, top + 36);
+  // 1.12.1: football's columns — no MOVE heading; ▲▼ centred 200px left of the points' right edge.
+  const R = DCARD_W - DCARD_PAD - 24;
   ctx.textAlign = "right";
-  if (showMove) ctx.fillText("MOVE", DCARD_W - DCARD_PAD - 150, top + 36);
-  ctx.fillText("PTS", DCARD_W - DCARD_PAD - 16, top + 36);
+  ctx.fillText("PTS", R, top + 36);
   ctx.textAlign = "left";
   rows.forEach((r, i) => {
     const y = top + headH + i * rowH;
@@ -1638,18 +1639,20 @@ function drawDartsTableCard({ league, code, title, rows, key, showMove }) {
     ctx.fillStyle = leader ? DCARD.gold : DCARD.ink;
     ctx.font = dFont(900, type);
     ctx.fillText(String(r.placeLabel ?? i + 1), DCARD_PAD + 8, base);
-    drawFitted(ctx, r.nick, DCARD_PAD + 110, base, DCARD_W - DCARD_PAD * 2 - 110 - (showMove ? 300 : 160),
+    drawFitted(ctx, r.nick, DCARD_PAD + 110, base, R - 200 - 50 - DCARD_PAD - 110,
       { max: type, min: 18, colour: DCARD.ink });
     ctx.textAlign = "right";
     if (showMove) {
       const mv = r.move === "up" ? [`▲${r.moveBy}`, DCARD.rise] : r.move === "down" ? [`▼${-r.moveBy}`, DCARD.fall] : ["–", DCARD.muted];
       ctx.fillStyle = mv[1];
       ctx.font = dFont(900, Math.round(type * 0.85));
-      ctx.fillText(mv[0], DCARD_W - DCARD_PAD - 150, base);
+      ctx.textAlign = "center";
+      ctx.fillText(mv[0], R - 200, base);
+      ctx.textAlign = "right";
     }
     ctx.fillStyle = leader ? DCARD.gold : DCARD.ink;
     ctx.font = dFont(900, type);
-    ctx.fillText(String(r[key]), DCARD_W - DCARD_PAD - 16, base);
+    ctx.fillText(String(r[key]), R, base);
     ctx.textAlign = "left";
   });
   dCardFooter(ctx, H - DCARD_FOOT_H, code);

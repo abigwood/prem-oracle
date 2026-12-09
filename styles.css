@@ -4169,3 +4169,9 @@ button.dk-mates { border: 0; font: inherit; cursor: pointer; }
 .dk-players { gap: 1px; }
 .dk-mhead .dk-v { margin: -2px 0; }
 .dk-matchpage .dk-mhead .dk-v { margin: -3px 0; }
+/* 1.12.1 (build 68): darts tables take football's columns (.tr-pos / .tr-mv / .tr-pts,
+   8px apart) and, like football, no MOVE heading — just #, PLAYER and PTS. */
+.dk-thead, .dk-trow { gap: 8px; }
+.dk-tpos { width: 1.75rem; }
+.dk-tmove { width: 2.375rem; }
+.dk-tpts { width: 2.5rem; }

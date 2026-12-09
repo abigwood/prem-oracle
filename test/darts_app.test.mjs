@@ -585,6 +585,26 @@ test("1.12.1 · 2 (app side) — a darts alert's tap { s: 'darts', v: 1, c, d } 
   assert.match(APP, /if \(route\.sport === "darts" && typeof openDartsNotification === "function"\) return openDartsNotification\(route\);/);
 });
 
+test("1.12.1 · build 68 — no 'MOVE' heading anywhere in darts (Day N, Tournament, the table card); the ▲▼ stay, in football's columns", () => {
+  const { d } = sandbox({ view: "league" });
+  seeded(d);
+  d.darts.table["DDDDDD:latest"] = { tournament: { rows: [{ uid: "o1", nick: "Biggers", total: 12, placeLabel: "1", move: "up", moveBy: 1 }, { uid: "me", nick: "Adam", total: 7, placeLabel: "2", move: "down", moveBy: -1 }] } };
+  for (const tab of ["tournament", "tonight"]) {
+    d.darts.tableTab = tab;
+    const html = d.dartsLeagueView();
+    assert.doesNotMatch(html, /MOVE/, tab);
+    assert.match(html, /<div class="dk-thead"><span class="dk-tpos">#<\/span><span class="dk-tname">PLAYER<\/span><span class="dk-tmove"><\/span><span class="dk-tpts">PTS<\/span><\/div>/, tab);
+  }
+  d.darts.tableTab = "tournament";
+  assert.match(d.dartsLeagueView(), /▲1/);
+  assert.doesNotMatch(SRC, /fillText\("MOVE"/, "the card has no MOVE heading");
+  const card = SRC.slice(SRC.indexOf("function drawDartsTableCard"), SRC.indexOf("function drawDartsPodiumCard"));
+  assert.match(card, /const R = DCARD_W - DCARD_PAD - 24;/);
+  assert.match(card, /ctx\.fillText\(mv\[0\], R - 200, base\)/, "▲▼ where football's card puts them");
+  const tail = CSS.slice(CSS.indexOf("1.12.1 (build 68)"));
+  for (const want of [/\.dk-thead, \.dk-trow \{ gap: 8px; \}/, /\.dk-tpos \{ width: 1\.75rem; \}/, /\.dk-tmove \{ width: 2\.375rem; \}/, /\.dk-tpts \{ width: 2\.5rem; \}/]) assert.match(tail, want);
+});
+
 test("23 · a saved pick never vanishes on a stale read (KV lag), and a failed save says 'Couldn't save your pick, try again' and never looks saved", async () => {
   // The server's copy of the day, read straight after the save, doesn't show the pick yet.
   let serverDay = null;

@@ -294,28 +294,65 @@ function dartsLeagueStep(dir) {
   if (need.length) Promise.all(need).then(() => render(), () => render());
 }
 
+/** v1.12.1 · 1: places as the server gives them — points down, then nick, then uid; ties share ("=2"). */
+function placeRowsD(rows, key) {
+  const sorted = [...rows].sort((a, b) => (b[key] - a[key]) || String(a.nick).localeCompare(String(b.nick)) || String(a.uid).localeCompare(String(b.uid)));
+  const counts = new Map();
+  for (const r of sorted) counts.set(r[key], (counts.get(r[key]) || 0) + 1);
+  return sorted.map((r) => {
+    const place = 1 + sorted.filter((x) => x[key] > r[key]).length;
+    const tied = counts.get(r[key]) > 1;
+    return { ...r, place, tied, placeLabel: `${tied ? "=" : ""}${place}` };
+  });
+}
+
 /**
- * A settled day's movement, as football's week table: each player's place before
- * the day's last session that has results, against their place now (▲ / ▼ / –).
+ * v1.12.1 · 1: the Day and Tournament tables as they stand after every settled
+ * match of `view`'s day (a provisional result counts), each row's ▲ / ▼ against
+ * the standings before the last match that scored. From the day view's points,
+ * so no server change: { day, tour (null when the day is behind the latest
+ * table), moved, provisional } — or null before the day's first result.
  */
-function dayMovement(rows, view) {
-  const out = new Map();
-  if (!rows?.length || !view?.matches?.length) return out;
-  const done = (m) => m.status === "final" || m.status === "walkover";
-  const sessions = (view.sessions || []).map((x) => x.session).filter((sid) => view.matches.some((m) => m.session === sid && done(m)));
-  const last = sessions[sessions.length - 1];
-  if (!last) return out;
-  const late = new Map();
-  for (const m of view.matches.filter((x) => x.session === last)) {
-    for (const r of Array.isArray(view.mates?.[m.id]) ? view.mates[m.id] : []) late.set(r.uid, (late.get(r.uid) || 0) + (r.points || 0));
-    const mine = view.myPicks?.[m.id];
-    if (mine?.points) late.set(uid(), (late.get(uid()) || 0) + mine.points);
+function dartsLiveTables(code, view) {
+  const members = darts.summary[code]?.members || [];
+  if (!view?.matches?.length || !members.length) return null;
+  const me = uid();
+  const sessions = (view.sessions || []).map((s) => s.session);
+  const order = (m) => [sessions.indexOf(m.session), Number(m.order) || 0];
+  const done = view.matches.filter((m) => !m.void && (m.status === "final" || m.status === "walkover"))
+    .sort((a, b) => { const [s1, o1] = order(a); const [s2, o2] = order(b); return (s1 - s2) || (o1 - o2); })
+    .map((m) => {
+      const pts = new Map();
+      for (const r of Array.isArray(view.mates?.[m.id]) ? view.mates[m.id] : []) pts.set(r.uid, r.points || 0);
+      pts.set(me, view.myPicks?.[m.id]?.points || 0);
+      return { m, pts, scored: m.status === "final" };
+    });
+  if (!done.length) return null;
+  const sum = (list, start) => {
+    const t = new Map(members.map((x) => [x.uid, start?.get(x.uid) || 0]));
+    for (const d of list) for (const [u, p] of d.pts) if (t.has(u)) t.set(u, t.get(u) + p);
+    return t;
+  };
+  const last = done.map((d) => d.scored).lastIndexOf(true);
+  const without = last >= 0 ? done.filter((_, i) => i !== last) : done;
+  const rows = (now, before, key) => {
+    const was = new Map(placeRowsD(members.map((x) => ({ uid: x.uid, nick: x.nick || "", [key]: before.get(x.uid) })), key).map((r) => [r.uid, r.place]));
+    return placeRowsD(members.map((x) => ({ uid: x.uid, nick: x.nick || "", [key]: now.get(x.uid) })), key).map((r) => {
+      const moveBy = last >= 0 ? was.get(r.uid) - r.place : 0;
+      return { ...r, move: last < 0 ? null : moveBy > 0 ? "up" : moveBy < 0 ? "down" : "same", moveBy };
+    });
+  };
+  // The Tournament: the settled days before this one, plus this day as it stands.
+  const latest = darts.table[`${code}:latest`];
+  const through = latest?.tournament?.throughDay;
+  let tour = null;
+  if (through == null || through <= view.day) {
+    const base = new Map();
+    for (const r of latest?.tournament?.rows || []) base.set(r.uid, r.total || 0);
+    if (through === view.day) for (const r of latest?.today?.rows || []) base.set(r.uid, (base.get(r.uid) || 0) - (r.points || 0));
+    tour = rows(sum(done, base), sum(without, base), "total");
   }
-  const rank = (list) => { const m = new Map(); const sorted = [...list].sort((a, b) => b.pts - a.pts); sorted.forEach((r) => m.set(r.uid, 1 + sorted.filter((x) => x.pts > r.pts).length)); return m; };
-  const now = rank(rows.map((r) => ({ uid: r.uid, pts: r.points })));
-  const before = rank(rows.map((r) => ({ uid: r.uid, pts: r.points - (late.get(r.uid) || 0) })));
-  for (const r of rows) out.set(r.uid, (before.get(r.uid) ?? 0) - (now.get(r.uid) ?? 0));
-  return out;
+  return { day: rows(sum(done), sum(without), "points"), tour, moved: last >= 0, provisional: done.some((d) => d.m.provisional) };
 }
 
 // --- shared bits ------------------------------------------------------------
@@ -591,11 +628,12 @@ function yourNightBar(code) {
   const t = darts.table[`${code}:${darts.selDay}`];
   const latest = darts.table[`${code}:latest`];
   const me = uid();
-  const night = t?.today?.rows?.find((r) => r.uid === me);
-  const tour = latest?.tournament?.rows?.find((r) => r.uid === me);
+  const live = dartsLiveTables(code, darts.day[`${code}:${darts.selDay}`]);
+  const night = (live?.day || t?.today?.rows)?.find((r) => r.uid === me);
+  const tour = (live?.tour || latest?.tournament?.rows)?.find((r) => r.uid === me);
   const date = (darts.summary[code]?.days || []).find((d) => d.day === darts.selDay)?.date;
   const ahead = date && date > ukToday();
-  const nightText = t?.settled && night ? `${night.points} pts · ${night.placeLabel}`
+  const nightText = (live || t?.settled) && night ? `${night.points} pts · ${night.placeLabel}`
     : ahead ? `starts ${date === nextDate(ukToday()) ? "tomorrow" : dWeekday(date)}`
     : (currentDayView()?.sessions || []).some((x) => x.locked) ? (t?.today?.provisional ? "in play · provisional" : "in play") : "not started";
   return `<button type="button" class="dk-night" data-view="league"><span class="dk-night-lb">${dEsc(`DAY ${dayNo(darts.selDay, code)}`)}</span><span>${dEsc(nightText)}</span><span class="dk-grow"></span>${tour ? `<span class="dk-night-place">${dEsc(ordinalD(tour.place, tour.tied))}</span><span class="dk-night-lb dk-night-tour">tournament</span><span class="dk-night-lb">›</span>` : ""}</button>`;
@@ -796,7 +834,8 @@ function zeroRows(code, key) {
 function tableRows(rows, key, showMove) {
   const me = uid();
   return rows.map((r, i) => {
-    const move = !showMove ? "" : r.move === "up" ? `<span class="dk-up">▲${r.moveBy}</span>` : r.move === "down" ? `<span class="dk-down">▼${-r.moveBy}</span>` : "–";
+    // Football's ▲N / ▼N / – (movementD), against the standings before the last settled match.
+    const move = !showMove ? "" : movementD(r.move === "up" || r.move === "down" ? r.moveBy : 0);
     const cls = r.uid === me ? " is-you" : i === 0 && r[key] > 0 ? " is-top" : "";
     return `<div class="dk-trow${cls}"><span class="dk-tpos">${dEsc(r.placeLabel)}</span><span class="dk-tname">${dEsc(r.nick)}${r.uid === me ? " (you)" : ""}</span><span class="dk-tmove">${move}</span><span class="dk-tpts">${r[key]}</span></div>`;
   }).join("");
@@ -834,7 +873,7 @@ function dartsLeagueView() {
   let body = "";
   if (tab === "podiums") body = podiumsHtml(code);
   else if (tab === "tournament") {
-    const rows = latest?.tournament?.rows || [];
+    const rows = dartsLiveTables(code, view)?.tour || latest?.tournament?.rows || [];
     const head = `<div class="dk-thead"><span class="dk-tpos">#</span><span class="dk-tname">PLAYER</span><span class="dk-tmove">MOVE</span><span class="dk-tpts">PTS</span></div>`;
     body = rows.length ? `${head}${tableRows(rows, "total", true)}`
       : `${head}${tableRows(zeroRows(code, "total"), "total", false)}<p class="dk-empty">Everyone starts at 0. The table moves when the first day settles.</p>`;
@@ -848,15 +887,18 @@ function dartsLeagueView() {
     const isCur = shown === cur;
     const date = shownDay?.date || shownView?.date;
     const final = !!shownDay?.settled && !shownDay?.provisional && !!t?.settled && !t?.today?.provisional;
+    // v1.12.1 · 1: the table as it stands after every settled match, ▲ / ▼ against before the last one.
+    const live = dartsLiveTables(code, shownView);
     const label = `Day ${no} · ${isCur ? (date === ukToday() ? "today" : (date ? ukDayLabel(date) : "")) : (date ? ukDayLabel(date) : "")}${!isCur && final ? " · settled" : ""}`;
     const nav = `<div class="round-nav-d dk-round-nav"><button type="button" class="round-nav-btn" data-darts-step="-1"${at > 0 ? "" : " disabled"} aria-label="Previous day">‹</button>
-        <span class="round-nav-label">${dEsc(label)}${t?.today?.provisional ? ` <span class="dk-prov">provisional</span>` : ""}</span>
+        <span class="round-nav-label">${dEsc(label)}${(live ? live.provisional : t?.today?.provisional) ? ` <span class="dk-prov">provisional</span>` : ""}</span>
         <button type="button" class="round-nav-btn" data-darts-step="1"${isCur || at < 0 ? " disabled" : ""} aria-label="Next day">›</button></div>`;
-    const mv = final ? dayMovement(rows, shownView) : null;
     const head = `<div class="dk-thead"><span class="dk-tpos">#</span><span class="dk-tname">PLAYER</span><span class="dk-tmove"></span><span class="dk-tpts">PTS</span></div>`;
     const podium = final ? `<div class="past-week-links"><button type="button" class="podium-link-d is-board" data-darts-tab="podiums" aria-label="${dEsc(`Day ${no} podium`)}"><span aria-hidden="true">🏆 Day ${no} podium ›</span></button></div>` : "";
-    body = rows.length && t?.settled
-      ? `${nav}${head}${tableRows(rows.map((r) => ({ ...r, move: mv ? (mv.get(r.uid) > 0 ? "up" : mv.get(r.uid) < 0 ? "down" : "same") : null, moveBy: mv?.get(r.uid) ?? 0 })), "points", !!mv)}${podium}`
+    body = live
+      ? `${nav}${head}${tableRows(live.day, "points", live.moved)}${podium}`
+      : rows.length && t?.settled
+      ? `${nav}${head}${tableRows(rows, "points", false)}${podium}`
       : `${nav}${head}${tableRows(zeroRows(code, "points"), "points", false)}<p class="dk-empty">${dEsc(`Day ${no}'s`)} table starts at 0 for everyone and fills in as the matches finish.</p>`;
   }
   const left = view ? (view.matches || []).filter((m) => !view.myPicks?.[m.id] && !m.locked && !m.void).length : 0;
@@ -1198,7 +1240,8 @@ function dartsShareTable() {
   const name = dartsLeague()?.name || code;
   const latest = darts.table[`${code}:latest`];
   if (darts.tableTab === "tournament") {
-    const rows = latest?.tournament?.rows?.length ? latest.tournament.rows : zeroRows(code, "total");
+    const liveTour = dartsLiveTables(code, currentDayView())?.tour;
+    const rows = liveTour || (latest?.tournament?.rows?.length ? latest.tournament.rows : zeroRows(code, "total"));
     const text = dartsShareText(code, "Tournament", rows, "total");
     if (latest?.champion?.length) {
       const top = rows[0]?.total;
@@ -1219,8 +1262,10 @@ function dartsShareTable() {
   }
   const shown = dartsShownDay(code);
   const t = darts.table[`${code}:${shown.day}`];
-  const rows = t?.settled && t?.today?.rows?.length ? t.today.rows : zeroRows(code, "points");
-  dartsShareCard(drawDartsTableCard({ league: name, code, title: `${shown.line}${t?.today?.provisional ? " · as it stands" : ""}`, rows, key: "points", showMove: false }),
+  const live = dartsLiveTables(code, darts.day[`${code}:${shown.day}`]);
+  const rows = live?.day || (t?.settled && t?.today?.rows?.length ? t.today.rows : zeroRows(code, "points"));
+  const asItStands = live ? live.provisional || !(t?.settled && !t?.today?.provisional) : t?.today?.provisional;
+  dartsShareCard(drawDartsTableCard({ league: name, code, title: `${shown.line}${asItStands ? " · as it stands" : ""}`, rows, key: "points", showMove: false }),
     `darts-oracle-day-${shown.no}-${code}.png`, dartsShareText(code, `Day ${shown.no}`, rows, "points"));
 }
 

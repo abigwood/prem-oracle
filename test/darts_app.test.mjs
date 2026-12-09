@@ -11,6 +11,11 @@ import { JSDOM } from "jsdom";
 const SRC = readFileSync(new URL("../darts.js", import.meta.url), "utf8");
 const HTML = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const CSS = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+// Football's helpers darts reuses, lifted from app.js as they are.
+const APP = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+const lift = (name) => APP.match(new RegExp(`\\nfunction ${name}\\([\\s\\S]*?\\n}\\n`))[0];
+const FOOTBALL = ["movementD"].map(lift).join("\n");
+const J = (x) => JSON.parse(JSON.stringify(x));
 
 // A frozen clock: Sat 12 Dec 2026, 09:00 UK — the fixtures' second day is "Tonight".
 const NOW = Date.parse("2026-12-12T09:00:00Z");
@@ -35,7 +40,7 @@ function sandbox({ storage = {}, view = "home", name = "Adam", codes = [], api =
     api: async (path, body) => { calls.push([body ? "POST" : "GET", path, body]); return api(path, body); },
   };
   vm.createContext(ctx);
-  vm.runInContext(`${SRC}\n;globalThis.__d = { darts, currentSport, setSport, sportOnLaunch, dartsOwns, sportHomeView, homeHeaderHtml, dartsTabHeaderHtml, dartsView, setChips, dartsRulesView, dartsPickerView, dartsLinkFromUrl, pickTonight, dartsPicksView, dartsLeagueView, dartsMatchView, currentDayView, dartsLockIn, dartsSyncDialog, dartsSheetBody, tennisSoonCard, tennisStartsText, dartsSessionLive, dartsInviteLink, dartsShareText, dartsWhosInView, dartsWhosInModel };`, ctx);
+  vm.runInContext(`${FOOTBALL}\n${SRC}\n;globalThis.__d = { darts, currentSport, setSport, sportOnLaunch, dartsOwns, sportHomeView, homeHeaderHtml, dartsTabHeaderHtml, dartsView, setChips, dartsRulesView, dartsPickerView, dartsLinkFromUrl, pickTonight, dartsPicksView, dartsLeagueView, dartsMatchView, currentDayView, dartsLockIn, dartsSyncDialog, dartsSheetBody, tennisSoonCard, tennisStartsText, dartsSessionLive, dartsInviteLink, dartsShareText, dartsWhosInView, dartsWhosInModel, dartsLiveTables };`, ctx);
   return { d: ctx.__d, ctx, store, calls, dom };
 }
 
@@ -469,6 +474,46 @@ test("22 · League's Day table: football's ‹ Day N · date › stepper over th
   // Tournament: no stepper.
   d.darts.tableTab = "tournament";
   assert.doesNotMatch(d.dartsLeagueView(), /round-nav-d/);
+});
+
+test("1.12.1 · 1 — Day N and Tournament ▲▼ after every settled match (a provisional result counts), against the standings before that match; football's arrows", () => {
+  const { d } = sandbox({ view: "league", now: Date.parse("2026-12-13T15:00:00Z") });
+  seeded(d);
+  d.darts.summary.DDDDDD.days = [
+    { day: 2, dayNumber: 2, date: "2026-12-12", settled: true, published: true },
+    { day: 3, dayNumber: 3, date: "2026-12-13", settled: false, published: true },
+  ];
+  d.darts.summary.DDDDDD.members = [{ uid: "me", nick: "Adam" }, { uid: "o1", nick: "Biggers" }, { uid: "o2", nick: "Kav" }];
+  d.darts.selDay = 3;
+  // After Day 2: Kav 10, Adam 8, Biggers 4.
+  d.darts.table["DDDDDD:latest"] = { day: 2, today: { rows: [] }, tournament: { throughDay: 2, rows: [{ uid: "o2", nick: "Kav", total: 10 }, { uid: "me", nick: "Adam", total: 8 }, { uid: "o1", nick: "Biggers", total: 4 }] } };
+  const sessions = [{ session: "A", locked: true }, { session: "E", locked: false }];
+  const m = (id, order, status, extra = {}) => ({ id, session: "A", order, status, ...extra });
+  // Day 3, two of four afternoon matches done: the first final, the second provisional.
+  d.darts.day["DDDDDD:3"] = day({ day: 3, dayNumber: 3, date: "2026-12-13", sessions,
+    matches: [m("a1", 1, "final"), m("a2", 2, "final", { provisional: true }), m("a3", 3, "live"), m("a4", 4, "scheduled", { locked: true })],
+    myPicks: { a1: { points: 2 }, a2: { points: 0 } },
+    mates: { a1: [{ uid: "o1", points: 5 }, { uid: "o2", points: 0 }], a2: [{ uid: "o1", points: 5 }, { uid: "o2", points: 0 }], a3: [], a4: [] } });
+  const live = d.dartsLiveTables("DDDDDD", d.darts.day["DDDDDD:3"]);
+  // Day: before a2 Biggers 5, Adam 2, Kav 0 → after a2 Biggers 10, Adam 2, Kav 0: no change of place.
+  assert.deepEqual(J(live.day.map((r) => [r.nick, r.points, r.placeLabel, r.move])), [["Biggers", 10, "1", "same"], ["Adam", 2, "2", "same"], ["Kav", 0, "3", "same"]]);
+  // Tournament: before a2 Kav 10, Adam 10 (=1), Biggers 9 → after Biggers 14 ▲2, Adam 10, Kav 10.
+  assert.deepEqual(J(live.tour.map((r) => [r.nick, r.total, r.placeLabel, r.move, r.moveBy])), [["Biggers", 14, "1", "up", 2], ["Adam", 10, "=2", "down", -1], ["Kav", 10, "=2", "down", -1]]);
+  assert.equal(live.provisional, true);
+  d.darts.tableTab = "tonight";
+  let html = d.dartsLeagueView();
+  assert.match(html, /Day 3 · today <span class="dk-prov">provisional<\/span>/);
+  assert.match(html, /Biggers.*mv-same.*10/s);
+  d.darts.tableTab = "tournament";
+  html = d.dartsLeagueView();
+  assert.match(html, /Biggers<\/span><span class="dk-tmove"><span class="mv-d mv-up" aria-label="up 2 places">▲2<\/span>/);
+  assert.match(html, /Kav<\/span><span class="dk-tmove"><span class="mv-d mv-down" aria-label="down 1 place">▼1<\/span>/);
+  // Nothing settled yet today: no live table (the server's, as before).
+  d.darts.day["DDDDDD:3"].matches.forEach((x) => { x.status = "scheduled"; });
+  assert.equal(d.dartsLiveTables("DDDDDD", d.darts.day["DDDDDD:3"]), null);
+  // A walkover alone moves nobody.
+  d.darts.day["DDDDDD:3"].matches[0].status = "walkover";
+  assert.equal(d.dartsLiveTables("DDDDDD", d.darts.day["DDDDDD:3"]).moved, false);
 });
 
 test("23 · a saved pick never vanishes on a stale read (KV lag), and a failed save says 'Couldn't save your pick, try again' and never looks saved", async () => {

@@ -40,7 +40,7 @@ function sandbox({ storage = {}, view = "home", name = "Adam", codes = [], api =
     api: async (path, body) => { calls.push([body ? "POST" : "GET", path, body]); return api(path, body); },
   };
   vm.createContext(ctx);
-  vm.runInContext(`${FOOTBALL}\n${SRC}\n;globalThis.__d = { darts, currentSport, setSport, sportOnLaunch, dartsOwns, sportHomeView, homeHeaderHtml, dartsTabHeaderHtml, dartsView, setChips, dartsRulesView, dartsPickerView, dartsLinkFromUrl, pickTonight, dartsPicksView, dartsLeagueView, dartsMatchView, currentDayView, dartsLockIn, dartsSyncDialog, dartsSheetBody, tennisSoonCard, tennisStartsText, dartsSessionLive, dartsInviteLink, dartsShareText, dartsWhosInView, dartsWhosInModel, dartsLiveTables, dartsDeleteLeague, dartsNotificationRoute, openDartsNotification };`, ctx);
+  vm.runInContext(`${FOOTBALL}\n${SRC}\n;globalThis.__d = { darts, currentSport, setSport, sportOnLaunch, dartsOwns, sportHomeView, homeHeaderHtml, dartsTabHeaderHtml, dartsView, setChips, dartsRulesView, dartsPickerView, dartsLinkFromUrl, pickTonight, dartsPicksView, dartsLeagueView, dartsMatchView, currentDayView, dartsLockIn, dartsSyncDialog, dartsSheetBody, tennisSoonCard, tennisStartsText, dartsSessionLive, dartsInviteLink, dartsShareText, dartsWhosInView, dartsWhosInModel, dartsLiveTables, dartsDeleteLeague, dartsNotificationRoute, openDartsNotification, dartsRefresh, sportHomeView };`, ctx);
   return { d: ctx.__d, ctx, store, calls, dom };
 }
 
@@ -603,6 +603,83 @@ test("1.12.1 · build 68 — no 'MOVE' heading anywhere in darts (Day N, Tournam
   assert.match(card, /ctx\.fillText\(mv\[0\], R - 200, base\)/, "▲▼ where football's card puts them");
   const tail = CSS.slice(CSS.indexOf("1.12.1 (build 68)"));
   for (const want of [/\.dk-thead, \.dk-trow \{ gap: 8px; \}/, /\.dk-tpos \{ width: 1\.75rem; \}/, /\.dk-tmove \{ width: 2\.375rem; \}/, /\.dk-tpts \{ width: 2\.5rem; \}/]) assert.match(tail, want);
+});
+
+test("1.12.1 · build 68 — the last darts view paints at once from this phone's copy (never 'Loading the day…'), a passed lock is locked, then the server's copy updates it in place; the refresh asks for /me, the league and the day together", async () => {
+  // A first session: the server answers, and the phone keeps a copy.
+  const answers = {};
+  const gate = { release: null };
+  const { d, store, calls } = sandbox({ view: "picks", api: async (path) => {
+    if (path.startsWith("/darts/me")) { if (gate.wait) await new Promise((r) => { gate.release = r; }); return answers.me; }
+    if (path === "/darts/event") return { event: "worlds", year: 2027, name: "the Worlds" };
+    if (/\/darts\/league\/DDDDDD\?/.test(path)) return answers.summary;
+    if (/\/day\/2\?/.test(path)) return answers.day;
+    if (path.includes("/table")) return { settled: false, today: { rows: [] }, tournament: { rows: [] } };
+    return {};
+  } });
+  seeded(d);
+  answers.me = J(d.darts.me);
+  answers.summary = J(d.darts.summary.DDDDDD);
+  answers.day = J(d.darts.day["DDDDDD:2"]);
+  d.darts.me = null; d.darts.summary = {}; d.darts.day = {};
+  await d.dartsRefresh();
+  await new Promise((r) => setTimeout(r, 300));          // the save is batched
+  const key = [...store.keys()].find((k) => k.startsWith("prem_oracle_darts_cache:"));
+  assert.equal(key, "prem_oracle_darts_cache:me", "per account");
+  const copy = JSON.parse(store.get(key));
+  assert.ok(copy.me && copy.summary.DDDDDD && copy.day["DDDDDD:2"]);
+  // A later session (the web view reloaded, e.g. back from WhatsApp): the copy paints at once.
+  const later = sandbox({ view: "picks", storage: Object.fromEntries(store), api: async (path) => {
+    calls2.push(path);
+    if (path.startsWith("/darts/me")) { await new Promise((r) => { gate.release = r; }); return answers.me; }
+    if (path === "/darts/event") return { event: "worlds", year: 2027, name: "the Worlds" };
+    if (/\/darts\/league\/DDDDDD\?/.test(path)) return answers.summary;
+    if (/\/day\/2\?/.test(path)) return { ...answers.day, myPicks: { ...answers.day.myPicks, fresh: { a: 3, b: 0 } } };
+    return { settled: false, today: { rows: [] }, tournament: { rows: [] } };
+  } });
+  const calls2 = [];
+  later.d.setSport("darts");
+  const html = later.d.dartsView("picks");
+  assert.doesNotMatch(html, /Loading the day|Loading darts/);
+  assert.match(html, /dk-picks/);
+  // The refresh: the league and its day go out before /me has answered.
+  const run = later.d.dartsRefresh();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.ok(calls2.some((p) => p.startsWith("/darts/me")));
+  assert.ok(calls2.some((p) => /\/darts\/league\/DDDDDD\?/.test(p)), "the summary alongside /me");
+  assert.ok(calls2.some((p) => /\/darts\/league\/DDDDDD\/day\/2\?/.test(p)), "the day alongside /me");
+  gate.release();
+  await run;
+  assert.ok(later.d.darts.day["DDDDDD:2"].myPicks.fresh, "updated in place");
+  // A lock that has passed since the copy was saved: locked on paint.
+  const past = JSON.parse(store.get(key));
+  past.day["DDDDDD:2"].matches[0].lockUtc = "2000-01-01T00:00:00Z";
+  past.day["DDDDDD:2"].matches[0].locked = false;
+  const third = sandbox({ view: "picks", storage: { ...Object.fromEntries(store), [key]: JSON.stringify(past) }, api: async () => new Promise(() => {}) });
+  third.d.setSport("darts");
+  third.d.dartsView("picks");
+  assert.equal(third.d.darts.day["DDDDDD:2"].matches[0].locked, true);
+  // Another account on this phone never sees it.
+  const other = sandbox({ view: "picks", storage: Object.fromEntries(store), api: async () => new Promise(() => {}) });
+  other.ctx.uid = () => "someone-else";
+  other.d.setSport("darts");
+  assert.match(other.d.dartsView("picks"), /Loading darts/);
+});
+
+test("1.12.1 · build 68 — Home's Darts card and the league switcher warm each league's current day (quietly, at most once a minute a league)", async () => {
+  const calls = [];
+  const { d } = sandbox({ view: "home", api: async (path) => { calls.push(path); if (/\/darts\/league\/DDDDDD\?/.test(path)) return J(d.darts.summary.DDDDDD); if (path.includes("/day/")) return J(d.darts.day["DDDDDD:2"]); return { tournament: { rows: [] } }; } });
+  seeded(d);
+  d.darts.sports = [{ id: "football", name: "Football" }, { id: "darts", name: "Darts", skin: {} }];
+  d.sportHomeView();
+  await new Promise((r) => setTimeout(r, 30));
+  assert.ok(calls.some((p) => /\/darts\/league\/DDDDDD\?/.test(p)));
+  assert.ok(calls.some((p) => /\/darts\/league\/DDDDDD\/day\/2\?/.test(p)));
+  const n = calls.length;
+  d.sportHomeView();
+  d.dartsSheetBody("leagues");
+  await new Promise((r) => setTimeout(r, 30));
+  assert.equal(calls.length, n, "not again within the minute");
 });
 
 test("23 · a saved pick never vanishes on a stale read (KV lag), and a failed save says 'Couldn't save your pick, try again' and never looks saved", async () => {

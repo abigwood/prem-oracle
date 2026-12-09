@@ -1,0 +1,128 @@
+[
+ {
+  "name": "me",
+  "status": 200,
+  "bytes": 936,
+  "cold": 1171,
+  "warmMedian": 267,
+  "warmMax": 275,
+  "timing": null
+ },
+ {
+  "name": "event",
+  "status": 200,
+  "bytes": 720,
+  "cold": 32,
+  "warmMedian": 53,
+  "warmMax": 144,
+  "timing": null
+ },
+ {
+  "name": "league A",
+  "status": 200,
+  "bytes": 10522,
+  "cold": 1770,
+  "warmMedian": 352,
+  "warmMax": 489,
+  "timing": null
+ },
+ {
+  "name": "day league A:1",
+  "status": 200,
+  "bytes": 3742,
+  "cold": 199,
+  "warmMedian": 155,
+  "warmMax": 161,
+  "timing": null
+ },
+ {
+  "name": "table league A:1",
+  "status": 200,
+  "bytes": 2139,
+  "cold": 261,
+  "warmMedian": 249,
+  "warmMax": 275,
+  "timing": null
+ },
+ {
+  "name": "table league A:latest",
+  "status": 200,
+  "bytes": 89,
+  "cold": 268,
+  "warmMedian": 249,
+  "warmMax": 301,
+  "timing": null
+ },
+ {
+  "name": "league B",
+  "status": 200,
+  "bytes": 10775,
+  "cold": 1658,
+  "warmMedian": 372,
+  "warmMax": 507,
+  "timing": null
+ },
+ {
+  "name": "day league B:1",
+  "status": 200,
+  "bytes": 3742,
+  "cold": 140,
+  "warmMedian": 154,
+  "warmMax": 251,
+  "timing": null
+ },
+ {
+  "name": "table league B:1",
+  "status": 200,
+  "bytes": 3187,
+  "cold": 226,
+  "warmMedian": 263,
+  "warmMax": 366,
+  "timing": null
+ },
+ {
+  "name": "table league B:latest",
+  "status": 200,
+  "bytes": 89,
+  "cold": 280,
+  "warmMedian": 265,
+  "warmMax": 319,
+  "timing": null
+ },
+ {
+  "name": "league C",
+  "status": 200,
+  "bytes": 10302,
+  "cold": 1968,
+  "warmMedian": 364,
+  "warmMax": 496,
+  "timing": null
+ },
+ {
+  "name": "day league C:1",
+  "status": 200,
+  "bytes": 3742,
+  "cold": 142,
+  "warmMedian": 137,
+  "warmMax": 213,
+  "timing": null
+ },
+ {
+  "name": "table league C:1",
+  "status": 200,
+  "bytes": 1298,
+  "cold": 223,
+  "warmMedian": 226,
+  "warmMax": 288,
+  "timing": null
+ },
+ {
+  "name": "table league C:latest",
+  "status": 200,
+  "bytes": 89,
+  "cold": 213,
+  "warmMedian": 221,
+  "warmMax": 288,
+  "timing": null
+ }
+]

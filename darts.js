@@ -54,6 +54,62 @@ function dartsReadJSON(key, fallback) {
   try { const v = localStorage.getItem(key); return v == null ? fallback : JSON.parse(v); } catch { return fallback; }
 }
 
+/*
+ * 1.12.1 (build 68): the last darts views this phone saw, kept per account, so a
+ * return (from WhatsApp, a relaunch) paints at once — football's cached last view,
+ * for darts — and the server's copy updates it in place moments later. Never a
+ * pick shown early: these are the server's own answers, as last read.
+ */
+const DARTS_CACHE_PREFIX = "prem_oracle_darts_cache:";
+const DARTS_CACHE_DAYS = 8;          // day views kept (most recently read first)
+let dartsHydrated = false;
+let dartsDayOrder = [];              // `${code}:${day}`, most recent first
+function dartsCacheKey() { try { return `${DARTS_CACHE_PREFIX}${uid()}`; } catch { return ""; } }
+
+/** Fill darts from this phone's last copy, once, when nothing has loaded yet. */
+function dartsHydrate() {
+  if (dartsHydrated) return;
+  dartsHydrated = true;
+  if (darts.me) return;
+  const key = dartsCacheKey();
+  const c = key ? dartsReadJSON(key, null) : null;
+  if (!c?.me) return;
+  darts.me = c.me;
+  darts.event = c.event || null;
+  darts.summary = c.summary || {};
+  darts.day = c.day || {};
+  darts.table = c.table || {};
+  dartsDayOrder = Array.isArray(c.order) ? c.order : Object.keys(darts.day);
+  // A lock that has passed since: locked now, whatever the copy said (no pick can be made on it).
+  const now = Date.now();
+  for (const v of Object.values(darts.day)) for (const m of v?.matches || []) if (m.lockUtc && now >= Date.parse(m.lockUtc)) m.locked = true;
+  const code = dartsCode();
+  if (code && darts.summary[code]?.days?.length) darts.selDay = pickTonight(darts.summary[code].days);
+  darts.loadedAt = 0;   // a copy: refresh at once
+  darts.fromCache = true;
+}
+
+let dartsSaveTimer = null;
+/** Save the darts views (soon, once): the summaries, the last few days and their tables. */
+function dartsSaveCache() {
+  if (dartsSaveTimer) return;
+  dartsSaveTimer = setTimeout(() => {
+    dartsSaveTimer = null;
+    const key = dartsCacheKey();
+    if (!key || !darts.me) return;
+    const keep = dartsDayOrder.filter((k) => darts.day[k]).slice(0, DARTS_CACHE_DAYS);
+    const day = Object.fromEntries(keep.map((k) => [k, darts.day[k]]));
+    const codes = new Set((darts.me.leagues || []).map((l) => l.code));
+    const table = Object.fromEntries(Object.entries(darts.table).filter(([k]) => codes.has(k.split(":")[0]) && (k.endsWith(":latest") || keep.includes(k))));
+    const summary = Object.fromEntries(Object.entries(darts.summary).filter(([c]) => codes.has(c)));
+    try { localStorage.setItem(key, JSON.stringify({ v: 1, at: Date.now(), me: darts.me, event: darts.event, summary, day, table, order: keep })); } catch { /* full or off: the network still works */ }
+  }, 250);
+}
+function dartsRememberDay(code, day) {
+  const k = `${code}:${day}`;
+  dartsDayOrder = [k, ...dartsDayOrder.filter((x) => x !== k)].slice(0, DARTS_CACHE_DAYS * 2);
+}
+
 // --- the sport --------------------------------------------------------------
 
 function currentSport() {
@@ -188,22 +244,46 @@ function pickTonight(days) {
   return (days.find((d) => d.date >= today && !d.settled) || days.find((d) => !d.settled) || days[days.length - 1]).day;
 }
 
+let dartsRefreshing = null;
 async function dartsRefresh({ quiet = false } = {}) {
   if (!API) return;
+  dartsHydrate();
+  // One refresh at a time: a second ask while one runs waits for it.
+  if (dartsRefreshing) return dartsRefreshing;
+  dartsRefreshing = dartsRefreshNow({ quiet: quiet || !!darts.me }).finally(() => { dartsRefreshing = null; });
+  return dartsRefreshing;
+}
+async function dartsRefreshNow({ quiet }) {
   darts.loading = !quiet;
   darts.error = "";
   try {
-    const [me, event] = await Promise.all([api(`/darts/me?uid=${encodeURIComponent(uid())}`), darts.event ? Promise.resolve(darts.event) : api("/darts/event")]);
+    // 1.12.1 (build 68): everything at once. The league and day this phone knows
+    // (its copy, or the last visit) are asked for alongside /me, not after it.
+    const u = encodeURIComponent(uid());
+    const guess = dartsCode();
+    const guessDay = darts.selDay;
+    const early = guess ? {
+      code: guess,
+      summary: api(`/darts/league/${guess}?uid=${u}`).catch(() => null),
+      day: guessDay != null ? dartsLoadDay(guess, guessDay).catch(() => null) : null,
+      tables: dartsLoadTables(guess).catch(() => null),
+      hadSummary: !!darts.summary[guess],
+    } : null;
+    const [me, event] = await Promise.all([api(`/darts/me?uid=${u}`), darts.event ? Promise.resolve(darts.event) : api("/darts/event")]);
     darts.me = me;
     darts.event = event;
     const code = dartsCode();
     if (code) {
-      const summary = await api(`/darts/league/${code}?uid=${encodeURIComponent(uid())}`);
+      const summary = (early?.code === code && await early.summary) || await api(`/darts/league/${code}?uid=${u}`);
       darts.summary[code] = summary;
       if (darts.selDay == null || !summary.days.some((d) => d.day === darts.selDay)) darts.selDay = pickTonight(summary.days);
-      await Promise.all([dartsLoadDay(code, darts.selDay), dartsLoadTables(code)]);
+      const sameDay = early?.code === code && guessDay === darts.selDay && early.day;
+      await Promise.all([sameDay ? early.day.then((v) => v || dartsLoadDay(code, darts.selDay)) : dartsLoadDay(code, darts.selDay),
+        early?.code === code && early.hadSummary ? early.tables.then(() => dartsLoadTables(code, { only: darts.selDay })) : dartsLoadTables(code)]);
     }
     darts.loadedAt = Date.now();
+    darts.fromCache = false;
+    dartsSaveCache();
   } catch (error) {
     darts.error = error?.status === 404 ? "Darts Oracle isn't open yet. It opens for the Worlds." : (error?.message || "Couldn't load darts.");
   } finally {
@@ -239,22 +319,59 @@ async function dartsLoadDay(code, day) {
   if (!code || day == null) return null;
   const view = mergePendingPicks(code, await api(`/darts/league/${code}/day/${day}?uid=${encodeURIComponent(uid())}`));
   darts.day[`${code}:${day}`] = view;
+  dartsRememberDay(code, day);
+  dartsSaveCache();
   return view;
 }
 
-async function dartsLoadTables(code) {
+async function dartsLoadTables(code, { only = null } = {}) {
   const summary = darts.summary[code];
   if (!summary) return;
   const settled = summary.days.filter((d) => d.settled).map((d) => d.day);
-  const want = [...new Set([darts.selDay, settled.at(-1)].filter((d) => d != null))];
-  await Promise.all(want.map(async (d) => {
-    try { darts.table[`${code}:${d}`] = await api(`/darts/league/${code}/table?uid=${encodeURIComponent(uid())}&day=${d}`); } catch { /* the table can wait */ }
-  }));
-  try { darts.table[`${code}:latest`] = await api(`/darts/league/${code}/table?uid=${encodeURIComponent(uid())}`); } catch { /* none yet */ }
+  // `only`: a top-up for one day the first pass didn't have (the day turned out different).
+  const want = only != null ? (darts.table[`${code}:${only}`] ? [] : [only])
+    : [...new Set([darts.selDay, settled.at(-1)].filter((d) => d != null))];
+  const u = encodeURIComponent(uid());
+  // 1.12.1 (build 68): the day tables and the latest at once.
+  await Promise.all([
+    ...want.map(async (d) => { try { darts.table[`${code}:${d}`] = await api(`/darts/league/${code}/table?uid=${u}&day=${d}`); } catch { /* the table can wait */ } }),
+    only != null ? null : (async () => { try { darts.table[`${code}:latest`] = await api(`/darts/league/${code}/table?uid=${u}`); } catch { /* none yet */ } })(),
+  ]);
+  dartsSaveCache();
+}
+
+/**
+ * 1.12.1 (build 68): warm a league's current day before it's opened — from Home's
+ * Darts card and the league switcher. Quiet; at most once a minute per league.
+ */
+const dartsPrefetched = {};
+async function dartsPrefetch(code) {
+  if (!code || !API) return;
+  if (Date.now() - (dartsPrefetched[code] || 0) < 60_000) return;
+  dartsPrefetched[code] = Date.now();
+  try {
+    const u = encodeURIComponent(uid());
+    const summary = await api(`/darts/league/${code}?uid=${u}`);
+    darts.summary[code] = summary;
+    const day = pickTonight(summary.days || []);
+    if (day != null) await Promise.all([dartsLoadDay(code, day), dartsLoadTables(code, { only: day })]);
+    dartsSaveCache();
+  } catch { /* a warm-up only */ }
+}
+function dartsPrefetchAll() {
+  dartsHydrate();
+  const codes = (darts.me?.leagues || []).map((l) => l.code);
+  if (!darts.me) {
+    if (Date.now() - (dartsPrefetched[""] || 0) >= 60_000) { dartsPrefetched[""] = Date.now(); dartsRefresh({ quiet: true }); }
+    return;
+  }
+  // The league darts opens on first, then the others (up to four).
+  for (const c of [dartsCode(), ...codes.filter((x) => x !== dartsCode())].slice(0, 4)) dartsPrefetch(c);
 }
 
 /** Called by app.js whenever darts owns the view the viewer navigated to. */
 function dartsOnNavigate(view) {
+  dartsHydrate();
   sportChrome();
   if (view === "home") { loadSports(); return; }
   darts.tennisOpen = false;
@@ -442,6 +559,8 @@ function sportHomeView() {
     const line = s.id === "football" ? "#14E77C" : (skin.accent || skin.underline || "#fff");
     return `<button type="button" class="sport-card" data-sport="${dEsc(s.id)}" style="--card-bg:${dEsc(bg)};--card-line:${dEsc(line)}" aria-label="${dEsc(s.name)}"><span class="sport-emoji" aria-hidden="true">${dEsc(s.emoji || "")}</span><span class="sport-name">${dEsc(s.name)}</span></button>`;
   }).join("");
+  // 1.12.1 (build 68): the Darts card is on screen — warm the darts day (after this paint).
+  if (list.some((x) => x.id === "darts") && typeof setTimeout === "function") setTimeout(dartsPrefetchAll, 0);
   return `<div class="home-d"><h2 class="sr-only">Choose your sport</h2><div class="sport-cards">${cards}</div></div>`;
 }
 
@@ -515,6 +634,7 @@ function dartsTabHeaderHtml(view) {
 // --- darts views ------------------------------------------------------------
 
 function dartsView(view) {
+  dartsHydrate();
   if (view === "home") return sportHomeView();
   if (view === "rules") return dartsRulesView();
   if (!darts.me) return `${dartsFlash()}<p class="view-loading is-pulsing" role="status">${dEsc(darts.error || "Loading darts…")}</p>${darts.error ? `<button type="button" class="dk-cta" data-darts-retry>Try again</button>` : ""}`;
@@ -1023,6 +1143,8 @@ function dartsSheetBody(kind) {
   const head = (title, eyebrow = "Darts Oracle") => `<div class="dialog-head"><div><span class="eyebrow">${dEsc(eyebrow)}</span><h2>${dEsc(title)}</h2></div><button class="icon-button" type="button" aria-label="Close" data-darts-sheet-close>×</button></div>`;
   const tail = (label) => `<p class="dk-error" role="alert" data-darts-sheet-error hidden></p><button class="primary wide" type="submit" data-darts-submit data-label="${dEsc(label)}">${dEsc(label)}</button>`;
   if (kind === "leagues") {
+    // 1.12.1 (build 68): the switcher is open — warm each league's current day.
+    if (typeof setTimeout === "function") setTimeout(dartsPrefetchAll, 0);
     const rows = (darts.me?.leagues || []).map((l) => `<button type="button" class="dk-lrow${l.code === dartsCode() ? " is-on" : ""}" data-darts-choose="${dEsc(l.code)}"><b>${dEsc(l.name)}</b>${l.isAdmin ? `<span>You're admin</span>` : ""}</button>`).join("");
     const add = (darts.me?.canAddDarts || []).map((l) => `<button type="button" class="dk-add-row" data-darts-add="${dEsc(l.code)}"><span class="dk-add-name">${dEsc(l.name)}</span><span class="dk-add-n">${l.members} ${l.members === 1 ? "mate" : "mates"}</span><span class="dk-add-go">Add darts ›</span></button>`).join("");
     return `<div class="sheet-grip" aria-hidden="true"></div><div class="sheet-head"><h2>Darts leagues</h2><button type="button" class="sheet-done" data-darts-sheet-close>Done</button></div>
@@ -1279,6 +1401,7 @@ async function dartsLockIn(matchId) {
     if (!res || res.ok !== true) throw new Error("not saved");
     const savedAt = Date.now();
     view.myPicks = { ...(view.myPicks || {}), [matchId]: { a, b, savedAt } };
+    dartsSaveCache();
     darts.pending[`${code}:${matchId}`] = { a, b, at: savedAt, savedAt };
     darts.draft = null;
     darts.matchOpen = null;

@@ -24,3 +24,10 @@ No picks have been made.
 **A reviewer** joins with the code and any nickname. They can pick Day 1 until its first session locks. They are not the admin.
 
 **Removal after review:** call `POST /account/delete {"uid": …}` for each uid above, starting with the admin, so the league closes.
+
+## Removed, 9 December 2026
+
+App Review is finished, so the league was removed with `POST /account/delete`. The three members went first and the admin last, so the league closed with no admin handover.
+- All four deletes returned `ok`. The admin's delete closed `WK4EDQ`.
+- `/darts/league/WK4EDQ` now returns 404, and each uid's `/darts/me` shows no nickname and no leagues.
+- No reviewer or real person had joined, and no other league was touched.

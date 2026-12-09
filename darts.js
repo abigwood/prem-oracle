@@ -1231,6 +1231,31 @@ async function dartsRename() {
   }
 }
 
+/**
+ * v1.12.1: a darts alert's tap — { s: "darts", v: 1, k: "open" | "lock", c: CODE, d: day }.
+ * The server can start sending them without another build: the tap opens that
+ * league's My Picks on that day (or darts My Picks, if this phone isn't in it).
+ */
+function dartsNotificationRoute(block) {
+  if (Number(block?.v) !== 1) return null;
+  const code = String(block.c || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+  const day = Number(block.d);
+  return { sport: "darts", code, day: Number.isInteger(day) ? day : null, kind: block.k === "lock" ? "lock" : "open" };
+}
+
+async function openDartsNotification(route) {
+  setSport("darts");
+  if (!darts.me) { try { await dartsRefresh({ quiet: true }); } catch { /* shown as darts' own error */ } }
+  const mine = (darts.me?.leagues || []).some((l) => l.code === route.code);
+  if (mine && route.code !== dartsCode()) setDartsLeague(route.code);
+  if (mine && route.day != null) darts.selDay = route.day;
+  darts.matchOpen = null;
+  darts.whosIn = null;
+  navigateToView("picks");
+  dartsRefresh({ quiet: true });
+  return `darts:${mine ? route.code : "picks"}:${route.day ?? "-"}`;
+}
+
 // --- actions ----------------------------------------------------------------
 
 /**

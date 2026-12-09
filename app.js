@@ -7332,6 +7332,8 @@ function readNotificationRoute(data) {
   const route = data?.po ?? data?.notification?.data?.po ?? null;
   const block = typeof route === "string" ? safeParseJSON(route) : route;
   if (!block) return null;
+  // v1.12.1: a darts alert (Darts Oracle's day open / picks lock) is darts' to route.
+  if (block.s === "darts" && typeof dartsNotificationRoute === "function") return dartsNotificationRoute(block);
   // v1.9 Slice 2: a reveal or a day's results. The same route a link carries,
   // so a tap and a shared link land on the same screen by the same path.
   if (Number(block.v) === NOTIFY_MATCHDAY_VERSION) {
@@ -7409,6 +7411,7 @@ async function openNotificationTarget(route) {
   // already kept) or a fixture picker (its selection kept as a draft).
   await clearOverlaysForRoute(route);
   if (!route) { currentView = "picks"; render({ scrollTop: true }); return "fallback:no-route"; }
+  if (route.sport === "darts" && typeof openDartsNotification === "function") return openDartsNotification(route);
   if (MATCHDAY_VIEWS.includes(route.view)) return `matchday:${await followLinkRoute(route)}`;
   // v1.10 Round complete: the selected league if it is one of them, else the
   // first this device plays. 1.11 (build 47): Results is gone, so Week complete

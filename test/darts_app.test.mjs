@@ -40,7 +40,7 @@ function sandbox({ storage = {}, view = "home", name = "Adam", codes = [], api =
     api: async (path, body) => { calls.push([body ? "POST" : "GET", path, body]); return api(path, body); },
   };
   vm.createContext(ctx);
-  vm.runInContext(`${FOOTBALL}\n${SRC}\n;globalThis.__d = { darts, currentSport, setSport, sportOnLaunch, dartsOwns, sportHomeView, homeHeaderHtml, dartsTabHeaderHtml, dartsView, setChips, dartsRulesView, dartsPickerView, dartsLinkFromUrl, pickTonight, dartsPicksView, dartsLeagueView, dartsMatchView, currentDayView, dartsLockIn, dartsSyncDialog, dartsSheetBody, tennisSoonCard, tennisStartsText, dartsSessionLive, dartsInviteLink, dartsShareText, dartsWhosInView, dartsWhosInModel, dartsLiveTables, dartsDeleteLeague };`, ctx);
+  vm.runInContext(`${FOOTBALL}\n${SRC}\n;globalThis.__d = { darts, currentSport, setSport, sportOnLaunch, dartsOwns, sportHomeView, homeHeaderHtml, dartsTabHeaderHtml, dartsView, setChips, dartsRulesView, dartsPickerView, dartsLinkFromUrl, pickTonight, dartsPicksView, dartsLeagueView, dartsMatchView, currentDayView, dartsLockIn, dartsSyncDialog, dartsSheetBody, tennisSoonCard, tennisStartsText, dartsSessionLive, dartsInviteLink, dartsShareText, dartsWhosInView, dartsWhosInModel, dartsLiveTables, dartsDeleteLeague, dartsNotificationRoute, openDartsNotification };`, ctx);
   return { d: ctx.__d, ctx, store, calls, dom };
 }
 
@@ -563,6 +563,26 @@ test("1.12.1 · 5 — darts cards: a small grey 'v' on its own line between the 
   const v = CSS.slice(CSS.indexOf("v1.12.1 (Adam, 9 Dec)")).match(/\n\.dk-v \{([^}]*)\}/)[1];
   for (const want of [/font-size: 11px;/, /font-weight: 700;/, /color: #9A958C;/, /letter-spacing: 1px;/, /align-self: flex-start;/]) assert.match(v, want);
   assert.doesNotMatch(SRC.match(/class="dk-pick-row[^\n]*/)[0], /dk-v/);   // the admin picker: unchanged
+});
+
+test("1.12.1 · 2 (app side) — a darts alert's tap { s: 'darts', v: 1, c, d } opens that league's My Picks on that day; an unknown version is ignored; football's routes untouched", async () => {
+  const { d, calls } = sandbox({ view: "home" });
+  seeded(d);
+  assert.deepEqual(J(d.dartsNotificationRoute({ s: "darts", v: 1, k: "lock", c: "dddddd", d: 1 })), { sport: "darts", code: "DDDDDD", day: 1, kind: "lock" });
+  assert.equal(d.dartsNotificationRoute({ s: "darts", v: 2, c: "DDDDDD", d: 1 }), null);
+  d.darts.selDay = 2;
+  const out = await d.openDartsNotification({ sport: "darts", code: "DDDDDD", day: 1, kind: "open" });
+  assert.equal(out, "darts:DDDDDD:1");
+  assert.equal(d.darts.selDay, 1);
+  assert.equal(d.currentSport(), "darts");
+  assert.ok(calls.some(([k, v]) => k === "nav" && v === "picks"));
+  // Not this phone's league: darts My Picks, the day untouched.
+  d.darts.selDay = 2;
+  assert.equal(await d.openDartsNotification({ sport: "darts", code: "ZZZZZZ", day: 5 }), "darts:picks:5");
+  assert.equal(d.darts.selDay, 2);
+  const APP = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.match(APP, /if \(block\.s === "darts" && typeof dartsNotificationRoute === "function"\) return dartsNotificationRoute\(block\);/);
+  assert.match(APP, /if \(route\.sport === "darts" && typeof openDartsNotification === "function"\) return openDartsNotification\(route\);/);
 });
 
 test("23 · a saved pick never vanishes on a stale read (KV lag), and a failed save says 'Couldn't save your pick, try again' and never looks saved", async () => {

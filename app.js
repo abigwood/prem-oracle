@@ -1,6 +1,6 @@
 const SEASON_START = new Date("2026-08-21T20:00:00+01:00");
 const SEASON_START_DATE = "2026-08-21";
-const APP_BUILD = "20261209d";
+const APP_BUILD = "20261209e";
 // v1.10: the marketing version this build reports to the worker. The worker is
 // shared with 1.9 apps, which report none; every v1.10 alert (the 1-hour lock,
 // Round complete, the admin reminder) and the per-type alert preferences go
@@ -10773,8 +10773,7 @@ function leagueSliceD(state) {
     : `<div class="tr-headings" aria-hidden="true"><span class="tr-head-label">${leagueBoard === "season" || !weekTablePending(round, state, period) ? `<span class="tr-updated">Updated at full time</span>` : ""}</span><span class="tr-mv"></span><span class="tr-pts">PTS</span></div>
 
        <div class="tr-list" role="table" aria-label="${leagueBoard === "season" ? (seasonOpen ? "Season table, as it stands. Arrows since the round began" : "Season table") : escapeHTML(`${roundLabel} table`)}">${leagueBoard === "season" ? seasonTableD(state) : weekTableD(round, code, period, state)}</div>`;
-  // v1.10 E: a week with no full time yet says when its table starts, where the note sits.
-  const pendingWeek = leagueBoard === "week" && weekTablePending(round, state, period);
+  // 1.12.1 b70: a week with no full time yet shows its members with '–' and no note.
   // 1.11 (build 47): the podium's door, under the week's table once that week has
   // settled. Build 49: beside it, "Week N games ›" — that week's played cards.
   const shortName = period == null ? "" : podiumShortName(period, roundNameD(state, period));
@@ -10798,7 +10797,6 @@ function leagueSliceD(state) {
         ${nav}
         <div class="board-body">${body}
         ${lonely}
-        ${leagueBoard !== "cabinet" && pendingWeek ? `<p class="board-note tr-pending">Table starts at the first full time.</p>` : ""}
         ${podiumLink}</div>
         <div class="invite-row-d"><button type="button" class="invite-pill-d" data-share-league="${escapeHTML(code)}" data-invite-copy="${escapeHTML(code)}" aria-label="${escapeHTML(`Invite mates to ${state.name || "this league"}. Code ${String(code ?? "").split("").join(" ")}. Touch and hold to copy the code`)}"><span class="invite-pill-icon" aria-hidden="true">⇧</span><span aria-hidden="true"><span class="invite-word">Invite · </span><b>${escapeHTML(code)}</b></span></button><button type="button" class="ghost-pill foot-pill" data-manage-settings aria-label="Manage leagues">⚙ Manage</button><button type="button" class="ghost-pill foot-pill" data-create-own aria-label="New league">＋ New</button></div>
       </div>

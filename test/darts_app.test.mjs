@@ -316,10 +316,16 @@ test("League before any result lists every member on 0, all equal; football's in
   let html = d.dartsLeagueView();
   assert.equal((html.match(/class="dk-trow/g) || []).length, 3);
   assert.equal((html.match(/<span class="dk-tpos">=1<\/span>/g) || []).length, 3);
-  assert.match(html, /table starts at 0 for everyone/);
+  // 1.12.1 b70: the 0 rows say it — no note under them (Day N or Tournament).
+  assert.doesNotMatch(html, /starts at 0 for everyone|fills in as the matches finish|dk-empty/);
   d.darts.tableTab = "tournament";
   html = d.dartsLeagueView();
   assert.equal((html.match(/class="dk-trow/g) || []).length, 3);
+  assert.doesNotMatch(html, /Everyone starts at 0|dk-empty/, "1.12.1 b70: no note under the Tournament's 0 rows");
+  // Podiums with none yet: no rows to show, so its one line stays.
+  d.darts.tableTab = "podiums";
+  assert.match(d.dartsLeagueView(), /<p class="dk-empty">The first podium appears when the first day settles\.<\/p>/);
+  d.darts.tableTab = "tournament";
   assert.match(html, /class="invite-pill-d" data-darts-invite/);
   assert.doesNotMatch(html, /dk-invite/);
   assert.match(html, /class="ghost-pill foot-pill dk-ghost" data-darts-sheet="create"/);

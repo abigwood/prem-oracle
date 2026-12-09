@@ -983,7 +983,7 @@ function dartsLeagueView() {
     const rows = dartsLiveTables(code, view)?.tour || latest?.tournament?.rows || [];
     const head = `<div class="dk-thead"><span class="dk-tpos">#</span><span class="dk-tname">PLAYER</span><span class="dk-tmove"></span><span class="dk-tpts">PTS</span></div>`;   // 1.12.1: no MOVE heading, as football
     body = rows.length ? `${head}${tableRows(rows, "total", true)}`
-      : `${head}${tableRows(zeroRows(code, "total"), "total", false)}<p class="dk-empty">Everyone starts at 0. The table moves when the first day settles.</p>`;
+      : `${head}${tableRows(zeroRows(code, "total"), "total", false)}`;   // 1.12.1 b70: the 0 rows say it; no note
     if (latest?.champion?.length) body = `<div class="dk-champ">🏆 Champion: ${latest.champion.map((c) => dEsc(c.nick)).join(" & ")}</div>${body}`;
   } else {
     const rows = t?.today?.rows || [];
@@ -1006,7 +1006,7 @@ function dartsLeagueView() {
       ? `${nav}${head}${tableRows(live.day, "points", live.moved)}${podium}`
       : rows.length && t?.settled
       ? `${nav}${head}${tableRows(rows, "points", false)}${podium}`
-      : `${nav}${head}${tableRows(zeroRows(code, "points"), "points", false)}<p class="dk-empty">${dEsc(`Day ${no}'s`)} table starts at 0 for everyone and fills in as the matches finish.</p>`;
+      : `${nav}${head}${tableRows(zeroRows(code, "points"), "points", false)}`;   // 1.12.1 b70: the 0 rows say it; no note
   }
   // v1.12.1 build 69 · B: football's League status bar, darts' colours and nouns (it
   // replaces "Day N is live ›", "Pick N more" and the admin's "Set Day N's matches").

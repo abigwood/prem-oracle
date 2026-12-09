@@ -176,12 +176,13 @@ test("P2 · 'Updated at full time' sits in the table's header row, left of PTS; 
   await d.tap('[data-board="season"]');
   assert.equal(d.doc.querySelector(".tr-headings .tr-updated").textContent, "Updated at full time");
   d.close();
-  // An empty week keeps E's line, and no "Updated" label (nothing has updated yet).
+  // An empty week: no "Updated" label (nothing has updated yet), and (1.12.1 b70) no note.
   const e = await bootDevice(await server(), { storage: DEVICE });
   await e.tap('.bottom-nav button[data-view="league"]');
   await e.settle(); await sleep(20); await e.settle();
   assert.equal(e.doc.querySelector(".tr-headings .tr-updated"), null);
-  assert.equal(e.doc.querySelector(".board-note.tr-pending").textContent, "Table starts at the first full time.");
+  assert.equal(e.doc.querySelector(".board-note.tr-pending"), null);
+  assert.doesNotMatch(e.doc.body.textContent, /Table starts at the first full time/);
   e.close();
   assert.doesNotMatch(sourceOf("leagueSliceD"), /<p class="board-note">Updated at full time\.<\/p>/);
 });

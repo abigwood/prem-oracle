@@ -4222,3 +4222,13 @@ main:has(.dk-league) > :not(.dk-league) { flex: none; }
   .lsb-main { font-size: 14px; }
   .lsb-sub { font-size: 11px; }
 }
+
+/* ==========================================================================
+   v1.12.1 build 70 (Adam, 9 Dec) · 3: the space under the League footer.
+   The tab bar's height already includes the safe area (--nav-total-height),
+   so 8pt more is the gap; the footer row keeps ~7pt under its pills. The pills
+   themselves are unchanged. (Build 69: football 7 / 28pt, darts 11 / 12pt.)
+   ========================================================================== */
+main:has(.league-d) { padding-bottom: calc(var(--nav-total-height) + 8px); }
+.dk-page.dk-league { padding-bottom: 0; }
+.dk-league .dk-board > .invite-row-d { padding-bottom: 6px; }

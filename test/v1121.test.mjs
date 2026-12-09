@@ -140,3 +140,23 @@ test("1.12.1 · build 69 · A — the League footer is the card's last row, outs
   assert.match(DARTS, /<div class="dk-page dk-league">/);
   assert.match(DARTS, /<div class="dk-tbody">\$\{body\}<\/div>\s*<div class="invite-row-d">/);
 });
+
+test("1.12.1 · build 70 — no table notes under rows that show (football '–' week, darts Day N and Tournament 0s); the League footer sits ~8pt above the tab bar, ~7pt under its pills; the pills unchanged", async () => {
+  const APPJS = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const DARTS = readFileSync(new URL("../darts.js", import.meta.url), "utf8");
+  assert.doesNotMatch(APPJS, /Table starts at the first full time|tr-pending/);
+  assert.doesNotMatch(DARTS, /starts at 0 for everyone|Everyone starts at 0/);
+  assert.match(DARTS, /The first podium appears when the first day settles/, "Podiums, with no rows at all, keeps its line");
+  const css = CSS.slice(CSS.indexOf("v1.12.1 build 70 (Adam, 9 Dec)"));
+  assert.match(css, /main:has\(\.league-d\) \{ padding-bottom: calc\(var\(--nav-total-height\) \+ 8px\); \}/);
+  assert.match(css, /\.dk-page\.dk-league \{ padding-bottom: 0; \}/);
+  assert.match(css, /\.dk-league \.dk-board > \.invite-row-d \{ padding-bottom: 6px; \}/);
+  assert.doesNotMatch(css, /foot-pill|invite-pill-d \{/, "the pills' own size and spacing untouched");
+  // Build 69 · A still holds: the footer is the card's last row, outside the scroller.
+  const s = await footballWorld({ owner: "m1", members: 6 });
+  const d = await bootDevice(s, { storage: DEVICE });
+  await d.tap('.bottom-nav button[data-view="league"]');
+  await d.settle();
+  assert.equal(d.doc.querySelector(".board-d").lastElementChild.className, "invite-row-d");
+  d.close();
+});

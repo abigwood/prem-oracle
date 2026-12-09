@@ -266,7 +266,7 @@ test("E · the picks card's body runs #180020 → #420A42; header and footer as 
 
 // --- the empty week table ----------------------------------------------------------
 
-test("E · before the first full time, the week table is the members with '–', and 'Table starts at the first full time.'", () => {
+test("E · before the first full time, the week table is the members with '–' (1.12.1 b70: and no 'Table starts at the first full time.' note)", () => {
   const b = load(["weekTableD", "weekTablePending", "tableRowD", "movementD", "weeklyRanks", "sharedRankByUid", "roundStarted"], {
     escapeHTML: (v) => String(v), uid: () => "me", API: "x", offline: false, resultsRoundDone: new Set(),
     weeklyMovement: () => new Map(), slateIdsOf: () => [], PLACE_EMOJI: {}, pulsingStatus: (t) => t,
@@ -285,7 +285,7 @@ test("E · before the first full time, the week table is the members with '–',
   const first = { ids: ["s", "p"], table: [{ uid: "me", nick: "Taff", pts: 0 }, { uid: "u1", nick: "Benaud", pts: 0 }] };
   assert.equal(b.weekTablePending(first, state, "13"), false);
   assert.deepEqual(rows(b.weekTableD(first, "A", "13", state)).map((r) => r[0]), ["=1", "=1"]);
-  assert.match(sourceOf("leagueSliceD"), /<p class="board-note tr-pending">Table starts at the first full time\.<\/p>/);
+  assert.doesNotMatch(sourceOf("leagueSliceD"), /tr-pending|Table starts at the first full time/);
 });
 
 // --- the whole app ------------------------------------------------------------------
@@ -489,7 +489,8 @@ test("E · the League week table before the first full time: members with '–' 
   const rows = [...d.doc.querySelectorAll(".tr-list .tr-d")].map((r) => [r.querySelector(".tr-pos").textContent, r.querySelector(".tr-pts").textContent]);
   assert.equal(rows.length, 5);
   assert.ok(rows.every(([pos, pts]) => pos === "–" && pts === "–"), JSON.stringify(rows));
-  assert.equal(d.doc.querySelector(".tr-pending").textContent, "Table starts at the first full time.");
+  assert.equal(d.doc.querySelector(".tr-pending"), null, "1.12.1 b70: no note");
+  assert.doesNotMatch(d.doc.body.textContent, /Table starts at the first full time/);
   d.close();
 });
 

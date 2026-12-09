@@ -4144,6 +4144,9 @@ button.dk-mates { border: 0; font: inherit; cursor: pointer; }
 }
 .invite-row-d .ghost-pill.foot-pill.dk-ghost { border-color: #16181D; color: #16181D; }
 @media (max-width: 340px) {
+  /* The table card may shrink to what's left above the tab bar, so the row is never under it
+     (its 20rem minimum was taller than a 568pt screen leaves; build 66 had it under the bar too). */
+  .board-d { min-height: 12rem; }
   .invite-row-d { gap: 4px; padding-left: 8px; padding-right: 8px; }
   .invite-row-d .invite-word { display: none; }
   .invite-row-d .ghost-pill.foot-pill { padding: 0 8px; }
@@ -4152,7 +4155,10 @@ button.dk-mates { border: 0; font: inherit; cursor: pointer; }
 #dartsDialog .dk-settings { margin: 0 0 12px; }
 #dartsDialog .dk-settings .secondary { margin-top: 8px; }
 #dartsDialog .dk-settings .link-danger { margin-top: 12px; }
-#dartsDialog .dk-settings .league-code strong { color: #16181D; }
+#dartsDialog .dk-settings .league-settings-head, #dartsDialog .dk-settings .league-settings-head::after { color: #16181D; }
+#dartsDialog .dk-settings .league-code { background: #16181D; color: #fff; }
+#dartsDialog .dk-settings .league-code strong { color: #fff; }
+#dartsDialog .dk-settings .secondary { border-color: #16181D; color: #16181D; }
 #dartsDialog .dk-delete-text { margin: 4px 0 16px; color: #5E5A52; font-size: .95rem; line-height: 1.4; }
 #dartsDialog .primary.dk-danger { background: #B3261E; box-shadow: 0 3px 0 #7A1A14; }
 #dartsDialog .dk-delete .secondary { margin-top: 10px; }

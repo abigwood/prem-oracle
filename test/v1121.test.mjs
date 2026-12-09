@@ -58,6 +58,8 @@ test("1.12.1 · 4 — football League footer: one row '⇧ Invite · CODE' · '�
   assert.match(V1121, /height: 32px; min-height: 32px;[^}]*border: 1\.5px solid #420A42;[^}]*color: #420A42;[^}]*white-space: nowrap;/);
   assert.match(V1121, /\.foot-pill\.dk-ghost \{ border-color: #16181D; color: #16181D; \}/);
   assert.match(V1121, /@media \(max-width: 340px\) \{[^@]*\.invite-row-d \.invite-word \{ display: none; \}/);
+  // At ≤320pt the table card may shrink so the row is never under the tab bar (568pt-tall screens).
+  assert.match(V1121, /@media \(max-width: 340px\) \{[^@]*\.board-d \{ min-height: 12rem; \}/);
 });
 
 test("1.12.1 · 4 — a member (not the admin) gets the same footer; their League settings has no Delete league", async () => {

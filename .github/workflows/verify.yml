@@ -20,5 +20,6 @@ jobs:
       - run: npm ci
       - run: python3 -m unittest -v test_app.py
       - run: node --check app.js
+      - run: node --check darts.js
       - run: node --test test/*.test.mjs
       - run: cd worker && npm test

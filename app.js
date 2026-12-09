@@ -1,11 +1,14 @@
 const SEASON_START = new Date("2026-08-21T20:00:00+01:00");
 const SEASON_START_DATE = "2026-08-21";
-const APP_BUILD = "20261207f";
+const APP_BUILD = "20261208g";
 // v1.10: the marketing version this build reports to the worker. The worker is
 // shared with 1.9 apps, which report none; every v1.10 alert (the 1-hour lock,
 // Round complete, the admin reminder) and the per-type alert preferences go
 // only to a device that reports 1.10 or later.
-const APP_VERSION = "1.11.0";
+const APP_VERSION = "1.12.0";
+// v1.12: darts.js (loaded first) owns Home and the darts tabs. Every hook into it
+// checks `typeof dartsOwns === "function"` inline, so app.js still runs on its
+// own (its tests lift functions out of it one at a time).
 const API = window.PREM_API || null;
 // Canonical public home of the web app. Inside the Capacitor shell the page is
 // served from premoracle://localhost, so location.origin can never be used to
@@ -3490,7 +3493,7 @@ function pickDetailD(match) {
     ${forecastD(match)}
     <div class="pd-state">
       <span class="pd-lock">${pick ? `<span class="pd-lock-icon" aria-hidden="true">🔒</span>Your pick is locked in` : `<span class="pd-muted">Tap + or − to set each score</span>`}</span>
-      ${total ? `<button type="button" class="pk-mates pd-mates" data-whos-in="${escapeHTML(id)}" data-whos-from="picks" aria-label="${escapeHTML(`${picked} of ${total} mates picked. See who's in`)}"><span aria-hidden="true">${picked} of ${total} mates picked ›</span></button>` : ""}
+      ${total ? `<button type="button" class="pk-mates pd-mates" data-whos-in="${escapeHTML(id)}" data-whos-from="picks" aria-label="${escapeHTML(`${picked} of ${total} ${total === 1 ? "mate" : "mates"} picked. See who's in`)}"><span aria-hidden="true">${picked} of ${total} ${total === 1 ? "mate" : "mates"} picked ›</span></button>` : ""}
     </div>
     <div class="pd-steppers" role="group" aria-label="Choose score for ${escapeHTML(match.player1)} against ${escapeHTML(match.player2)}">
         ${step("p1", -1, match.player1)}<span class="pd-value score-value" data-score-value="p1">${p1}</span>${step("p1", 1, match.player1)}
@@ -9693,7 +9696,10 @@ function tabHeaderModel(view = normaliseView(currentView)) {
   };
 }
 
-function tabHeaderHtml(model = tabHeaderModel()) {
+function tabHeaderHtml(model) {
+  // v1.12: Home's greeting, and the darts header.
+  if ((typeof dartsOwns === "function") && dartsOwns(normaliseView(currentView))) return dartsTabHeaderHtml(normaliseView(currentView));
+  model = model || tabHeaderModel();
   if (model.back) {
     return `<div class="tab-title-row is-back"><button type="button" class="tab-back" data-whos-back aria-label="${escapeHTML(`Back to ${model.back}`)}"><span aria-hidden="true">‹ ${escapeHTML(model.back)}</span></button>
       <span class="tab-title">${escapeHTML(model.title)}</span></div><span class="tab-league-static">${escapeHTML(String(model.league).toUpperCase())}</span>`;
@@ -11388,11 +11394,14 @@ function render(options = {}) {
   if (tapInProgress) { heldRender = options; traceTap("render-held", {}); return; }
   const app = document.getElementById("app");
   const views = { picks: picksView, league: leagueView, rules: rulesView };
+  // v1.12: Home, and League / My Picks / Rules while the sport is darts (darts.js).
+  const sportOwned = (typeof dartsOwns === "function") && dartsOwns(normaliseView(currentView));
+  if (sportOwned) whosIn = null;
   // My Picks is the fallback as well as the default: an unknown route lands
   // somewhere real rather than on a blank screen.
   // v1.10 D: Who's in stands on the tab it was opened from.
   if (whosIn && whosIn.view !== normaliseView(currentView)) whosIn = null;
-  const html = whosIn ? whosInView() : (views[normaliseView(currentView)] || picksView)();
+  const html = sportOwned ? dartsView(normaliseView(currentView)) : whosIn ? whosInView() : (views[normaliseView(currentView)] || picksView)();
   const changed = html !== renderedHTML;
   if (changed) {
     app.innerHTML = html;
@@ -11405,7 +11414,8 @@ function render(options = {}) {
   }
   // Cheap when a retained node exists; progressive when it does not. Either
   // way the global render itself never builds a Season panel.
-  if (currentView === "league") mountResults();
+  if (currentView === "league" && !sportOwned) mountResults();
+  if ((typeof dartsOwns === "function")) sportChrome();
   renderPickerLayer();
   renderTabHeader();
   document.querySelectorAll(".bottom-nav button").forEach((button) => {
@@ -11543,6 +11553,15 @@ async function navigateToView(requested) {
   const view = normaliseView(requested);
   launchRouted = true;   // the viewer is driving now
   const generation = ++navGeneration;
+  // v1.12: Home, and every darts tab, belong to darts.js — none of football's loading.
+  if ((typeof dartsOwns === "function") && dartsOwns(view)) {
+    if (currentView === "league") closeWeeklyPicker();
+    currentView = view;
+    clearFlash();
+    render({ scrollTop: true, sportOwned: true });
+    dartsOnNavigate(view);
+    return;
+  }
   if (view === "picks" && currentView !== "picks") {
     // Arriving fresh: no heavy card mounted, and the scroller put back to the
     // top BEFORE any content is added — otherwise the new list is laid out
@@ -13384,6 +13403,9 @@ function linkRoute(url) {
   // out which of the viewer's leagues it covers, from the server's answer.
   const matchday = matchdayRouteFromSearch(search);
   if (matchday) return matchday;
+  // v1.12: a darts invite (?darts=CODE).
+  const dartsCodeInLink = (typeof dartsOwns === "function") ? dartsLinkFromUrl(url) : "";
+  if (dartsCodeInLink) return { darts: dartsCodeInLink };
   const league = leagueCodeFromUrl(url);
   if (!league) return null;
   return { league, view: requestedView(search) || "picks" };
@@ -13401,6 +13423,9 @@ function linkRoute(url) {
 async function followLinkRoute(route) {
   if (!route) return "none";
   externallyRouted = true;
+  if (route.darts) { await followDartsLink(route.darts); return "darts"; }
+  // A football link means football.
+  if ((typeof dartsOwns === "function") && isDartsMode()) setSport("football");
   // 1.11 (build 47): the Matchday results alert and every old Results link
   // (`?view=results`, `?view=scorecard&d=…`) open My Picks on that day's round.
   if (route.view === "results" || route.view === "scorecard") return openPicksForResults(route);
@@ -13528,8 +13553,18 @@ Promise.all([loadFixtures(), hydrateIdentity()]).then(() => {
   // over their normal landing screen, rather than dropping them on the League
   // tab to hunt for a form. The launch branch still decides that landing.
   const joinInvite = inviteCode && !leagueCodes.includes(inviteCode) ? inviteCode : null;
+  // v1.12: the sport. A football invite or link means football; a darts link
+  // (?darts=CODE) means darts; a remembered sport stands; an existing player
+  // updating to 1.12 is a football player; a new install opens on Home.
+  const dartsInvite = isNativeApp() || !(typeof dartsOwns === "function") ? "" : dartsLinkFromUrl(location.href);
+  const sport = !(typeof dartsOwns === "function") ? "football" : inviteCode || asked ? (setSport("football"), "football") : sportOnLaunch();
   if (asked) { launchRouted = true; currentView = asked; }
+  else if (dartsInvite) { launchRouted = true; }
+  else if (!sport) { launchRouted = true; currentView = "home"; }
+  else if (sport === "darts") { launchRouted = true; currentView = "picks"; }
   else applyLaunchBranch();
+  if (dartsInvite) followDartsLink(dartsInvite);
+  else if (sport === "darts" || currentView === "home") dartsOnNavigate(normaliseView(currentView));
   // The switch renders; without one, the ordinary first paint does.
   if (linked) setActiveLeague(linked);
   else render();

@@ -1,0 +1,108 @@
+same  200    300B 570781423bb7  GET 1.9 /picks
+same  200   6074B 0449b2de492c  GET 1.9 season /state AAAAAA
+same  200   2917B e527010e7393  GET 1.9 round /state AAAAAA
+same  200   5590B eb0317a832bd  GET 1.9 season /state BBBBBB
+same  200   2429B a95fa0556d93  GET 1.9 round /state BBBBBB
+same  200   5590B 397980f530fe  GET 1.9 season /state CCCCCC
+same  200   2429B 45f3c7b4671b  GET 1.9 round /state CCCCCC
+same  200     42B fa2822a6a6ed  GET 1.9 /
+same  200     42B fa2822a6a6ed  GET 1.9 /health
+same  200    105B e1cdc773b660  GET 1.9 /me
+same  200   1231B 071de3619f84  GET 1.9 /fixtures
+same  200    712B c1d0164c69b7  GET 1.9 /fixtures
+same  200    230B e2e2dd20df4b  GET 1.9 /notification-prefs
+same  403     21B 4d6e6b21d156  GET 1.9 /stats
+same  400     30B 3a36b3c0acf0  GET 1.9 /reveal-slot
+same  404     21B 8411e4064eb4  GET 1.9 /ics/pl-2026-27-1502-home-away.ics
+same  200   1773B 3357800884cb  GET 1.9 /join/AAAAAA
+same  200    126B 223e24a56f3f  GET 1.9 /apple-app-site-association
+same  404     21B 8411e4064eb4  GET 1.9 /no-such-path
+same  404     21B 8411e4064eb4  GET 1.9 /tennis/ao/2026/days
+same  404     21B 8411e4064eb4  GET 1.9 /tennis/ao/2027/day/1
+DIFF  404     21B 8411e4064eb4  GET 1.9 /tennis/slams
+DIFF  404     21B 8411e4064eb4  GET 1.9 /tennis/me
+same  404     21B 8411e4064eb4  GET 1.9 /tennis/league/AAAAAA
+same  404     21B 8411e4064eb4  GET 1.9 /tennis/league/AAAAAA/table
+same  404     21B 8411e4064eb4  GET 1.9 /tennis/league/AAAAAA/day/1
+same  404     21B 8411e4064eb4  GET 1.9 /tennis/league/AAAAAA/day/1/options
+same  404     21B 8411e4064eb4  GET 1.9 /tennis/league/AAAAAA/events
+same  200    438B 819c13119a36  GET 1.10 /picks
+same  200   6842B e1db8dfbbb49  GET 1.10 season /state AAAAAA
+same  200   2953B b5d4553a77f6  GET 1.10 round /state AAAAAA
+same  200   6279B caa94f005e82  GET 1.10 season /state BBBBBB
+same  200   2446B 323fac3ade1a  GET 1.10 round /state BBBBBB
+same  200   6279B b03bae26664c  GET 1.10 season /state CCCCCC
+same  200   2446B 04e13a15d40f  GET 1.10 round /state CCCCCC
+same  200     42B fa2822a6a6ed  GET 1.10 /
+same  200     42B fa2822a6a6ed  GET 1.10 /health
+same  200    105B e1cdc773b660  GET 1.10 /me
+same  200   1393B 39ce53f26299  GET 1.10 /fixtures
+same  200    796B de9ca8fbe42e  GET 1.10 /fixtures
+same  200    337B f16828a2c3aa  GET 1.10 /notification-prefs
+same  403     21B 4d6e6b21d156  GET 1.10 /stats
+same  400     30B 3a36b3c0acf0  GET 1.10 /reveal-slot
+same  404     21B 8411e4064eb4  GET 1.10 /ics/pl-2026-27-1502-home-away.ics
+same  200   1773B 3357800884cb  GET 1.10 /join/AAAAAA
+same  200    126B 223e24a56f3f  GET 1.10 /apple-app-site-association
+same  404     21B 8411e4064eb4  GET 1.10 /no-such-path
+same  404     21B 8411e4064eb4  GET 1.10 /tennis/ao/2026/days
+same  404     21B 8411e4064eb4  GET 1.10 /tennis/ao/2027/day/1
+DIFF  404     21B 8411e4064eb4  GET 1.10 /tennis/slams
+DIFF  404     21B 8411e4064eb4  GET 1.10 /tennis/me
+same  404     21B 8411e4064eb4  GET 1.10 /tennis/league/AAAAAA
+same  404     21B 8411e4064eb4  GET 1.10 /tennis/league/AAAAAA/table
+same  404     21B 8411e4064eb4  GET 1.10 /tennis/league/AAAAAA/day/1
+same  404     21B 8411e4064eb4  GET 1.10 /tennis/league/AAAAAA/day/1/options
+same  404     21B 8411e4064eb4  GET 1.10 /tennis/league/AAAAAA/events
+same  200    438B 819c13119a36  GET 1.11 /picks
+same  200   6842B e1db8dfbbb49  GET 1.11 season /state AAAAAA
+same  200   2953B b5d4553a77f6  GET 1.11 round /state AAAAAA
+same  200   6279B caa94f005e82  GET 1.11 season /state BBBBBB
+same  200   2446B 323fac3ade1a  GET 1.11 round /state BBBBBB
+same  200   6279B b03bae26664c  GET 1.11 season /state CCCCCC
+same  200   2446B 04e13a15d40f  GET 1.11 round /state CCCCCC
+same  200     42B fa2822a6a6ed  GET 1.11 /
+same  200     42B fa2822a6a6ed  GET 1.11 /health
+same  200    105B e1cdc773b660  GET 1.11 /me
+same  200   1393B 39ce53f26299  GET 1.11 /fixtures
+same  200    796B de9ca8fbe42e  GET 1.11 /fixtures
+same  200    337B f16828a2c3aa  GET 1.11 /notification-prefs
+same  403     21B 4d6e6b21d156  GET 1.11 /stats
+same  400     30B 3a36b3c0acf0  GET 1.11 /reveal-slot
+same  404     21B 8411e4064eb4  GET 1.11 /ics/pl-2026-27-1502-home-away.ics
+same  200   1773B 3357800884cb  GET 1.11 /join/AAAAAA
+same  200    126B 223e24a56f3f  GET 1.11 /apple-app-site-association
+same  404     21B 8411e4064eb4  GET 1.11 /no-such-path
+same  404     21B 8411e4064eb4  GET 1.11 /tennis/ao/2026/days
+same  404     21B 8411e4064eb4  GET 1.11 /tennis/ao/2027/day/1
+DIFF  404     21B 8411e4064eb4  GET 1.11 /tennis/slams
+DIFF  404     21B 8411e4064eb4  GET 1.11 /tennis/me
+same  404     21B 8411e4064eb4  GET 1.11 /tennis/league/AAAAAA
+same  404     21B 8411e4064eb4  GET 1.11 /tennis/league/AAAAAA/table
+same  404     21B 8411e4064eb4  GET 1.11 /tennis/league/AAAAAA/day/1
+same  404     21B 8411e4064eb4  GET 1.11 /tennis/league/AAAAAA/day/1/options
+same  404     21B 8411e4064eb4  GET 1.11 /tennis/league/AAAAAA/events
+same  200     63B 896389d663e5  POST /pick
+same  200     64B ac5441fec61a  POST /pick
+same  403     34B adab85a7dade  POST /pick
+same  200    126B 26219446aaa9  POST /profile
+same  200     56B 3e3e9576d561  POST /league/nick
+same  404     21B 8411e4064eb4  POST /tennis/ao/2026/days
+DIFF  404     21B 8411e4064eb4  POST /tennis/league
+DIFF  404     21B 8411e4064eb4  POST /tennis/league/link
+DIFF  404     21B 8411e4064eb4  POST /tennis/join
+DIFF  404     21B 8411e4064eb4  POST /tennis/league/leave
+DIFF  404     21B 8411e4064eb4  POST /tennis/league/nick
+DIFF  404     21B 8411e4064eb4  POST /tennis/league/kick
+DIFF  404     21B 8411e4064eb4  POST /tennis/league/publish
+DIFF  404     21B 8411e4064eb4  POST /tennis/pick
+DIFF  404     21B 8411e4064eb4  POST /tennis/league/delete
+same  404     21B 017257516f05  POST /admin/recovery-reset
+DIFF  200     50B bad827e58e6b  POST /account/delete
+same  200    575B 08b5f1791f30  GET after writes /picks
+
+responses: 86 identical, 16 different (of 102)
+KV after writes + cron: 35 keys, DIFFERENT (d1f689c0ee0e vs dded73704c95)
+KV ops: old {"get":398,"put":11,"delete":0,"list":47} new {"get":477,"put":31,"delete":1,"list":51}
+queued jobs / APNs sends: old 0/0, new 0/0; APNs identical
+flag TENNIS_ENABLED="on"

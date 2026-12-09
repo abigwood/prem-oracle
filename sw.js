@@ -1,5 +1,5 @@
-const CACHE = "prem-oracle-v1-20261207f";
-const ASSETS = ["./", "index.html", "reset-cache.html", "styles.css?v=20261207f", "app.js?v=20261207f", "vendor/capacitor/capacitor.js", "vendor/capacitor/push-notifications.js", "vendor/capacitor/app.js", "vendor/capacitor/share.js", "vendor/capacitor/filesystem.js", "vendor/capacitor/in-app-review.js", "data/fixtures.json", "icon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "manifest.webmanifest"];
+const CACHE = "prem-oracle-v1-20261208g";
+const ASSETS = ["./", "index.html", "reset-cache.html", "styles.css?v=20261208g", "darts.js?v=20261208g", "app.js?v=20261208g", "vendor/capacitor/capacitor.js", "vendor/capacitor/push-notifications.js", "vendor/capacitor/app.js", "vendor/capacitor/share.js", "vendor/capacitor/filesystem.js", "vendor/capacitor/in-app-review.js", "data/fixtures.json", "icon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "manifest.webmanifest"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => Promise.allSettled(ASSETS.map(asset => cache.add(new Request(asset, { cache: "reload" }))))));
@@ -42,6 +42,7 @@ self.addEventListener("fetch", event => {
     url.pathname.endsWith("/") ||
     url.pathname.endsWith("/index.html") ||
     url.pathname.endsWith("/app.js") ||
+    url.pathname.endsWith("/darts.js") ||
     url.pathname.endsWith("/styles.css") ||
     url.pathname.endsWith("/manifest.webmanifest") ||
     url.pathname.endsWith("/data/fixtures.json")

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#16181D">
+  <meta name="apple-itunes-app" content="app-id=6790803359">
+  <title>Join a Darts Oracle league</title>
+  <meta name="description" content="Call the sets. Beat your mates.">
+  <!-- v1.12 (24a): the darts invite link preview. GitHub Pages is static, so this
+       is the same for every darts league; the page passes ?join=CODE on to the
+       app's darts join flow (?darts=CODE). Darts Oracle only, never football. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Darts Oracle">
+  <meta property="og:title" content="Join a Darts Oracle league">
+  <meta property="og:description" content="Call the sets. Beat your mates.">
+  <meta property="og:url" content="https://abigwood.github.io/prem-oracle/darts/">
+  <meta property="og:image" content="https://abigwood.github.io/prem-oracle/og/og-darts.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Darts Oracle: Call the sets. Beat your mates.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Join a Darts Oracle league">
+  <meta name="twitter:description" content="Call the sets. Beat your mates.">
+  <meta name="twitter:image" content="https://abigwood.github.io/prem-oracle/og/og-darts.png">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <style>
+    html, body { margin: 0; background: #16181D; color: #fff; font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; }
+    main { max-width: 420px; margin: 0 auto; padding: 56px 16px; text-align: center; }
+    .mark { font-size: 56px; }
+    h1 { margin: 12px 0 6px; font-size: 24px; letter-spacing: .12em; color: #FF4A3F; }
+    p { color: #E6E2DA; }
+    a.go { display: block; margin-top: 24px; padding: 14px; border-radius: 14px; background: #E2231A; border-bottom: 3px solid #A3140F; color: #fff; font-weight: 800; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="mark" aria-hidden="true">🎯</div>
+    <h1>DARTS ORACLE</h1>
+    <p>Call the sets. Beat your mates.</p>
+    <a class="go" id="go" href="../">Open Darts Oracle</a>
+  </main>
+  <script>
+    // ?join=CODE (or ?darts=CODE) → the app's darts join flow.
+    (function () {
+      var q = new URLSearchParams(location.search);
+      var code = String(q.get("join") || q.get("darts") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+      var to = "../" + (code ? "?darts=" + encodeURIComponent(code) : "");
+      document.getElementById("go").setAttribute("href", to);
+      location.replace(to);
+    })();
+  </script>
+</body>
+</html>

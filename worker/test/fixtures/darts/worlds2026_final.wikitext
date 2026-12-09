@@ -1,0 +1,1740 @@
+<!-- Trimmed from Wikipedia (CC BY-SA 4.0): the Schedule and Draw sections only, references removed. Public match data, for the parser and replay tests. -->
+==Schedule==
+The event consisted of 36 sessions held across 20 days from 11 December 2025 until the date of the final on Saturday, 3 January 2026. The schedule of play for round one was confirmed on 26 November 2025. The figures to the right of a player's name show their [[three-dart average]] in a match. Players in bold denote match winners.
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Thursday, 11 December}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 01 || rowspan=4| 1 || [[Kim Huybrechts]] 86.24 || {{dart score|1|3}} || '''[[Arno Merk]]''' 89.73 || {{dart score|2|3}} || {{dart score|0|3}} || {{dart score|3|1}} || {{dart score|0|3}} || {{n/a}}
+|- style=text-align:center;
+| 02 || '''[[Michael Smith (darts player)|Michael Smith]]''' 91.19 || {{dart score|3|0}} || [[Lisa Ashton]] 77.13 || {{dart score|3|2}} || {{dart score|3|0}} || {{dart score|3|1}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 03 || '''[[Luke Littler]]''' 101.54 || {{dart score|3|0}} || [[Darius Labanauskas]] 95.25 || {{dart score|3|2}} || {{dart score|3|2}} || {{dart score|3|1}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 04 || '''[[Madars Razma]]''' 89.07 || {{dart score|3|1}} || [[Jamai van den Herik]] 81.33 || {{dart score|3|2}} || {{dart score|2|3}} || {{dart score|3|1}} || {{dart score|3|2}} || {{n/a}}
+|}{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Friday, 12 December}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Afternoon session (12:30 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 05 || rowspan=4| 1 || '''[[Niels Zonneveld]]''' 92.68 || {{dart score|3|0}} || [[Haupai Puha]] 86.41 || {{dart score|3|2}} || {{dart score|3|2}} || {{dart score|3|0}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 06 || '''[[Ian White (darts player)|Ian White]]''' 81.13 || {{dart score|3|2}} || [[Mervyn King (darts player)|Mervyn King]] 81.54 || {{dart score|3|1}} || {{dart score|3|0}} || {{dart score|2|3}} || {{dart score|2|3}} || {{dart score|3|0}}
+|- style=text-align:center;
+| 07 || '''[[Ryan Searle (darts player)|Ryan Searle]]''' 93.29 || {{dart score|3|0}} || [[Chris Landman]] 85.59 || {{dart score|3|0}} || {{dart score|3|2}} || {{dart score|3|1}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 08 || '''[[Rob Cross]]''' 90.84 || {{dart score|3|0}} || [[Cor Dekker]] 82.05 || {{dart score|3|0}} || {{dart score|3|2}} || {{dart score|3|0}} || colspan=2{{n/a}}
+|}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 09 || rowspan=4| 1 || [[Ross Smith (darts player)|Ross Smith]] 96.89 || {{dart score|2|3}} || '''[[Andreas Harrysson]]''' 93.85 || {{dart score|3|2}} || {{dart score|2|3}} || {{dart score|3|1}} || {{dart score|2|3}} || {{dart score|1|3}}
+|- style=text-align:center;
+| 10 || '''[[Ricky Evans (darts player)|Ricky Evans]]''' 92.26 || {{dart score|3|0}} || [[Man Lok Leung]] 89.65 || {{dart score|3|1}} || {{dart score|3|2}} || {{dart score|3|2}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 11 || '''[[Gian van Veen]]''' 98.91 || {{dart score|3|1}} || [[Cristo Reyes]] 96.16 || {{dart score|3|1}} || {{dart score|3|0}} || {{dart score|1|3}} || {{dart score|3|2}} || {{n/a}}
+|- style=text-align:center;
+| 12 || '''[[Damon Heta]]''' 91.56 || {{dart score|3|1}} || [[Steve Lennon]] 83.87 || {{dart score|3|0}} || {{dart score|3|1}} || {{dart score|2|3}} || {{dart score|3|0}} || {{n/a}}
+|}{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Saturday, 13 December}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Afternoon session (12:30 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 13 || rowspan=4| 1 || [[Mario Vandenbogaerde]] 87.84 || {{dart score|0|3}} || '''David Davies''' 86.50 || {{dart score|2|3}} || {{dart score|0|3}} || {{dart score|2|3}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 14 || '''[[Andrew Gilding]]''' 97.89 || {{dart score|3|1}} || [[Cam Crabtree]] 90.26 || {{dart score|3|0}} || {{dart score|3|0}} || {{dart score|2|3}} || {{dart score|3|0}} || {{n/a}}
+|- style=text-align:center;
+| 15 || '''[[Luke Woodhouse]]''' 90.22 || {{dart score|3|1}} || [[Boris Krčmar]] 85.26 || {{dart score|2|3}} || {{dart score|3|0}} || {{dart score|3|2}} || {{dart score|3|1}} || {{n/a}}
+|- style=text-align:center;
+| 16 || '''[[Gary Anderson (darts player)|Gary Anderson]]''' 95.20 || {{dart score|3|2}} || [[Adam Hunt]] 94.47 || {{dart score|3|2}} || {{dart score|2|3}} || {{dart score|2|3}} || {{dart score|3|1}} || {{dart score|3|1}}
+|}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 17 || rowspan=4| 1 || [[Jeffrey de Graaf]] 86.88 || {{dart score|1|3}} || '''[[Paul Lim]]''' 86.52 || {{dart score|1|3}} || {{dart score|3|1}} || {{dart score|2|3}} || {{dart score|2|3}} || {{n/a}}
+|- style=text-align:center;
+| 18 || '''[[Wessel Nijman]]''' 100.91 || {{dart score|3|0}} || [[Karel Sedláček]] 90.88 || {{dart score|3|1}} || {{dart score|3|1}} || {{dart score|3|1}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 19 || '''[[Luke Humphries]]''' 98.58 || {{dart score|3|1}} || [[Ted Evetts]] 85.66 || {{dart score|3|0}} || {{dart score|3|1}} || {{dart score|1|3}} || {{dart score|3|1}} || {{n/a}}
+|- style=text-align:center;
+| 20 || '''[[Gabriel Clemens]]''' 90.93 || {{dart score|3|0}} || [[Alex Spellman]] 83.58 || {{dart score|3|0}} || {{dart score|3|0}} || {{dart score|3|1}} || colspan=2{{n/a}}
+|-
+|}
+{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Sunday, 14 December}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Afternoon session (12:30 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 21 || rowspan=4| 1 || [[Ritchie Edhouse]] 86.96 || {{dart score|0|3}} || '''[[Jonny Tata]]''' 89.63 || {{dart score|2|3}} || {{dart score|1|3}} || {{dart score|1|3}} ||colspan=2{{n/a}}
+|- style=text-align:center;
+| 22 || '''[[Dom Taylor]]''' 85.89 || {{dart score|3|0}} || [[Oskar Lukasiak]] 79.56 || {{dart score|3|0}} || {{dart score|3|0}} || {{dart score|3|1}} ||colspan=2{{n/a}}
+|- style=text-align:center;
+| 23 || [[Richard Veenstra]] 92.74 || {{dart score|2|3}} || '''[[Nitin Kumar]]''' 87.30 || {{dart score|1|3}} || {{dart score|3|0}} || {{dart score|2|3}} || {{dart score|3|0}} || {{dart score|1|3}}
+|- style=text-align:center;
+| 24 || '''[[Joe Cullen (darts player)|Joe Cullen]]''' 99.33 || {{dart score|3|0}} || [[Bradley Brooks]] 90.09 || {{dart score|3|1}} || {{dart score|3|0}} || {{dart score|3|1}} ||colspan=2{{n/a}}
+|}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 25 || rowspan=4| 1 || [[Lukas Wenig]] 88.62 || {{dart score|1|3}} || '''[[Wesley Plaisier]]''' 92.50 || {{dart score|0|3}} || {{dart score|3|2}} || {{dart score|2|3}} || {{dart score|1|3}} || {{n/a}}
+|- style=text-align:center;
+| 26 || [[Dimitri Van den Bergh]] 80.64 || {{dart score|0|3}} || '''Darren Beveridge''' 91.62 || {{dart score|0|3}} || {{dart score|1|3}} || {{dart score|0|3}} ||colspan=2{{n/a}}
+|- style=text-align:center;
+| 27 || '''[[Stephen Bunting]]''' 96.39 || {{dart score|3|2}} || [[Sebastian Białecki]] 86.58 || {{dart score|3|1}} || {{dart score|3|1}} || {{dart score|0|3}} || {{dart score|1|3}} || {{dart score|4|2}}
+|- style=text-align:center;
+| 28 || '''[[James Hurrell]]''' 88.78 || {{dart score|3|1}} || [[Stowe Buntz]] 89.03 || {{dart score|3|2}} || {{dart score|1|3}} || {{dart score|3|1}} || {{dart score|3|2}} || {{n/a}}
+|}{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Monday, 15 December}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Afternoon session (12:30 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 29 || rowspan=4| 1 || '''[[Brendan Dolan]]''' 89.96 || {{dart score|3|1}} || Tavis Dudeney 89.86 || {{dart score|3|1}} || {{dart score|3|2}} || {{dart score|2|3}} || {{dart score|3|1}} || {{n/a}}
+|- style=text-align:center;
+| 30 || [[Cameron Menzies]] 91.99 || {{dart score|2|3}} || '''[[Charlie Manby]]''' 90.62 || {{dart score|3|2}} || {{dart score|2|3}} || {{dart score|3|1}} || {{dart score|2|3}} || {{dart score|1|3}}
+|- style=text-align:center;
+| 31 || '''[[Mensur Suljović]]''' 94.92 || {{dart score|3|1}} || [[David Cameron (darts player)|David Cameron]] 92.93 || {{dart score|3|1}} || {{dart score|2|3}} || {{dart score|3|1}} || {{dart score|3|1}} || {{n/a}}
+|- style=text-align:center;
+| 32 || '''[[Peter Wright (darts player)|Peter Wright]]''' 83.51 || {{dart score|3|0}} || [[Noa-Lynn van Leuven]] 82.87 || {{dart score|3|1}} || {{dart score|3|2}} || {{dart score|3|0}} || colspan=2{{n/a}}
+|}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 33 || rowspan=4| 1 || [[Martin Lukeman]] 85.31 || {{dart score|1|3}} || '''[[Max Hopp]]''' 88.32 || {{dart score|0|3}} || {{dart score|2|3}} || {{dart score|3|2}} || {{dart score|0|3}} || {{n/a}}
+|- style=text-align:center;
+| 34 || '''[[Dirk van Duijvenbode]]''' 98.54 || {{dart score|3|2}} || [[Andy Baetens]] 92.50 || {{dart score|3|1}} || {{dart score|1|3}} || {{dart score|1|3}} || {{dart score|3|1}} || {{dart score|3|1}}
+|- style=text-align:center;
+| 35 || '''[[Jonny Clayton]]''' 92.53 || {{dart score|3|1}} || [[Adam Lipscombe]] 87.60 || {{dart score|3|1}} || {{dart score|2|3}} || {{dart score|3|1}} || {{dart score|3|1}} || {{n/a}}
+|- style=text-align:center;
+| 36 || '''[[Connor Scutt]]''' 90.70 || {{dart score|3|2}} || [[Simon Whitlock]] 85.82 || {{dart score|3|1}} || {{dart score|3|2}} || {{dart score|2|3}} || {{dart score|2|3}} || {{dart score|3|1}}
+|}{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Tuesday, 16 December}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Afternoon session (12:30 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 37 || rowspan=4| 1 || '''[[Alan Soutar]]''' 90.90 || {{dart score|3|2}} || [[Teemu Harju]] 82.61 || {{dart score|3|0}} || {{dart score|3|0}} || {{dart score|2|3}} || {{dart score|2|3}} || {{dart score|6|5}}
+|- style=text-align:center;
+| 38 || [[Nick Kenny (darts player)|Nick Kenny]] 92.95 || {{dart score|0|3}} || '''[[Justin Hood (darts player)|Justin Hood]]''' 99.59 || {{dart score|0|3}} || {{dart score|2|3}} || {{dart score|1|3}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 39 || '''[[Scott Williams (darts player)|Scott Williams]]''' 99.25 || {{dart score|3|0}} || [[Paolo Nebrida]] 95.66 || {{dart score|3|1}} || {{dart score|3|0}} || {{dart score|3|1}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 40 || '''[[Chris Dobey]]''' 92.81 || {{dart score|3|1}} || [[Xiaochen Zong]] 84.61 || {{dart score|3|0}} || {{dart score|1|3}} || {{dart score|3|1}} || {{dart score|3|1}} || {{n/a}}
+|}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 41 || rowspan=4| 1 || '''[[Ricardo Pietreczko]]''' 90.86 || {{dart score|3|1}} || [[José de Sousa]] 90.46 || {{dart score|3|2}} || {{dart score|3|2}} || {{dart score|2|3}} || {{dart score|3|1}} || {{n/a}}
+|- style=text-align:center;
+| 42 || '''[[Danny Noppert]]''' 96.62 || {{dart score|3|1}} || [[Jurjen van der Velde]] 89.27 || {{dart score|3|2}} || {{dart score|1|3}} || {{dart score|3|2}} || {{dart score|3|0}} || {{n/a}}
+|- style=text-align:center;
+| 43 || '''[[Gerwyn Price]]''' 96.44 || {{dart score|3|0}} || [[Adam Gawlas]] 79.10 || {{dart score|3|0}} || {{dart score|3|2}} || {{dart score|3|0}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 44 || [[Niko Springer]] 86.95 || {{dart score|1|3}} || '''Joe Comito''' 85.47 || {{dart score|2|3}} || {{dart score|3|1}} || {{dart score|0|3}} || {{dart score|2|3}} || {{n/a}}
+|}{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Wednesday, 17 December}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 45 || rowspan=4| 1 || [[Matt Campbell (darts player)|Matt Campbell]] 90.46 || {{dart score|1|3}} || '''[[Adam Sevada]]''' 88.29 || {{dart score|1|3}} || {{dart score|3|2}} || {{dart score|2|3}} || {{dart score|0|3}} || {{n/a}}
+|- style=text-align:center;
+| 46 || [[Raymond van Barneveld]] 92.50 || {{dart score|0|3}} || '''[[Stefan Bellmont]]''' 91.36 || {{dart score|1|3}} || {{dart score|0|3}} || {{dart score|1|3}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 47 || '''[[James Wade]]''' 94.75 || {{dart score|3|0}} || Ryusei Azemoto 84.42 || {{dart score|3|1}} || {{dart score|3|0}} || {{dart score|3|0}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 48 || '''[[Martin Schindler]]''' 99.14 || {{dart score|3|1}} || [[Stephen Burton (darts player)|Stephen Burton]] 86.43 || {{dart score|3|1}} || {{dart score|0|3}} || {{dart score|3|0}} || {{dart score|3|0}} || {{n/a}}
+|}{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Thursday, 18 December}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Afternoon session (12:30 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 49 || rowspan=4| 1 || '''[[Callan Rydz]]''' 88.39 || {{dart score|3|0}} || [[Patrik Kovács (darts player)|Patrik Kovács]] 84.93 || {{dart score|3|1}} || {{dart score|3|1}} || {{dart score|3|1}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 50 || [[Thibault Tricole]] 83.11 || {{dart score|0|3}} || '''Motomu Sakai''' 87.38 || {{dart score|2|3}} || {{dart score|2|3}} || {{dart score|0|3}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 51 || '''[[Ryan Joyce]]''' 95.27 || {{dart score|3|0}} || [[Owen Bates]] 83.64 || {{dart score|3|0}} || {{dart score|3|1}} || {{dart score|3|0}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 52 || [[Mike De Decker]] 83.83 || {{dart score|2|3}} || '''[[David Munyua]]''' 80.78 || {{dart score|3|1}} || {{dart score|3|2}} || {{dart score|2|3}} || {{dart score|2|3}} || {{dart score|1|3}}
+|}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 53 || rowspan=4| 1 || '''[[Jermaine Wattimena]]''' 87.28 || {{dart score|3|2}} || [[Dominik Grüllich]] 81.67 || {{dart score|3|1}} || {{dart score|2|3}} || {{dart score|2|3}} || {{dart score|3|1}} || {{dart score|3|0}}
+|- style=text-align:center;
+| 54 || '''[[Dave Chisnall]]''' 89.66 || {{dart score|3|0}} || [[Fallon Sherrock]] 84.83 || {{dart score|3|1}} || {{dart score|3|0}} || {{dart score|3|2}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 55 || '''[[Michael van Gerwen]]''' 90.82 || {{dart score|3|1}} || Mitsuhiko Tatsunami 84.40 || {{dart score|1|3}} || {{dart score|3|2}} || {{dart score|3|1}} || {{dart score|3|2}} || {{n/a}}
+|- style=text-align:center;
+| 56 || '''[[Krzysztof Ratajski]]''' 97.67 || {{dart score|3|0}} || Alexis Toylo 91.03 || {{dart score|3|0}} || {{dart score|3|1}} || {{dart score|3|1}} || colspan=2{{n/a}}
+|}{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Friday, 19 December}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Afternoon session (12:30 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 57 || rowspan=4| 1 || '''[[Kevin Doets]]''' 92.11 || {{dart score|3|1}} || Matthew Dennant 86.75 || {{dart score|2|3}} || {{dart score|3|1}} || {{dart score|3|2}} || {{dart score|3|2}} || {{n/a}}
+|- style=text-align:center;
+| 58 || '''[[Ryan Meikle]]''' 89.14 || {{dart score|3|0}} || Jesús Salate 80.85 || {{dart score|3|0}} || {{dart score|3|0}} || {{dart score|3|1}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 59 || [[Mickey Mansell]] 83.00 || {{dart score|2|3}} || '''[[Leonard Gates]]''' 87.05 || {{dart score|2|3}} || {{dart score|3|0}} || {{dart score|1|3}} || {{dart score|3|1}} || {{dart score|0|3}}
+|- style=text-align:center;
+| 60 || '''[[Josh Rock]]''' 90.18 || {{dart score|3|1}} || [[Gemma Hayter (darts player)|Gemma Hayter]] 80.73 || {{dart score|3|1}} || {{dart score|3|0}} || {{dart score|1|3}} || {{dart score|3|2}} || {{n/a}}
+|}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 61 || rowspan=4| 1 || '''[[William O'Connor (darts player)|William O'Connor]]''' 102.36 || {{dart score|3|0}} || [[Krzysztof Kciuk]] 85.34 || {{dart score|3|2}} || {{dart score|3|0}} || {{dart score|3|0}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 62 || '''[[Daryl Gurney]]''' 89.77 || {{dart score|3|2}} || [[Beau Greaves]] 91.55 || {{dart score|3|2}} || {{dart score|1|3}} || {{dart score|3|2}} || {{dart score|0|3}} ||  {{dart score|3|1}} 
+|- style=text-align:center;
+| 63 || '''[[Nathan Aspinall]]''' 94.01 || {{dart score|3|1}} || [[Lourence Ilagan]] 90.62 || {{dart score|2|3}} || {{dart score|3|1}} || {{dart score|3|2}} || {{dart score|3|2}} || {{n/a}}
+|- style=text-align:center;
+| 64 || '''[[Keane Barry]]''' 92.84 || {{dart score|3|0}} || [[Tim Pusey]] 89.12 || {{dart score|3|2}} || {{dart score|3|0}} || {{dart score|3|1}} || colspan=2{{n/a}}
+|}{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Saturday, 20 December}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Afternoon session (12:30 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 65 || rowspan=4| 2|| '''[[Ryan Searle (darts player)|Ryan Searle]]''' 98.67 || {{dart score|3|0}} || [[Brendan Dolan]] 88.45 || {{dart score|3|1}} || {{dart score|3|0}} || {{dart score|3|1}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 66 || '''[[Andreas Harrysson]]''' 88.06 || {{dart score|3|0}} || Motomu Sakai 88.29 || {{dart score|3|2}} || {{dart score|3|1}} || {{dart score|3|2}} || colspan=2{{n/a}} 
+|- style=text-align:center;
+| 67 || [[Dirk van Duijvenbode]] 92.67 || {{dart score|2|3}} || '''[[James Hurrell]]''' 92.83 || {{dart score|3|1}} || {{dart score|0|3}} || {{dart score|1|3}} || {{dart score|3|1}} || {{dart score|1|3}}
+|- style=text-align:center;
+| 68 || [[Dave Chisnall]] 88.15 || {{dart score|2|3}} ||  '''[[Ricardo Pietreczko]]''' 88.58 || {{dart score|1|3}} || {{dart score|1|3}} || {{dart score|3|1}} || {{dart score|3|0}} || {{dart score|2|4}} 
+|}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 69 ||  rowspan=4| 2 || [[Michael Smith (darts player)|Michael Smith]] 97.93 || {{dart score|1|3}} || '''[[Niels Zonneveld]]''' 94.52 || {{dart score|1|3}} || {{dart score|3|1}} || {{dart score|2|3}} || {{dart score|0|3}} || colspan=1{{n/a}} 
+|- style=text-align:center;
+| 70 || [[Chris Dobey]] 94.92 || {{dart score|1|3}} || '''[[Andrew Gilding]]''' 99.01 || {{dart score|3|2}} || {{dart score|0|3}} || {{dart score|1|3}} || {{dart score|2|3}} || colspan=1{{n/a}} 
+|- style=text-align:center;
+| 71 || '''[[Stephen Bunting]]''' 94.11 || {{dart score|3|0}} || [[Nitin Kumar]] 75.18 || {{dart score|3|1}} || {{dart score|3|0}} || {{dart score|3|1}} || colspan=2{{n/a}} 
+|- style=text-align:center;
+| 72 || '''[[Jonny Clayton]]'''  || [[Walkover|w/o]]  || [[Dom Taylor]] ||  colspan=5{{n/a}}
+|}{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Sunday, 21 December}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Afternoon session (12:30 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 73 || rowspan=4| 2 || [[Ryan Joyce]] 86.75 || {{dart score|1|3}} || '''[[Krzysztof Ratajski]]''' 93.91 || {{dart score|1|3}} || {{dart score|1|3}} || {{dart score|3|0}} || {{dart score|0|3}} || {{n/a}} 
+|- style=text-align:center;
+| 74 || [[Joe Cullen (darts player)|Joe Cullen]] 86.53 || {{dart score|1|3}} || '''[[Mensur Suljović]]''' 81.95 || {{dart score|3|0}} || {{dart score|1|3}} || {{dart score|2|3}} || {{dart score|2|3}} || {{n/a}}
+|- style=text-align:center;
+| 75 ||  '''[[Luke Woodhouse]]''' 92.48 || {{dart score|3|0}} || [[Max Hopp]] 84.78 || {{dart score|3|0}} || {{dart score|3|0}} || {{dart score|3|1}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 76 || '''[[Rob Cross]]''' 91.71 || {{dart score|3|1}} || [[Ian White (darts player)|Ian White]] 85.78 || {{dart score|3|1}} || {{dart score|0|3}} || {{dart score|3|0}} || {{dart score|3|2}} || {{n/a}} 
+|}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 77 ||  rowspan=4| 2 || '''[[Martin Schindler]]''' 96.16 || {{dart score|3|0}} || [[Keane Barry]] 94.21 || {{dart score|3|2}} || {{dart score|3|2}} || {{dart score|3|2}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 78 ||  [[Gerwyn Price]] 95.83 || {{dart score|0|3}} || '''[[Wesley Plaisier]]''' 94.28 || {{dart score|1|3}} || {{dart score|1|3}} || {{dart score|2|3}} || colspan=2{{n/a}} 
+|- style=text-align:center;
+| 79 || '''[[Luke Littler]]''' 97.15 || {{dart score|3|0}}  || David Davies 95.53 || {{dart score|3|2}} || {{dart score|3|1}} || {{dart score|3|0}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 80 || '''[[Damon Heta]]''' 91.23 || {{dart score|3|2}} || [[Stefan Bellmont]] 88.32 || {{dart score|1|3}} || {{dart score|3|1}} || {{dart score|1|3}} || {{dart score|3|1}} || {{dart score|3|1}}
+|} {{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Monday, 22 December}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Afternoon session (12:30 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 81 || rowspan=4| 2 || Darren Beveridge 90.66 || {{dart score|1|3}} || '''[[Madars Razma]]''' 97.10 || {{dart score|0|3}} || {{dart score|2|3}} || {{dart score|3|1}} || {{dart score|2|3}} || {{n/a}} 
+|- style=text-align:center;
+| 82 || [[Wessel Nijman]] 91.96 || {{dart score|0|3}} || '''[[Gabriel Clemens]]''' 89.86 || {{dart score|1|3}} || {{dart score|2|3}} || {{dart score|1|3}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 83 || [[David Munyua]] 83.60 || {{dart score|0|3}} || '''[[Kevin Doets]]''' 90.12 || {{dart score|1|3}} || {{dart score|0|3}} || {{dart score|1|3}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 84 || [[James Wade]] 92.51 || {{dart score|2|3}} || '''[[Ricky Evans (darts player)|Ricky Evans]]''' 88.19 || {{dart score|2|3}} || {{dart score|3|1}} || {{dart score|2|3}} || {{dart score|3|0}} || {{dart score|4|6}}
+|}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 85 ||  rowspan=4| 2 || '''[[Gian van Veen]]''' 108.28 || {{dart score|3|1}} || [[Alan Soutar]] 95.15 || {{dart score|1|3}} || {{dart score|3|2}} || {{dart score|3|0}} || {{dart score|3|0}} || {{n/a}} 
+|- style=text-align:center;
+| 86 || '''[[Nathan Aspinall]]''' 91.76 || {{dart score|3|0}} || [[Leonard Gates]] 88.00 || {{dart score|3|1}} || {{dart score|3|1}} || {{dart score|3|1}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 87 || '''[[Luke Humphries]]''' 97.21 || {{dart score|3|0}} || [[Paul Lim]] 85.24 || {{dart score|3|0}} || {{dart score|3|0}} || {{dart score|3|1}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 88 || '''[[Charlie Manby]]''' 90.88 || {{dart score|3|0}} || [[Adam Sevada]] 79.04 || {{dart score|3|0}} || {{dart score|3|0}} || {{dart score|3|1}} || colspan=2{{n/a}}
+|} {{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Tuesday, 23 December}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Afternoon session (12:30 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 89 || rowspan=4| 2 || [[Jonny Tata]] 86.51 || {{dart score|2|3}} || '''[[Ryan Meikle]]''' 85.54 || {{dart score|3|1}} || {{dart score|3|2}} || {{dart score|2|3}} || {{dart score|1|3}} || {{dart score|1|3}}
+|- style=text-align:center;
+| 90|| [[Daryl Gurney]] 93.21 || {{dart score|2|3}} || '''[[Callan Rydz]]''' 96.59 || {{dart score|1|3}} || {{dart score|3|0}} || {{dart score|3|1}} || {{dart score|0|3}} || {{dart score|3|5}}
+|- style=text-align:center;
+| 91 || '''[[Jermaine Wattimena]]''' 95.91 || {{dart score|3|2}} || [[Scott Williams (darts player)|Scott Williams]] 92.96 || {{dart score|3|2}} || {{dart score|3|2}} || {{dart score|1|3}} || {{dart score|0|3}} || {{dart score|3|0}}
+|- style=text-align:center;
+| 92 || [[Peter Wright (darts player)|Peter Wright]] 79.20 || {{dart score|0|3}} || '''[[Arno Merk]]''' 92.17 || {{dart score|0|3}} || {{dart score|1|3}} || {{dart score|1|3}} || colspan=2{{n/a}}
+|}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-|- style=text-align:center;
+| 93 || rowspan=4| 2 || [[Danny Noppert]] 102.27 || {{dart score|2|3}} || '''[[Justin Hood (darts player)|Justin Hood]]''' 103.01 || {{dart score|2|3}} || {{dart score|1|3}} ||{{dart score|3|2}} || {{dart score|3|1}} || {{dart score|5|6}}
+|- style=text-align:center;
+| 94 || '''[[Gary Anderson (darts player)|Gary Anderson]]''' 105.41 || {{dart score|3|1}} || [[Connor Scutt]] 97.84 || {{dart score|1|3}} || {{dart score|3|1}} || {{dart score|3|1}} || {{dart score|3|1}} || {{n/a}} 
+|- style=text-align:center;
+| 95 || '''[[Michael van Gerwen]]''' 100.20 || {{dart score|3|1}} || [[William O'Connor (darts player)|William O'Connor]] 93.50 || {{dart score|3|2}} || {{dart score|3|0}} || {{dart score|1|3}} || {{dart score|3|0}} || {{n/a}} 
+|- style=text-align:center;
+| 96 || '''[[Josh Rock]]''' 101.32 || {{dart score|3|0}} || Joe Comito 90.22 || {{dart score|3|1}} || {{dart score|3|0}} || {{dart score|3|1}} || colspan=2{{n/a}}
+|}{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Saturday, 27 December}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Afternoon session (12:30 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+! width="3%" | Set 6
+! width="3%" | Set 7
+|-https://www.blablacar.pl/login
+|- style=text-align:center;
+| 97 || rowspan=3| 3 || [[Wesley Plaisier]] 95.80 || {{dart score|3|4}} || '''[[Krzysztof Ratajski]]''' 98.43 || {{dart score|3|0}} || {{dart score|0|3}} || {{dart score|3|1}} || {{dart score|3|2}} || {{dart score|2|3}} || {{dart score|2|3}} || {{dart score|1|3}}
+|- style=text-align:center;
+| 98 || [[Andrew Gilding]] 86.48 || {{dart score|1|4}} || '''[[Luke Woodhouse]]''' 95.66 || {{dart score|1|3}} || {{dart score|3|1}} || {{dart score|0|3}} || {{dart score|0|3}} || {{dart score|2|3}} || colspan=2{{n/a}} 
+|- style=text-align:center;
+| 99 || '''[[Jonny Clayton]]''' 98.44 || {{dart score|4|3}} || [[Niels Zonneveld]] 99.36 || {{dart score|3|2}} || {{dart score|1|3}} || {{dart score|3|0}} || {{dart score|0|3}} || {{dart score|3|2}} || {{dart score|1|3}} || {{dart score|3|0}}
+|}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+! width="3%" | Set 6
+! width="3%" | Set 7
+|-
+|- style=text-align:center;
+| 100 || rowspan=3| 3 || '''[[Andreas Harrysson]]''' 96.11 || {{dart score|4|2}} || [[Ricardo Pietreczko]] 88.60 || {{dart score|3|2}} || {{dart score|2|3}} || {{dart score|3|0}} || {{dart score|1|3}} || {{dart score|3|0}} || {{dart score|3|1}} || {{n/a}}
+|- style=text-align:center;
+| 101 || [[Stephen Bunting]] 91.43 || {{dart score|3|4}} || '''[[James Hurrell]]''' 98.48 || {{dart score|1|3}} || {{dart score|3|2}} || {{dart score|3|2}} || {{dart score|0|3}} || {{dart score|1|3}} || {{dart score|3|2}} || {{dart score|1|3}}
+|- style=text-align:center;
+| 102 || '''[[Luke Littler]]''' 107.09 || {{dart score|4|0}} || [[Mensur Suljović]] 96.21 || {{dart score|3|0}} || {{dart score|3|0}} || {{dart score|3|2}} || {{dart score|3|1}} || colspan=3{{n/a}} 
+|}{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Sunday, 28 December}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Afternoon session (12:30 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+! width="3%" | Set 6
+! width="3%" | Set 7
+|-
+|- style=text-align:center;
+| 103 || rowspan=3| 3 || [[Martin Schindler]] 89.89 || {{dart score|0|4}} || '''[[Ryan Searle (darts player)|Ryan Searle]]''' 102.29 || {{dart score|1|3}} || {{dart score|1|3}} || {{dart score|0|3}} || {{dart score|0|3}} || colspan=3{{n/a}}
+|- style=text-align:center;
+| 104 || [[Damon Heta]] 92.54 || {{dart score|0|4}} || '''[[Rob Cross]]''' 94.11 || {{dart score|1|3}} || {{dart score|2|3}} || {{dart score|2|3}} || {{dart score|1|3}} || colspan=3{{n/a}}
+|- style=text-align:center;
+| 105 || '''[[Gary Anderson (darts player)|Gary Anderson]]''' 102.24 || {{dart score|4|3}} || [[Jermaine Wattimena]] 95.26 || {{dart score|3|1}} || {{dart score|0|3}} || {{dart score|3|1}} || {{dart score|3|2}} || {{dart score|2|3}} || {{dart score|2|3}} || {{dart score|5|3}}
+|}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+! width="3%" | Set 6
+! width="3%" | Set 7
+|-
+|- style=text-align:center;
+| 106 || rowspan=3| 3 || '''[[Gian van Veen]]''' 97.91 || {{dart score|4|1}} || [[Madars Razma]] 89.40 || {{dart score|3|1}} || {{dart score|3|1}} || {{dart score|3|0}} || {{dart score|0|3}} || {{dart score|3|0}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 107 || '''[[Luke Humphries]]''' 100.14 || {{dart score|4|2}} || [[Gabriel Clemens]] 101.49 || {{dart score|3|1}} || {{dart score|3|1}} || {{dart score|3|2}} || {{dart score|0|3}} || {{dart score|2|3}} || {{dart score|3|2}} || {{n/a}} 
+|- style=text-align:center;
+| 108 || '''[[Michael van Gerwen]]''' 99.70 ||  {{dart score|4|1}} || [[Arno Merk]] 90.88 || {{dart score|3|1}} || {{dart score|3|0}} || {{dart score|1|3}} || {{dart score|3|1}} || {{dart score|3|1}} || colspan=2{{n/a}}
+|}{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Monday, 29 December}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Afternoon session (12:30 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+! width="3%" | Set 6
+! width="3%" | Set 7
+|-
+|- style=text-align:center;
+| 109 || rowspan=3| 3 || '''[[Justin Hood (darts player)|Justin Hood]]''' 94.68 || {{dart score|4|1}} || [[Ryan Meikle]] 95.40 || {{dart score|3|2}} || {{dart score|3|1}} || {{dart score|3|0}} || {{dart score|1|3}} || {{dart score|3|2}} || colspan=2{{n/a}} 
+|- style=text-align:center;
+| 110 || [[Ricky Evans (darts player)|Ricky Evans]] 83.34 || {{dart score|2|4}} || '''[[Charlie Manby]]''' 89.50 || {{dart score|3|1}} || {{dart score|2|3}} || {{dart score|3|0}} || {{dart score|2|3}} || {{dart score|1|3}} || {{dart score|0|3}} || {{n/a}} 
+|- style=text-align:center;
+| 111 || [[Nathan Aspinall]] 94.97 || {{dart score|3|4}} || '''[[Kevin Doets]]''' 97.48 || {{dart score|3|1}} || {{dart score|2|3}} || {{dart score|3|2}}  || {{dart score|2|3}} || {{dart score|3|2}} || {{dart score|0|3}} || {{dart score|0|3}}
+|}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+! width="3%" | Set 6
+! width="3%" | Set 7
+|-
+|- style=text-align:center;
+| 112 || 3 || '''[[Josh Rock]]''' 98.98 || {{dart score|4|1}} || [[Callan Rydz]] 93.39 || {{dart score|1|3}} || {{dart score|3|2}} || {{dart score|3|0}} || {{dart score|3|2}} || {{dart score|3|2}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 113 || rowspan=2| 4 || [[James Hurrell]] 89.51 || {{dart score|0|4}} || '''[[Ryan Searle (darts player)|Ryan Searle]]''' 100.57 || {{dart score|2|3}} || {{dart score|0|3}} || {{dart score|1|3}} || {{dart score|1|3}} || colspan=3{{n/a}}
+|- style=text-align:center;
+| 114 || '''[[Luke Littler]]''' 106.58 || {{dart score|4|2}} || [[Rob Cross]] 98.92 || {{dart score|3|1}} || {{dart score|1|3}} || {{dart score|3|0}} || {{dart score|3|1}} || {{dart score|2|3}} || {{dart score|3|2}} || {{n/a}}
+|}{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Tuesday, 30 December}}
+{| class="wikitable"
+|+ '''Afternoon session (12:30 [[Greenwich Mean Time|GMT]])'''
+|-
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+! width="3%" | Set 6
+! width="3%" | Set 7
+|-
+|- style=text-align:center;
+| 115 || rowspan=3| 4 || [[Luke Woodhouse]] 91.40 || {{dart score|2|4}} || '''[[Krzysztof Ratajski]]''' 96.68 ||{{dart score|1|3}} || {{dart score|3|1}} || {{dart score|1|3}} || {{dart score|3|1}} || {{dart score|1|3}} || {{dart score|1|3}} || {{n/a}}
+|- style=text-align:center;
+| 116 || '''[[Jonny Clayton]]''' 92.79 || {{dart score|4|2}} || [[Andreas Harrysson]] 91.47 || {{dart score|3|2}} || {{dart score|1|3}} || {{dart score|2|3}} || {{dart score|3|2}} || {{dart score|3|2}} || {{dart score|3|2}} || {{n/a}}
+|- style=text-align:center;
+| 117 || '''[[Justin Hood (darts player)|Justin Hood]]''' 101.18 || {{dart score|4|0}} || [[Josh Rock]] 96.31 || {{dart score|3|2}} || {{dart score|3|2}} || {{dart score|3|1}} || {{dart score|3|1}} || colspan=3{{n/a}}
+|}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+! width="3%" | Set 6
+! width="3%" | Set 7
+|-
+|- style=text-align:center;
+| 118 || rowspan=3| 4 || [[Charlie Manby]] 94.74 || {{dart score|1|4}} || '''[[Gian van Veen]]''' 98.48 || {{dart score|2|3}} || {{dart score|3|1}} || {{dart score|1|3}} || {{dart score|0|3}} || {{dart score|2|3}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 119 || [[Michael van Gerwen]] 99.81 || {{dart score|1|4}} || '''[[Gary Anderson (darts player)|Gary Anderson]]''' 99.10 || {{dart score|2|3}} || {{dart score|2|3}} || {{dart score|3|1}} || {{dart score|1|3}} || {{dart score|1|3}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 120 || '''[[Luke Humphries]]''' 103.07 || {{dart score|4|1}} || [[Kevin Doets]] 92.33 || {{dart score|1|3}} || {{dart score|3|1}} || {{dart score|3|1}} || {{dart score|3|0}} || {{dart score|3|0}} || colspan=2{{n/a}}
+|}{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Thursday, 1 January}}
+{| class="wikitable"
+|+ '''Afternoon session (12:30 [[Greenwich Mean Time|GMT]])'''
+|-
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+! width="3%" | Set 6
+! width="3%" | Set 7
+! width="3%" | Set 8
+! width="3%" | Set 9
+|-
+|- style=text-align:center;
+| 121 || rowspan=2| QF || '''[[Ryan Searle (darts player)|Ryan Searle]]''' 91.32 || {{dart score|5|2}} || [[Jonny Clayton]] 93.67 || {{dart score|3|1}} || {{dart score|3|0}} || {{dart score|3|1}} || {{dart score|1|3}} || {{dart score|3|2}} || {{dart score|1|3}} || {{dart score|3|0}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 122 || '''[[Gary Anderson (darts player)|Gary Anderson]]''' 99.44 || {{dart score|5|2}} || [[Justin Hood (darts player)|Justin Hood]] 93.43 || {{dart score|3|0}} || {{dart score|1|3}} || {{dart score|3|0}} || {{dart score|2|3}} || {{dart score|3|0}} || {{dart score|3|1}} || {{dart score|3|0}} || colspan=2{{n/a}}
+|}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+! width="3%" | Set 6
+! width="3%" | Set 7
+! width="3%" | Set 8
+! width="3%" | Set 9
+|-
+|- style=text-align:center;
+| 123 || rowspan=2| QF || '''[[Luke Littler]]''' 100.04 || {{dart score|5|0}} || [[Krzysztof Ratajski]] 96.75 || {{dart score|3|2}} || {{dart score|3|0}} || {{dart score|3|0}} || {{dart score|3|2}} || {{dart score|3|1}} || colspan=4{{n/a}}
+|- style=text-align:center;
+| 124 || [[Luke Humphries]] 101.12 || {{dart score|1|5}} || '''[[Gian van Veen]]''' 105.41 || {{dart score|2|3}} || {{dart score|3|1}} || {{dart score|2|3}} || {{dart score|1|3}} || {{dart score|2|3}} || {{dart score|1|3}} || colspan=3{{n/a}}
+|}{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Friday, 2 January}}
+{| class="wikitable"
+|+ '''Evening session (19:30 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+! width="3%" | Set 6
+! width="3%" | Set 7
+! width="3%" | Set 8
+! width="3%" | Set 9
+! width="3%" | Set 10
+! width="3%" | Set 11
+|-
+|- style=text-align:center;
+| 125 || rowspan=2| SF || '''[[Luke Littler]]''' 105.35 || {{dart score|6|1}} || [[Ryan Searle (darts player)|Ryan Searle]] 93.31 || {{dart score|2|3}} || {{dart score|3|1}} || {{dart score|3|2}} || {{dart score|3|0}} || {{dart score|3|0}} || {{dart score|3|0}} || {{dart score|3|2}} || colspan=4{{n/a}}
+|- style=text-align:center;
+| 126 || '''[[Gian van Veen]]''' 102.99 || {{dart score|6|3}} || [[Gary Anderson (darts player)|Gary Anderson]] 102.91 || {{dart score|1|3}} || {{dart score|3|1}} || {{dart score|3|2}} || {{dart score|3|2}} || {{dart score|3|2}} || {{dart score|1|3}} || {{dart score|2|3}} || {{dart score|3|2}} || {{dart score|3|2}} || colspan=2{{n/a}}
+|}{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Saturday, 3 January}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (20:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+! width="3%" | Set 6
+! width="3%" | Set 7
+! width="3%" | Set 8
+! width="3%" | Set 9
+! width="3%" | Set 10
+! width="3%" | Set 11
+! width="3%" | Set 12
+! width="3%" | Set 13
+|-
+|- style=text-align:center;
+| 127 || F || '''[[Luke Littler]]''' 106.02 || {{dart score|7|1}} || [[Gian van Veen]] 99.94 || {{dart score|2|3}} || {{dart score|3|2}} || {{dart score|3|1}} || {{dart score|3|0}} || {{dart score|3|1}} || {{dart score|3|0}} || {{dart score|3|0}} || {{dart score|3|1}} || colspan=5{{n/a}}
+|}{{hidden end}}
+
+==Draw==
+The draw for the tournament was held on 24 November 2025, conducted live on [[Sky Sports News]] and [[YouTube]] by former semi-finalists [[Wayne Mardle]] and [[Mark Webster (darts player)|Mark Webster]]. Of the 128 qualifiers, the top 32 players on the [[PDC Order of Merit]] were seeded in standard [[Seeding (sport)|seeding]] positions in the first round. The next qualifiers, ranked 33 to 64, were randomly drawn into the left hand side of the draw. These 64 players were matched up against the remaining 64 qualifiers, who were also drawn at random.
+
+Numbers to the left of a player's name show the 32 seeded players for the tournament. The 48 international qualifiers are indicated by 'Q'. The figures to the right of a player's name show their [[three-dart average]] in a match. Players in bold denote match winners.
+
+===Finals===
+{{#invoke:bracket|8TeamBracket
+| RD1='''Quarter-finals'''<br />''(best of 9 sets)''<br />1 January
+| RD2='''Semi-finals'''<br />''(best of 11 sets)''<br />2 January
+| RD3='''Final'''<br />''(best of 13 sets)''<br />3 January
+| team-width  = 250
+| boldwinner  = high
+| RD1-seed1  = 1
+| RD1-team1  = {{#invoke:DartsRankings|PDCFlag|Luke Littler|avg=100.04}}
+| RD1-score1 = 5
+| RD1-seed2  = &nbsp;
+| RD1-team2  = {{#invoke:DartsRankings|PDCFlag|Krzysztof Ratajski|avg=96.75}}
+| RD1-score2 = 0
+| RD1-seed3  = 20
+| RD1-team3  = {{#invoke:DartsRankings|PDCFlag|Ryan Searle|avg=91.32}}
+| RD1-score3 = 5
+| RD1-seed4  = 5
+| RD1-team4  = {{#invoke:DartsRankings|PDCFlag|Jonny Clayton|avg=93.67}}
+| RD1-score4 = 2
+| RD1-seed5  = 2
+| RD1-team5  = {{#invoke:DartsRankings|PDCFlag|Luke Humphries|avg=101.12}}
+| RD1-score5 = 1
+| RD1-seed6  = 10
+| RD1-team6  = {{#invoke:DartsRankings|PDCFlag|Gian van Veen|avg=105.41}}
+| RD1-score6 = 5
+| RD1-seed7  = 14
+| RD1-team7  = {{#invoke:DartsRankings|PDCFlag|Gary Anderson|avg=99.44}}
+| RD1-score7 = 5
+| RD1-seed8  = &nbsp;
+| RD1-team8  = {{#invoke:DartsRankings|PDCFlag|Justin Hood|avg=93.43}}
+| RD1-score8 = 2
+
+| RD2-seed1  = 1
+| RD2-team1  = {{#invoke:DartsRankings|PDCFlag|Luke Littler|avg=105.35}}
+| RD2-score1 = 6
+| RD2-seed2  = 20
+| RD2-team2  = {{#invoke:DartsRankings|PDCFlag|Ryan Searle|avg=93.31}}
+| RD2-score2=  1
+| RD2-seed3  = 10
+| RD2-team3  = {{#invoke:DartsRankings|PDCFlag|Gian van Veen|avg=102.99}}
+| RD2-score3 = 6
+| RD2-seed4  = 14
+| RD2-team4  = {{#invoke:DartsRankings|PDCFlag|Gary Anderson|avg=102.91}}
+| RD2-score4 = 3
+
+| RD3-seed1  = 1
+| RD3-team1  = {{#invoke:DartsRankings|PDCFlag|Luke Littler|avg=106.02}}
+| RD3-score1 = 7
+| RD3-seed2  = 10
+| RD3-team2  = {{#invoke:DartsRankings|PDCFlag|Gian van Veen|avg=99.94}}
+| RD3-score2 = 1
+}}
+
+===First quarter===
+
+====Section 1====
+{{#invoke:bracket|16TeamBracket
+| RD1={{nowrap|1='''First round'''<br />''(best of 5 sets)''<br />11–19 December}}
+| RD2={{nowrap|1='''Second round'''<br />''(best of 5 sets)''<br />20–23 December}}
+| RD3={{nowrap|1='''Third round'''<br />''(best of 7 sets)''<br />27–29 December}}
+| RD4={{nowrap|1='''Fourth round'''<br />''(best of 7 sets)''<br />29–30 December}}
+| team-width = 240
+| boldwinner = high
+
+| RD1-seed01 = 1
+| RD1-team01 = {{#invoke:DartsRankings|PDCFlag|Luke Littler|avg=101.54}}
+| RD1-score01= 3
+| RD1-seed02 =
+| RD1-team02 = {{#invoke:DartsRankings|PDCFlag|Darius Labanauskas|avg=95.25}}
+| RD1-score02= 0
+| RD1-seed03 =
+| RD1-team03 = {{#invoke:DartsRankings|PDCFlag|Mario Vandenbogaerde|avg=87.84}}
+| RD1-score03= 0
+| RD1-seed04 = Q
+| RD1-team04 = {{#invoke:DartsRankings|PDCFlag|David Davies|avg=86.50}}
+| RD1-score04= 3
+| RD1-seed05 = 32
+| RD1-team05 = {{#invoke:DartsRankings|PDCFlag|Joe Cullen|avg=99.33}}
+| RD1-score05= 3
+| RD1-seed06 =
+| RD1-team06 = {{#invoke:DartsRankings|PDCFlag|Bradley Brooks|avg=90.09}}
+| RD1-score06= 0
+| RD1-seed07 =
+| RD1-team07 = {{#invoke:DartsRankings|PDCFlag|Mensur Suljovic|avg=94.92}}
+| RD1-score07= 3
+| RD1-seed08 = Q
+| RD1-team08 = {{#invoke:DartsRankings|PDCFlag|David Cameron|avg=92.93}}
+| RD1-score08= 1
+| RD1-seed09 = 16
+| RD1-team09 = {{#invoke:DartsRankings|PDCFlag|Damon Heta|avg=91.56}}
+| RD1-score09= 3
+| RD1-seed10 =
+| RD1-team10 = {{#invoke:DartsRankings|PDCFlag|Steve Lennon|avg=83.87}}
+| RD1-score10= 1
+| RD1-seed11 =
+| RD1-team11 = {{#invoke:DartsRankings|PDCFlag|Raymond van Barneveld|avg=92.50}}
+| RD1-score11= 0
+| RD1-seed12 = Q
+| RD1-team12 = {{#invoke:DartsRankings|PDCFlag|Stefan Bellmont|avg=91.36}}
+| RD1-score12= 3
+| RD1-seed13 = 17
+| RD1-team13 = {{#invoke:DartsRankings|PDCFlag|Rob Cross|avg=90.84}}
+| RD1-score13= 3
+| RD1-seed14 =
+| RD1-team14 = {{#invoke:DartsRankings|PDCFlag|Cor Dekker|avg=82.05}}
+| RD1-score14= 0
+| RD1-seed15 =
+| RD1-team15 = {{#invoke:DartsRankings|PDCFlag|Ian White|avg=81.13}}
+| RD1-score15= 3
+| RD1-seed16 = Q
+| RD1-team16 = {{#invoke:DartsRankings|PDCFlag|Mervyn King|avg=81.54}}
+| RD1-score16= 2
+
+| RD2-seed01 = 1
+| RD2-team01 = {{#invoke:DartsRankings|PDCFlag|Luke Littler|avg=97.15}}
+| RD2-score01= 3
+| RD2-seed02 = Q
+| RD2-team02 = {{#invoke:DartsRankings|PDCFlag|David Davies|avg=95.53}}
+| RD2-score02= 0
+| RD2-seed03 = 32
+| RD2-team03 = {{#invoke:DartsRankings|PDCFlag|Joe Cullen|avg=86.53}}
+| RD2-score03= 1
+| RD2-seed04 =
+| RD2-team04 = {{#invoke:DartsRankings|PDCFlag|Mensur Suljovic|avg=81.95}}
+| RD2-score04= 3
+| RD2-seed05 = 16
+| RD2-team05 = {{#invoke:DartsRankings|PDCFlag|Damon Heta|avg=91.23}}
+| RD2-score05= 3
+| RD2-seed06 = Q
+| RD2-team06 = {{#invoke:DartsRankings|PDCFlag|Stefan Bellmont|avg=88.32}}
+| RD2-score06= 2
+| RD2-seed07 = 17
+| RD2-team07 = {{#invoke:DartsRankings|PDCFlag|Rob Cross|avg=91.71}}
+| RD2-score07= 3
+| RD2-seed08 =
+| RD2-team08 = {{#invoke:DartsRankings|PDCFlag|Ian White|avg=85.78}}
+| RD2-score08= 1
+
+| RD3-seed01 = 1
+| RD3-team01 = {{#invoke:DartsRankings|PDCFlag|Luke Littler|avg=107.09}}
+| RD3-score01= 4
+| RD3-seed02 =
+| RD3-team02 = {{#invoke:DartsRankings|PDCFlag|Mensur Suljovic|avg=96.21}}
+| RD3-score02= 0
+| RD3-seed03 = 16
+| RD3-team03 = {{#invoke:DartsRankings|PDCFlag|Damon Heta|avg=92.54}}
+| RD3-score03= 0
+| RD3-seed04 = 17
+| RD3-team04 = {{#invoke:DartsRankings|PDCFlag|Rob Cross|avg=94.11}}
+| RD3-score04= 4
+
+| RD4-seed01 = 1
+| RD4-team01 = {{#invoke:DartsRankings|PDCFlag|Luke Littler|avg=106.58}}
+| RD4-score01= 4
+| RD4-seed02 = 17
+| RD4-team02 = {{#invoke:DartsRankings|PDCFlag|Rob Cross|avg=98.92}}
+| RD4-score02= 2
+}}
+
+====Section 2====
+{{#invoke:bracket|16TeamBracket
+| RD1={{nowrap|1='''First round'''<br />''(best of 5 sets)''<br />11–19 December}}
+| RD2={{nowrap|1='''Second round'''<br />''(best of 5 sets)''<br />20–23 December}}
+| RD3={{nowrap|1='''Third round'''<br />''(best of 7 sets)''<br />27–29 December}}
+| RD4={{nowrap|1='''Fourth round'''<br />''(best of 7 sets)''<br />29–30 December}}
+| team-width = 240
+| boldwinner = high
+
+| RD1-seed01 = 8
+| RD1-team01 = {{#invoke:DartsRankings|PDCFlag|Chris Dobey|avg=92.81}}
+| RD1-score01= 3
+| RD1-seed02 = Q
+| RD1-team02 = {{#invoke:DartsRankings|PDCFlag|Xiaochen Zong|avg=84.61}}
+| RD1-score02= 1
+| RD1-seed03 = &nbsp;
+| RD1-team03 = {{#invoke:DartsRankings|PDCFlag|Andrew Gilding|avg=97.89}}
+| RD1-score03= 3
+| RD1-seed04 =
+| RD1-team04 = {{#invoke:DartsRankings|PDCFlag|Cam Crabtree|avg=90.26}}
+| RD1-score04= 1
+| RD1-seed05 = 25
+| RD1-team05 = {{#invoke:DartsRankings|PDCFlag|Luke Woodhouse|avg=90.22}}
+| RD1-score05= 3
+| RD1-seed06 = Q
+| RD1-team06 = {{#invoke:DartsRankings|PDCFlag|Boris Krčmar|avg=85.26}}
+| RD1-score06= 1
+| RD1-seed07 = &nbsp;
+| RD1-team07 = {{#invoke:DartsRankings|PDCFlag|Martin Lukeman|avg=85.31}}
+| RD1-score07= 1
+| RD1-seed08 =
+| RD1-team08 = {{#invoke:DartsRankings|PDCFlag|Max Hopp|avg=88.32}}
+| RD1-score08= 3
+| RD1-seed09 = 9
+| RD1-team09 = {{#invoke:DartsRankings|PDCFlag|Gerwyn Price|avg=96.44}}
+| RD1-score09= 3
+| RD1-seed10 = Q
+| RD1-team10 = {{#invoke:DartsRankings|PDCFlag|Adam Gawlas|avg=79.10}}
+| RD1-score10= 0
+| RD1-seed11 = &nbsp;
+| RD1-team11 = {{#invoke:DartsRankings|PDCFlag|Lukas Wenig|avg=88.62}}
+| RD1-score11= 1
+| RD1-seed12 =
+| RD1-team12 = {{#invoke:DartsRankings|PDCFlag|Wesley Plaisier|avg=92.50}}
+| RD1-score12= 3
+| RD1-seed13 = 24
+| RD1-team13 = {{#invoke:DartsRankings|PDCFlag|Ryan Joyce|avg=95.27}}
+| RD1-score13= 3
+| RD1-seed14 =
+| RD1-team14 = {{#invoke:DartsRankings|PDCFlag|Owen Bates|avg=83.64}}
+| RD1-score14= 0
+| RD1-seed15 = &nbsp;
+| RD1-team15 = {{#invoke:DartsRankings|PDCFlag|Krzysztof Ratajski|avg=97.67}}
+| RD1-score15= 3
+| RD1-seed16 = Q
+| RD1-team16 = {{#invoke:DartsRankings|PDCFlag|Alexis Toylo|avg=91.03}}
+| RD1-score16= 0
+
+| RD2-seed01 = 8
+| RD2-team01 = {{#invoke:DartsRankings|PDCFlag|Chris Dobey|avg=94.92}}
+| RD2-score01= 1
+| RD2-seed02 =
+| RD2-team02 = {{#invoke:DartsRankings|PDCFlag|Andrew Gilding|avg=99.01}}
+| RD2-score02= 3
+| RD2-seed03 = 25
+| RD2-team03 = {{#invoke:DartsRankings|PDCFlag|Luke Woodhouse|avg=92.48}}
+| RD2-score03= 3
+| RD2-seed04 =
+| RD2-team04 = {{#invoke:DartsRankings|PDCFlag|Max Hopp|avg=84.78}}
+| RD2-score04= 0
+| RD2-seed05 = 9
+| RD2-team05 = {{#invoke:DartsRankings|PDCFlag|Gerwyn Price|avg=95.83}}
+| RD2-score05= 0
+| RD2-seed06 =
+| RD2-team06 = {{#invoke:DartsRankings|PDCFlag|Wesley Plaisier|avg=94.28}}
+| RD2-score06= 3
+| RD2-seed07 = 24
+| RD2-team07 = {{#invoke:DartsRankings|PDCFlag|Ryan Joyce|avg=86.75}}
+| RD2-score07= 1
+| RD2-seed08 =
+| RD2-team08 = {{#invoke:DartsRankings|PDCFlag|Krzysztof Ratajski|avg=93.91}}
+| RD2-score08= 3
+
+| RD3-seed01 =
+| RD3-team01 = {{#invoke:DartsRankings|PDCFlag|Andrew Gilding|avg=86.48}}
+| RD3-score01= 1
+| RD3-seed02 = 25
+| RD3-team02 = {{#invoke:DartsRankings|PDCFlag|Luke Woodhouse|avg=95.66}}
+| RD3-score02= 4
+| RD3-seed03 = &nbsp;
+| RD3-team03 = {{#invoke:DartsRankings|PDCFlag|Wesley Plaisier|avg=95.80}}
+| RD3-score03= 3
+| RD3-seed04 =
+| RD3-team04 = {{#invoke:DartsRankings|PDCFlag|Krzysztof Ratajski|avg=98.43}}
+| RD3-score04= 4
+
+| RD4-seed01 = 25
+| RD4-team01 = {{#invoke:DartsRankings|PDCFlag|Luke Woodhouse|avg=91.40}}
+| RD4-score01= 2
+| RD4-seed02 = &nbsp;
+| RD4-team02 = {{#invoke:DartsRankings|PDCFlag|Krzysztof Ratajski|avg=96.68}}
+| RD4-score02= 4
+}}
+
+===Second quarter===
+
+====Section 3====
+{{#invoke:bracket|16TeamBracket
+| RD1={{nowrap|1='''First round'''<br />''(best of 5 sets)''<br />11–19 December}}
+| RD2={{nowrap|1='''Second round'''<br />''(best of 5 sets)''<br />20–23 December}}
+| RD3={{nowrap|1='''Third round'''<br />''(best of 7 sets)''<br />27–29 December}}
+| RD4={{nowrap|1='''Fourth round'''<br />''(best of 7 sets)''<br />29–30 December}}
+| team-width = 240
+| boldwinner = high
+
+| RD1-seed01 = 4
+| RD1-team01 = {{#invoke:DartsRankings|PDCFlag|Stephen Bunting|avg=96.39}}
+| RD1-score01= 3
+| RD1-seed02 =
+| RD1-team02 = {{#invoke:DartsRankings|PDCFlag|Sebastian Bialecki|avg=86.58}}
+| RD1-score02= 2
+| RD1-seed03 = &nbsp;
+| RD1-team03 = {{#invoke:DartsRankings|PDCFlag|Richard Veenstra|avg=92.74}}
+| RD1-score03= 2
+| RD1-seed04 = Q
+| RD1-team04 = {{#invoke:DartsRankings|PDCFlag|Nitin Kumar|avg=87.30}}
+| RD1-score04= 3
+| RD1-seed05 = 29
+| RD1-team05 = {{#invoke:DartsRankings|PDCFlag|Dirk van Duijvenbode|avg=98.54}}
+| RD1-score05= 3
+| RD1-seed06 = Q
+| RD1-team06 = {{#invoke:DartsRankings|PDCFlag|Andy Baetens|avg=92.50}}
+| RD1-score06= 2
+| RD1-seed07 =
+| RD1-team07 = {{#invoke:DartsRankings|PDCFlag|James Hurrell|avg=88.78}}
+| RD1-score07= 3
+| RD1-seed08 = Q
+| RD1-team08 = {{#invoke:DartsRankings|PDCFlag|Stowe Buntz|avg=89.03}}
+| RD1-score08= 1
+| RD1-seed09 = 13
+| RD1-team09 = {{#invoke:DartsRankings|PDCFlag|Martin Schindler|avg=99.14}}
+| RD1-score09= 3
+| RD1-seed10 = Q
+| RD1-team10 = {{#invoke:DartsRankings|PDCFlag|Stephen Burton|avg=86.43}}
+| RD1-score10= 1
+| RD1-seed11 = &nbsp;
+| RD1-team11 = {{#invoke:DartsRankings|PDCFlag|Keane Barry|avg=92.84}}
+| RD1-score11= 3
+| RD1-seed12 = Q
+| RD1-team12 = {{#invoke:DartsRankings|PDCFlag|Tim Pusey|avg=89.12}}
+| RD1-score12= 0
+| RD1-seed13 = 20
+| RD1-team13 = {{#invoke:DartsRankings|PDCFlag|Ryan Searle|avg=93.29}}
+| RD1-score13= 3
+| RD1-seed14 =
+| RD1-team14 = {{#invoke:DartsRankings|PDCFlag|Chris Landman|avg=85.59}}
+| RD1-score14= 0
+| RD1-seed15 =
+| RD1-team15 = {{#invoke:DartsRankings|PDCFlag|Brendan Dolan|avg=89.96}}
+| RD1-score15= 3
+| RD1-seed16 = Q
+| RD1-team16 = {{#invoke:DartsRankings|PDCFlag|Tavis Dudeney|avg=89.86}}
+| RD1-score16= 1
+
+| RD2-seed01 = 4
+| RD2-team01 = {{#invoke:DartsRankings|PDCFlag|Stephen Bunting|avg=94.11}}
+| RD2-score01= 3
+| RD2-seed02 = Q
+| RD2-team02 = {{#invoke:DartsRankings|PDCFlag|Nitin Kumar|avg=75.18}}
+| RD2-score02= 0
+| RD2-seed03 = 29
+| RD2-team03 = {{#invoke:DartsRankings|PDCFlag|Dirk van Duijvenbode|avg=92.67}}
+| RD2-score03= 2
+| RD2-seed04 =
+| RD2-team04 = {{#invoke:DartsRankings|PDCFlag|James Hurrell|avg=92.83}}
+| RD2-score04= 3
+| RD2-seed05 = 13
+| RD2-team05 = {{#invoke:DartsRankings|PDCFlag|Martin Schindler|avg=96.16}}
+| RD2-score05= 3
+| RD2-seed06 =
+| RD2-team06 = {{#invoke:DartsRankings|PDCFlag|Keane Barry|avg=94.21}}
+| RD2-score06= 0
+| RD2-seed07 = 20
+| RD2-team07 = {{#invoke:DartsRankings|PDCFlag|Ryan Searle|avg=98.67}}
+| RD2-score07= 3
+| RD2-seed08 =
+| RD2-team08 = {{#invoke:DartsRankings|PDCFlag|Brendan Dolan|avg=88.45}}
+| RD2-score08= 0
+
+| RD3-seed01 = 4
+| RD3-team01 = {{#invoke:DartsRankings|PDCFlag|Stephen Bunting|avg=91.43}}
+| RD3-score01= 3
+| RD3-seed02 =
+| RD3-team02 = {{#invoke:DartsRankings|PDCFlag|James Hurrell|avg=98.48}}
+| RD3-score02= 4
+| RD3-seed03 = 13
+| RD3-team03 = {{#invoke:DartsRankings|PDCFlag|Martin Schindler|avg=89.89}}
+| RD3-score03= 0
+| RD3-seed04 = 20
+| RD3-team04 = {{#invoke:DartsRankings|PDCFlag|Ryan Searle|avg=102.29}}
+| RD3-score04= 4
+
+| RD4-seed01 = &nbsp;
+| RD4-team01 = {{#invoke:DartsRankings|PDCFlag|James Hurrell|avg=89.51}}
+| RD4-score01= 0
+| RD4-seed02 = 20
+| RD4-team02 = {{#invoke:DartsRankings|PDCFlag|Ryan Searle|avg=100.57}}
+| RD4-score02= 4
+}}
+
+====Section 4====
+{{#invoke:bracket|16TeamBracket
+| RD1={{nowrap|1='''First round'''<br />''(best of 5 sets)''<br />11–19 December}}
+| RD2={{nowrap|1='''Second round'''<br />''(best of 5 sets)''<br />20–23 December}}
+| RD3={{nowrap|1='''Third round'''<br />''(best of 7 sets)''<br />27–29 December}}
+| RD4={{nowrap|1='''Fourth round'''<br />''(best of 7 sets)''<br />29–30 December}}
+| team-width = 240
+| boldwinner = high
+
+| RD1-seed01 = 5
+| RD1-team01 = {{#invoke:DartsRankings|PDCFlag|Jonny Clayton|avg=92.53}}
+| RD1-score01= 3
+| RD1-seed02 =
+| RD1-team02 = {{#invoke:DartsRankings|PDCFlag|Adam Lipscombe|avg=87.60}}
+| RD1-score02= 1
+| RD1-seed03 =
+| RD1-team03 = {{#invoke:DartsRankings|PDCFlag|Dom Taylor|avg=85.89}}
+| RD1-score03= 3
+| RD1-seed04 = Q
+| RD1-team04 = {{#invoke:DartsRankings|PDCFlag|Oskar Lukasiak|avg=79.56}}
+| RD1-score04= 0
+| RD1-seed05 = 28
+| RD1-team05 = {{#invoke:DartsRankings|PDCFlag|Michael Smith|avg=91.19}}
+| RD1-score05= 3
+| RD1-seed06 = Q
+| RD1-team06 = {{#invoke:DartsRankings|PDCFlag|Lisa Ashton|avg=77.13}}
+| RD1-score06= 0
+| RD1-seed07 = &nbsp;
+| RD1-team07 = {{#invoke:DartsRankings|PDCFlag|Niels Zonneveld|avg=92.68}}
+| RD1-score07= 3
+| RD1-seed08 = Q
+| RD1-team08 = {{#invoke:DartsRankings|PDCFlag|Haupai Puha|avg=86.41}}
+| RD1-score08= 0
+| RD1-seed09 = 12
+| RD1-team09 = {{#invoke:DartsRankings|PDCFlag|Ross Smith|avg=96.89}}
+| RD1-score09= 2
+| RD1-seed10 = Q
+| RD1-team10 = {{#invoke:DartsRankings|PDCFlag|Andreas Harrysson|avg=93.85}}
+| RD1-score10= 3
+| RD1-seed11 = &nbsp;
+| RD1-team11 = {{#invoke:DartsRankings|PDCFlag|Thibault Tricole|avg=83.11}}
+| RD1-score11= 0
+| RD1-seed12 = Q
+| RD1-team12 = {{#invoke:DartsRankings|PDCFlag|Motomu Sakai|avg=87.38}}
+| RD1-score12= 3
+| RD1-seed13 = 21
+| RD1-team13 = {{#invoke:DartsRankings|PDCFlag|Dave Chisnall|avg=89.66}}
+| RD1-score13= 3
+| RD1-seed14 = Q
+| RD1-team14 = {{#invoke:DartsRankings|PDCFlag|Fallon Sherrock|avg=84.83}}
+| RD1-score14= 0
+| RD1-seed15 = &nbsp;
+| RD1-team15 = {{#invoke:DartsRankings|PDCFlag|Ricardo Pietreczko|avg=90.86}}
+| RD1-score15= 3
+| RD1-seed16 = Q
+| RD1-team16 = {{#invoke:DartsRankings|PDCFlag|José de Sousa|avg=90.46}}
+| RD1-score16= 1
+
+| RD2-seed01 = 5
+| RD2-team01 = {{#invoke:DartsRankings|PDCFlag|Jonny Clayton|avg=|b=1}}
+| RD2-score01= {{nowrap|'''[[Walkover|w/o]]'''}}
+| RD2-seed02 =
+| RD2-team02 = {{#invoke:DartsRankings|PDCFlag|Dom Taylor|avg=}}
+| RD2-score02= {{Efn|Clayton won on walkover after Taylor was ejected from the competition for failing a drug test.}}
+| RD2-seed03 = 28
+| RD2-team03 = {{#invoke:DartsRankings|PDCFlag|Michael Smith|avg=97.93}}
+| RD2-score03= 1
+| RD2-seed04 =
+| RD2-team04 = {{#invoke:DartsRankings|PDCFlag|Niels Zonneveld|avg=94.52}}
+| RD2-score04= 3
+| RD2-seed05 = Q
+| RD2-team05 = {{#invoke:DartsRankings|PDCFlag|Andreas Harrysson|avg=88.06}}
+| RD2-score05= 3
+| RD2-seed06 = Q
+| RD2-team06 = {{#invoke:DartsRankings|PDCFlag|Motomu Sakai|avg=88.29}}
+| RD2-score06= 0
+| RD2-seed07 = 21
+| RD2-team07 = {{#invoke:DartsRankings|PDCFlag|Dave Chisnall|avg=88.15}}
+| RD2-score07= 2
+| RD2-seed08 =
+| RD2-team08 = {{#invoke:DartsRankings|PDCFlag|Ricardo Pietreczko|avg=88.58}}
+| RD2-score08= 3
+
+| RD3-seed01 = 5
+| RD3-team01 = {{#invoke:DartsRankings|PDCFlag|Jonny Clayton|avg=98.44}}
+| RD3-score01= 4
+| RD3-seed02 =
+| RD3-team02 = {{#invoke:DartsRankings|PDCFlag|Niels Zonneveld|avg=99.36}}
+| RD3-score02= 3
+| RD3-seed03 = Q
+| RD3-team03 = {{#invoke:DartsRankings|PDCFlag|Andreas Harrysson|avg=96.11}}
+| RD3-score03= 4
+| RD3-seed04 =
+| RD3-team04 = {{#invoke:DartsRankings|PDCFlag|Ricardo Pietreczko|avg=88.60}}
+| RD3-score04= 2
+
+| RD4-seed01 = 5
+| RD4-team01 = {{#invoke:DartsRankings|PDCFlag|Jonny Clayton|avg=92.79}}
+| RD4-score01= 4
+| RD4-seed02 = Q
+| RD4-team02 = {{#invoke:DartsRankings|PDCFlag|Andreas Harrysson|avg=91.47}}
+| RD4-score02= 2
+}}
+
+===Third quarter===
+
+====Section 5====
+{{#invoke:bracket|16TeamBracket
+| RD1={{nowrap|1='''First round'''<br />''(best of 5 sets)''<br />11–19 December}}
+| RD2={{nowrap|1='''Second round'''<br />''(best of 5 sets)''<br />20–23 December}}
+| RD3={{nowrap|1='''Third round'''<br />''(best of 7 sets)''<br />27–29 December}}
+| RD4={{nowrap|1='''Fourth round'''<br />''(best of 7 sets)''<br />29–30 December}}
+| team-width = 240
+| boldwinner = high
+
+| RD1-seed01 = 2
+| RD1-team01 = {{#invoke:DartsRankings|PDCFlag|Luke Humphries|avg=98.58}}
+| RD1-score01= 3
+| RD1-seed02 = Q
+| RD1-team02 = {{#invoke:DartsRankings|PDCFlag|Ted Evetts|avg=85.66}}
+| RD1-score02= 1
+| RD1-seed03 =
+| RD1-team03 = {{#invoke:DartsRankings|PDCFlag|Jeffrey de Graaf|avg=86.88}}
+| RD1-score03= 1
+| RD1-seed04 = Q
+| RD1-team04 = {{#invoke:DartsRankings|PDCFlag|Paul Lim|avg=86.52}}
+| RD1-score04= 3
+| RD1-seed05 = 31
+| RD1-team05 = {{#invoke:DartsRankings|PDCFlag|Wessel Nijman|avg=100.91}}
+| RD1-score05= 3
+| RD1-seed06 =
+| RD1-team06 = {{#invoke:DartsRankings|PDCFlag|Karel Sedlacek|avg=90.88}}
+| RD1-score06= 0
+| RD1-seed07 =
+| RD1-team07 = {{#invoke:DartsRankings|PDCFlag|Gabriel Clemens|avg=90.93}}
+| RD1-score07= 3
+| RD1-seed08 = Q
+| RD1-team08 = {{#invoke:DartsRankings|PDCFlag|Alex Spellman|avg=83.58}}
+| RD1-score08= 0
+| RD1-seed09 = 15
+| RD1-team09 = {{#invoke:DartsRankings|PDCFlag|Nathan Aspinall|avg=94.01}}
+| RD1-score09= 3
+| RD1-seed10 = Q
+| RD1-team10 = {{#invoke:DartsRankings|PDCFlag|Lourence Ilagan|avg=90.62}}
+| RD1-score10= 1
+| RD1-seed11 =
+| RD1-team11 = {{#invoke:DartsRankings|PDCFlag|Mickey Mansell|avg=83.00}}
+| RD1-score11= 2
+| RD1-seed12 = Q
+| RD1-team12 = {{#invoke:DartsRankings|PDCFlag|Leonard Gates|avg=87.05}}
+| RD1-score12= 3
+| RD1-seed13 = 18
+| RD1-team13 = {{#invoke:DartsRankings|PDCFlag|Mike De Decker|avg=83.83}}
+| RD1-score13= 2
+| RD1-seed14 = Q
+| RD1-team14 = {{#invoke:DartsRankings|PDCFlag|David Munyua|avg=80.78}}
+| RD1-score14= 3
+| RD1-seed15 = &nbsp;
+| RD1-team15 = {{#invoke:DartsRankings|PDCFlag|Kevin Doets|avg=92.11}}
+| RD1-score15= 3
+| RD1-seed16 =
+| RD1-team16 = {{#invoke:DartsRankings|PDCFlag|Matthew Dennant|avg=86.75}}
+| RD1-score16= 1
+
+| RD2-seed01 = 2
+| RD2-team01 = {{#invoke:DartsRankings|PDCFlag|Luke Humphries|avg=97.21}}
+| RD2-score01= 3
+| RD2-seed02 = Q
+| RD2-team02 = {{#invoke:DartsRankings|PDCFlag|Paul Lim|avg=85.24}}
+| RD2-score02= 0
+| RD2-seed03 = 31
+| RD2-team03 = {{#invoke:DartsRankings|PDCFlag|Wessel Nijman|avg=91.96}}
+| RD2-score03= 0
+| RD2-seed04 =
+| RD2-team04 = {{#invoke:DartsRankings|PDCFlag|Gabriel Clemens|avg=89.86}}
+| RD2-score04= 3
+| RD2-seed05 = 15
+| RD2-team05 = {{#invoke:DartsRankings|PDCFlag|Nathan Aspinall|avg=91.76}}
+| RD2-score05= 3
+| RD2-seed06 = Q
+| RD2-team06 = {{#invoke:DartsRankings|PDCFlag|Leonard Gates|avg=88.00}}
+| RD2-score06= 0
+| RD2-seed07 = Q
+| RD2-team07 = {{#invoke:DartsRankings|PDCFlag|David Munyua|avg=83.60}}
+| RD2-score07= 0
+| RD2-seed08 =
+| RD2-team08 = {{#invoke:DartsRankings|PDCFlag|Kevin Doets|avg=90.12}}
+| RD2-score08= 3
+
+| RD3-seed01 = 2
+| RD3-team01 = {{#invoke:DartsRankings|PDCFlag|Luke Humphries|avg=100.14}}
+| RD3-score01= 4
+| RD3-seed02 =
+| RD3-team02 = {{#invoke:DartsRankings|PDCFlag|Gabriel Clemens|avg=101.49}}
+| RD3-score02= 2
+| RD3-seed03 = 15
+| RD3-team03 = {{#invoke:DartsRankings|PDCFlag|Nathan Aspinall|avg=94.97}}
+| RD3-score03= 3
+| RD3-seed04 =
+| RD3-team04 = {{#invoke:DartsRankings|PDCFlag|Kevin Doets|avg=97.48}}
+| RD3-score04= 4
+
+| RD4-seed01 = 2
+| RD4-team01 = {{#invoke:DartsRankings|PDCFlag|Luke Humphries|avg=103.07}}
+| RD4-score01= 4
+| RD4-seed02 =
+| RD4-team02 = {{#invoke:DartsRankings|PDCFlag|Kevin Doets|avg=92.33}}
+| RD4-score02= 1
+}}
+
+====Section 6====
+{{#invoke:bracket|16TeamBracket
+| RD1={{nowrap|1='''First round'''<br />''(best of 5 sets)''<br />11–19 December}}
+| RD2={{nowrap|1='''Second round'''<br />''(best of 5 sets)''<br />20–23 December}}
+| RD3={{nowrap|1='''Third round'''<br />''(best of 7 sets)''<br />27–29 December}}
+| RD4={{nowrap|1='''Fourth round'''<br />''(best of 7 sets)''<br />29–30 December}}
+| team-width = 240
+| boldwinner = high
+
+| RD1-seed01 = 7
+| RD1-team01 = {{#invoke:DartsRankings|PDCFlag|James Wade|avg=94.75}}
+| RD1-score01= 3
+| RD1-seed02 = Q
+| RD1-team02 = {{#invoke:DartsRankings|PDCFlag|Ryusei Azemoto|avg=84.42}}
+| RD1-score02= 0
+| RD1-seed03 =
+| RD1-team03 = {{#invoke:DartsRankings|PDCFlag|Ricky Evans|avg=92.26}}
+| RD1-score03= 3
+| RD1-seed04 = Q
+| RD1-team04 = {{#invoke:DartsRankings|PDCFlag|Man Lok Leung|avg=89.65}}
+| RD1-score04= 0
+| RD1-seed05 = 26
+| RD1-team05 = {{#invoke:DartsRankings|PDCFlag|Cameron Menzies|avg=91.99}}
+| RD1-score05= 2
+| RD1-seed06 = Q
+| RD1-team06 = {{#invoke:DartsRankings|PDCFlag|Charlie Manby|avg=90.62}}
+| RD1-score06= 3
+| RD1-seed07 =
+| RD1-team07 = {{#invoke:DartsRankings|PDCFlag|Matt Campbell|avg=90.46}}
+| RD1-score07= 1
+| RD1-seed08 = Q
+| RD1-team08 = {{#invoke:DartsRankings|PDCFlag|Adam Sevada|avg=88.29}}
+| RD1-score08= 3
+| RD1-seed09 = 10
+| RD1-team09 = {{#invoke:DartsRankings|PDCFlag|Gian van Veen|avg=98.91}}
+| RD1-score09= 3
+| RD1-seed10 = Q
+| RD1-team10 = {{#invoke:DartsRankings|PDCFlag|Cristo Reyes|avg=96.16}}
+| RD1-score10= 1
+| RD1-seed11 =
+| RD1-team11 = {{#invoke:DartsRankings|PDCFlag|Alan Soutar|avg=90.90}}
+| RD1-score11= 3
+| RD1-seed12 = Q
+| RD1-team12 = {{#invoke:DartsRankings|PDCFlag|Teemu Harju|avg=82.61}}
+| RD1-score12= 2
+| RD1-seed13 = 23
+| RD1-team13 = {{#invoke:DartsRankings|PDCFlag|Dimitri Van den Bergh|avg=80.64}}
+| RD1-score13= 0
+| RD1-seed14 =
+| RD1-team14 = {{#invoke:DartsRankings|PDCFlag|Darren Beveridge|avg=91.62}}
+| RD1-score14= 3
+| RD1-seed15 =
+| RD1-team15 = {{#invoke:DartsRankings|PDCFlag|Madars Razma|avg=89.07}}
+| RD1-score15= 3
+| RD1-seed16 = Q
+| RD1-team16 = {{#invoke:DartsRankings|PDCFlag|Jamai van den Herik|avg=81.33}}
+| RD1-score16= 1
+
+| RD2-seed01 = 7
+| RD2-team01 = {{#invoke:DartsRankings|PDCFlag|James Wade|avg=92.51}}
+| RD2-score01= 2
+| RD2-seed02 =
+| RD2-team02 = {{#invoke:DartsRankings|PDCFlag|Ricky Evans|avg=88.19}}
+| RD2-score02= 3
+| RD2-seed03 = Q
+| RD2-team03 = {{#invoke:DartsRankings|PDCFlag|Charlie Manby|avg=90.88}}
+| RD2-score03= 3
+| RD2-seed04 = Q
+| RD2-team04 = {{#invoke:DartsRankings|PDCFlag|Adam Sevada|avg=79.04}}
+| RD2-score04= 0
+| RD2-seed05 = 10
+| RD2-team05 = {{#invoke:DartsRankings|PDCFlag|Gian van Veen|avg=108.28}}
+| RD2-score05= 3
+| RD2-seed06 = &nbsp;
+| RD2-team06 = {{#invoke:DartsRankings|PDCFlag|Alan Soutar|avg=95.15}}
+| RD2-score06= 1
+| RD2-seed07 = &nbsp;
+| RD2-team07 = {{#invoke:DartsRankings|PDCFlag|Darren Beveridge|avg=90.66}}
+| RD2-score07= 1
+| RD2-seed08 = &nbsp;
+| RD2-team08 = {{#invoke:DartsRankings|PDCFlag|Madars Razma|avg=97.10}}
+| RD2-score08= 3
+
+| RD3-seed01 =
+| RD3-team01 = {{#invoke:DartsRankings|PDCFlag|Ricky Evans|avg=83.34}}
+| RD3-score01= 2
+| RD3-seed02 = Q
+| RD3-team02 = {{#invoke:DartsRankings|PDCFlag|Charlie Manby|avg=89.50}}
+| RD3-score02= 4
+| RD3-seed03 = 10
+| RD3-team03 = {{#invoke:DartsRankings|PDCFlag|Gian van Veen|avg=97.91}}
+| RD3-score03= 4
+| RD3-seed04 =
+| RD3-team04 = {{#invoke:DartsRankings|PDCFlag|Madars Razma|avg=89.40}}
+| RD3-score04= 1
+
+| RD4-seed01 = Q
+| RD4-team01 = {{#invoke:DartsRankings|PDCFlag|Charlie Manby|avg=94.74}}
+| RD4-score01= 1
+| RD4-seed02 = 10
+| RD4-team02 = {{#invoke:DartsRankings|PDCFlag|Gian van Veen|avg=98.48}}
+| RD4-score02= 4
+}}
+
+===Fourth quarter===
+
+====Section 7====
+{{#invoke:bracket|16TeamBracket
+| RD1={{nowrap|1='''First round'''<br />''(best of 5 sets)''<br />11–19 December}}
+| RD2={{nowrap|1='''Second round'''<br />''(best of 5 sets)''<br />20–23 December}}
+| RD3={{nowrap|1='''Third round'''<br />''(best of 7 sets)''<br />27–29 December}}
+| RD4={{nowrap|1='''Fourth round'''<br />''(best of 7 sets)''<br />29–30 December}}
+| team-width = 240
+| boldwinner = high
+
+| RD1-seed01 = 3
+| RD1-team01 = {{#invoke:DartsRankings|PDCFlag|Michael van Gerwen|avg=90.82}}
+| RD1-score01= 3
+| RD1-seed02 = Q
+| RD1-team02 = {{#invoke:DartsRankings|PDCFlag|Mitsuhiko Tatsunami|avg=84.40}}
+| RD1-score02= 1
+| RD1-seed03 =
+| RD1-team03 = {{#invoke:DartsRankings|PDCFlag|William O'Connor|avg=102.36}}
+| RD1-score03= 3
+| RD1-seed04 = Q
+| RD1-team04 = {{#invoke:DartsRankings|PDCFlag|Krzysztof Kciuk|avg=85.34}}
+| RD1-score04= 0
+| RD1-seed05 = 30
+| RD1-team05 = {{#invoke:DartsRankings|PDCFlag|Peter Wright|avg=83.51}}
+| RD1-score05= 3
+| RD1-seed06 = Q
+| RD1-team06 = {{#invoke:DartsRankings|PDCFlag|Noa-Lynn Van Leuven|avg=82.87}}
+| RD1-score06= 0
+| RD1-seed07 =
+| RD1-team07 = {{#invoke:DartsRankings|PDCFlag|Kim Huybrechts|avg=86.24}}
+| RD1-score07= 1
+| RD1-seed08 = Q
+| RD1-team08 = {{#invoke:DartsRankings|PDCFlag|Arno Merk|avg=89.73}}
+| RD1-score08= 3
+| RD1-seed09 = 14
+| RD1-team09 = {{#invoke:DartsRankings|PDCFlag|Gary Anderson|avg=95.20}}
+| RD1-score09= 3
+| RD1-seed10 = Q
+| RD1-team10 = {{#invoke:DartsRankings|PDCFlag|Adam Hunt|avg=94.47}}
+| RD1-score10= 2
+| RD1-seed11 =
+| RD1-team11 = {{#invoke:DartsRankings|PDCFlag|Connor Scutt|avg=90.70}}
+| RD1-score11= 3
+| RD1-seed12 = Q
+| RD1-team12 = {{#invoke:DartsRankings|PDCFlag|Simon Whitlock|avg=85.82}}
+| RD1-score12= 2
+| RD1-seed13 = 19
+| RD1-team13 = {{#invoke:DartsRankings|PDCFlag|Jermaine Wattimena|avg=87.28}}
+| RD1-score13= 3
+| RD1-seed14 =
+| RD1-team14 = {{#invoke:DartsRankings|PDCFlag|Dominik Gruellich|avg=81.67}}
+| RD1-score14= 2
+| RD1-seed15 =
+| RD1-team15 = {{#invoke:DartsRankings|PDCFlag|Scott Williams|avg=99.25}}
+| RD1-score15= 3
+| RD1-seed16 = Q
+| RD1-team16 = {{#invoke:DartsRankings|PDCFlag|Paolo Nebrida|avg=95.66}}
+| RD1-score16= 0
+
+| RD2-seed01 = 3
+| RD2-team01 = {{#invoke:DartsRankings|PDCFlag|Michael van Gerwen|avg=100.20}}
+| RD2-score01= 3
+| RD2-seed02 =
+| RD2-team02 = {{#invoke:DartsRankings|PDCFlag|William O'Connor|avg=93.50}}
+| RD2-score02= 1
+| RD2-seed03 = 30
+| RD2-team03 = {{#invoke:DartsRankings|PDCFlag|Peter Wright|avg=79.20}}
+| RD2-score03= 0
+| RD2-seed04 = Q
+| RD2-team04 = {{#invoke:DartsRankings|PDCFlag|Arno Merk|avg=92.17}}
+| RD2-score04= 3
+| RD2-seed05 = 14
+| RD2-team05 = {{#invoke:DartsRankings|PDCFlag|Gary Anderson|avg=105.41}}
+| RD2-score05= 3
+| RD2-seed06 =
+| RD2-team06 = {{#invoke:DartsRankings|PDCFlag|Connor Scutt|avg=97.84}}
+| RD2-score06= 1
+| RD2-seed07 = 19
+| RD2-team07 = {{#invoke:DartsRankings|PDCFlag|Jermaine Wattimena|avg=95.91}}
+| RD2-score07= 3
+| RD2-seed08 =
+| RD2-team08 = {{#invoke:DartsRankings|PDCFlag|Scott Williams|avg=92.69}}
+| RD2-score08= 2
+
+| RD3-seed01 = 3
+| RD3-team01 = {{#invoke:DartsRankings|PDCFlag|Michael van Gerwen|avg=99.70}}
+| RD3-score01= 4
+| RD3-seed02 = Q
+| RD3-team02 = {{#invoke:DartsRankings|PDCFlag|Arno Merk|avg=90.88}}
+| RD3-score02= 1
+| RD3-seed03 = 14
+| RD3-team03 = {{#invoke:DartsRankings|PDCFlag|Gary Anderson|avg=102.24}}
+| RD3-score03= 4
+| RD3-seed04 = 19
+| RD3-team04 = {{#invoke:DartsRankings|PDCFlag|Jermaine Wattimena|avg=95.26}}
+| RD3-score04= 3
+
+| RD4-seed01 = 3
+| RD4-team01 = {{#invoke:DartsRankings|PDCFlag|Michael van Gerwen|avg=99.81}}
+| RD4-score01= 1
+| RD4-seed02 = 14
+| RD4-team02 = {{#invoke:DartsRankings|PDCFlag|Gary Anderson|avg=99.10}}
+| RD4-score02= 4
+}}
+
+====Section 8====
+{{#invoke:bracket|16TeamBracket
+| RD1={{nowrap|1='''First round'''<br />''(best of 5 sets)''<br />11–19 December}}
+| RD2={{nowrap|1='''Second round'''<br />''(best of 5 sets)''<br />20–23 December}}
+| RD3={{nowrap|1='''Third round'''<br />''(best of 7 sets)''<br />27–29 December}}
+| RD4={{nowrap|1='''Fourth round'''<br />''(best of 7 sets)''<br />29–30 December}}
+| team-width = 240
+| boldwinner = high
+
+| RD1-seed01 = 6
+| RD1-team01 = {{#invoke:DartsRankings|PDCFlag|Danny Noppert|avg=96.62}}
+| RD1-score01= 3
+| RD1-seed02 = Q
+| RD1-team02 = {{#invoke:DartsRankings|PDCFlag|Jurjen Van Der Velde|avg=89.27}}
+| RD1-score02= 1
+| RD1-seed03 = &nbsp;
+| RD1-team03 = {{#invoke:DartsRankings|PDCFlag|Nick Kenny|avg=92.95}}
+| RD1-score03= 0
+| RD1-seed04 =
+| RD1-team04 = {{#invoke:DartsRankings|PDCFlag|Justin Hood|avg=99.59}}
+| RD1-score04= 3
+| RD1-seed05 = 27
+| RD1-team05 = {{#invoke:DartsRankings|PDCFlag|Ritchie Edhouse|avg=86.96}}
+| RD1-score05= 0
+| RD1-seed06 = Q
+| RD1-team06 = {{#invoke:DartsRankings|PDCFlag|Jonny Tata|avg=89.63}}
+| RD1-score06= 3
+| RD1-seed07 =
+| RD1-team07 = {{#invoke:DartsRankings|PDCFlag|Ryan Meikle|avg=89.14}}
+| RD1-score07= 3
+| RD1-seed08 = Q
+| RD1-team08 = {{#invoke:DartsRankings|PDCFlag|Jesús Salate|avg=80.85}}
+| RD1-score08= 0
+| RD1-seed09 = 11
+| RD1-team09 = {{#invoke:DartsRankings|PDCFlag|Josh Rock|avg=90.18}}
+| RD1-score09= 3
+| RD1-seed10 = Q
+| RD1-team10 = {{#invoke:DartsRankings|PDCFlag|Gemma Hayter|avg=80.73}}
+| RD1-score10= 1
+| RD1-seed11 =
+| RD1-team11 = {{#invoke:DartsRankings|PDCFlag|Niko Springer|avg=86.95}}
+| RD1-score11= 1
+| RD1-seed12 = Q
+| RD1-team12 = {{#invoke:DartsRankings|PDCFlag|Joe Comito|avg=85.47}}
+| RD1-score12= 3
+| RD1-seed13 = 22
+| RD1-team13 = {{#invoke:DartsRankings|PDCFlag|Daryl Gurney|avg=89.77}}
+| RD1-score13= 3
+| RD1-seed14 = Q
+| RD1-team14 = {{#invoke:DartsRankings|PDCFlag|Beau Greaves|avg=91.55}}
+| RD1-score14= 2
+| RD1-seed15 =
+| RD1-team15 = {{#invoke:DartsRankings|PDCFlag|Callan Rydz|avg=88.39}}
+| RD1-score15= 3
+| RD1-seed16 = Q
+| RD1-team16 = {{#invoke:DartsRankings|PDCFlag|Patrik Kovacs|avg=84.93}}
+| RD1-score16= 0
+
+| RD2-seed01 = 6
+| RD2-team01 = {{#invoke:DartsRankings|PDCFlag|Danny Noppert|avg=102.27}}
+| RD2-score01= 2
+| RD2-seed02 =
+| RD2-team02 = {{#invoke:DartsRankings|PDCFlag|Justin Hood|avg=103.01}}
+| RD2-score02= 3
+| RD2-seed03 = Q
+| RD2-team03 = {{#invoke:DartsRankings|PDCFlag|Jonny Tata|avg=86.51}}
+| RD2-score03= 2
+| RD2-seed04 =
+| RD2-team04 = {{#invoke:DartsRankings|PDCFlag|Ryan Meikle|avg=85.54}}
+| RD2-score04= 3
+| RD2-seed05 = 11
+| RD2-team05 = {{#invoke:DartsRankings|PDCFlag|Josh Rock|avg=101.32}}
+| RD2-score05= 3
+| RD2-seed06 = Q
+| RD2-team06 = {{#invoke:DartsRankings|PDCFlag|Joe Comito|avg=90.22}}
+| RD2-score06= 0
+| RD2-seed07 = 22
+| RD2-team07 = {{#invoke:DartsRankings|PDCFlag|Daryl Gurney|avg=93.21}}
+| RD2-score07= 2
+| RD2-seed08 =
+| RD2-team08 = {{#invoke:DartsRankings|PDCFlag|Callan Rydz|avg=96.59}}
+| RD2-score08= 3
+
+| RD3-seed01 = &nbsp;
+| RD3-team01 = {{#invoke:DartsRankings|PDCFlag|Justin Hood|avg=94.68}}
+| RD3-score01= 4
+| RD3-seed02 =
+| RD3-team02 = {{#invoke:DartsRankings|PDCFlag|Ryan Meikle|avg=95.40}}
+| RD3-score02= 1
+| RD3-seed03 = 11
+| RD3-team03 = {{#invoke:DartsRankings|PDCFlag|Josh Rock|avg=98.98}}
+| RD3-score03= 4
+| RD3-seed04 =
+| RD3-team04 = {{#invoke:DartsRankings|PDCFlag|Callan Rydz|avg=93.39}}
+| RD3-score04= 1
+
+| RD4-seed01 = &nbsp;
+| RD4-team01 = {{#invoke:DartsRankings|PDCFlag|Justin Hood|avg=101.18}}
+| RD4-score01= 4
+| RD4-seed02 = 11
+| RD4-team02 = {{#invoke:DartsRankings|PDCFlag|Josh Rock|avg=96.31}}
+| RD4-score02= 0
+}}

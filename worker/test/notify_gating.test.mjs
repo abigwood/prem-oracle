@@ -146,7 +146,8 @@ test("B2 · the rollback is deleting three blocks, and nothing else", () => {
   // What must SURVIVE a rollback: the migration, the cron, and KV.
   assert.match(back, /\[\[migrations\]\]/, "rollback removed the applied migration");
   assert.match(back, /new_sqlite_classes = \["NotifyLedger"\]/);
-  assert.match(back, /crons = \["\*\/15 \* \* \* \*"\]/);
+  // Football's */15 sweep survives; since 7 Dec 2026 the darts poll's own */2 trigger sits beside it.
+  assert.match(back, /crons = \["\*\/15 \* \* \* \*"(, "\*\/2 \* \* \* \*")?\]/);
   assert.match(back, /binding = "KV"/);
   assert.match(back, /^name = "prem-oracle-window"/m);
 });

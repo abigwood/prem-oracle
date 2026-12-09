@@ -1,0 +1,1733 @@
+<!-- Trimmed from Wikipedia (CC BY-SA 4.0): revision 1327248375 at 2025-12-13T13:00:34Z, a match in progress. Schedule and Draw sections only, references removed. -->
+==Schedule==
+The event consists of 36 sessions held across 20 days from 11 December 2025 until the date of the final on Saturday, 3 January 2026. The schedule of play for round one was confirmed on 26 November 2025. The figures to the right of a player's name show their [[three-dart average]] in a match. Players in bold denote match winners.
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Thursday, 11 December}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 01 || rowspan=4| 1 || {{PDCFlag|Kim Huybrechts|avg=86.24}} || {{dart score|1|3}} || {{PDCFlag|Arno Merk|avg=89.73|b=1}} || {{dart score|2|3}} || {{dart score|0|3}} || {{dart score|3|1}} || {{dart score|0|3}} || {{n/a}}
+|- style=text-align:center;
+| 02 || {{PDCFlag|Michael Smith|avg=91.19|b=1}} || {{dart score|3|0}} || {{PDCFlag|Lisa Ashton|avg=77.13}} || {{dart score|3|2}} || {{dart score|3|0}} || {{dart score|3|1}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 03 || {{PDCFlag|Luke Littler|avg=101.54|b=1}} || {{dart score|3|0}} || {{PDCFlag|Darius Labanauskas|avg=95.25}} || {{dart score|3|2}} || {{dart score|3|2}} || {{dart score|3|1}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 04 || {{PDCFlag|Madars Razma|avg=89.07|b=1}} || {{dart score|3|1}} || {{PDCFlag|Jamai van den Herik|avg=81.33}} || {{dart score|3|2}} || {{dart score|2|3}} || {{dart score|3|1}} || {{dart score|3|2}} || {{n/a}}
+|}{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Friday, 12 December}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Afternoon session (12:30 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 05 || rowspan=4| 1 || {{PDCFlag|Niels Zonneveld|avg=92.68|b=1}} || {{dart score|3|0}} || {{PDCFlag|Haupai Puha|avg=86.41}} || {{dart score|3|2}} || {{dart score|3|2}} || {{dart score|3|0}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 06 || {{PDCFlag|Ian White|avg=81.13|b=1}} || {{dart score|3|2}} || {{PDCFlag|Mervyn King|avg=81.54}} || {{dart score|3|1}} || {{dart score|3|0}} || {{dart score|2|3}} || {{dart score|2|3}} || {{dart score|3|0}}
+|- style=text-align:center;
+| 07 || {{PDCFlag|Ryan Searle|avg=93.29|b=1}} || {{dart score|3|0}} || {{PDCFlag|Chris Landman|avg=85.59}} || {{dart score|3|0}} || {{dart score|3|2}} || {{dart score|3|1}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 08 || {{PDCFlag|Rob Cross|avg=90.84|b=1}} || {{dart score|3|0}} || {{PDCFlag|Cor Dekker|avg=82.05}} || {{dart score|3|0}} || {{dart score|3|2}} || {{dart score|3|0}} || colspan=2{{n/a}}
+|}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 09 || rowspan=4| 1 || {{PDCFlag|Ross Smith|avg=96.89}} || {{dart score|2|3}} || {{PDCFlag|Andreas Harrysson|avg=93.85|b=1}} || {{dart score|3|2}} || {{dart score|2|3}} || {{dart score|3|1}} || {{dart score|2|3}} || {{dart score|1|3}}
+|- style=text-align:center;
+| 10 || {{PDCFlag|Ricky Evans|avg=92.26|b=1}} || {{dart score|3|0}} || {{PDCFlag|Man Lok Leung|avg=89.65}} || {{dart score|3|1}} || {{dart score|3|2}} || {{dart score|3|2}} || colspan=2{{n/a}}
+|- style=text-align:center;
+| 11 || {{PDCFlag|Gian van Veen|avg=98.91|b=1}}|| {{dart score|3|1}} || {{PDCFlag|Cristo Reyes|avg=96.16}} || {{dart score|3|1}} || {{dart score|3|0}} || {{dart score|1|3}} || {{dart score|3|2}} || {{n/a}}
+|- style=text-align:center;
+| 12 || {{PDCFlag|Damon Heta|avg=91.56|b=1}} || {{dart score|3|1}} || {{PDCFlag|Steve Lennon|avg=83.87}} || {{dart score|3|0}} || {{dart score|3|1}} || {{dart score|2|3}} || {{dart score|3|0}} || {{n/a}}
+|}{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Saturday, 13 December}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Afternoon session (12:30 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 13 || rowspan=4| 1 || {{PDCFlag|Mario Vandenbogaerde|avg=}} || || {{PDCFlag|David Davies|avg=}} || {{dart score|2|3}} || || || || 
+|- style=text-align:center;
+| 14 || {{PDCFlag|Andrew Gilding|avg=}} || || {{PDCFlag|Cam Crabtree|avg=}} || || || || || 
+|- style=text-align:center;
+| 15 || {{PDCFlag|Luke Woodhouse|avg=}} || || {{PDCFlag|Boris Krcmar|avg=}} || || || || || 
+|- style=text-align:center;
+| 16 || {{PDCFlag|Gary Anderson|avg=}} || || {{PDCFlag|Adam Hunt|avg=}} || || || || || 
+|}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 17 || rowspan=4| 1 || {{PDCFlag|Jeffrey de Graaf|avg=}} || || {{PDCFlag|Paul Lim|avg=}} || || || || || 
+|- style=text-align:center;
+| 18 || {{PDCFlag|Wessel Nijman|avg=}} || || {{PDCFlag|Karel Sedlacek|avg=}} || || || || || 
+|- style=text-align:center;
+| 19 || {{PDCFlag|Luke Humphries|avg=}} || || {{PDCFlag|Ted Evetts|avg=}} || || || || || 
+|- style=text-align:center;
+| 20 || {{PDCFlag|Gabriel Clemens|avg=}} || || {{PDCFlag|Alex Spellman|avg=}} || || || || || 
+|-
+|}
+{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Sunday, 14 December}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Afternoon session (12:30 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 21 || rowspan=4| 1 || {{PDCFlag|Ritchie Edhouse|avg=}} || || {{PDCFlag|Jonny Tata|avg=}} || || || || || 
+|- style=text-align:center;
+| 22 || {{PDCFlag|Dom Taylor|avg=}} || || {{PDCFlag|Oskar Lukasiak|avg=}} || || || || || 
+|- style=text-align:center;
+| 23 || {{PDCFlag|Richard Veenstra|avg=}} || || {{PDCFlag|Nitin Kumar|avg=}} || || || || || 
+|- style=text-align:center;
+| 24 || {{PDCFlag|Joe Cullen|avg=}} || || {{PDCFlag|Bradley Brooks|avg=}} || || || || || 
+|}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 25 || rowspan=4| 1 || {{PDCFlag|Lukas Wenig|avg=}} || || {{PDCFlag|Wesley Plaisier|avg=}} || || || || || 
+|- style=text-align:center;
+| 26 || {{PDCFlag|Dimitri van den Bergh|avg=}} || || {{PDCFlag|Darren Beveridge|avg=}} || || || || || 
+|- style=text-align:center;
+| 27 || {{PDCFlag|Stephen Bunting|avg=}} || || {{PDCFlag|Sebastian Bialecki|avg=}} || || || || || 
+|- style=text-align:center;
+| 28 || {{PDCFlag|James Hurrell|avg=}} || || {{PDCFlag|Stowe Buntz|avg=}} || || || || || 
+|}{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Monday, 15 December}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Afternoon session (12:30 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 29 || rowspan=4| 1 || {{PDCFlag|Brendan Dolan|avg=}} || || {{PDCFlag|Tavis Dudeney|avg=}} || || || || || 
+|- style=text-align:center;
+| 30 || {{PDCFlag|Cameron Menzies|avg=}} || || {{PDCFlag|Charlie Manby|avg=}} || || || || || 
+|- style=text-align:center;
+| 31 || {{PDCFlag|Mensur Suljovic|avg=}} || || {{PDCFlag|David Cameron|avg=}} || || || || || 
+|- style=text-align:center;
+| 32 || {{PDCFlag|Peter Wright|avg=}} || || {{PDCFlag|Noa-Lynn van Leuven|avg=}} || || || || || 
+|}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 33 || rowspan=4| 1 || {{PDCFlag|Martin Lukeman|avg=}} || || {{PDCFlag|Max Hopp|avg=}} || || || || || 
+|- style=text-align:center;
+| 34 || {{PDCFlag|Dirk van Duijvenbode|avg=}} || || {{PDCFlag|Andy Baetens|avg=}} || || || || || 
+|- style=text-align:center;
+| 35 || {{PDCFlag|Jonny Clayton|avg=}} || || {{PDCFlag|Adam Lipscombe|avg=}} || || || || || 
+|- style=text-align:center;
+| 36 || {{PDCFlag|Connor Scutt|avg=}} || || {{PDCFlag|Simon Whitlock|avg=}} || || || || || 
+|}{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Tuesday, 16 December}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Afternoon session (12:30 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 37 || rowspan=4| 1 || {{PDCFlag|Alan Soutar|avg=}} || || {{PDCFlag|Teemu Harju|avg=}} || || || || || 
+|- style=text-align:center;
+| 38 || {{PDCFlag|Nick Kenny|avg=}} || || {{PDCFlag|Justin Hood|avg=}} || || || || || 
+|- style=text-align:center;
+| 39 || {{PDCFlag|Scott Williams|avg=}} || || {{PDCFlag|Paolo Nebrida|avg=}} || || || || || 
+|- style=text-align:center;
+| 40 || {{PDCFlag|Chris Dobey|avg=}} || || {{PDCFlag|Xiaochen Zong|avg=}} || || || || || 
+|}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 41 || rowspan=4| 1 || {{PDCFlag|Ricardo Pietreczko|avg=}} || || {{PDCFlag|Jose de Sousa|avg=}} || || || || || 
+|- style=text-align:center;
+| 42 || {{PDCFlag|Danny Noppert|avg=}} || || {{PDCFlag|Jurjen van der Velde|avg=}} || || || || || 
+|- style=text-align:center;
+| 43 || {{PDCFlag|Gerwyn Price|avg=}} || || {{PDCFlag|Adam Gawlas|avg=}} || || || || || 
+|- style=text-align:center;
+| 44 || {{PDCFlag|Niko Springer|avg=}} || || {{PDCFlag|Joe Comito|avg=}} || || || || || 
+|}{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Wednesday, 17 December}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 45 || rowspan=4| 1 || {{PDCFlag|Matt Campbell|avg=}} || || {{PDCFlag|Adam Sevada|avg=}} || || || || || 
+|- style=text-align:center;
+| 46 || {{PDCFlag|Raymond van Barneveld|avg=}} || || {{PDCFlag|Stefan Bellmont|avg=}} || || || || || 
+|- style=text-align:center;
+| 47 || {{PDCFlag|James Wade|avg=}} || || {{PDCFlag|Ryusei Azemoto|avg=}} || || || || || 
+|- style=text-align:center;
+| 48 || {{PDCFlag|Martin Schindler|avg=}} || || {{PDCFlag|Stephen Burton|avg=}} || || || || || 
+|}{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Thursday, 18 December}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Afternoon session (12:30 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 49 || rowspan=4| 1 || {{PDCFlag|Callan Rydz|avg=}} || || {{PDCFlag|Patrik Kovacs|avg=}} || || || || || 
+|- style=text-align:center;
+| 50 || {{PDCFlag|Thibault Tricole|avg=}} || || {{PDCFlag|Motomu Sakai|avg=}} || || || || || 
+|- style=text-align:center;
+| 51 || {{PDCFlag|Ryan Joyce|avg=}} || || {{PDCFlag|Owen Bates|avg=}} || || || || || 
+|- style=text-align:center;
+| 52 || {{PDCFlag|Mike De Decker|avg=}} || || {{PDCFlag|David Munyua|avg=}} || || || || || 
+|}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 53 || rowspan=4| 1 || {{PDCFlag|Jermaine Wattimena|avg=}} || || {{PDCFlag|Dominik Gruellich|avg=}} || || || || || 
+|- style=text-align:center;
+| 54 || {{PDCFlag|Dave Chisnall|avg=}} || || {{PDCFlag|Fallon Sherrock|avg=}} || || || || || 
+|- style=text-align:center;
+| 55 || {{PDCFlag|Michael van Gerwen|avg=}} || || {{PDCFlag|Mitsuhiko Tatsunami|avg=}} || || || || || 
+|- style=text-align:center;
+| 56 || {{PDCFlag|Krzysztof Ratajski|avg=}} || || {{PDCFlag|Alexis Toylo|avg=}} || || || || || 
+|}{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Friday, 19 December}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Afternoon session (12:30 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 57 || rowspan=4| 1 || {{PDCFlag|Kevin Doets|avg=}} || || {{PDCFlag|Matthew Dennant|avg=}} || || || || || 
+|- style=text-align:center;
+| 58 || {{PDCFlag|Ryan Meikle|avg=}} || || {{PDCFlag|Jesus Salate|avg=}} || || || || || 
+|- style=text-align:center;
+| 59 || {{PDCFlag|Mickey Mansell|avg=}} || || {{PDCFlag|Leonard Gates|avg=}} || || || || || 
+|- style=text-align:center;
+| 60 || {{PDCFlag|Josh Rock|avg=}} || || {{PDCFlag|Gemma Hayter|avg=}} || || || || || 
+|}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 61 || rowspan=4| 1 || {{PDCFlag|William O’Connor|avg=}} || || {{PDCFlag|Krzysztof Kciuk|avg=}} || || || || || 
+|- style=text-align:center;
+| 62 || {{PDCFlag|Daryl Gurney|avg=}} || || {{PDCFlag|Beau Greaves|avg=}} || || || || || 
+|- style=text-align:center;
+| 63 || {{PDCFlag|Nathan Aspinall|avg=}} || || {{PDCFlag|Lourence Ilagan|avg=}} || || || || || 
+|- style=text-align:center;
+| 64 || {{PDCFlag|Keane Barry|avg=}} || || {{PDCFlag|Tim Pusey|avg=}} || || || || || 
+|}{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Saturday, 20 December}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Afternoon session (12:30 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 65 || rowspan=4| 2 ||  || ||  || || || || || 
+|- style=text-align:center;
+| 66 ||  || ||  || || || || || 
+|- style=text-align:center;
+| 67 ||  || ||  || || || || || 
+|- style=text-align:center;
+| 68 || {{PDCFlag|Ryan Searle|avg=}} || ||  || || || || || 
+|}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 69 || rowspan=4| 2 ||  || ||  || || || || || 
+|- style=text-align:center;
+| 70 || {{PDCFlag|Michael Smith|avg=}} || || {{PDCFlag|Niels Zonneveld|avg=}} || || || || || 
+|- style=text-align:center;
+| 71 ||  || ||  || || || || || 
+|- style=text-align:center;
+| 72 ||  || ||  || || || || || 
+|}{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Sunday, 21 December}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Afternoon session (12:30 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 73 || rowspan=4| 2 || || ||  || || || || || 
+|- style=text-align:center;
+| 74 ||  || ||  || || || || || 
+|- style=text-align:center;
+| 75 ||  || ||  || || || || || 
+|- style=text-align:center;
+| 76 || {{PDCFlag|Rob Cross|avg=}} || || {{PDCFlag|Ian White|avg=}} || || || || || 
+|}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 77 || rowspan=4| 2 ||{{PDCFlag|Luke Littler|avg=}}  || ||  || || || || || 
+|- style=text-align:center;
+| 78 ||  || ||  || || || || || 
+|- style=text-align:center;
+| 79 ||  || ||  || || || || || 
+|- style=text-align:center;
+| 80 ||  || ||  || || || || || 
+|}{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Monday, 22 December}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Afternoon session (12:30 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 81 || rowspan=4| 2 ||  || ||  || || || || || 
+|- style=text-align:center;
+| 82 ||  || ||  || || || || || 
+|- style=text-align:center;
+| 83 ||  || ||  || || || || || 
+|- style=text-align:center;
+| 84 ||  || ||  || || || || || 
+|}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 85 || rowspan=4| 2 ||  || ||  || || || || || 
+|- style=text-align:center;
+| 86 ||  || ||  || || || || || 
+|- style=text-align:center;
+| 87 ||  || ||  || || || || || 
+|- style=text-align:center;
+| 88 ||  || || {{PDCFlag|Madars Razma|avg=}} || || || || || 
+|} {{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Tuesday, 23 December}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Afternoon session (12:30 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 89 || rowspan=4| 2 ||  || ||  || || || || || 
+|- style=text-align:center;
+| 90 ||  || || {{PDCFlag|Arno Merk|avg=}} || || || || || 
+|- style=text-align:center;
+| 91 ||  || ||  || || || || || 
+|- style=text-align:center;
+| 92 ||  || ||  || || || || || 
+|}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+|-
+|- style=text-align:center;
+| 93 || rowspan=4| 2 ||  || ||  || || || || || 
+|- style=text-align:center;
+| 94 ||  || ||  || || || || || 
+|- style=text-align:center;
+| 95 ||  || ||  || || || || || 
+|- style=text-align:center;
+| 96 ||  || ||  || || || || || 
+|}{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Saturday, 27 December}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Afternoon session (12:30 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+! width="3%" | Set 6
+! width="3%" | Set 7
+|-
+|- style=text-align:center;
+| 97 || rowspan=3| 3 ||  || ||  || || || || || || || 
+|- style=text-align:center;
+| 98 ||  || ||  || || || || || || || 
+|- style=text-align:center;
+| 99 ||  || ||  || || || || || || || 
+|}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+! width="3%" | Set 6
+! width="3%" | Set 7
+|-
+|- style=text-align:center;
+| 100 || rowspan=3| 3 ||  || ||  || || || || || || || 
+|- style=text-align:center;
+| 101 ||  || ||  || || || || || || || 
+|- style=text-align:center;
+| 102 ||  || ||  || || || || || || || 
+|}{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Sunday, 28 December}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Afternoon session (12:30 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+! width="3%" | Set 6
+! width="3%" | Set 7
+|-
+|- style=text-align:center;
+| 103 || rowspan=3| 3 ||  || ||  || || || || || || || 
+|- style=text-align:center;
+| 104 ||  || ||  || || || || || || || 
+|- style=text-align:center;
+| 105 ||  || ||  || || || || || || || 
+|}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+! width="3%" | Set 6
+! width="3%" | Set 7
+|-
+|- style=text-align:center;
+| 106 || rowspan=3| 3 ||  || ||  || || || || || || || 
+|- style=text-align:center;
+| 107 ||  || ||  || || || || || || || 
+|- style=text-align:center;
+| 108 ||  || ||  || || || || || || || 
+|}{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Monday, 29 December}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Afternoon session (12:30 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+! width="3%" | Set 6
+! width="3%" | Set 7
+|-
+|- style=text-align:center;
+| 109 || rowspan=3| 3 ||  || ||  || || || || || || || 
+|- style=text-align:center;
+| 110 ||  || ||  || || || || || || || 
+|- style=text-align:center;
+| 111 ||  || ||  || || || || || || || 
+|}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+! width="3%" | Set 6
+! width="3%" | Set 7
+|-
+|- style=text-align:center;
+| 112 || 3 ||  || ||  || || || || || ||
+|- style=text-align:center;
+| 113 || rowspan=2| 4 ||  || ||  || || || || || || ||
+|- style=text-align:center;
+| 114 ||  || ||  || || || || || || || 
+|}{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Tuesday, 30 December}}
+{| class="wikitable"
+|+ '''Afternoon session (12:30 [[Greenwich Mean Time|GMT]])'''
+|-
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+! width="3%" | Set 6
+! width="3%" | Set 7
+|-
+|- style=text-align:center;
+| 115 || rowspan=3| 4 ||  || ||  || || || || || || || 
+|- style=text-align:center;
+| 116 ||  || ||  || || || || || || || 
+|- style=text-align:center;
+| 117 ||  || ||  || || || || || || || 
+|}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+! width="3%" | Set 6
+! width="3%" | Set 7
+|-
+|- style=text-align:center;
+| 118 || rowspan=3| 4 ||  || ||  || || || || || || || 
+|- style=text-align:center;
+| 119 ||  || ||  || || || || || || || 
+|- style=text-align:center;
+| 120 ||  || ||  || || || || || || || 
+|}{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Thursday, 1 January}}
+{| class="wikitable"
+|+ '''Afternoon session (12:30 [[Greenwich Mean Time|GMT]])'''
+|-
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+! width="3%" | Set 6
+! width="3%" | Set 7
+! width="3%" | Set 8
+! width="3%" | Set 9
+|-
+|- style=text-align:center;
+| 121 || rowspan=2| QF ||  || ||  || || || || || || || || || 
+|- style=text-align:center;
+| 122 ||  || ||  || || || || || || || || || 
+|}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (19:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+! width="3%" | Set 6
+! width="3%" | Set 7
+! width="3%" | Set 8
+! width="3%" | Set 9
+|-
+|- style=text-align:center;
+| 123 || rowspan=2| QF ||  || ||  || || || || || || || || || 
+|- style=text-align:center;
+| 124 ||  || ||  || || || || || || || || || 
+|}{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Friday, 2 January}}
+{| class="wikitable"
+|+ '''Evening session (19:30 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+! width="3%" | Set 6
+! width="3%" | Set 7
+! width="3%" | Set 8
+! width="3%" | Set 9
+! width="3%" | Set 10
+! width="3%" | Set 11
+|-
+|- style=text-align:center;
+| 125 || rowspan=2| SF ||  || ||  || || || || || || || || || || || 
+|- style=text-align:center;
+| 126 ||  || ||  || || || || || || || || || || || 
+|}{{hidden end}}
+
+{{hidden begin|expanded=yes|titlestyle=text-align:center;background:#FFFFFF; border-top:#CE1126 2px solid; border-bottom:#CE1126 2px solid;|title=Saturday, 3 January}}
+{| class="wikitable" style="text-align: center;"
+|+ '''Evening session (20:00 [[Greenwich Mean Time|GMT]])'''
+! width="2%" | Match no.
+! width="2%" | Round
+! width="15%" | Player 1
+! width="5%" | Score
+! width="15%" | Player 2
+! width="3%" | Set 1
+! width="3%" | Set 2
+! width="3%" | Set 3
+! width="3%" | Set 4
+! width="3%" | Set 5
+! width="3%" | Set 6
+! width="3%" | Set 7
+! width="3%" | Set 8
+! width="3%" | Set 9
+! width="3%" | Set 10
+! width="3%" | Set 11
+! width="3%" | Set 12
+! width="3%" | Set 13
+|-
+|- style=text-align:center;
+| 127 || F ||  || ||  || || || || || || || || || || || || || 
+|}{{hidden end}}
+
+==Draw==
+The draw for the tournament was held on 24 November 2025, conducted live on [[Sky Sports News]] and [[YouTube]] by former semi-finalists [[Wayne Mardle]] and [[Mark Webster (darts player)|Mark Webster]]. Of the 128 qualifiers, the top 32 players on the [[PDC Order of Merit]] were seeded in standard [[Seeding (sport)|seeding]] positions in the first round. The next qualifiers, ranked 33 to 64, were randomly drawn into the left hand side of the draw. These 64 players were matched up against the remaining 64 qualifiers, who were also drawn at random.
+
+Numbers to the left of a player's name show the 32 seeded players for the tournament. The 48 international qualifiers are indicated by 'Q'.
+<!--===Finals===
+{{8TeamBracket
+| RD1='''Quarter-finals'''<br />''(best of 9 legs)''<br />1 January
+| RD2='''Semi-finals'''<br />''(best of 11 sets)''<br />2 January
+| RD3='''Final'''<br />''(best of 13 sets)''<br />3 January
+|team-width=240
+|boldwinner=high
+
+|RD1-seed1=
+|RD1-team1= 
+|RD1-score1=
+|RD1-seed2=
+|RD1-team2= 
+|RD1-score2= 
+|RD1-seed3= 
+|RD1-team3= 
+|RD1-score3= 
+|RD1-seed4= 
+|RD1-team4= 
+|RD1-score4= 
+|RD1-seed5= 
+|RD1-team5= 
+|RD1-score5= 
+|RD1-seed6=
+|RD1-team6= 
+|RD1-score6= 
+|RD1-seed7= 
+|RD1-team7= 
+|RD1-score7= 
+|RD1-seed8= 
+|RD1-team8= 
+|RD1-score8= 
+
+|RD2-seed1= 
+|RD2-team1= 
+|RD2-score1= 
+|RD2-seed2= 
+|RD2-team2= 
+|RD2-score2= 
+|RD2-seed3= 
+|RD2-team3= 
+|RD2-score3= 
+|RD2-seed4= 
+|RD2-team4= 
+|RD2-score4= 
+
+|RD3-seed1= 
+|RD3-team1= 
+|RD3-score1= 
+|RD3-seed2= 
+|RD3-team2= 
+|RD3-score2= 
+}}
+-->
+===Top half===
+====Section 1====
+{{32TeamBracket
+| RD1={{nowrap|1='''First round'''<br />''(best of 5 sets)''<br />11–19 December}}
+| RD2={{nowrap|1='''Second round'''<br />''(best of 5 sets)''<br />20–23 December}}
+| RD3={{nowrap|1='''Third round'''<br />''(best of 7 sets)''<br />27–29 December}}
+| RD4={{nowrap|1='''Fourth round'''<br />''(best of 7 sets)''<br />29–30 December}}
+| RD5={{nowrap|1='''Quarter-finals'''<br />''(best of 9 sets)''<br />1 January}}
+| team-width = 240
+| boldwinner = high
+
+| RD1-seed01 = 1
+| RD1-team01 = {{PDCFlag|Luke Littler|avg=101.54}}
+| RD1-score01= 3
+| RD1-seed02 = 
+| RD1-team02 = {{PDCFlag|Darius Labanauskas|avg=95.25}}
+| RD1-score02= 0
+| RD1-seed03 = 
+| RD1-team03 = {{PDCFlag|Mario Vandenbogaerde|avg=}}
+| RD1-score03= 
+| RD1-seed04 = Q
+| RD1-team04 = {{PDCFlag|David Davies|avg=}}
+| RD1-score04= 
+| RD1-seed05 = 32
+| RD1-team05 = {{PDCFlag|Joe Cullen|avg=}}
+| RD1-score05= 
+| RD1-seed06 =
+| RD1-team06 = {{PDCFlag|Bradley Brooks|avg=}}
+| RD1-score06= 
+| RD1-seed07 = 
+| RD1-team07 = {{PDCFlag|Mensur Suljovic|avg=}}
+| RD1-score07= 
+| RD1-seed08 = Q
+| RD1-team08 = {{PDCFlag|David Cameron|avg=}}
+| RD1-score08= 
+| RD1-seed09 = 16
+| RD1-team09 = {{PDCFlag|Damon Heta|avg=91.56}}
+| RD1-score09= 3
+| RD1-seed10 =
+| RD1-team10 = {{PDCFlag|Steve Lennon|avg=83.87}}
+| RD1-score10= 1
+| RD1-seed11 = 
+| RD1-team11 = {{PDCFlag|Raymond van Barneveld|avg=}} 
+| RD1-score11= 
+| RD1-seed12 = Q
+| RD1-team12 = {{PDCFlag|Stefan Bellmont|avg=}}
+| RD1-score12= 
+| RD1-seed13 = 17
+| RD1-team13 = {{PDCFlag|Rob Cross|avg=90.84}}
+| RD1-score13= 3
+| RD1-seed14 =
+| RD1-team14 = {{PDCFlag|Cor Dekker|avg=82.05}}
+| RD1-score14= 0
+| RD1-seed15 = 
+| RD1-team15 = {{PDCFlag|Ian White|avg=81.13}}
+| RD1-score15= 3
+| RD1-seed16 = Q
+| RD1-team16 = {{PDCFlag|Mervyn King|avg=81.54}}
+| RD1-score16= 2
+| RD1-seed17 = 8
+| RD1-team17 = {{PDCFlag|Chris Dobey|avg=}}
+| RD1-score17= 
+| RD1-seed18 = Q
+| RD1-team18 = {{PDCFlag|Xiaochen Zong|avg=}} 
+| RD1-score18= 
+| RD1-seed19 = &nbsp;
+| RD1-team19 = {{PDCFlag|Andrew Gilding|avg=}}
+| RD1-score19= 
+| RD1-seed20 =
+| RD1-team20 = {{PDCFlag|Cam Crabtree|avg=}} 
+| RD1-score20= 
+| RD1-seed21 = 25
+| RD1-team21 = {{PDCFlag|Luke Woodhouse|avg=}}
+| RD1-score21= 
+| RD1-seed22 = Q
+| RD1-team22 = {{PDCFlag|Boris Krčmar|avg=}}
+| RD1-score22= 
+| RD1-seed23 = &nbsp;
+| RD1-team23 = {{PDCFlag|Martin Lukeman|avg=}}
+| RD1-score23= 
+| RD1-seed24 =
+| RD1-team24 = {{PDCFlag|Max Hopp|avg=}}
+| RD1-score24= 
+| RD1-seed25 = 9
+| RD1-team25 = {{PDCFlag|Gerwyn Price|avg=}}
+| RD1-score25= 
+| RD1-seed26 = Q
+| RD1-team26 = {{PDCFlag|Adam Gawlas|avg=}} 
+| RD1-score26= 
+| RD1-seed27 = &nbsp;
+| RD1-team27 = {{PDCFlag|Lukas Wenig|avg=}} 
+| RD1-score27= 
+| RD1-seed28 =
+| RD1-team28 = {{PDCFlag|Wesley Plaisier|avg=}}
+| RD1-score28= 
+| RD1-seed29 = 24
+| RD1-team29 = {{PDCFlag|Ryan Joyce|avg=}}
+| RD1-score29= 
+| RD1-seed30 =
+| RD1-team30 = {{PDCFlag|Owen Bates|avg=}}
+| RD1-score30= 
+| RD1-seed31 = &nbsp;
+| RD1-team31 = {{PDCFlag|Krzysztof Ratajski|avg=}}
+| RD1-score31= 
+| RD1-seed32 = Q
+| RD1-team32 = {{PDCFlag|Alexis Toylo|avg=}}
+| RD1-score32= 
+
+| RD2-seed01 = 1
+| RD2-team01 = {{PDCFlag|Luke Littler|avg=}}
+| RD2-score01= 
+| RD2-seed02 = 
+| RD2-team02 =
+| RD2-score02= 
+| RD2-seed03 = &nbsp;
+| RD2-team03 = {{PDCFlag|flag=ENG}}
+| RD2-score03= 
+| RD2-seed04 = 
+| RD2-team04 = 
+| RD2-score04= 
+| RD2-seed05 = 16
+| RD2-team05 = {{PDCFlag|Damon Heta|avg=}}
+| RD2-score05= 
+| RD2-seed06 = 
+| RD2-team06 = 
+| RD2-score06= 
+| RD2-seed07 = 17
+| RD2-team07 = {{PDCFlag|Rob Cross|avg=}}
+| RD2-score07= 
+| RD2-seed08 = 
+| RD2-team08 = {{PDCFlag|Ian White|avg=}}
+| RD2-score08= 
+| RD2-seed09 = &nbsp;
+| RD2-team09 = 
+| RD2-score09= 
+| RD2-seed10 = 
+| RD2-team10 = {{PDCFlag|flag=ENG}}
+| RD2-score10= 
+| RD2-seed11 = &nbsp;
+| RD2-team11 = 
+| RD2-score11= 
+| RD2-seed12 = 
+| RD2-team12 = 
+| RD2-score12= 
+| RD2-seed13 = &nbsp;
+| RD2-team13 = 
+| RD2-score13= 
+| RD2-seed14 = 
+| RD2-team14 =
+| RD2-score14= 
+| RD2-seed15 = &nbsp;
+| RD2-team15 = {{PDCFlag|flag=ENG}}
+| RD2-score15= 
+| RD2-seed16 = 
+| RD2-team16 = 
+| RD2-score16= 
+
+| RD3-seed01 = &nbsp;
+| RD3-team01 = 
+| RD3-score01= 
+| RD3-seed02 = 
+| RD3-team02 = 
+| RD3-score02= 
+| RD3-seed03 = &nbsp;
+| RD3-team03 = 
+| RD3-score03= 
+| RD3-seed04 = 
+| RD3-team04 = {{PDCFlag|flag=ENG}}
+| RD3-score04= 
+| RD3-seed05 = &nbsp;
+| RD3-team05 = 
+| RD3-score05= 
+| RD3-seed06 = 
+| RD3-team06 = 
+| RD3-score06= 
+| RD3-seed07 = &nbsp;
+| RD3-team07 = 
+| RD3-score07= 
+| RD3-seed08 = 
+| RD3-team08 =
+| RD3-score08= 
+
+| RD4-seed01 = &nbsp;
+| RD4-team01 = 
+| RD4-score01= 
+| RD4-seed02 = 
+| RD4-team02 =
+| RD4-score02= 
+| RD4-seed03 = &nbsp;
+| RD4-team03 = 
+| RD4-score03= 
+| RD4-seed04 = 
+| RD4-team04 = 
+| RD4-score04= 
+
+| RD5-seed01 = &nbsp;
+| RD5-team01 = 
+| RD5-score01= 
+| RD5-seed02 = 
+| RD5-team02 = 
+| RD5-score02= 
+}}
+
+====Section 2====
+{{32TeamBracket
+| RD1={{nowrap|1='''First round'''<br />''(best of 5 sets)''<br />11–19 December}}
+| RD2={{nowrap|1='''Second round'''<br />''(best of 5 sets)''<br />20–23 December}}
+| RD3={{nowrap|1='''Third round'''<br />''(best of 7 sets)''<br />27–29 December}}
+| RD4={{nowrap|1='''Fourth round'''<br />''(best of 7 sets)''<br />29–30 December}}
+| RD5={{nowrap|1='''Quarter-finals'''<br />''(best of 9 sets)''<br />1 January}}
+| team-width = 240
+| boldwinner = high
+
+| RD1-seed01 = 4
+| RD1-team01 = {{PDCFlag|Stephen Bunting|avg=}}
+| RD1-score01= 
+| RD1-seed02 =
+| RD1-team02 = {{PDCFlag|Sebastian Bialecki|avg=}}
+| RD1-score02= 
+| RD1-seed03 = &nbsp;
+| RD1-team03 = {{PDCFlag|Richard Veenstra|avg=}}
+| RD1-score03= 
+| RD1-seed04 = Q
+| RD1-team04 = {{PDCFlag|Nitin Kumar|avg=}}
+| RD1-score04= 
+| RD1-seed05 = 29
+| RD1-team05 = {{PDCFlag|Dirk van Duijvenbode|avg=}}
+| RD1-score05= 
+| RD1-seed06 = Q
+| RD1-team06 = {{PDCFlag|Andy Baetens|avg=}}
+| RD1-score06= 
+| RD1-seed07 =
+| RD1-team07 = {{PDCFlag|James Hurrell|avg=}}
+| RD1-score07= 
+| RD1-seed08 = Q
+| RD1-team08 = {{PDCFlag|Stowe Buntz|avg=}}
+| RD1-score08= 
+| RD1-seed09 = 13
+| RD1-team09 = {{PDCFlag|Martin Schindler|avg=}}
+| RD1-score09= 
+| RD1-seed10 = Q
+| RD1-team10 = {{PDCFlag|Stephen Burton|avg=}}
+| RD1-score10= 
+| RD1-seed11 = &nbsp;
+| RD1-team11 = {{PDCFlag|Keane Barry|avg=}}
+| RD1-score11= 
+| RD1-seed12 = Q
+| RD1-team12 = {{PDCFlag|Tim Pusey|avg=}}
+| RD1-score12= 
+| RD1-seed13 = 20
+| RD1-team13 = {{PDCFlag|Ryan Searle|avg=93.29}}
+| RD1-score13= 3
+| RD1-seed14 =
+| RD1-team14 = {{PDCFlag|Chris Landman|avg=85.59}}
+| RD1-score14= 0
+| RD1-seed15 =
+| RD1-team15 = {{PDCFlag|Brendan Dolan|avg=}}
+| RD1-score15= 
+| RD1-seed16 = Q
+| RD1-team16 = {{PDCFlag|Tavis Dudeney|avg=}}
+| RD1-score16= 
+| RD1-seed17 = 5
+| RD1-team17 = {{PDCFlag|Jonny Clayton|avg=}}
+| RD1-score17= 
+| RD1-seed18 =
+| RD1-team18 = {{PDCFlag|Adam Lipscombe|avg=}}
+| RD1-score18= 
+| RD1-seed19 =
+| RD1-team19 = {{PDCFlag|Dom Taylor|avg=}}
+| RD1-score19= 
+| RD1-seed20 = Q
+| RD1-team20 = {{PDCFlag|Oskar Lukasiak|avg=}}
+| RD1-score20= 
+| RD1-seed21 = 28
+| RD1-team21 = {{PDCFlag|Michael Smith|avg=91.19}}
+| RD1-score21= 3
+| RD1-seed22 = Q
+| RD1-team22 = {{PDCFlag|Lisa Ashton|avg=77.13}}
+| RD1-score22= 0
+| RD1-seed23 = &nbsp;
+| RD1-team23 = {{PDCFlag|Niels Zonneveld|avg=92.68}}
+| RD1-score23= 3
+| RD1-seed24 = Q
+| RD1-team24 = {{PDCFlag|Haupai Puha|avg=86.41}}
+| RD1-score24= 0
+| RD1-seed25 = 12
+| RD1-team25 = {{PDCFlag|Ross Smith|avg=96.89}}
+| RD1-score25= 2
+| RD1-seed26 = Q
+| RD1-team26 = {{PDCFlag|Andreas Harrysson|avg=93.85}}
+| RD1-score26= 3
+| RD1-seed27 = &nbsp;
+| RD1-team27 = {{PDCFlag|Thibault Tricole|avg=}} 
+| RD1-score27=
+| RD1-seed28 = Q
+| RD1-team28 = {{PDCFlag|Motomu Sakai|avg=}}
+| RD1-score28= 
+| RD1-seed29 = 21
+| RD1-team29 = {{PDCFlag|Dave Chisnall|avg=}}
+| RD1-score29= 
+| RD1-seed30 = Q
+| RD1-team30 = {{PDCFlag|Fallon Sherrock|avg=}}
+| RD1-score30= 
+| RD1-seed31 = &nbsp;
+| RD1-team31 = {{PDCFlag|Ricardo Pietreczko|avg=}}
+| RD1-score31= 
+| RD1-seed32 = Q
+| RD1-team32 = {{PDCFlag|José de Sousa|avg=}} 
+| RD1-score32= 
+
+| RD2-seed01 = &nbsp;
+| RD2-team01 = 
+| RD2-score01= 
+| RD2-seed02 = 
+| RD2-team02 =
+| RD2-score02= 
+| RD2-seed03 = &nbsp;
+| RD2-team03 = 
+| RD2-score03=
+| RD2-seed04 = 
+| RD2-team04 = 
+| RD2-score04= 
+| RD2-seed05 = &nbsp;
+| RD2-team05 = 
+| RD2-score05= 
+| RD2-seed06 = 
+| RD2-team06 = 
+| RD2-score06= 
+| RD2-seed07 = 20
+| RD2-team07 = {{PDCFlag|Ryan Searle|avg=}}
+| RD2-score07= 
+| RD2-seed08 = 
+| RD2-team08 = 
+| RD2-score08= 
+| RD2-seed09 = &nbsp;
+| RD2-team09 = 
+| RD2-score09= 
+| RD2-seed10 = 
+| RD2-team10 = 
+| RD2-score10= 
+| RD2-seed11 = 28
+| RD2-team11 = {{PDCFlag|Michael Smith|avg=}}
+| RD2-score11= 
+| RD2-seed12 = 
+| RD2-team12 = {{PDCFlag|Niels Zonneveld|avg=}}
+| RD2-score12= 
+| RD2-seed13 = Q
+| RD2-team13 = {{PDCFlag|Andreas Harrysson|avg=}}
+| RD2-score13= 
+| RD2-seed14 = 
+| RD2-team14 =
+| RD2-score14= 
+| RD2-seed15 = &nbsp;
+| RD2-team15 = {{PDCFlag|flag=ENG}}
+| RD2-score15= 
+| RD2-seed16 = 
+| RD2-team16 = 
+| RD2-score16= 
+
+| RD3-seed01 = &nbsp;
+| RD3-team01 = 
+| RD3-score01= 
+| RD3-seed02 = 
+| RD3-team02 = 
+| RD3-score02= 
+| RD3-seed03 = &nbsp;
+| RD3-team03 = 
+| RD3-score03= 
+| RD3-seed04 = 
+| RD3-team04 = 
+| RD3-score04= 
+| RD3-seed05 = &nbsp;
+| RD3-team05 = 
+| RD3-score05= 
+| RD3-seed06 = 
+| RD3-team06 = 
+| RD3-score06= 
+| RD3-seed07 = &nbsp;
+| RD3-team07 = 
+| RD3-score07= 
+| RD3-seed08 = 
+| RD3-team08 =
+| RD3-score08= 
+
+| RD4-seed01 = &nbsp;
+| RD4-team01 = 
+| RD4-score01= 
+| RD4-seed02 = 
+| RD4-team02 =
+| RD4-score02= 
+| RD4-seed03 = &nbsp;
+| RD4-team03 = 
+| RD4-score03= 
+| RD4-seed04 = 
+| RD4-team04 = 
+| RD4-score04= 
+
+| RD5-seed01 = &nbsp;
+| RD5-team01 = 
+| RD5-score01= 
+| RD5-seed02 = 
+| RD5-team02 = 
+| RD5-score02= 
+}}
+
+===Bottom half===
+====Section 3====
+{{32TeamBracket
+| RD1={{nowrap|1='''First round'''<br />''(best of 5 sets)''<br />11–19 December}}
+| RD2={{nowrap|1='''Second round'''<br />''(best of 5 sets)''<br />20–23 December}}
+| RD3={{nowrap|1='''Third round'''<br />''(best of 7 sets)''<br />27–29 December}}
+| RD4={{nowrap|1='''Fourth round'''<br />''(best of 7 sets)''<br />29–30 December}}
+| RD5={{nowrap|1='''Quarter-finals'''<br />''(best of 9 sets)''<br />1 January}}
+| team-width = 240
+| boldwinner = high
+
+| RD1-seed01 = 2
+| RD1-team01 = {{PDCFlag|Luke Humphries|avg=}}
+| RD1-score01= 
+| RD1-seed02 = Q
+| RD1-team02 = {{PDCFlag|Ted Evetts|avg=}}
+| RD1-score02= 
+| RD1-seed03 = 
+| RD1-team03 = {{PDCFlag|Jeffrey de Graaf|avg=}}
+| RD1-score03= 
+| RD1-seed04 = Q
+| RD1-team04 = {{PDCFlag|Paul Lim|avg=}}
+| RD1-score04= 
+| RD1-seed05 = 31
+| RD1-team05 = {{PDCFlag|Wessel Nijman|avg=}}
+| RD1-score05= 
+| RD1-seed06 =
+| RD1-team06 = {{PDCFlag|Karel Sedlacek|avg=}} 
+| RD1-score06= 
+| RD1-seed07 = 
+| RD1-team07 = {{PDCFlag|Gabriel Clemens|avg=}} 
+| RD1-score07= 
+| RD1-seed08 = Q
+| RD1-team08 = {{PDCFlag|Alex Spellman|avg=}} 
+| RD1-score08= 
+| RD1-seed09 = 15
+| RD1-team09 = {{PDCFlag|Nathan Aspinall|avg=}}
+| RD1-score09= 
+| RD1-seed10 = Q
+| RD1-team10 = {{PDCFlag|Lourence Ilagan|avg=}} 
+| RD1-score10= 
+| RD1-seed11 = 
+| RD1-team11 = {{PDCFlag|Mickey Mansell|avg=}} 
+| RD1-score11= 
+| RD1-seed12 = Q
+| RD1-team12 = {{PDCFlag|Leonard Gates|avg=}} 
+| RD1-score12= 
+| RD1-seed13 = 18
+| RD1-team13 = {{PDCFlag|Mike De Decker|avg=}}
+| RD1-score13= 
+| RD1-seed14 = Q
+| RD1-team14 = {{PDCFlag|David Munyua|avg=}}
+| RD1-score14= 
+| RD1-seed15 = &nbsp;
+| RD1-team15 = {{PDCFlag|Kevin Doets|avg=}} 
+| RD1-score15= 
+| RD1-seed16 =
+| RD1-team16 = {{PDCFlag|Matthew Dennant|avg=}} 
+| RD1-score16= 
+| RD1-seed17 = 7
+| RD1-team17 = {{PDCFlag|James Wade|avg=}}
+| RD1-score17= 
+| RD1-seed18 = Q
+| RD1-team18 = {{PDCFlag|Ryusei Azemoto|avg=}} 
+| RD1-score18= 
+| RD1-seed19 = 
+| RD1-team19 = {{PDCFlag|Ricky Evans|avg=92.26}}
+| RD1-score19= 3
+| RD1-seed20 = Q
+| RD1-team20 = {{PDCFlag|Man Lok Leung|avg=89.65}} 
+| RD1-score20= 0
+| RD1-seed21 = 26
+| RD1-team21 = {{PDCFlag|Cameron Menzies|avg=}}
+| RD1-score21= 
+| RD1-seed22 = Q
+| RD1-team22 = {{PDCFlag|Charlie Manby|avg=}} 
+| RD1-score22= 
+| RD1-seed23 = 
+| RD1-team23 = {{PDCFlag|Matt Campbell|avg=}} 
+| RD1-score23= 
+| RD1-seed24 = Q
+| RD1-team24 = {{PDCFlag|Adam Sevada|avg=}} 
+| RD1-score24= 
+| RD1-seed25 = 10
+| RD1-team25 = {{PDCFlag|Gian van Veen|avg=98.91}}
+| RD1-score25= 3
+| RD1-seed26 = Q
+| RD1-team26 = {{PDCFlag|Cristo Reyes|avg=96.16}}
+| RD1-score26= 1
+| RD1-seed27 = 
+| RD1-team27 = {{PDCFlag|Alan Soutar|avg=}} 
+| RD1-score27= 
+| RD1-seed28 = Q
+| RD1-team28 = {{PDCFlag|Teemu Harju|avg=}} 
+| RD1-score28= 
+| RD1-seed29 = 23
+| RD1-team29 = {{PDCFlag|Dimitri Van den Bergh|avg=}}
+| RD1-score29= 
+| RD1-seed30 =
+| RD1-team30 = {{PDCFlag|Darren Beveridge|avg=}} 
+| RD1-score30= 
+| RD1-seed31 = 
+| RD1-team31 = {{PDCFlag|Madars Razma|avg=89.07}} 
+| RD1-score31= 3
+| RD1-seed32 = Q
+| RD1-team32 = {{PDCFlag|Jamai van den Herik|avg=81.33}} 
+| RD1-score32= 1
+
+| RD2-seed01 = &nbsp;
+| RD2-team01 = {{PDCFlag|flag=ENG}}
+| RD2-score01= 
+| RD2-seed02 = 
+| RD2-team02 =
+| RD2-score02= 
+| RD2-seed03 = &nbsp;
+| RD2-team03 = 
+| RD2-score03= 
+| RD2-seed04 = 
+| RD2-team04 = 
+| RD2-score04= 
+| RD2-seed05 = &nbsp;
+| RD2-team05 = 
+| RD2-score05= 
+| RD2-seed06 = 
+| RD2-team06 = 
+| RD2-score06= 
+| RD2-seed07 = &nbsp;
+| RD2-team07 = 
+| RD2-score07= 
+| RD2-seed08 = 
+| RD2-team08 = 
+| RD2-score08= 
+| RD2-seed09 = &nbsp;
+| RD2-team09 = 
+| RD2-score09= 
+| RD2-seed10 = 
+| RD2-team10 = {{PDCFlag|Ricky Evans|avg=}}
+| RD2-score10= 
+| RD2-seed11 = &nbsp;
+| RD2-team11 = 
+| RD2-score11= 
+| RD2-seed12 = 
+| RD2-team12 = 
+| RD2-score12= 
+| RD2-seed13 = 10
+| RD2-team13 = {{PDCFlag|Gian van Veen|avg=}}
+| RD2-score13= 
+| RD2-seed14 = 
+| RD2-team14 = 
+| RD2-score14= 
+| RD2-seed15 = &nbsp;
+| RD2-team15 = 
+| RD2-score15= 
+| RD2-seed16 = &nbsp;
+| RD2-team16 = {{PDCFlag|Madars Razma|avg=}} 
+| RD2-score16= 
+
+| RD3-seed01 = &nbsp;
+| RD3-team01 = 
+| RD3-score01= 
+| RD3-seed02 = 
+| RD3-team02 = 
+| RD3-score02= 
+| RD3-seed03 = &nbsp;
+| RD3-team03 = 
+| RD3-score03= 
+| RD3-seed04 = 
+| RD3-team04 = 
+| RD3-score04= 
+| RD3-seed05 = &nbsp;
+| RD3-team05 = 
+| RD3-score05= 
+| RD3-seed06 = 
+| RD3-team06 = 
+| RD3-score06= 
+| RD3-seed07 = &nbsp;
+| RD3-team07 = 
+| RD3-score07= 
+| RD3-seed08 = 
+| RD3-team08 =
+| RD3-score08= 
+
+| RD4-seed01 = &nbsp;
+| RD4-team01 = 
+| RD4-score01= 
+| RD4-seed02 = 
+| RD4-team02 =
+| RD4-score02= 
+| RD4-seed03 = &nbsp;
+| RD4-team03 = 
+| RD4-score03= 
+| RD4-seed04 = 
+| RD4-team04 = 
+| RD4-score04= 
+
+| RD5-seed01 = &nbsp;
+| RD5-team01 = 
+| RD5-score01= 
+| RD5-seed02 = 
+| RD5-team02 = 
+| RD5-score02= 
+}}
+
+====Section 4====
+{{32TeamBracket
+| RD1={{nowrap|1='''First round'''<br />''(best of 5 sets)''<br />11–19 December}}
+| RD2={{nowrap|1='''Second round'''<br />''(best of 5 sets)''<br />20–23 December}}
+| RD3={{nowrap|1='''Third round'''<br />''(best of 7 sets)''<br />27–29 December}}
+| RD4={{nowrap|1='''Fourth round'''<br />''(best of 7 sets)''<br />29–30 December}}
+| RD5={{nowrap|1='''Quarter-finals'''<br />''(best of 9 sets)''<br />1 January}}
+| team-width = 240
+| boldwinner = high
+
+| RD1-seed01 = 3
+| RD1-team01 = {{PDCFlag|Michael van Gerwen|avg=}}
+| RD1-score01= 
+| RD1-seed02 = Q
+| RD1-team02 = {{PDCFlag|Mitsuhiko Tatsunami|avg=}}
+| RD1-score02= 
+| RD1-seed03 = 
+| RD1-team03 = {{PDCFlag|William O'Connor|avg=}} 
+| RD1-score03= 
+| RD1-seed04 = Q
+| RD1-team04 = {{PDCFlag|Krzysztof Kciuk|avg=}} 
+| RD1-score04= 
+| RD1-seed05 = 30
+| RD1-team05 = {{PDCFlag|Peter Wright|avg=}}
+| RD1-score05= 
+| RD1-seed06 = Q
+| RD1-team06 = {{PDCFlag|Noa-Lynn Van Leuven|avg=}}
+| RD1-score06= 
+| RD1-seed07 = 
+| RD1-team07 = {{PDCFlag|Kim Huybrechts|avg=86.24}}
+| RD1-score07= 1
+| RD1-seed08 = Q
+| RD1-team08 = {{PDCFlag|Arno Merk|avg=89.73}}
+| RD1-score08= 3
+| RD1-seed09 = 14
+| RD1-team09 = {{PDCFlag|Gary Anderson|avg=}}
+| RD1-score09= 
+| RD1-seed10 = Q
+| RD1-team10 = {{PDCFlag|Adam Hunt|avg=}}
+| RD1-score10= 
+| RD1-seed11 = 
+| RD1-team11 = {{PDCFlag|Connor Scutt|avg=}}
+| RD1-score11= 
+| RD1-seed12 = Q
+| RD1-team12 = {{PDCFlag|Simon Whitlock|avg=}}
+| RD1-score12= 
+| RD1-seed13 = 19
+| RD1-team13 = {{PDCFlag|Jermaine Wattimena|avg=}}
+| RD1-score13= 
+| RD1-seed14 =
+| RD1-team14 = {{PDCFlag|Dominik Gruellich|avg=}}
+| RD1-score14= 
+| RD1-seed15 = 
+| RD1-team15 = {{PDCFlag|Scott Williams|avg=}}
+| RD1-score15= 
+| RD1-seed16 = Q
+| RD1-team16 = {{PDCFlag|Paolo Nebrida|avg=}} 
+| RD1-score16= 
+| RD1-seed17 = 6
+| RD1-team17 = {{PDCFlag|Danny Noppert|avg=}}
+| RD1-score17= 
+| RD1-seed18 = Q
+| RD1-team18 = {{PDCFlag|Jurjen Van Der Velde|avg=}}
+| RD1-score18= 
+| RD1-seed19 = &nbsp;
+| RD1-team19 = {{PDCFlag|Nick Kenny|avg=}}
+| RD1-score19= 
+| RD1-seed20 =
+| RD1-team20 = {{PDCFlag|Justin Hood|avg=}}
+| RD1-score20= 
+| RD1-seed21 = 27
+| RD1-team21 = {{PDCFlag|Ritchie Edhouse|avg=}}
+| RD1-score21= 
+| RD1-seed22 = Q
+| RD1-team22 = {{PDCFlag|Jonny Tata|avg=}}
+| RD1-score22= 
+| RD1-seed23 = 
+| RD1-team23 = {{PDCFlag|Ryan Meikle|avg=}}
+| RD1-score23= 
+| RD1-seed24 = Q
+| RD1-team24 = {{PDCFlag|Jesús Salate|avg=}}
+| RD1-score24= 
+| RD1-seed25 = 11
+| RD1-team25 = {{PDCFlag|Josh Rock|avg=}}
+| RD1-score25= 
+| RD1-seed26 = Q
+| RD1-team26 = {{PDCFlag|Gemma Hayter|avg=}}
+| RD1-score26= 
+| RD1-seed27 = 
+| RD1-team27 = {{PDCFlag|Niko Springer|avg=}}
+| RD1-score27= 
+| RD1-seed28 = Q
+| RD1-team28 = {{PDCFlag|Joe Comito|avg=}}
+| RD1-score28= 
+| RD1-seed29 = 22
+| RD1-team29 = {{PDCFlag|Daryl Gurney|avg=}}
+| RD1-score29= 
+| RD1-seed30 = Q
+| RD1-team30 = {{PDCFlag|Beau Greaves|avg=}}
+| RD1-score30= 
+| RD1-seed31 = 
+| RD1-team31 = {{PDCFlag|Callan Rydz|avg=}}
+| RD1-score31= 
+| RD1-seed32 = Q
+| RD1-team32 = {{PDCFlag|Patrik Kovacs|avg=}}
+| RD1-score32= 
+
+| RD2-seed01 = &nbsp;
+| RD2-team01 = 
+| RD2-score01= 
+| RD2-seed02 = 
+| RD2-team02 =
+| RD2-score02= 
+| RD2-seed03 = &nbsp;
+| RD2-team03 = 
+| RD2-score03= 
+| RD2-seed04 = Q
+| RD2-team04 = {{PDCFlag|Arno Merk|avg=}}
+| RD2-score04= 
+| RD2-seed05 = &nbsp;
+| RD2-team05 = 
+| RD2-score05= 
+| RD2-seed06 = 
+| RD2-team06 = 
+| RD2-score06= 
+| RD2-seed07 =  &nbsp;
+| RD2-team07 =
+| RD2-score07= 
+| RD2-seed08 = 
+| RD2-team08 = 
+| RD2-score08= 
+| RD2-seed09 = &nbsp;
+| RD2-team09 = {{PDCFlag|flag=NED}}
+| RD2-score09= 
+| RD2-seed10 = 
+| RD2-team10 = 
+| RD2-score10= 
+| RD2-seed11 = &nbsp;
+| RD2-team11 = 
+| RD2-score11= 
+| RD2-seed12 = 
+| RD2-team12 = 
+| RD2-score12= 
+| RD2-seed13 = &nbsp;
+| RD2-team13 = 
+| RD2-score13= 
+| RD2-seed14 = 
+| RD2-team14 =
+| RD2-score14= 
+| RD2-seed15 = &nbsp;
+| RD2-team15 = 
+| RD2-score15= 
+| RD2-seed16 = 
+| RD2-team16 = 
+| RD2-score16= 
+
+| RD3-seed01 = &nbsp;
+| RD3-team01 = 
+| RD3-score01= 
+| RD3-seed02 = 
+| RD3-team02 = 
+| RD3-score02= 
+| RD3-seed03 = &nbsp;
+| RD3-team03 = 
+| RD3-score03= 
+| RD3-seed04 = 
+| RD3-team04 = 
+| RD3-score04= 
+| RD3-seed05 = &nbsp;
+| RD3-team05 = 
+| RD3-score05= 
+| RD3-seed06 = 
+| RD3-team06 = 
+| RD3-score06= 
+| RD3-seed07 = &nbsp;
+| RD3-team07 = 
+| RD3-score07= 
+| RD3-seed08 = 
+| RD3-team08 =
+| RD3-score08= 
+
+| RD4-seed01 = &nbsp;
+| RD4-team01 = 
+| RD4-score01= 
+| RD4-seed02 = 
+| RD4-team02 =
+| RD4-score02= 
+| RD4-seed03 = &nbsp;
+| RD4-team03 = 
+| RD4-score03= 
+| RD4-seed04 = 
+| RD4-team04 = 
+| RD4-score04= 
+
+| RD5-seed01 = &nbsp;
+| RD5-team01 = 
+| RD5-score01= 
+| RD5-seed02 = 
+| RD5-team02 = 
+| RD5-score02= 
+}}
+
+== Highest averages ==
+
+This table shows all [[High dart average|averages over 100]] achieved by players throughout the tournament. For players with multiple high averages, this is indicated by the number in brackets.
+
+The three-dart average is the most cited statistic in darts matches as it gives a rough estimate of a player's form. For comparison with previous years, see the [[PDC World Darts Championship#Averages|highest ever recorded averages]] in the World Darts Championship.
+
+{| class ="wikitable sortable"
+|-
+! Player
+! Round
+! Average
+! Opponent
+! Result
+|-
+|{{PDCFlag|Luke Littler}}
+|1
+|101.54
+|{{PDCFlag|Darius Labanauskas}}
+| style="background:#CCFFCC;" |'''Won'''
+|}
+

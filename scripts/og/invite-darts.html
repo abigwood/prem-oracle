@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- v1.12 (24a): the source of og/og-darts.png (1200×630), the fixed banner every
+     darts invite preview shows. Darts Oracle only: no organiser, sponsor or venue.
+     Rebuild: node scripts/og/build.mjs -->
+<html><head><meta charset="utf-8"><style>
+html,body{margin:0}
+body{width:1200px;height:630px;overflow:hidden;font-family:Inter,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  background:linear-gradient(160deg,#16181D 0%,#1F2229 55%,#0E0F12 100%);color:#fff;position:relative}
+.bar{position:absolute;left:0;right:0;bottom:0;height:16px;background:#E2231A;box-shadow:0 -4px 0 #A3140F inset}
+.logo{position:absolute;left:96px;top:96px;width:148px;height:148px;border-radius:50%;background:#fff;border:8px solid #E2231A;
+  box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:84px;line-height:1}
+.brand{position:absolute;left:280px;top:118px;font-size:30px;font-weight:900;letter-spacing:.18em;color:#FF4A3F}
+.app{position:absolute;left:280px;top:162px;font-size:28px;font-weight:700;color:#E6E2DA}
+.tag{position:absolute;left:96px;top:300px;font-size:84px;font-weight:900;line-height:1.02;letter-spacing:-2px;max-width:900px}
+.sub{position:absolute;left:96px;top:500px;font-size:30px;font-weight:700;color:#E6E2DA}
+.ball{position:absolute;right:96px;top:130px;display:flex;flex-direction:column;gap:18px}
+.pill{display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.2);border-radius:22px;padding:14px 22px;font-size:30px;font-weight:900}
+.b{display:inline-flex;align-items:center;justify-content:center;min-width:56px;height:46px;padding:0 10px;border-radius:12px;font-size:26px}
+.g{background:linear-gradient(135deg,#FFE07A,#F2C14E);color:#3D2A00}.n{background:#14E77C;color:#0B3D22}
+</style></head><body>
+<div class="logo">🎯</div>
+<div class="brand">DARTS ORACLE</div>
+<div class="app">Set score predictor for you and your mates</div>
+<div class="ball" aria-hidden="true">
+  <div class="pill"><span class="b g">🎯 +5</span>exact</div>
+  <div class="pill"><span class="b n">+2</span>winner</div>
+</div>
+<div class="tag">Call the sets.<br>Beat your mates.</div>
+<div class="sub">You've been invited to a private league · free, no sign-up</div>
+<div class="bar"></div>
+</body></html>

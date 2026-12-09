@@ -3,7 +3,18 @@ main = "src/worker.js"
 compatibility_date = "2026-06-25"
 
 [triggers]
-crons = ["*/15 * * * *"]
+crons = ["*/15 * * * *", "*/2 * * * *"]
+# v1.12 tennis (feature/1.12-tennis): turning it on is TWO changes, made
+# together — set TENNIS_ENABLED = "on" in [vars] below, and add the tennis
+# poll's own trigger here:  crons = ["*/15 * * * *", "*/5 * * * *"]
+# The */5 tick only polls ESPN (5 min while a slam is live, hourly in its
+# opening week, otherwise nothing); it never runs the */15 work.
+# v1.12 darts (release/1.12): switching it on is also two config changes plus
+# a secret — DARTS_ENABLED = "on" in [vars], the darts poll's own trigger
+# "*/2 * * * *" added to crons, and the operator page's token set with
+# `wrangler secret put ADMIN_TOKEN` (Adam; never committed). The */2 tick only
+# polls Wikipedia (2 min in a session, 30 min otherwise in the event window,
+# never outside it) and runs the darts leagues; it never runs the */15 work.
 
 [vars]
 FIXTURES_URL = "https://abigwood.github.io/prem-oracle/data/fixtures.json"
@@ -17,6 +28,15 @@ ALLOWED_ORIGIN = "https://abigwood.github.io"
 # whole feed and refuses (slots stay off) if it would split either. Check a
 # candidate first: POST /admin/round-slots { action: "report", cutoff }.
 # ROUND_SLOTS_FROM = "2026-12-22T00:00:00Z"
+# v1.12 tennis. Default OFF (unset): the worker behaves exactly as 1.11 and
+# /tennis/* is the ordinary 404. "on" enables the ESPN ingest and the reads.
+# TENNIS_ENABLED = "on"
+# v1.12 darts. Default OFF (unset): /sports, /darts/* and /admin/darts are the
+# ordinary 404 and the */2 tick does nothing. "on" enables the Worlds.
+# Switched on 7 Dec 2026 (Adam's go) with the */2 trigger above.
+DARTS_ENABLED = "on"
+# v1.12: Home lists a Tennis placeholder card (one "soon" screen in the app). TENNIS_ENABLED stays off.
+TENNIS_HOME = "soon"
 
 [[kv_namespaces]]
 binding = "KV"

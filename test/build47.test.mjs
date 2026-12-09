@@ -49,10 +49,10 @@ const leagueMine = (d) => {
 
 // --- 1 · three tabs; the Results route is gone -------------------------------------------
 
-test("1 · the nav bar has three tabs — League · My Picks · Rules — and no Results anywhere in the shell", () => {
+test("1 · the nav bar has League · My Picks · Rules (1.12: after Home) and no Results anywhere in the shell", () => {
   const doc = new JSDOM(HTML).window.document;
   const tabs = [...doc.querySelectorAll(".bottom-nav button")];
-  assert.deepEqual(tabs.map((b) => [b.dataset.view, b.textContent.trim()]), [["league", "League"], ["picks", "My Picks"], ["rules", "Rules"]]);
+  assert.deepEqual(tabs.map((b) => [b.dataset.view, b.textContent.trim()]), [["home", "Home"], ["league", "League"], ["picks", "My Picks"], ["rules", "Rules"]]);
   assert.equal(doc.querySelector('[data-view="results"]'), null);
   // The Results screen, its header pill, its "Next results after …" line and its game cards went with it.
   for (const gone of ["function resultsSliceD(", "function resultsSliceDBody(", "function resultGameD(", "function resultsHeaderPill(",

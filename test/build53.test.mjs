@@ -22,7 +22,9 @@ const lastRule = (sel) => {
   return all[all.length - 1][2];
 };
 const media340 = () => {
-  const i = CSS.lastIndexOf("@media (max-width: 340px) {");
+  // The last ≤340pt block that sets the board pills (later builds add other ≤340pt blocks).
+  let i = CSS.lastIndexOf("@media (max-width: 340px) {");
+  while (i > 0 && !CSS.slice(i, CSS.indexOf("\n}\n", i)).includes(".board-pills")) i = CSS.lastIndexOf("@media (max-width: 340px) {", i - 1);
   assert.ok(i > 0, "no ≤340pt rule");
   return CSS.slice(i, CSS.indexOf("\n}\n", i));
 };

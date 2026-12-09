@@ -4156,3 +4156,10 @@ button.dk-mates { border: 0; font: inherit; cursor: pointer; }
 #dartsDialog .dk-delete-text { margin: 4px 0 16px; color: #5E5A52; font-size: .95rem; line-height: 1.4; }
 #dartsDialog .primary.dk-danger { background: #B3261E; box-shadow: 0 3px 0 #7A1A14; }
 #dartsDialog .dk-delete .secondary { margin-top: 10px; }
+/* 5 · Darts cards (My Picks and the opened match): a small grey "v" on its own
+   short line between the two names, left-aligned with them; the set boxes stay
+   on their players' rows. The rows close up around it so the card hardly grows. */
+.dk-v { display: block; align-self: flex-start; font-size: 11px; font-weight: 700; line-height: 11px; letter-spacing: 1px; color: #9A958C; }
+.dk-players { gap: 1px; }
+.dk-mhead .dk-v { margin: -2px 0; }
+.dk-matchpage .dk-mhead .dk-v { margin: -3px 0; }

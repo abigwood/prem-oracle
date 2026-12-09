@@ -608,6 +608,7 @@ function dartsMatchCard(m, view, index) {
     <span class="dk-when"><span class="dk-first">${index === 0 ? "First on" : "Then"}</span><span class="dk-time">${index === 0 ? dEsc(m.sessionStart) : dEsc(ordinalD(m.order))}</span><span class="dk-bo">Best of ${m.bestOf}</span></span>
     <span class="dk-players">
       <span class="dk-prow"><span class="dk-pname">${dEsc(m.p1?.name || "To be decided")}${seedTag(m.p1)}</span>${setBox(mine ? mine.a : null)}</span>
+      <span class="dk-v" aria-hidden="true">v</span>
       <span class="dk-prow"><span class="dk-pname">${dEsc(m.p2?.name || "To be decided")}${seedTag(m.p2)}</span>${setBox(mine ? mine.b : null)}</span>
     </span>
     ${side ? `<span class="dk-side">${side}</span>` : ""}
@@ -806,6 +807,7 @@ function dartsMatchView() {
     <div class="dk-card dk-mhead">
       <span class="dk-mwhen">${sessionIndex(view, m) === 0 ? "First on" : `${ordinalD(sessionIndex(view, m) + 1)} match`} · ${dEsc(`${dayName(view)} · ${ukDayLabel(m.tournamentDay)}`)} · ${dEsc(sess?.start || m.sessionStart)}</span>
       <div class="dk-mrow"><span class="dk-pname">${dEsc(m.p1?.name || "To be decided")}${seedTag(m.p1)}</span>${setBox(shown ? shown.a : null, "dk-bx is-big")}</div>
+      <span class="dk-v" aria-hidden="true">v</span>
       <div class="dk-mrow"><span class="dk-pname">${dEsc(m.p2?.name || "To be decided")}${seedTag(m.p2)}</span>${setBox(shown ? shown.b : null, "dk-bx is-big")}</div>
       <span class="dk-mrule">${dEsc(ROUND_NAMES[m.round] || "")} · First to ${m.needSets} sets<span class="dk-wide"> · Each set first to 3 legs</span></span>
       ${resultLine}

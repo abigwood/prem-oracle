@@ -553,6 +553,18 @@ test("1.12.1 · 3/4 — darts ⚙ Manage: Manage leagues with League settings ex
   assert.equal(calls.length, before);
 });
 
+test("1.12.1 · 5 — darts cards: a small grey 'v' on its own line between the names (My Picks list and the opened match); set boxes stay on the players' rows; the admin picker unchanged", () => {
+  const { d } = sandbox({ view: "picks" });
+  seeded(d);
+  const list = d.dartsPicksView();
+  assert.match(list, /<span class="dk-prow"><span class="dk-pname">[^<]+(<span class="dk-seed">[^<]*<\/span>)?<\/span><span class="dk-bx[^"]*"[^>]*>[^<]*<\/span><\/span>\s*<span class="dk-v" aria-hidden="true">v<\/span>\s*<span class="dk-prow">/);
+  d.darts.matchOpen = d.currentDayView().matches[0].id;
+  assert.match(d.dartsMatchView(), /<\/div>\s*<span class="dk-v" aria-hidden="true">v<\/span>\s*<div class="dk-mrow">/);
+  const v = CSS.slice(CSS.indexOf("v1.12.1 (Adam, 9 Dec)")).match(/\n\.dk-v \{([^}]*)\}/)[1];
+  for (const want of [/font-size: 11px;/, /font-weight: 700;/, /color: #9A958C;/, /letter-spacing: 1px;/, /align-self: flex-start;/]) assert.match(v, want);
+  assert.doesNotMatch(SRC.match(/class="dk-pick-row[^\n]*/)[0], /dk-v/);   // the admin picker: unchanged
+});
+
 test("23 · a saved pick never vanishes on a stale read (KV lag), and a failed save says 'Couldn't save your pick, try again' and never looks saved", async () => {
   // The server's copy of the day, read straight after the save, doesn't show the pick yet.
   let serverDay = null;

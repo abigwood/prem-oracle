@@ -530,22 +530,8 @@ function picksMade(view) {
   return (view?.matches || []).filter((m) => view.myPicks?.[m.id]).length;
 }
 
-/**
- * "Set Day N's matches" — the same button on League and My Picks (football's "Set
- * the games"), for the admin until the cut-off, set or not; it opens the picker
- * with the current selection ticked.
- */
-function dartsAdminButton(view, league) {
-  // The server says whether the day can still be set or changed (its clock, not the phone's): until the cut-off.
-  if (!league?.isAdmin || !view || !(view.canPublish || view.canSwap)) return "";
-  return `<button type="button" class="dk-admin-cta" data-darts-picker="${view.day}"><span class="dk-admin-main">${dEsc(`Set ${dayName(view)}'s matches`)}</span><span class="dk-admin-sub">${dEsc(ukDayLabel(view.date))} · publish by ${dEsc(ukTime(view.cutOffUtc))}</span></button>`;
-}
-
-/** "Day N is live ›" on League once the day is set (football's "Week N is live ›"). Tap → My Picks on that day. */
-function dartsLiveBar(view) {
-  if (!view?.selection || !view.matches?.length) return "";
-  return `<button type="button" class="dk-live-cta" data-darts-live="${view.day}"><span>${dEsc(dayName(view))} is live ›</span></button>`;
-}
+// v1.12.1 build 69 · B: the admin's "Set Day N's matches" and "Day N is live ›" are the
+// shared League status bar now (dartsStatusModel / leagueStatusBarD).
 
 
 // --- Home -------------------------------------------------------------------
@@ -771,7 +757,6 @@ function dartsPicksView() {
   return `${dartsLockStrip(view)}${yourNightBar(code)}${dartsFlash()}<div class="dk-page dk-picks">
     ${dayChips(summary)}
     <p class="dk-sub">${dEsc(dayRounds(view.matches))}${view.matches?.length ? ` · ${picksMade(view)} of ${view.matches.length} picked` : ""}</p>
-    ${dartsAdminButton(view, league)}
     ${dartsSessions(view)}
     ${left ? `<button type="button" class="dk-cta" data-darts-match="${dEsc((view.matches || []).find((m) => !view.myPicks?.[m.id] && !m.locked && !m.void).id)}">Pick ${left} more</button>` : ""}
     ${(view.matches || []).some((m) => m.locked) ? `<button type="button" class="dk-share-link" data-darts-share-day>⇧ Share my day</button>` : ""}
@@ -1023,15 +1008,43 @@ function dartsLeagueView() {
       ? `${nav}${head}${tableRows(rows, "points", false)}${podium}`
       : `${nav}${head}${tableRows(zeroRows(code, "points"), "points", false)}<p class="dk-empty">${dEsc(`Day ${no}'s`)} table starts at 0 for everyone and fills in as the matches finish.</p>`;
   }
-  const left = view ? (view.matches || []).filter((m) => !view.myPicks?.[m.id] && !m.locked && !m.void).length : 0;
-  const cta = dartsAdminButton(view, league) || dartsLiveBar(view) || (left ? `<button type="button" class="dk-admin-cta" data-view="picks"><span class="dk-admin-main">Pick ${left} more ${left === 1 ? "match" : "matches"}</span><span class="dk-admin-sub">${dEsc(view ? `${ukDayLabel(view.date)} · ${dayRounds(view.matches)}` : "")}</span></button>` : "");
-  return `${dartsLockStrip(view)}${dartsFlash()}<div class="dk-page">
+  // v1.12.1 build 69 · B: football's League status bar, darts' colours and nouns (it
+  // replaces "Day N is live ›", "Pick N more" and the admin's "Set Day N's matches").
+  const cta = typeof leagueStatusBarD === "function" ? leagueStatusBarD(dartsStatusModel(code, view, league)) : "";
+  return `${dartsLockStrip(view)}${dartsFlash()}<div class="dk-page dk-league">
     ${cta}
     <div class="dk-card dk-board"><div class="dk-tabs">${pills}<button type="button" class="dk-tab is-share" data-darts-share-table aria-label="Share this table">⇧<span class="dk-share-word"> Share</span></button></div>
       <div class="dk-tbody">${body}</div>
       <div class="invite-row-d"><button type="button" class="invite-pill-d" data-darts-invite="${dEsc(code)}" data-invite-copy="${dEsc(code)}" aria-label="${dEsc(`Invite mates to ${league?.name || "this league"}. Code ${code.split("").join(" ")}. Touch and hold to copy the code`)}"><span class="invite-pill-icon" aria-hidden="true">⇧</span><span aria-hidden="true"><span class="invite-word">Invite · </span><b>${dEsc(code)}</b></span></button><button type="button" class="ghost-pill foot-pill dk-ghost" data-darts-sheet="manage" aria-label="Manage leagues">⚙ Manage</button><button type="button" class="ghost-pill foot-pill dk-ghost" data-darts-sheet="create" aria-label="New league">＋ New</button></div>
     </div>
   </div>`;
+}
+
+/** "Sat 12:30" (UK) — football's dayTime, for an ISO time. */
+const dDayTime = (iso) => `${new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short" }).format(new Date(iso))} ${ukTime(iso)}`;
+
+/**
+ * v1.12.1 build 69 · B: darts' model for the shared League status bar. No "not set"
+ * state (Option A: every day opens with all its matches). Every tap opens My Picks
+ * on the day; the admin's "Edit Day N's matches" link lasts while the server says
+ * the day can still change (its cut-off).
+ */
+function dartsStatusModel(code, view, league) {
+  if (!view?.matches?.length) return null;
+  const no = Number.isInteger(view.dayNumber) ? view.dayNumber : dayNo(view.day, code);
+  const name = `Day ${no}`;
+  const attrs = `data-darts-live="${dEsc(view.day)}"`;
+  const playable = view.matches.filter((m) => !m.void && m.status !== "walkover");
+  const made = playable.filter((m) => view.myPicks?.[m.id]).length;
+  const missing = playable.filter((m) => !view.myPicks?.[m.id] && !m.locked);
+  const started = (view.sessions || []).some((x) => x.locked) || !!view.locked;
+  const edit = league?.isAdmin && (view.canSwap || view.canPublish) && view.cutOffUtc
+    ? { label: `Edit ${name}'s matches · until ${dDayTime(view.cutOffUtc)}`, attrs: `data-darts-picker="${dEsc(view.day)}"` } : null;
+  if (missing.length) return { sport: "darts", kind: "picks", main: "Make your picks ›", sub: `${name} · ${made} of ${playable.length} picked`, attrs, edit };
+  if (started) return { sport: "darts", kind: "mates", main: "See mates' picks ›", sub: `${name} · as it stands`, attrs };
+  const next = (view.sessions || []).filter((x) => !x.locked && x.lockUtc).map((x) => x.lockUtc).sort()[0];
+  return { sport: "darts", kind: "done", main: `${name} is live ✓`, sub: `All ${playable.length} picked${next ? ` · change until ${dDayTime(next)}` : ""}`,
+    attrs, aria: `${name} is live. All ${playable.length} picked. Open My Picks`, edit };
 }
 
 function dartsRulesView() {

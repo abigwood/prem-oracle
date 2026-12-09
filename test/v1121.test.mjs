@@ -120,3 +120,23 @@ test("1.12.1 · 7 — share cards with short tables: rows grow to 140px, then th
   assert.match(DARTS, /const H = fullRow < ROW \? DCARD_H : Math\.max\(1080, Math\.min\(DCARD_H,/, "the darts table card");
   assert.match(DARTS, /const H = fullRow < ROW \? DCARD_H_45 : Math\.max\(1080, Math\.min\(DCARD_H_45,/, "the darts match card");
 });
+
+test("1.12.1 · build 69 · A — the League footer is the card's last row, outside the rows' scroller (football and darts); the rows scroll inside the card, which takes what the page leaves", async () => {
+  for (const n of [3, 11, 20]) {
+    const s = await footballWorld({ owner: "m1", members: Math.min(n, 6) });
+    const d = await bootDevice(s, { storage: DEVICE });
+    await d.tap('.bottom-nav button[data-view="league"]');
+    await d.settle();
+    const card = d.doc.querySelector(".board-d");
+    assert.equal(card.lastElementChild.className, "invite-row-d", `${n}: the card's last row`);
+    assert.equal(card.querySelector(".board-body .invite-row-d"), null, `${n}: not in the scroller`);
+    d.close();
+  }
+  const css = CSS.slice(CSS.indexOf("v1.12.1 build 69 (Adam, 9 Dec)"));
+  assert.match(css, /\.board-d > \.invite-row-d \{ flex: none;/);
+  assert.match(css, /\.dk-league \.dk-tbody \{ flex: 1 1 auto; min-height: 0; overflow-y: auto;/);
+  assert.match(css, /\.dk-league \.dk-board > \.invite-row-d \{ flex: none;/);
+  const DARTS = readFileSync(new URL("../darts.js", import.meta.url), "utf8");
+  assert.match(DARTS, /<div class="dk-page dk-league">/);
+  assert.match(DARTS, /<div class="dk-tbody">\$\{body\}<\/div>\s*<div class="invite-row-d">/);
+});

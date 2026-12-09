@@ -56,18 +56,15 @@ test("F1 · admin League tab, a new league: 'Set your first matches' on one line
   const s = await server({ leagues: [{ code: "AAAAAA", name: "Sports Media Prem", competitions: ["PL"], members: people("Taff", "Kav", "Duey") }] });
   const d = await bootDevice(s, { storage: device(["AAAAAA"]) });
   await d.tap('.bottom-nav button[data-view="league"]');
-  const cta = d.doc.querySelector(".admin-pick-d");
+  // v1.12.1 build 69 · B: the shared status bar — "Set Matchweek 23's games ›" / "Admin · before <deadline>".
+  const cta = d.doc.querySelector(".lsb.lsb-set");
   assert.ok(cta, "the admin's door is on the League tab");
   assert.equal(cta.dataset.openPicker, "23");
-  // Build 41 · 10: one line; "you usually pick N" is gone (it read 6 against a 4-game draft).
-  assert.equal(cta.querySelector(".cta-d-main").textContent, "Set your first matches");
-  assert.equal(cta.querySelector(".cta-d-sub"), null);
-  assert.ok(cta.classList.contains("cta-one"));
-  assert.match(cta.getAttribute("aria-label"), /^Set your first matches, \S+/);
+  assert.equal(cta.querySelector(".lsb-main").textContent, "Set Matchweek 23's games ›");
   assert.doesNotMatch(cta.textContent, /usually/);
-  // The worker's fallback: a day before the round's first kick-off, a random N (the league's count, capped by the pool).
+  // The deadline is the worker's fallback: a day before the round's first kick-off.
   const deadline = Date.parse(s.md23[0].startAt) - 24 * HOUR;
-  assert.equal(d.doc.querySelector(".admin-deadline-d").textContent, `Not picked by ${ukDayTime(deadline)}? We'll pick a random 3 for you.`);
+  assert.equal(cta.querySelector(".lsb-sub").textContent, `Admin · before ${ukDayTime(deadline)}`);
   d.close();
 });
 
@@ -78,11 +75,11 @@ test("F1 · a league the player only plays in shows no admin controls; the switc
   ] });
   const d = await bootDevice(s, { storage: device(["AAAAAA", "BBBBBB"]) });
   await d.tap('.bottom-nav button[data-view="league"]');
-  assert.ok(d.doc.querySelector(".admin-pick-d"), "admin in Sports Media Prem");
+  assert.ok(d.doc.querySelector(".lsb.lsb-set"), "admin in Sports Media Prem");
   d.run('chooseLeague("BBBBBB")');
   await d.settle();
   assert.equal(d.headerLeague(), "Office Predictor");
-  for (const sel of [".admin-pick-d", ".admin-live-cta", "[data-open-picker]", ".admin-deadline-d", "[data-manage-open].ghost-pill", ".kick-btn"]) {
+  for (const sel of [".lsb.lsb-set", ".lsb-edit", ".admin-pick-d", ".admin-live-cta", "[data-open-picker]", ".admin-deadline-d", "[data-manage-open].ghost-pill", ".kick-btn"]) {
     assert.equal(d.doc.querySelector(`#app ${sel}`), null, `${sel} shown to a player`);
   }
   assert.ok(d.doc.querySelector("[data-create-own]"), "anyone can still start their own league");
@@ -95,7 +92,7 @@ test("F2/F3 · picker as live (tap, 🎲 Surprise me, Use all N, publish confirm
   const s = await server({ leagues: [{ code: "AAAAAA", name: "Sports Media Prem", competitions: ["PL"], members: people("Taff", "Kav", "Duey") }] });
   const d = await bootDevice(s, { storage: device(["AAAAAA"]) });
   await d.tap('.bottom-nav button[data-view="league"]');
-  await d.tap(".admin-pick-d");
+  await d.tap(".lsb.lsb-set");
   assert.ok(d.doc.querySelector("[data-picker-surprise]").textContent.includes("Surprise me"));
   assert.equal(d.doc.querySelector("[data-picker-all]").textContent, "Use all 6 this week");
   await d.tap("[data-picker-surprise]");
@@ -123,8 +120,10 @@ test("F2/F3 · picker as live (tap, 🎲 Surprise me, Use all N, publish confirm
   await d.tap("#tabHead [data-whos-back]");
   assert.ok(d.doc.querySelector(".admin-live-d2"), "back returns to the live screen");
   await d.tap("[data-admin-live-close]");
-  assert.equal(d.doc.querySelector(".admin-live-cta .cta-d-main").textContent, "Matchweek 23 is live ›");
-  assert.equal(d.doc.querySelector(".admin-live-cta .cta-d-sub"), null, "build 41 · 10: one line");
+  // v1.12.1 build 69 · B: back on League, the shared bar — picks owed — with the admin's Edit link.
+  assert.equal(d.doc.querySelector(".lsb.lsb-picks .lsb-main").textContent, "Make your picks ›");
+  assert.equal(d.doc.querySelector(".lsb.lsb-picks .lsb-sub").textContent, "Matchweek 23 · 0 of 4 picked");
+  assert.match(d.doc.querySelector(".lsb-edit").textContent, /^Edit Matchweek 23's games · until (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d\d:\d\d$/);
   // The server holds the admin's four.
   assert.equal(JSON.parse(s.kv.store.get("custom_slate:AAAAAA:23")).fixtureIds.length, 4);
   d.close();
@@ -135,7 +134,9 @@ test("F3 · a round Prem Oracle picked says '🎲 Picked by Prem Oracle this wee
     slate: { code: "AAAAAA", n: 3, auto: true } });
   const d = await bootDevice(s, { storage: device(["AAAAAA"]) });
   await d.tap('.bottom-nav button[data-view="league"]');
-  await d.tap("[data-admin-live]");
+  // v1.12.1 build 69 · B: League's bar opens My Picks now; the live screen is opened directly here.
+  d.win.eval(`adminLiveOpen = { code: "AAAAAA", period: "23" }; render();`);
+  await d.settle();
   assert.equal(d.doc.querySelector(".live-auto").textContent, "🎲 Picked by Prem Oracle this week");
   assert.equal(d.doc.querySelectorAll(".live-game").length, 3);
   d.close();
@@ -165,7 +166,7 @@ test("F5 · a player who runs nothing creates a league: 2 steps, the recovery po
   const s = await server({ leagues: [{ code: "AAAAAA", name: "Sports Media Prem", competitions: ["PL"], members: [{ uid: "m1", nick: "Kav", since: 1 }, { uid: "me", nick: "Taff", since: 2 }] }] });
   const d = await bootDevice(s, { storage: device(["AAAAAA"]) });
   await d.tap('.bottom-nav button[data-view="league"]');
-  assert.equal(d.doc.querySelector(".admin-pick-d"), null, "not an admin yet");
+  assert.equal(d.doc.querySelector(".lsb.lsb-set"), null, "not an admin yet");
   await d.tap("[data-create-own]");
   await d.tap("[data-wizard-open]");
   d.doc.querySelector("[data-wizard-name]").value = "Barasti Prem";
@@ -201,7 +202,7 @@ test("F6 · the admin leaves: the longest-standing member runs it, and sees the 
   const s = await server({ leagues: [{ code: "AAAAAA", name: "Sports Media Prem", competitions: ["PL"], members }] });
   const before = await bootDevice(s, { storage: device(["AAAAAA"]) });
   await before.tap('.bottom-nav button[data-view="league"]');
-  assert.equal(before.doc.querySelector(".admin-pick-d"), null, "a player before the handover");
+  assert.equal(before.doc.querySelector(".lsb.lsb-set"), null, "a player before the handover");
   const stored = before.storage();
   before.close();
   const left = await s.post("/league/leave", { uid: "m1", code: "AAAAAA" });
@@ -209,12 +210,12 @@ test("F6 · the admin leaves: the longest-standing member runs it, and sees the 
   assert.equal(JSON.parse(s.kv.store.get("league:AAAAAA")).owner, "me", "slice B rule: the longest-standing member who stays");
   const after = await bootDevice(s, { storage: stored });
   await after.tap('.bottom-nav button[data-view="league"]');
-  assert.equal(after.doc.querySelector(".admin-pick-d .cta-d-main").textContent, "Set your first matches");
+  assert.equal(after.doc.querySelector(".lsb.lsb-set .lsb-main").textContent, "Set Matchweek 23's games ›");   // v1.12.1 b69 · B
   assert.ok(after.doc.querySelector(".invite-row-d [data-create-own]"), "Manage leagues, through ＋ New league");
   // Duey, still a player.
   const duey = await bootDevice(s, { storage: device(["AAAAAA"], "m2", "Duey") });
   await duey.tap('.bottom-nav button[data-view="league"]');
-  assert.equal(duey.doc.querySelector(".admin-pick-d"), null);
+  assert.equal(duey.doc.querySelector(".lsb.lsb-set"), null);
   after.close(); duey.close();
 });
 

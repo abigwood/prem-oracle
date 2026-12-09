@@ -14,7 +14,7 @@ const CSS = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
 // Football's helpers darts reuses, lifted from app.js as they are.
 const APP = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 const lift = (name) => APP.match(new RegExp(`\\nfunction ${name}\\([\\s\\S]*?\\n}\\n`))[0];
-const FOOTBALL = ["movementD"].map(lift).join("\n");
+const FOOTBALL = ["movementD", "leagueStatusBarD"].map(lift).join("\n");
 const J = (x) => JSON.parse(JSON.stringify(x));
 
 // A frozen clock: Sat 12 Dec 2026, 09:00 UK — the fixtures' second day is "Tonight".
@@ -167,11 +167,11 @@ test("football's pick flow: a chip only selects; 'Lock it in' saves, returns to 
   assert.match(d.dartsPicksView(), /<span class="pk-saved" role="status" data-pick-saved[^>]*>Pick saved<\/span>/);
 });
 
-test("admin: 'Set Day N's matches' on League and My Picks alike before the cut-off; the picker is football's Set the games — all pre-ticked, 1 to all, a confirmation", () => {
+test("admin: 'Edit Day N's matches · until <cut-off>' under League's status bar before the cut-off (1.12.1 b69 · B: no big red button, on League or My Picks); the picker is football's Set the games — all pre-ticked, 1 to all, a confirmation", () => {
   const { d } = sandbox({ view: "picks" });
   seeded(d, day({ selection: null, canPublish: true }), { code: "DDDDDD", name: "Oche Club", isAdmin: true, owner: "me" });
-  const btn = /<button type="button" class="dk-admin-cta" data-darts-picker="2"><span class="dk-admin-main">Set Day 2's matches<\/span>/;
-  assert.match(d.dartsPicksView(), btn);
+  const btn = /<button type="button" class="lsb-edit is-darts" data-darts-picker="2">Edit Day 2's matches · until (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d\d:\d\d<\/button>/;
+  assert.doesNotMatch(d.dartsPicksView(), /data-darts-picker=|dk-admin-cta/);
   assert.match(d.dartsLeagueView(), btn);
   const ids = day().matches.map((m) => m.id);
   d.darts.picker = { day: 2, selection: new Set(ids), preTicked: ids, loading: false,
@@ -200,11 +200,11 @@ test("admin: 'Set Day N's matches' on League and My Picks alike before the cut-o
   // 21: once set, the admin keeps the button until the cut-off — then it goes.
   const { d: d3 } = sandbox({ view: "picks" });
   seeded(d3, day({ canSwap: true }), { code: "DDDDDD", name: "Oche Club", isAdmin: true, owner: "me" });
-  assert.match(d3.dartsPicksView(), btn);
   assert.match(d3.dartsLeagueView(), btn);
   const { d: d4 } = sandbox({ view: "picks" });
   seeded(d4, day({ canSwap: false, canPublish: false }), { code: "DDDDDD", name: "Oche Club", isAdmin: true, owner: "me" });   // the server: past the cut-off
   assert.doesNotMatch(d4.dartsPicksView(), /data-darts-picker=/);
+  assert.doesNotMatch(d4.dartsLeagueView(), /data-darts-picker=|lsb-edit/);
 });
 
 test("21 · no day notice bar for anyone: not 'Oracle set', not 'matches are set', not 'Waiting on your admin'; the day tab status stays", () => {
@@ -223,8 +223,9 @@ test("League: Day N · Tournament · Podiums · Share, 'Day N is live ›', and 
   d.darts.tableTab = "tournament";
   const html = d.dartsLeagueView();
   assert.match(html, />Day 2<.*>Tournament<.*>Podiums<.*⇧<span class="dk-share-word"> Share<\/span>/s);
-  assert.match(html, /<button type="button" class="dk-live-cta" data-darts-live="2"><span>Day 2 is live ›<\/span><\/button>/);
-  assert.ok(html.indexOf("dk-strip") < html.indexOf("dk-live-cta") && html.indexOf("dk-live-cta") < html.indexOf("dk-board"), "under the lock bar, over the table");
+  // v1.12.1 build 69 · B: football's League status bar, darts' red — 1 of 2 picked, so "Make your picks ›".
+  assert.match(html, /<button type="button" class="lsb is-darts lsb-picks" data-darts-live="2"><span class="lsb-main">Make your picks ›<\/span><span class="lsb-sub">Day 2 · 1 of 2 picked<\/span><\/button>/);
+  assert.ok(html.indexOf("dk-strip") < html.indexOf("lsb-wrap") && html.indexOf("lsb-wrap") < html.indexOf("dk-board"), "under the lock bar, over the table");
   assert.match(html, /Biggers.*▲1.*12/s);
   assert.match(html, /Adam \(you\).*▼1/s);
   assert.match(html, /<span class="invite-word">Invite · <\/span><b>DDDDDD<\/b>/);
@@ -294,7 +295,7 @@ test("day numbers: tabs 'DAY N' over 'Fri 11 Dec' over the state; the lock bar n
   assert.match(league, /<span class="round-nav-label">Day 1 · Fri 11 Dec<\/span>/);
   assert.match(league, /data-darts-step="-1" disabled/);
   assert.match(league, /data-darts-step="1" disabled/);
-  assert.match(league, /Day 1 is live ›/);
+  assert.match(league, /<span class="lsb-sub">Day 1 · 1 of 2 picked<\/span>/);   // v1.12.1 b69 · B
   assert.doesNotMatch(league, /Day 2 is live|Picks lock Sat/);
   // Days of play: the server's dayNumber, not the calendar (25 Dec is not a day).
   d.darts.summary.DDDDDD.days = [{ day: 17, dayNumber: 14, date: "2026-12-27", settled: true, published: true }];
@@ -680,6 +681,40 @@ test("1.12.1 · build 68 — Home's Darts card and the league switcher warm each
   d.dartsSheetBody("leagues");
   await new Promise((r) => setTimeout(r, 30));
   assert.equal(calls.length, n, "not again within the minute");
+});
+
+test("1.12.1 · build 69 · B — darts' League status bar, every state: picks owed → 'Make your picks ›'; all picked → OUTLINED 'Day N is live ✓' / 'change until'; under way → 'See mates' picks ›'; never 'not set'; the admin's Edit link only before the cut-off, in picks/done", () => {
+  const html = (dv, league) => { const { d } = sandbox({ view: "league" }); seeded(d, dv, league); return d.dartsLeagueView(); };
+  const admin = { code: "DDDDDD", name: "Oche Club", isAdmin: true, owner: "me" };
+  const all = { "worlds-2027-005": { a: 3, b: 0 }, "worlds-2027-009": { a: 3, b: 1 } };
+  // 2 · picks owed (the server: still before the cut-off).
+  let h = html(day({ canSwap: true }), admin);
+  assert.match(h, /class="lsb is-darts lsb-picks" data-darts-live="2"><span class="lsb-main">Make your picks ›<\/span><span class="lsb-sub">Day 2 · 1 of 2 picked<\/span>/);
+  assert.match(h, /class="lsb-edit is-darts" data-darts-picker="2">Edit Day 2's matches · until /);
+  // 3 · all picked, nothing locked: outlined, "change until" the next session's lock.
+  h = html(day({ myPicks: all, canSwap: true }), admin);
+  assert.match(h, /class="lsb is-darts lsb-done" data-darts-live="2" aria-label="Day 2 is live\. All 2 picked\. Open My Picks"><span class="lsb-main">Day 2 is live ✓<\/span><span class="lsb-sub">All 2 picked · change until (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d\d:\d\d<\/span>/);
+  assert.match(h, /lsb-edit/);
+  // …a member: no Edit link.
+  assert.doesNotMatch(html(day({ myPicks: all }), undefined), /lsb-edit/);
+  // …past the cut-off (the server says so): no Edit link.
+  assert.doesNotMatch(html(day({ myPicks: all, canSwap: false, canPublish: false }), admin), /lsb-edit/);
+  // 4 · under way (a session locked), nothing owed: "See mates' picks ›", no Edit.
+  const lockedA = day().sessions.map((x, i) => (i === 0 ? { ...x, locked: true } : x));
+  const matches = day().matches.map((m, i) => (i === 0 ? { ...m, locked: true } : m));
+  h = html(day({ sessions: lockedA, matches, myPicks: all, canSwap: true }), admin);
+  assert.match(h, /class="lsb is-darts lsb-mates" data-darts-live="2"><span class="lsb-main">See mates' picks ›<\/span><span class="lsb-sub">Day 2 · as it stands<\/span>/);
+  assert.doesNotMatch(h, /lsb-edit/);
+  // …but a pick still owed on the open session outranks it.
+  h = html(day({ sessions: lockedA, matches, myPicks: { "worlds-2027-005": { a: 3, b: 0 } } }), admin);
+  assert.match(h, /lsb-picks/);
+  // Never "not set" / "Waiting for" in darts; no old bars.
+  for (const x of [html(day({ selection: null }), undefined), html(day({ selection: null }), admin)]) assert.doesNotMatch(x, /lsb-set|lsb-wait|Waiting for|dk-admin-cta|dk-live-cta/);
+  // The same component as football's (leagueStatusBarD), darts' colours.
+  const tail = CSS.slice(CSS.indexOf("v1.12.1 build 69 (Adam, 9 Dec)"));
+  assert.match(tail, /\.lsb\.is-darts \{ background: #E2231A; color: #fff; border-bottom-color: #A3140F; \}/);
+  assert.match(tail, /\.lsb\.is-football \{ background: #2EE07F;/);
+  assert.match(tail, /\.lsb\.lsb-done\.is-darts \{ border-color: #E2231A; color: #E2231A; \}/);
 });
 
 test("23 · a saved pick never vanishes on a stale read (KV lag), and a failed save says 'Couldn't save your pick, try again' and never looks saved", async () => {

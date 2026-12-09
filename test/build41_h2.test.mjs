@@ -238,10 +238,11 @@ test("build 41 · 11: during the week the bar is ONE line — the big place, the
   // Build 55: no your-week bar on League; your place is your highlighted row.
   assert.equal(d.doc.querySelector("[data-week-bar]"), null);
   assert.ok(d.doc.querySelector(".tr-d.is-you"));
-  const mates = d.doc.querySelector(".mates-cta-d");
-  assert.ok(mates.classList.contains("cta-one"));
-  assert.equal(mates.querySelector(".cta-d-sub"), null);
-  assert.match(rule(".cta-d.cta-one.mates-cta-d"), /min-height: 2\.5rem;/);
+  // v1.12.1 build 69 · B: the shared status bar — under way, nothing owed: "See mates' picks ›".
+  const mates = d.doc.querySelector(".lsb.lsb-mates");
+  assert.equal(mates.querySelector(".lsb-main").textContent, "See mates' picks ›");
+  assert.equal(mates.querySelector(".lsb-sub").textContent, "Matchweek 23 · as it stands");
+  assert.ok(mates.dataset.seeMates);
   d.close();
 });
 
@@ -264,21 +265,21 @@ test("build 41 · 9: before the round, 'YOUR WEEK · N of M picked …… Season
   assert.doesNotMatch(text(d.doc.querySelector(".league-d")), /YOUR WEEK|Season \d/);
   assert.match(rule(".board-pill"), /min-height: 26px; padding: 3px 10px;/);
   assert.match(rule(".tr-d"), /padding-top: 6px; padding-bottom: 6px;/);
-  // "Pick N more games" still shows, kept compact (one line, 44px).
-  const owed = d.doc.querySelector(".cta-d.is-owed");
-  assert.equal(owed.querySelector(".cta-d-main").textContent, "Pick 1 more game");
-  assert.match(rule(".cta-d.cta-one"), /flex-direction: row;[^}]*min-height: 2\.75rem;[^}]*border-radius: 12px;/);
-  assert.match(rule(".cta-d.cta-one .cta-d-main"), /font-size: 1rem;/);
-  // The invite row is the table's last row, for every player.
-  const body = d.doc.querySelector(".board-body");
-  assert.equal(body.lastElementChild.className, "invite-row-d");
+  // v1.12.1 build 69 · B: picks owed — "Make your picks ›" / "Matchweek 24 · 1 of 2 picked".
+  const owed = d.doc.querySelector(".lsb.lsb-picks");
+  assert.equal(owed.querySelector(".lsb-main").textContent, "Make your picks ›");
+  assert.equal(owed.querySelector(".lsb-sub").textContent, "Matchweek 24 · 1 of 2 picked");
+  assert.equal(d.doc.querySelector(".cta-d.is-owed"), null);
+  // v1.12.1 build 69 · A: the invite row is the CARD's last row, outside the rows' scroller.
+  assert.equal(d.doc.querySelector(".board-d").lastElementChild.className, "invite-row-d");
+  assert.equal(d.doc.querySelector(".board-body .invite-row-d"), null);
   assert.equal(d.doc.body.textContent.includes("Scroll for all"), false);
   d.close();
 });
 
 // --- 10 · the admin's button: three states, one style ------------------------------------
 
-test("build 41 · 10: 'Set matches for Matchweek 24' (a league that has played) · 'Set your first matches' (a new one) — one line, the deadline line kept", async () => {
+test("build 41 · 10 → 1.12.1 b69 · B: not set — the admin's 'Set Matchweek 24's games ›' (new league too); a member's grey 'Waiting for <admin> to set Matchweek 24'", async () => {
   const s = await windows({ stage: 3, owner: "me" });
   const md24 = [fx("PL", 24, 1, at(60)), fx("PL", 24, 2, at(62))];
   // Matchweek 23 settled; 24 is on, not yet set.
@@ -290,22 +291,30 @@ test("build 41 · 10: 'Set matches for Matchweek 24' (a league that has played) 
   s2.kv.store.set("custom_slate:AAAAAA:23", slate("23", s.md23, "me"));
   await s2.loop(Date.now());
   const d = await league(s2);
-  const cta = d.doc.querySelector(".admin-pick-d");
-  // Build 55/58: "Set the games for Matchweek 24 · <days>".
-  assert.match(text(cta), /^Set the games for Matchweek 24 · \d{1,2}(–\d{1,2})? [A-Z][a-z]{2}$/);
-  assert.ok(cta.classList.contains("cta-one"));
-  assert.equal(cta.querySelector(".cta-d-sub"), null);
-  assert.match(d.doc.querySelector(".admin-deadline-d").textContent, /^Not picked by .+\? We'll pick a random 2 for you\.$/);
+  // v1.12.1 build 69 · B: not set — the admin's solid "Set Matchweek 24's games ›" + "Admin · before <deadline>".
+  const cta = d.doc.querySelector(".lsb.lsb-set");
+  assert.equal(cta.querySelector(".lsb-main").textContent, "Set Matchweek 24's games ›");
+  assert.match(cta.querySelector(".lsb-sub").textContent, /^Admin · before (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d\d:\d\d$/);
+  assert.equal(cta.dataset.openPicker, "24");
+  assert.equal(d.doc.querySelector(".admin-deadline-d"), null);
   d.close();
-  // A league that has never published a round.
+  // A league that has never published a round: the same bar.
   s2.kv.store.delete("custom_slate:AAAAAA:23");
   const fresh = await league(s2);
-  assert.equal(text(fresh.doc.querySelector(".admin-pick-d")), "Set your first matches");
+  assert.equal(fresh.doc.querySelector(".lsb.lsb-set .lsb-main").textContent, "Set Matchweek 24's games ›");
   fresh.close();
+  // A member of a league whose week isn't set: grey "Waiting for <admin> to set Matchweek 24" (not a button).
+  const l2 = JSON.parse(s2.kv.store.get("league:AAAAAA"));
+  s2.kv.store.set("league:AAAAAA", JSON.stringify({ ...l2, owner: "m1" }));
+  const member = await league(s2);
+  const wait = member.doc.querySelector(".lsb.lsb-wait");
+  assert.equal(wait.tagName, "DIV");
+  assert.equal(wait.textContent, "Waiting for Biggers to set Matchweek 24");
+  member.close();
   assert.doesNotMatch(sourceOf("adminRoundCta"), /usually pick/);
 });
 
-test("build 41 · 10: 'Matchweek 23 is live ›' for the admin; '2 of 2 picked ✓' for a player — one line each, the same 44px style", async () => {
+test("build 41 · 10 → 1.12.1 b69 · B: open and all picked — 'Matchweek 23 is live ✓' outlined for all; the admin's Edit link; a tap opens My Picks", async () => {
   const md23 = [fx("PL", 23, 1, at(30)), fx("PL", 23, 2, at(32))];
   const mk = async (owner) => {
     const s = world({ fixtures: md23, cutoff: null, leagues: [{ code: "AAAAAA", competitions: ["PL"], members: people() }] });
@@ -317,19 +326,23 @@ test("build 41 · 10: 'Matchweek 23 is live ›' for the admin; '2 of 2 picked �
     for (const f of md23) s.kv.store.set(`picks:${f.id}`, JSON.stringify({ me: { p1: 1, p2: 1, ts: Date.now() - HOUR } }));
     return s;
   };
+  // v1.12.1 build 69 · B: open, all picked — the OUTLINED "Matchweek 23 is live ✓", for everyone;
+  // the admin alone gets "Edit Matchweek 23's games · until <first kick-off>" under it.
   const admin = await league(await mk("me"));
-  const liveBtn = admin.doc.querySelector(".admin-live-cta");
-  assert.equal(text(liveBtn), "Matchweek 23 is live ›");
-  assert.ok(liveBtn.classList.contains("cta-one"));
-  assert.equal(admin.doc.querySelector(".player-done-d"), null);
+  const liveBtn = admin.doc.querySelector(".lsb.lsb-done");
+  assert.equal(liveBtn.querySelector(".lsb-main").textContent, "Matchweek 23 is live ✓");
+  assert.match(liveBtn.querySelector(".lsb-sub").textContent, /^All 2 picked · change until (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d\d:\d\d$/);
+  const edit = admin.doc.querySelector(".lsb-edit");
+  assert.match(edit.textContent, /^Edit Matchweek 23's games · until (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d\d:\d\d$/);
+  assert.equal(edit.dataset.openPicker, "23");
+  assert.equal(edit.dataset.amend, "1");
   admin.close();
   const player = await league(await mk("m1"));
-  const doneBtn = player.doc.querySelector(".player-done-d");
-  assert.equal(text(doneBtn), "2 of 2 picked ✓");
-  assert.ok(doneBtn.classList.contains("cta-one"));
-  assert.equal(doneBtn.getAttribute("aria-label"), "2 of 2 picked. Open My Picks");
-  assert.equal(player.doc.querySelector(".is-owed"), null);
-  await player.tap(".player-done-d");
+  const doneBtn = player.doc.querySelector(".lsb.lsb-done");
+  assert.equal(doneBtn.querySelector(".lsb-main").textContent, "Matchweek 23 is live ✓");
+  assert.equal(doneBtn.getAttribute("aria-label"), "Matchweek 23 is live. All 2 picked. Open My Picks");
+  assert.equal(player.doc.querySelector(".lsb-edit"), null, "members never see Edit");
+  await player.tap(".lsb.lsb-done");
   assert.equal(player.activeTab(), "picks");
   player.close();
 });

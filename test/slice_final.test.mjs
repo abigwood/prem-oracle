@@ -35,7 +35,9 @@ async function adminServer() {
   s.md23 = md23;
   return s;
 }
-const deadlineLine = (d) => d.doc.querySelector(".admin-deadline-d").textContent;
+// v1.12.1 build 69 · B: the League's deadline is the status bar's subline ("Admin · before <deadline>");
+// the old "Not picked by …? We'll pick a random N / publish your saved draft" line is gone.
+const deadlineLine = (d) => d.doc.querySelector(".lsb.lsb-set .lsb-sub").textContent;
 
 // --- 2 · the admin's deadline line --------------------------------------------------------
 
@@ -48,8 +50,7 @@ test("final · admin with a saved, unpublished draft: 'Not published by <deadlin
   await d.tap('.bottom-nav button[data-view="league"]');
   await d.settle(); await sleep(20); await d.settle();
   const deadline = Date.parse(s.md23[0].startAt) - 24 * HOUR;
-  assert.equal(deadlineLine(d), `Not published by ${ukDayTime(deadline)}? We'll publish your saved draft.`);
-  assert.doesNotMatch(deadlineLine(d), /random/);
+  assert.equal(deadlineLine(d), `Admin · before ${ukDayTime(deadline)}`);
   d.close();
   // What the line promises is what happens: the draft goes out, not the dice.
   await s.loop(deadline + 60e3);
@@ -65,7 +66,7 @@ test("final · no draft (or a dead one): the random-N line, as before", async ()
   await d.tap('.bottom-nav button[data-view="league"]');
   await d.settle();
   const deadline = Date.parse(s.md23[0].startAt) - 24 * HOUR;
-  assert.equal(deadlineLine(d), `Not picked by ${ukDayTime(deadline)}? We'll pick a random 6 for you.`);
+  assert.equal(deadlineLine(d), `Admin · before ${ukDayTime(deadline)}`);
   d.close();
   // The pure rule: an empty draft, or one whose games have all left the pool, is not "your saved draft".
   const b = load(["adminSavedDraft"], { cachedRoundState: () => null });

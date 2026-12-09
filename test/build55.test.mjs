@@ -125,11 +125,10 @@ test("55 · 1–3: admin, week not set — League and My Picks carry the same gr
   const d = await bootDevice(s, { storage: DEVICE });
   await d.tap('.bottom-nav button[data-view="league"]');
   await d.settle();
-  const league = d.doc.querySelector(".league-d .pick-games-d");
+  // v1.12.1 build 69 · B: League's is the shared status bar — "Set Matchweek 24's games ›".
+  const league = d.doc.querySelector(".league-d .lsb.lsb-set");
   assert.ok(league, "League's button");
-  assert.match(text(league), /^Set the games for Matchweek 24 · \d/);
-  assert.ok(league.classList.contains("cta-d") && league.classList.contains("cta-one"));
-  assert.match(d.doc.querySelector(".admin-deadline-d").textContent, /^Not picked by .+\? We'll pick a random \d+ for you\.$/);
+  assert.equal(league.querySelector(".lsb-main").textContent, "Set Matchweek 24's games ›");
   assert.equal(d.doc.querySelector("[data-week-bar]"), null, "no purple bar");
   const dest = league.dataset.openPicker;
   await d.tap('.bottom-nav button[data-view="picks"]');
@@ -137,8 +136,8 @@ test("55 · 1–3: admin, week not set — League and My Picks carry the same gr
   // My Picks' card — here above last week's results: the same button, the same door.
   const mine = d.doc.querySelector(".slate-notice-host .pick-games-d");
   assert.ok(mine, "My Picks' button");
-  assert.equal(text(mine), text(league));
-  assert.equal(mine.className, league.className);
+  // …My Picks keeps its own (football's My Picks is unchanged); both open the same picker.
+  assert.match(text(mine), /^Set the games for Matchweek 24 · \d/);
   assert.equal(mine.dataset.openPicker, dest);
   assert.match(text(d.doc.querySelector(".slate-notice-host")), /^(Set this week's fixtures for |Matchweek 24 is open — set your fixtures)/);
   assert.ok(d.doc.querySelector("[data-your-results]"), "Your results stay");

@@ -1,6 +1,6 @@
 const SEASON_START = new Date("2026-08-21T20:00:00+01:00");
 const SEASON_START_DATE = "2026-08-21";
-const APP_BUILD = "20261209c";
+const APP_BUILD = "20261209d";
 // v1.10: the marketing version this build reports to the worker. The worker is
 // shared with 1.9 apps, which report none; every v1.10 alert (the 1-hour lock,
 // Round complete, the admin reminder) and the per-type alert preferences go
@@ -10759,7 +10759,6 @@ function leagueSliceD(state) {
   // Build 55: no your-week bar on League in any state — your place is your
   // highlighted row in the table. (My Picks' YOUR WEEK strip is separate.)
   // v1.10 P2: once the round has kicked off, mates' picks are a tap away.
-  const matesBtn = live ? matesPicksButtonD(state, current) : "";
   const pill = (key, text) => `<button type="button" class="board-pill${leagueBoard === key ? " is-on" : ""}" data-board="${key}" aria-pressed="${leagueBoard === key}">${text}</button>`;
   const roundLabel = period == null ? "" : `${roundNameD(state, period)} · ${isCurrent ? (started ? (roundSettled(round) ? "settled" : "as it stands") : `this ${unit.toLowerCase()}`) : "settled"}`;
   const canPrev = period != null && previousPeriod(period, state) != null;
@@ -10783,15 +10782,15 @@ function leagueSliceD(state) {
     ? `<div class="past-week-links"><button type="button" class="podium-link-d is-board" data-round-complete="${escapeHTML(String(period))}" aria-label="${escapeHTML(`${roundNameD(state, period).split(" · ")[0]} podium`)}"><span aria-hidden="true">🏆 ${escapeHTML(shortName)} podium ›</span></button><button type="button" class="week-games-link" data-week-games="${escapeHTML(String(period))}" aria-label="${escapeHTML(`${roundNameD(state, period).split(" · ")[0]} games: everyone's picks and points`)}"><span aria-hidden="true">${escapeHTML(shortName)} games ›</span></button></div>` : "";
   // v1.10 F: the admin's round, as one big door — "Pick games for Week 14"
   // (with when Prem Oracle picks instead), or "Week 14 is live ›".
-  const adminCta = isAdmin ? adminRoundCta(state, live) : playerRoundCta(state, { ids, made, live });
+  // v1.12.1 build 69 · B: one status bar (it replaces "Set the games", "Week N is live ›",
+  // "N of N picked ✓", "Pick N more games" and "See mates' picks ›" here).
+  const statusBar = leagueStatusBarD(footballStatusModel(state, { ids, made, isAdmin }));
   // v1.10 F: a league of one — say so, and offer the invite.
   const lonely = memberCountOf(state) <= 1 && leagueBoard !== "cabinet"
     ? `<button type="button" class="lonely-d" data-share-league="${escapeHTML(code)}">Just you so far · invite mates ›</button>${cabinetEmptyD(state)}` : "";
   return `${lockBarD(next, { whosFrom: "league", code })}
     <div class="league-d">
-      ${adminCta}
-      ${missingCta(state)}
-      ${matesBtn}
+      ${statusBar}
       ${isAdmin ? adminRoundControls(state) : ""}
       <div class="board-d">
         <div class="board-pills">${pill("week", isSlotKey(current) ? "This round" : "This week")}${pill("season", "Season")}${pill("cabinet", '<span class="pill-cup">🏆</span> Cabinet')}
@@ -10800,8 +10799,8 @@ function leagueSliceD(state) {
         <div class="board-body">${body}
         ${lonely}
         ${leagueBoard !== "cabinet" && pendingWeek ? `<p class="board-note tr-pending">Table starts at the first full time.</p>` : ""}
-        ${podiumLink}
-        <div class="invite-row-d"><button type="button" class="invite-pill-d" data-share-league="${escapeHTML(code)}" data-invite-copy="${escapeHTML(code)}" aria-label="${escapeHTML(`Invite mates to ${state.name || "this league"}. Code ${String(code ?? "").split("").join(" ")}. Touch and hold to copy the code`)}"><span class="invite-pill-icon" aria-hidden="true">⇧</span><span aria-hidden="true"><span class="invite-word">Invite · </span><b>${escapeHTML(code)}</b></span></button><button type="button" class="ghost-pill foot-pill" data-manage-settings aria-label="Manage leagues">⚙ Manage</button><button type="button" class="ghost-pill foot-pill" data-create-own aria-label="New league">＋ New</button></div></div>
+        ${podiumLink}</div>
+        <div class="invite-row-d"><button type="button" class="invite-pill-d" data-share-league="${escapeHTML(code)}" data-invite-copy="${escapeHTML(code)}" aria-label="${escapeHTML(`Invite mates to ${state.name || "this league"}. Code ${String(code ?? "").split("").join(" ")}. Touch and hold to copy the code`)}"><span class="invite-pill-icon" aria-hidden="true">⇧</span><span aria-hidden="true"><span class="invite-word">Invite · </span><b>${escapeHTML(code)}</b></span></button><button type="button" class="ghost-pill foot-pill" data-manage-settings aria-label="Manage leagues">⚙ Manage</button><button type="button" class="ghost-pill foot-pill" data-create-own aria-label="New league">＋ New</button></div>
       </div>
     </div>`;
 }
@@ -10935,6 +10934,81 @@ function adminSavedDraft(state, period, pool) {
 }
 
 /** The admin's door on the League tab: pick the games, or the round is live. */
+/**
+ * v1.12.1 build 69 · B: ONE League status bar, football and darts — the same
+ * component and the same states; only the colours and the nouns differ
+ * (football "Week N's games", darts "Day N's matches"). By priority:
+ *   set    not set yet (football only): the admin's solid "Set Week N's games ›"
+ *   wait   …for a member: grey "Waiting for <admin> to set Week N" (not a button)
+ *   picks  open, your picks missing: solid "Make your picks ›" → My Picks
+ *   done   open, all picked: OUTLINED "Week N is live ✓" → My Picks
+ *   mates  under way (locked / in play), nothing owed: solid "See mates' picks ›"
+ * and, for the admin in picks / done until the cut-off, a small "Edit … · until"
+ * link under the bar to the picker. `m` = { sport, kind, main, sub, attrs, aria, edit }.
+ */
+function leagueStatusBarD(m) {
+  if (!m) return "";
+  const cls = `lsb is-${m.sport} lsb-${m.kind}`;
+  const inner = `<span class="lsb-main">${escapeHTML(m.main)}</span>${m.sub ? `<span class="lsb-sub">${escapeHTML(m.sub)}</span>` : ""}`;
+  const bar = m.kind === "wait"
+    ? `<div class="${cls}" role="status">${inner}</div>`
+    : `<button type="button" class="${cls}" ${m.attrs}${m.aria ? ` aria-label="${escapeHTML(m.aria)}"` : ""}>${inner}</button>`;
+  const edit = m.edit ? `<button type="button" class="lsb-edit is-${m.sport}" ${m.edit.attrs}>${escapeHTML(m.edit.label)}</button>` : "";
+  return `<div class="lsb-wrap">${bar}${edit}</div>`;
+}
+
+/** Football's model for the League status bar (leagueStatusBarD). */
+function footballStatusModel(state, { ids, made, isAdmin }) {
+  const period = state.currentPeriod;
+  if (period == null) return null;
+  const name = roundNameD(state, period).split(" · ")[0];
+  const p = escapeHTML(String(period));
+  const slate = state.currentSlate;
+  if (!slate) {
+    if (isAdmin) {
+      const m = adminPickModel(state, period);
+      if (!m) return null;
+      // "before" the real deadline: when Prem Oracle sets them instead (a day before the first kick-off).
+      return { sport: "football", kind: "set", main: `Set ${name}'s games ›`, sub: `Admin · before ${dayTime(m.deadline)}`, attrs: `data-open-picker="${p}"` };
+    }
+    const admin = (state.table || []).find((r) => r.uid === state.owner)?.nick || "your admin";
+    return { sport: "football", kind: "wait", main: `Waiting for ${admin} to set ${name}` };
+  }
+  if (!ids.length) return null;
+  const now = Date.now();
+  const games = ids.map((id) => fixtureById(id)).filter(Boolean);
+  const starts = games.map((f) => Date.parse(f.startAt)).filter(Number.isFinite);
+  const missing = games.filter((f) => !picks[f.id] && !(Date.parse(f.startAt) <= now));
+  const kicked = starts.filter((t) => t <= now);
+  const firstKick = starts.length ? Math.min(...starts) : null;
+  // The admin may change the games until the first kick-off (the live view's rule).
+  const edit = isAdmin && !slateLocked(slate) && firstKick != null && firstKick > now
+    ? { label: `Edit ${name}'s games · until ${dayTime(firstKick)}`, attrs: `data-open-picker="${p}" data-amend="1"` } : null;
+  if (missing.length) {
+    return { sport: "football", kind: "picks", main: "Make your picks ›", sub: `${name} · ${made} of ${ids.length} picked`, attrs: `data-pick-more="${p}"`, edit };
+  }
+  // This week's done, but another open round (a midweek one) still owes picks: that round.
+  const owed = typeof unpickedFor === "function" ? unpickedFor(state.code) : [];
+  if (owed.length) {
+    const first = nextLockOf(owed) || owed[0];
+    const other = state.mixed ? mixedPeriodOf(first) : first?.matchday == null ? null : String(first.matchday);
+    if (other != null && String(other) !== String(period)) {
+      const oIds = lineupIdsFor(state, other);
+      const oName = roundNameD(state, other).split(" · ")[0];
+      return { sport: "football", kind: "picks", main: "Make your picks ›", sub: `${oName} · ${oIds.filter((id) => picks[id]).length} of ${oIds.length || owed.length} picked`,
+        attrs: `data-pick-more="${escapeHTML(String(other))}"`, edit };
+    }
+  }
+  if (kicked.length) {
+    const t = Math.max(...kicked);
+    prefetchReveal(t);   // build 44 · 26: the tap finds it already here
+    return { sport: "football", kind: "mates", main: "See mates' picks ›", sub: `${name} · as it stands`, attrs: `data-see-mates="${t}"` };
+  }
+  const next = games.map((f) => Date.parse(f.startAt)).filter((t) => t > now).sort((a, b) => a - b)[0];
+  return { sport: "football", kind: "done", main: `${name} is live ✓`, sub: `All ${ids.length} picked${next ? ` · change until ${dayTime(next)}` : ""}`,
+    attrs: `data-pick-more="${p}"`, aria: `${name} is live. All ${ids.length} picked. Open My Picks`, edit };
+}
+
 function adminRoundCta(state, live) {
   const period = state.currentPeriod;
   if (period == null || live) return "";

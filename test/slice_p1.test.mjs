@@ -38,21 +38,18 @@ const ADMIN = { prem_oracle_uid: "me", prem_oracle_name: "Taff", prem_oracle_lea
   prem_oracle_active_league: "AAAAAA", "prem_oracle_recovery_ack:me": "1" };
 
 for (const [label, count, pool, n] of [["last week 4, the league plays 6", 6, 6, 6], ["the league plays 8, only 5 games on", 8, 5, 5]]) {
-  test(`P1 · admin count: the line, the picker and the worker's fallback all say ${n}; the button is one line (${label})`, async () => {
+  test(`P1 · admin count: the picker and the worker's fallback both say ${n}; League's bar opens the picker (${label})`, async () => {
     const s = await adminServer({ count, pool });
     const d = await bootDevice(s, { storage: ADMIN });
     await d.tap('.bottom-nav button[data-view="league"]');
-    const cta = d.doc.querySelector(".admin-pick-d");
+    // v1.12.1 build 69 · B: the door is the shared status bar, "Set Matchweek 23's games ›"
+    // (the old "We'll pick a random N" line is gone; the picker and the worker still agree).
+    const cta = d.doc.querySelector(".lsb.lsb-set");
     assert.ok(cta, "the admin's door");
-    // Build 41 · 10: the button is one line, "Set matches for Matchweek 23" (this
-    // league has played before); the count lives in the line under it alone.
-    // Build 55/58: "Set the games for Matchweek 23 · <days>".
-    assert.match(cta.querySelector(".cta-d-main").textContent, /^Set the games for Matchweek 23 · \d/);
+    assert.equal(cta.querySelector(".lsb-main").textContent, "Set Matchweek 23's games ›");
     assert.doesNotMatch(cta.textContent, /usually/);
-    const random = Number(/We'll pick a random (\d+) for you\.$/.exec(d.doc.querySelector(".admin-deadline-d").textContent)?.[1]);
-    assert.equal(random, n, "the line");
     // The picker opens on the same number (last week's 4 no longer leaks in).
-    await d.tap(".admin-pick-d");
+    await d.tap(".lsb.lsb-set");
     const note = d.doc.querySelector(".picker-overlay").textContent;
     if (count <= pool) assert.match(note, new RegExp(`Your league usually plays ${n} fixtures`));
     else assert.match(note, new RegExp(`Only ${n} fixtures on this week — fewer than your usual ${count}\\.`));

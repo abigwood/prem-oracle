@@ -65,6 +65,43 @@ export function nameKey(name) {
   return s.normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/\s*\([^)]*\)\s*$/, "").replace(/[^a-z0-9' -]/g, "").replace(/\s+/g, " ").trim();
 }
 
+/**
+ * 1.12.2 · A2: a looser key for matching a country to a name. Accents fold to
+ * their base letter (Östlund → ostlund, where nameKey gives oestlund) and every
+ * other character goes (O’Connor and O'Connor meet), so the participants list
+ * and the Schedule agree however each spells a name.
+ */
+export function looseKey(name) {
+  return String(name || "").replace(/&nbsp;/g, " ").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/ł/g, "l").replace(/ø/g, "o").replace(/đ/g, "d").replace(/ß/g, "ss")
+    .replace(/\s*\([^)]*\)\s*$/, "").replace(/[^a-z0-9]/g, "");
+}
+
+/**
+ * 1.12.2 · A2: each player's country code as the page gives it — the
+ * participants' {{flagathlete|[[Name]]|ENG}} and any {{PDCFlag|txt=Name|flag=ENG}}
+ * — keyed by looseKey(name). A name listed with two different codes is left out
+ * (no flag rather than a wrong one).
+ */
+export function parseCountries(raw) {
+  const w = stripComments(raw);
+  const seen = new Map();
+  const add = (name, code) => {
+    const k = looseKey(name);
+    if (!k || !/^[A-Z]{3}$/.test(code)) return;
+    seen.set(k, seen.has(k) && seen.get(k) !== code ? null : code);
+  };
+  for (const [, cell, code] of w.matchAll(/\{\{flagathlete\|([^|}]*(?:\[\[[^\]]*\]\][^|}]*)?)\|([A-Z]{3})(?:\|[^}]*)?\}\}/g)) {
+    const link = LINK.exec(cell);
+    add(link ? (link[2] || link[1]) : cell.replace(BOLD, ""), code);
+  }
+  for (const [, body] of w.matchAll(/\{\{PDCFlag\|([^}]*)\}\}/g)) {
+    const txt = /(?:^|\|)txt=([^|]+)/.exec(body), flag = /(?:^|\|)flag=([A-Z]{3})(?:\||$)/.exec(body);
+    if (txt && flag) add(txt[1].trim(), flag[1]);
+  }
+  return Object.fromEntries([...seen].filter(([, c]) => c));
+}
+
 const num = (s) => { const d = String(s || "").replace(/\D/g, ""); return d ? Number(d) : null; };
 
 /** A bracket column's round from its label ("First round" … "Final"). */

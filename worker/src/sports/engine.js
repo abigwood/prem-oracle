@@ -367,9 +367,11 @@ const loadLeague = (S, env, code) => (code ? getJ(env, keysFor(S).league(code)) 
 const isMember = async (env, deps, code, uid) => !!uid && !!(await env.KV.get(deps.leagueMemberKey(code, uid)));
 
 /** A day's settled state for the summary: settled, and provisional while any of its results is. */
-async function settledFlags(env, key) {
+async function settledFlags(env, key, uid = null) {
   const d = await getJ(env, key);
-  return { settled: !!d, ...(d?.provisional ? { provisional: true } : {}) };
+  // 1.12.2 · A1: the asker's own points for a settled day (additive), for the day cards.
+  const mine = uid && d?.points && Number.isFinite(d.points[uid]) ? { myPoints: d.points[uid] } : {};
+  return { settled: !!d, ...(d?.provisional ? { provisional: true } : {}), ...mine };
 }
 
 async function leagueSummary(S, env, league, uid, deps, nowMs) {
@@ -380,7 +382,7 @@ async function leagueSummary(S, env, league, uid, deps, nowMs) {
   const days = await Promise.all(data.days.map(async (day) => {
     const ms = data.byDay.get(day);
     const lockUtc = firstLock(S, data, day);
-    const [sel, flags] = await Promise.all([getJ(env, K.sel(league.code, day)), settledFlags(env, K.day(league.code, day))]);
+    const [sel, flags] = await Promise.all([getJ(env, K.sel(league.code, day)), settledFlags(env, K.day(league.code, day), uid)]);
     return { day, dayNumber: dayNumberOf(data, day), date: ms[0].tournamentDay, rule: S.rule(ms, league), lockUtc, locked: lockUtc ? nowMs >= Date.parse(lockUtc) : false,
       published: !!sel, source: sel?.source || null, count: sel ? sel.matchIds.length : null, ...flags,
       ...(S.daySummary ? S.daySummary(groupsOf(S, data, day), nowMs) : {}) };

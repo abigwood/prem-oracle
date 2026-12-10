@@ -11530,6 +11530,8 @@ function render(options = {}) {
   // Re-centring a strip nobody rebuilt would only fight a viewer who has
   // scrolled it themselves.
   if (changed) centreWeekStrip();
+  // 1.12.2 · A1: darts' swipe-the-days row opens centred on the selected day (or where it was swiped).
+  if (changed && typeof dartsPlaceStrips === "function") dartsPlaceStrips();
   fitPickGamesButtons(app);
   if (options.anchorMatchId) {
     requestAnimationFrame(() => document.querySelector(`[data-match-card="${CSS.escape(options.anchorMatchId)}"]`)?.scrollIntoView({ block: "center" }));

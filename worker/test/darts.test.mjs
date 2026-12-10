@@ -649,3 +649,80 @@ test("1.12.1 · 3: the admin's Delete league (the engine's /darts/league/delete)
   for (const u of ["a1", "b1"]) assert.equal(((await w.get(`/darts/me?uid=${u}`)).body.leagues || []).some((l) => l.code === code), false);
   assert.equal([...w.env.KV.store.keys()].some((k) => k.includes(code) && /^darts|^dsel|^dday|day:|sel:/.test(k)), false);
 });
+
+// ─── 1.12.2 · A1 / A2: additive darts fields ──────────────────────────────────
+import { parseCountries, looseKey } from "../src/darts/parse.js";
+import { readFileSync } from "node:fs";
+import { DARTS } from "../src/darts/leagues.js";
+
+const LIVE_2027 = readFileSync(new URL("./fixtures/darts/worlds2027_2026-12-10_rev1390609022.wikitext", import.meta.url), "utf8");
+
+test("A2 · the live 2027 page: every Schedule player gets a country from the participants list (NIR as listed)", () => {
+  const p = parsePage(LIVE_2027, E27);
+  assert.deepEqual(validateParse(p, E27), []);
+  const players = new Set(p.schedule.flatMap((r) => [r.p1?.name, r.p2?.name]).filter(Boolean));
+  assert.equal(players.size, 128);
+  const missing = [...players].filter((n) => !p.countries[looseKey(n)]);
+  assert.deepEqual(missing, [], "players without a country");
+  const c = (n) => p.countries[looseKey(n)];
+  assert.equal(c("Luke Littler"), "ENG");
+  assert.equal(c("Daryl Gurney"), "NIR");          // the page says NIR; the app shows 🇬🇧
+  assert.equal(c("Anton Ostlund"), "SWE");         // the Schedule's spelling; the list has Östlund
+  assert.equal(c("William O’Connor"), "IRL");      // curly apostrophe in the Schedule
+  assert.equal(c("Kam Weng Cheng"), "MAC");
+  assert.equal(c("Max Hopp"), "GER");
+  // ...and normalise puts it on each player, additive.
+  const { matches } = normalise(p, E27, {}, {}, Date.parse("2026-12-10T12:00:00Z"));
+  const first = matches.find((m) => m.p1?.name === "Joe Cullen");
+  assert.equal(first.p1.country, "ENG");
+  assert.ok(matches.filter((m) => m.p1 && m.p2).every((m) => /^[A-Z]{3}$/.test(m.p1.country) && /^[A-Z]{3}$/.test(m.p2.country)));
+});
+
+test("A2 · parseCountries: flagathlete links and plain names, PDCFlag txt/flag, a name listed with two codes is left out", () => {
+  const w = `# {{flagathlete|[[Joe Cullen (darts player)|Joe Cullen]]|ENG}}
+# {{flagathlete|[[Anton Östlund]]|SWE}}
+# {{flagathlete|Plain Name|NED}}
+# {{flagathlete|[[Two Codes]]|ENG}}
+# {{flagathlete|[[Two Codes]]|SCO}}
+| {{PDCFlag|txt=Templ Player|flag=WAL}} <!-- {{flagathlete|[[Hidden]]|USA}} -->`;
+  const c = parseCountries(w);
+  assert.equal(c[looseKey("Joe Cullen")], "ENG");
+  assert.equal(c[looseKey("Anton Ostlund")], "SWE");
+  assert.equal(c[looseKey("Plain Name")], "NED");
+  assert.equal(c[looseKey("Templ Player")], "WAL");
+  assert.equal(c[looseKey("Two Codes")], undefined);
+  assert.equal(c[looseKey("Hidden")], undefined, "a commented-out entry");
+  assert.equal(looseKey("William O'Connor"), looseKey("William O’Connor"));
+  assert.equal(looseKey("Joe Cullen (darts player)"), looseKey("Joe Cullen"));
+});
+
+test("A2 · a parse saved before 1.12.2 (no countries) still normalises, with no country field", () => {
+  const p = parsePage(PAGE_2027, E27);
+  delete p.countries;
+  const { matches } = normalise(p, E27, {}, {}, Date.parse("2026-12-08T12:00:00Z"));
+  assert.ok(matches.length > 0);
+  assert.ok(matches.every((m) => !("country" in (m.p1 || {})) && !("country" in (m.p2 || {}))));
+});
+
+test("A1 · darts' day summary counts the matches whose draw is out (drawn); 0 means 'Draw not out'", () => {
+  const g = (ms) => ({ group: "s", lockUtc: "2099-01-01T00:00:00Z", ms });
+  const known = { p1: { name: "A" }, p2: { name: "B" } }, tbd = { p1: null, p2: null };
+  assert.equal(DARTS.daySummary([g([known, known]), g([known, tbd])], 0).drawn, 3);
+  assert.equal(DARTS.daySummary([g([tbd, tbd])], 0).drawn, 0);
+});
+
+test("A1 · the league summary gives each settled day the asker's own points (myPoints); others' never", async () => {
+  const { w, L } = await replay();
+  const s = await w.get(`/darts/league/${L.L4}?uid=${PERFECT}`);
+  assert.equal(s.status, 200);
+  const settled = s.body.days.filter((d) => d.settled);
+  assert.ok(settled.length > 0);
+  for (const d of settled) {
+    const t = await w.get(`/darts/league/${L.L4}/table?uid=${PERFECT}&day=${d.day}`);
+    assert.equal(d.myPoints, t.body.today.rows.find((r) => r.uid === PERFECT).points, `day ${d.day}`);
+  }
+  assert.ok(s.body.days.every((d) => Number.isInteger(d.drawn)));
+  // A non-member asking: no points of anyone's.
+  const outsider = await w.get(`/darts/league/${L.L4}?uid=nobody-here`);
+  assert.ok(outsider.status !== 200 || outsider.body.days.every((d) => d.myPoints === undefined));
+});

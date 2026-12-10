@@ -21,7 +21,7 @@
 //   dpoll:<ev>:<year>      { revid, lastPollAt, obs, bad, logged }      poll + hold state
 //   dovr:<ev>:<year>       { <no>: override }                           operator overrides
 //   dadmin:<ev>:<year>:<iso>                                            the override log
-import { parseSchedule, parseDraw, nameKey } from "./parse.js";
+import { parseSchedule, parseDraw, parseCountries, nameKey, looseKey } from "./parse.js";
 import { advanceLocks } from "../tennis/logic.js";
 import { sessionLock } from "./logic.js";
 import {
@@ -94,7 +94,7 @@ export function validateParse(parsed, e) {
 }
 
 export function parsePage(wikitext, e) {
-  return { schedule: parseSchedule(wikitext, e.first), draw: parseDraw(wikitext) };
+  return { schedule: parseSchedule(wikitext, e.first), draw: parseDraw(wikitext), countries: parseCountries(wikitext) };
 }
 
 // ── normalisation and the hold ───────────────────────────────────────────
@@ -108,6 +108,7 @@ const pairKey = (round, a, b) => `${round}|${[nameKey(a), nameKey(b)].sort().joi
  */
 export function normalise(parsed, e, prevObs = {}, overrides = {}, nowMs = Date.now()) {
   const { schedule, draw } = parsed;
+  const countries = parsed.countries || {};
   const drawBy = new Map();
   const seeds = new Map();
   for (const m of draw) {
@@ -131,7 +132,9 @@ export function normalise(parsed, e, prevObs = {}, overrides = {}, nowMs = Date.
       const n = name ?? p?.name;
       if (!n) return null;
       const seed = seeds.get(nameKey(n));
-      return { name: n, key: p?.target && !name ? `w:${p.target}` : `n:${nameKey(n)}`, seed: seed && /^\d+$/.test(seed) ? Number(seed) : null, qualifier: seed === "Q" };
+      // 1.12.2 · A2: the country code the page lists for the player (additive; absent when unknown).
+      const country = countries[looseKey(n)];
+      return { name: n, key: p?.target && !name ? `w:${p.target}` : `n:${nameKey(n)}`, seed: seed && /^\d+$/.test(seed) ? Number(seed) : null, qualifier: seed === "Q", ...(country ? { country } : {}) };
     };
     const p1 = player(r.p1, fx.p1), p2 = player(r.p2, fx.p2);
     // The candidate result: the Schedule's, confirmed by the Draw.

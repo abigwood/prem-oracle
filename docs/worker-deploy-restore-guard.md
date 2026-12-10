@@ -1,6 +1,7 @@
 # Worker deploy: /restore rate limits (restore guard)
 
-Status: **approved by Adam with one change (global caps never lock everyone out), which is now built and checked. NOT deployed: waiting for Adam's go.**
+Status: **DEPLOYED 10 Dec 2026, 21:18 UTC, on Adam's go, as version `51e294aa-ecb7-4063-ac3f-4227b2563469`** (main `1faa084`; the word list is not included).
+Rollback: `wrangler rollback fc20f3cc-4dc6-4eb6-8cb5-28334667a061`.
 Live worker before this deploy: `fc20f3cc-4dc6-4eb6-8cb5-28334667a061` (code = `bb0ba32`).
 
 ## What changes
@@ -105,3 +106,39 @@ than an hour are deleted.
 - The `restore-guard` instance's tables and the KV key
   `ops:restore-guard:trips` stay behind; old code never reads them.
 - The 1.11 target `1385d4a5` is unchanged: drop the `*/2` trigger first.
+
+## Deploy record (10 Dec 2026)
+
+- **Fix found before the deploy:** a local `wrangler dev` run (real workerd)
+  showed the first-trip alert never fired.
+  - The cause: a SQL cursor's `rowsWritten` is only final in workerd once the
+    cursor is consumed, and the Node test shim hid that.
+  - Fixed in `1faa084`: look, then write.
+  - After the fix, the same local run logged one ALERT line and wrote one
+    `ops:restore-guard:trips` entry when 30 failures tripped the minute cap. A
+    clean address got 200 and a failed address got 429.
+- **Before the deploy, on main:**
+  - app 1,131 of 1,131; worker 1,074 of 1,075 (1 skipped); Python OK.
+  - Parity: 137 of 137 against 1.11 and against live `bb0ba32`.
+  - Darts engine parity: 58 of 58.
+  - `/restore` under the limits: 25 of 25 across 1.9–1.12.1.
+- **The deploy:**
+  - `wrangler deploy` uploaded and deployed `51e294aa`, then failed on the
+    triggers step: Node on this Mac times out reaching Cloudflare over IPv6.
+  - `wrangler triggers deploy` re-applied the unchanged `*/15` and `*/2` crons
+    and the notify queue. Run Wrangler with
+    `NODE_OPTIONS="--dns-result-order=ipv4first --network-family-autoselection-attempt-timeout=3000"`.
+- **After the deploy, live:**
+  - Football reads (`spot112`): 60 of 60 identical, against just before the
+    deploy and against `after-b68.json`.
+  - Darts reads: 5 of 5 identical.
+  - A throwaway account (made with `/profile`, then deleted with
+    `/account/delete`) restored with its correct code: 200.
+  - Then bad codes from one address: exactly 10 failures were allowed (one was
+    an earlier `curl` probe), and the next got 429 with Retry-After of about an
+    hour.
+  - Production has no trip record. The global cap was not tripped on purpose:
+    that needs 30 failures from 3 or more addresses, so the alert path was
+    proved in workerd locally instead.
+- **Note for live checks:** don't send a `cf-connecting-ip` header to the
+  public URL. Cloudflare's edge answers 403 before the worker.

@@ -42,6 +42,19 @@ async function seeded({ secret = SECRET } = {}) {
   const code = (await (await post("/league", { uid: "owner", nickname: "Owner" })).json()).code;
   await post("/join", { uid: "gift", code, nickname: "The Gift" });
   await post("/join", { uid: "other", code, nickname: "Someone Else" });
+  // Pin each account's recovery code to one a reset can never mint. The worker
+  // draws these at random from the same 125,000-code space as the HMAC
+  // candidate, so a random requestId could (about 1 run in 40,000) derive a
+  // candidate equal to one of them; the reset then rightly refuses before its
+  // claim, and a test expecting the claim failed (Verify on main, 10 Dec 2026).
+  // "seed" is not a recovery word, so no candidate can equal these.
+  for (const uid of ["owner", "gift", "other"]) {
+    const user = JSON.parse(store.get(`user:${uid}`));
+    if (user.recovery) store.delete(`recovery:${user.recovery}`);
+    user.recovery = `seed-${uid}-code`;
+    store.set(`user:${uid}`, JSON.stringify(user));
+    store.set(`recovery:${user.recovery}`, JSON.stringify(uid));
+  }
   return { store, env, post, code };
 }
 

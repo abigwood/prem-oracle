@@ -252,3 +252,55 @@ npx wrangler rollback 1385d4a5-6c55-4389-bf8b-a94334fd23a5 --message "roll back 
 
 - **To the previous darts:** `npx wrangler rollback 03c9c14d-37dc-4c97-b18f-168d0b142879` (keep the trigger). Builds with 25 then show only your own pick under "Picked".
 - **To 1.11:** drop the `*/2` trigger first, then roll back to `1385d4a5`.
+
+## 9 December 2026: darts reads in parallel, for build 68 (Adam's go)
+
+| | Version | Source |
+|---|---|---|
+| Before | `0cc26479-d39a-4fd7-bb7a-df8d464e1a71` | `43b208d` |
+| **Live** | **`fc20f3cc-4dc6-4eb6-8cb5-28334667a061`** | `release/1.12.1`, build 68 |
+
+### What changes
+
+The darts engine's reads now go out together instead of one after another. Every answer is the same, in the same order.
+- **League summary:** each day's selection and settled flag were read one by one (about 40 reads in sequence). They are now read all at once, and the event data and the roster are read together.
+- **`/darts/me`:** every league at once, and the "Add darts" football leagues at once.
+- **Tables:** the settled days are read at once, and the event data and roster together.
+- **Day view:** the roster is read alongside the picks.
+- **Every league route:** the league record and the membership check are read together. A missing league is still a 404 first.
+
+Head-to-head and the forecast were already cached: the day view only reads them from KV, and dartsapi is called only from the cron.
+
+### Checks
+
+- **Darts responses, byte for byte:** `scripts/perf/darts_engine_parity.mjs` replays last year's Worlds through the new and the previous worker. 58 darts responses are identical: summaries, `/me`, 12 day views and tables at two points in the event, a 403 and a 404.
+- **Parity against 1.11:** flags off, 137 of 137 identical. Darts on plus `TENNIS_HOME`, the same 17 darts-only differences.
+- **Football live:** 60 of 60 reads identical for 1.9, 1.10, 1.11, 1.12.0 and 1.12.1 (`spot112.mjs`, `before-b68.json` / `after-b68.json`).
+- **Darts public reads:** identical before and after.
+- **Worker tests:** 1,059 of 1,059.
+
+### Timings, production, from this machine (ms)
+
+Read-only, as one real account (`PO_UID=… scripts/perf/darts_reads.mjs`). Its three darts leagues are shown as A, B and C. "Warm" is the median of 5 runs.
+
+| Read | Cold before | Warm before | Cold after | Warm after |
+|---|---|---|---|---|
+| me | 1171 | 267 | 688 | 188 |
+| event | 32 | 53 | 91 | 59 |
+| league A | 1770 | 352 | 460 | 234 |
+| day A:1 | 199 | 155 | 214 | 159 |
+| table A:1 | 261 | 249 | 174 | 174 |
+| table A:latest | 268 | 249 | 178 | 201 |
+| league B | 1658 | 372 | 548 | 226 |
+| day B:1 | 140 | 154 | 142 | 190 |
+| table B:1 | 226 | 263 | 178 | 192 |
+| table B:latest | 280 | 265 | 168 | 192 |
+| league C | 1968 | 364 | 368 | 270 |
+| day C:1 | 142 | 137 | 167 | 123 |
+| table C:1 | 223 | 226 | 280 | 198 |
+| table C:latest | 213 | 221 | 192 | 196 |
+
+### Rollback
+
+- **To the previous darts:** `npx wrangler rollback 0cc26479-d39a-4fd7-bb7a-df8d464e1a71` (keep the trigger).
+- **To 1.11:** drop the `*/2` trigger first, then roll back to `1385d4a5`.

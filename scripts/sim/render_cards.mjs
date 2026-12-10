@@ -16,7 +16,7 @@ const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const names = ["CARD_W", "CARD_PAD", "CARD_W_PX", "CARD_H_PX", "CARD_H_45", "CARD", "CARD_TYPE_FLOOR", "CARD_GAP", "TEAM_MARKERS", "TEAM_CODES",
   "cardFont", "fitText", "ellipsise", "drawFitted", "roundedRect", "cardCanvas", "teamInitials", "teamCode", "drawCardCrest",
   "ukPart", "dayTime", "lockInText", "lockPillText", "WHOS_CARD", "whosCardChips", "drawWhosInCard",
-  "RESULT_CARD", "RESULT_45", "BADGE_STYLE", "drawCardBadge", "drawSlimFooter", "resultCardLayout", "finalScore", "drawResultCard"];
+  "RESULT_CARD", "RESULT_45", "BADGE_STYLE", "drawCardBadge", "drawSlimFooter", "resultCardLayout", "shortCardHeight", "CARD_H_SQUARE", "finalScore", "drawResultCard"];
 const code = names.map((n) => { try { return sourceOf(n); } catch { return constOf(n); } }).join("\n");
 const MATES = ["Gaz", "Deano", "Lloydy", "Bryn", "Eddie", "Tommo", "Rhodri", "Jacko", "Spence", "Wardy", "Big Jim", "Mo", "Gethin", "Sully", "Benaud"];
 const SAT = Date.parse("2026-12-05T12:30:00Z");

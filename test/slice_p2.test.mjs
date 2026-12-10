@@ -124,7 +124,9 @@ test("P2 · as it stands: the bar speaks for the round in play; 'See mates' pick
   assert.equal(bar(d), null, "build 55: no bar");
   const btn = d.doc.querySelector("[data-see-mates]");
   assert.ok(btn, "the button");
-  assert.equal(text(btn), "See mates' picks ›");
+  // v1.12.1 build 69 · B: the shared status bar, with its subline.
+  assert.equal(btn.querySelector(".lsb-main").textContent, "See mates' picks ›");
+  assert.equal(btn.querySelector(".lsb-sub").textContent, "Matchweek 23 · as it stands");
   assert.equal(Number(btn.dataset.seeMates), kick, "the latest kick-off");
   // Build 55: the button leads League, before the table.
   assert.ok(btn.compareDocumentPosition(d.doc.querySelector(".board-d")) & d.win.Node.DOCUMENT_POSITION_FOLLOWING);
@@ -174,29 +176,31 @@ test("P2 · 'Updated at full time' sits in the table's header row, left of PTS; 
   await d.tap('[data-board="season"]');
   assert.equal(d.doc.querySelector(".tr-headings .tr-updated").textContent, "Updated at full time");
   d.close();
-  // An empty week keeps E's line, and no "Updated" label (nothing has updated yet).
+  // An empty week: no "Updated" label (nothing has updated yet), and (1.12.1 b70) no note.
   const e = await bootDevice(await server(), { storage: DEVICE });
   await e.tap('.bottom-nav button[data-view="league"]');
   await e.settle(); await sleep(20); await e.settle();
   assert.equal(e.doc.querySelector(".tr-headings .tr-updated"), null);
-  assert.equal(e.doc.querySelector(".board-note.tr-pending").textContent, "Table starts at the first full time.");
+  assert.equal(e.doc.querySelector(".board-note.tr-pending"), null);
+  assert.doesNotMatch(e.doc.body.textContent, /Table starts at the first full time/);
   e.close();
   assert.doesNotMatch(sourceOf("leagueSliceD"), /<p class="board-note">Updated at full time\.<\/p>/);
 });
 
-test("P2 · the table card takes the rest: invite and create scroll with the rows, inside the table's own scroller", async () => {
+test("P2 → 1.12.1 b69 · A: the table card takes the rest — the rows scroll inside it; the invite row is the card's last row, never scrolled away", async () => {
   const s = await server({ live: true });
   const d = await bootDevice(s, { storage: DEVICE });
   await d.tap('.bottom-nav button[data-view="league"]');
   await d.settle();
   const body = d.doc.querySelector(".board-body");
   assert.ok(body.querySelector(".tr-list"));
-  assert.ok(body.querySelector(".invite-row-d"), "invite row inside the scroller");
-  // Build 55: ONE row after the last player — the "⇧ Invite · CODE" pill, a spacer, ＋ New league.
-  const row = body.querySelector(".invite-row-d");
-  assert.deepEqual([...row.children].map((el) => el.textContent.trim()), ["⇧Invite · AAAAAA", "", "＋ New league"]);
+  // v1.12.1 build 69 · A: the invite row is OUTSIDE the scroller — the card's last row.
+  assert.equal(body.querySelector(".invite-row-d"), null, "not inside the scroller");
+  const row = d.doc.querySelector(".board-d > .invite-row-d");
+  assert.deepEqual([...row.children].map((el) => el.textContent.trim()), ["⇧Invite · AAAAAA", "⚙ Manage", "＋ New"]);   // v1.12.1 · 4
   assert.ok(row.querySelector("[data-share-league]") && row.querySelector("[data-create-own]"));
-  assert.equal(body.lastElementChild, row, "after the last player");
+  assert.equal(d.doc.querySelector(".board-d").lastElementChild, row, "the card's last row");
+  assert.equal(row.previousElementSibling, body, "right under the rows");
   assert.equal(body.querySelector(".create-row-d"), null);
   assert.equal(body.querySelectorAll(".tr-d").length, 15);
   d.close();

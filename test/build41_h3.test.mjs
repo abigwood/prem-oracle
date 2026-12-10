@@ -31,7 +31,7 @@ function recorder() {
   }, { get: (t, k) => (k in t ? t[k] : state[k]), set: (t, k, v) => { state[k] = v; return true; } });
   return { canvas: { width: 0, height: 0, getContext: () => ctx, toDataURL: () => "data:image/png;base64,AAAA" }, marks, fills };
 }
-const DRAW = ["drawCardSlimHead", "roundTag", "drawCardCrest", "drawCardBadge", "drawSlimFooter", "resultCardLayout", "RESULT_CARD", "BADGE_STYLE",
+const DRAW = ["drawCardSlimHead", "roundTag", "drawCardCrest", "drawCardBadge", "drawSlimFooter", "resultCardLayout", "shortCardHeight", "CARD_H_SQUARE", "CARD_H_45", "RESULT_CARD", "BADGE_STYLE",
   "cardCanvas", "drawFitted", "fitText", "ellipsise", "roundedRect", "cardFont", "CARD", "CARD_W", "CARD_W_PX", "CARD_H_PX", "CARD_PAD",
   "CARD_GAP", "CARD_TYPE_FLOOR", "CARD_PICKS_WASH", "BOARD_GOLD"];
 function box(names, stubs = {}) {
@@ -53,7 +53,7 @@ test("build 41 · 8: the picks card — slim header (league … MW13; circles ·
   assert.equal(b.__made.length, 1, "one image");
   const { marks, fills } = b.__made[0];
   const text = marks.map((m) => m.text);
-  for (const t of ["Sports Media Prem", "MW13", "picks locked · 30 players", "Taff (you)", "Mate 1", "Mate 28", "No pick", "PREM ORACLE", " · Think you can call it?",
+  for (const t of ["Sports Media Prem", "MW13", "picks locked · 30 players", "Taff", "Mate 1", "Mate 28", "No pick", "PREM ORACLE", " · Think you can call it?",
     `Join league AAAAAA · ${LINK("AAAAAA")}`]) assert.ok(text.includes(t), `missing: ${t}`);
   assert.ok(!text.some((t) => /more mate/.test(t)), "every mate is on it: no '+ N more'");
   assert.ok(!text.some((t) => /PREM ORACLE$/.test(t) && t !== "PREM ORACLE"), "no eyebrow over the title");
@@ -63,7 +63,9 @@ test("build 41 · 8: the picks card — slim header (league … MW13; circles ·
   assert.ok(x("Mate 16") > x("Mate 1") + 300, "the second column");
   assert.deepEqual(fills[0].fill.stops, [[0, "#180020"], [1, "#420A42"]], "the body (slice E)");
   assert.ok(fills.some((f) => f.fill === "#38003C") && fills.some((f) => f.fill === "#00FF87" && f.h === 8), "header and bar");
-  assert.equal(marks.find((m) => m.text === "Taff (you)").fill, "#00FF87", "'you' in green");
+  // v1.12.1 · 6: every name alike — no "(you)", no own-name colour.
+  assert.ok(!text.some((t) => /\(you\)/.test(t)), "no '(you)'");
+  assert.equal(marks.find((m) => m.text === "Taff").fill, marks.find((m) => m.text === "Mate 1").fill, "you, like everyone");
   assert.ok(!text.some((t) => /exact|\+5|got the result/.test(t)), "picks only: no points before a result");
 });
 
@@ -75,7 +77,9 @@ test("build 41 · 8: rows come from the round's own reveal (every eligible pick,
   const withRound = (entry) => load(["revealCardRows"], { uid: () => "me", cachedRoundState: () => ({ reveal: [entry] }) });
   const full = withRound({ id: "f1", revealed: true, picks }).revealCardRows(league, fixture);
   assert.equal(full.length, 12);
-  assert.deepEqual(JSON.parse(JSON.stringify(full[0])), { nick: "Taff", you: true, p1: 2, p2: 1, noPick: false }, "you first");
+  // v1.12.1 · 6: by name, nobody first (you included).
+  assert.deepEqual(full.map((r) => r.nick), [...full.map((r) => r.nick)].sort((a, b) => a.localeCompare(b)));
+  assert.deepEqual(JSON.parse(JSON.stringify(full.find((r) => r.nick === "Taff"))), { nick: "Taff", you: true, p1: 2, p2: 1, noPick: false });
   assert.equal(full.find((r) => r.nick === "Mate 05").noPick, true);
   // Not revealed (or short): the slot's own rows, never the round's.
   assert.equal(withRound({ id: "f1", revealed: false, picks }).revealCardRows(league, fixture), slotRows);
@@ -92,7 +96,7 @@ test("build 41 · 8: rows come from the round's own reveal (every eligible pick,
 // --- 15 · the result card fills the frame ------------------------------------------------
 
 test("build 41 · 15 tidy: the result card's rows grow to fill the frame (14 players: no empty band), capped for a small league", () => {
-  const b = load(["resultCardLayout", "RESULT_CARD", "CARD_W", "CARD_PAD"]);
+  const b = load(["resultCardLayout", "shortCardHeight", "CARD_H_SQUARE", "CARD_H_45", "RESULT_CARD", "CARD_W", "CARD_PAD"]);
   const [top, bottom] = [258, 1742];
   const fourteen = b.resultCardLayout(14, top, bottom);
   assert.ok(fourteen.rowH * 14 >= (bottom - top) * 0.95, `14 rows fill the card (${fourteen.rowH * 14} of ${bottom - top})`);
@@ -186,7 +190,7 @@ test("build 41 · 17: the season card — 'SEASON · AS IT STANDS', no medals, m
   assert.deepEqual(c.rows.map((r) => [r.pos, r.leader, r.podiums]), [["1", true, 3], ["2", false, 2], ["=3", false, 0], ["=3", false, 0]]);
 });
 
-test("build 41 · 17: drawn — gold leader rows (#FFE07A→#F2C14E, #3D2A00), frosted movement (.55), 'you' green, long names cut with …, one image", () => {
+test("build 41 · 17: drawn — gold leader rows (#FFE07A→#F2C14E, #3D2A00), frosted movement (.55), you like everyone (v1.12.1 · 6), long names cut with …, one image", () => {
   const b = box(["drawBoardCard"]);
   const rows = [
     { pos: "1", nick: "Biggers", leader: true, mv: 1, pts: 120 },
@@ -196,13 +200,15 @@ test("build 41 · 17: drawn — gold leader rows (#FFE07A→#F2C14E, #3D2A00), f
   b.drawBoardCard({ league: { name: "Sports Media Prem", code: "AAAAAA" }, kind: "season", tag: "SEASON", sub: "SEASON · AS IT STANDS", rows });
   const { marks, fills } = b.__made[0];
   const text = marks.map((m) => m.text);
-  for (const t of ["Sports Media Prem", "SEASON · AS IT STANDS", "PLAYER", "PTS", "Biggers", "Taff (you)", "▲1", "NEW", "▼2", "120", "PREM ORACLE"]) assert.ok(text.includes(t), `missing: ${t}`);
+  for (const t of ["Sports Media Prem", "SEASON · AS IT STANDS", "PLAYER", "PTS", "Biggers", "Taff", "▲1", "NEW", "▼2", "120", "PREM ORACLE"]) assert.ok(text.includes(t), `missing: ${t}`);
   assert.ok(!text.some((t) => /🏆|🥈|🥉/.test(t)), "no medals on the season card");
   for (const t of ["▲1", "NEW", "▼2"]) assert.equal(marks.find((m) => m.text === t).alpha, 0.55, `${t} is frosted`);
   assert.equal(marks.find((m) => m.text === "Biggers").fill, "#3D2A00", "the leader's ink");
   assert.match(marks.find((m) => m.text === "Biggers").font, /^900 /, "the leader's name weight 900");
   assert.deepEqual(fills.find((f) => f.fill?.stops).fill.stops, [[0, "#FFE07A"], [1, "#F2C14E"]], "the gold row");
-  assert.equal(marks.find((m) => m.text === "Taff (you)").fill, "#00FF87");
+  assert.ok(!text.some((t) => /\(you\)/.test(t)), "v1.12.1 · 6: no '(you)'");
+  assert.notEqual(marks.find((m) => m.text === "Taff").fill, "#00FF87", "v1.12.1 · 6: no own-name colour");
+  assert.equal(marks.find((m) => m.text === "Taff").fill, marks.find((m) => m.text.startsWith("Bartholomew")).fill, "you, like any other non-leader");
   assert.ok(text.some((t) => t.startsWith("Bartholomew") && t.endsWith("…")), "a long name is cut with …");
   // The cabinet card's heads.
   const c = box(["drawBoardCard"]);

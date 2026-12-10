@@ -7,6 +7,7 @@
 //   live    Sat 20 Dec 2025 19:20 UK — the afternoon settled, the evening in play
 //   prov    the evening's first result 2 minutes in (provisional, not yet final)
 //   asc     Sat 20 Dec 2025 10:40 UK — after the cut-off, before the 12:30 lock (App Store shots)
+//   day1    Day 1, an hour before its first session: no result yet (build 70)
 //
 //   node scripts/sim/darts_server.mjs [admin|set|live|prov] [port] [stats] [tennis]
 // Demo data only: player names are last year's public results; the league and its
@@ -21,10 +22,14 @@ const STAGE = process.argv[2] || "admin";
 const PORT = Number(process.argv[3] || 8787);
 // "stats": add MADE-UP head to head and our forecast (on invented averages) to day views, to see the panels.
 const STATS = process.argv.includes("stats");
-const MATES = ["Biggers", "Kav", "Duey", "Hoops", "Sully", "Rich", "Big Jim", "Gaz"];
+// DARTS_MATES=n (build 69): n members besides Taff (default 8, up to 19) — the footer test.
+const MATES = ["Biggers", "Kav", "Duey", "Hoops", "Sully", "Rich", "Big Jim", "Gaz", "Deano", "Bryn", "Mo", "Gethin", "Spence", "Wardy", "Tommo", "Jacko", "Eddie", "Rhodri", "Lloydy"]
+  .slice(0, Math.max(1, Math.min(19, Number(process.env.DARTS_MATES || 8))));
 const D20 = DAYS.find((x) => x.date === "2025-12-20");
 const PROV_AT = (() => { const eve = Math.max(...D20.sessions); const ev = D20.matches.filter((m) => m.sessionStart === eve).sort((a, b) => a.end - b.end)[0]; return new Date(ev.end + DRAW_LAG_MS + 2 * MIN).toISOString(); })();
-const FROZEN = { admin: "2025-12-20T09:30:00Z", set: "2025-12-20T09:40:00Z", live: "2025-12-20T19:20:00Z", prov: PROV_AT, asc: "2025-12-20T10:40:00Z" }[STAGE];
+const FROZEN = { admin: "2025-12-20T09:30:00Z", set: "2025-12-20T09:40:00Z", live: "2025-12-20T19:20:00Z", prov: PROV_AT, asc: "2025-12-20T10:40:00Z",
+  // day1 (build 70): Day 1, an hour before its first session — no result anywhere yet.
+  day1: new Date(DAYS[0].first - HOUR).toISOString() }[STAGE];
 
 const w = makeWorld();
 w.env.FIXTURES_URL = undefined;

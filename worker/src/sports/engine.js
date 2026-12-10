@@ -345,19 +345,20 @@ async function sportMe(S, env, url, deps, nowMs) {
   const user = uid ? await getJ(env, `user:${uid}`) : null;
   const current = S.current(nowMs);
   const K = keysFor(S);
-  const leagues = [];
-  for (const code of user?.[S.userField] || []) {
+  // 1.12.1 (build 68): every league at once, the list in the same order.
+  const leagues = (await Promise.all((user?.[S.userField] || []).map(async (code) => {
     const l = await getJ(env, K.league(code));
-    if (l) leagues.push({ code, name: l.name, ...S.evFields(S.ev(l)), ...(S.publicExtras ? S.publicExtras(l) : {}), owner: l.owner, isAdmin: l.owner === uid, linkedFrom: l.linkedFrom || null });
-  }
+    return l ? { code, name: l.name, ...S.evFields(S.ev(l)), ...(S.publicExtras ? S.publicExtras(l) : {}), owner: l.owner, isAdmin: l.owner === uid, linkedFrom: l.linkedFrom || null } : null;
+  }))).filter(Boolean);
   const canAdd = [];
   if (current) {
-    for (const code of user?.leagues || []) {
+    const rows = await Promise.all((user?.leagues || []).map(async (code) => {
       const l = await getJ(env, `league:${code}`);
-      if (!l || l.owner !== uid) continue;
-      if (await env.KV.get(K.link(code, current.key, current.year))) continue;
-      canAdd.push({ code, name: l.name, members: (await deps.members(env, l)).length });
-    }
+      if (!l || l.owner !== uid) return null;
+      if (await env.KV.get(K.link(code, current.key, current.year))) return null;
+      return { code, name: l.name, members: (await deps.members(env, l)).length };
+    }));
+    for (const r of rows) if (r) canAdd.push(r);
   }
   return deps.json({ uid, nickname: user?.nickname || null, recovery: user?.recovery || null, [S.meCurrentField]: current ? S.currentPublic(current) : null, leagues, [S.meCanAddField]: canAdd }, 200, env);
 }
@@ -373,18 +374,17 @@ async function settledFlags(env, key) {
 
 async function leagueSummary(S, env, league, uid, deps, nowMs) {
   const { key: ev, year } = S.ev(league);
-  const data = await eventData(S, env, ev, year);
-  const people = await roster(S, env, league, deps);
+  // 1.12.1 (build 68): the reads at once, not one after another — the same answer, in the same order.
+  const [data, people] = await Promise.all([eventData(S, env, ev, year), roster(S, env, league, deps)]);
   const K = keysFor(S);
-  const days = [];
-  for (const day of data.days) {
+  const days = await Promise.all(data.days.map(async (day) => {
     const ms = data.byDay.get(day);
     const lockUtc = firstLock(S, data, day);
-    const sel = await getJ(env, K.sel(league.code, day));
-    days.push({ day, dayNumber: dayNumberOf(data, day), date: ms[0].tournamentDay, rule: S.rule(ms, league), lockUtc, locked: lockUtc ? nowMs >= Date.parse(lockUtc) : false,
-      published: !!sel, source: sel?.source || null, count: sel ? sel.matchIds.length : null, ...(await settledFlags(env, K.day(league.code, day))),
-      ...(S.daySummary ? S.daySummary(groupsOf(S, data, day), nowMs) : {}) });
-  }
+    const [sel, flags] = await Promise.all([getJ(env, K.sel(league.code, day)), settledFlags(env, K.day(league.code, day))]);
+    return { day, dayNumber: dayNumberOf(data, day), date: ms[0].tournamentDay, rule: S.rule(ms, league), lockUtc, locked: lockUtc ? nowMs >= Date.parse(lockUtc) : false,
+      published: !!sel, source: sel?.source || null, count: sel ? sel.matchIds.length : null, ...flags,
+      ...(S.daySummary ? S.daySummary(groupsOf(S, data, day), nowMs) : {}) };
+  }));
   return { code: league.code, name: league.name, sport: S.id, ...S.evFields(S.ev(league)), ...(S.publicExtras ? S.publicExtras(league) : {}), owner: league.owner,
     isAdmin: league.owner === uid, linkedFrom: league.linkedFrom || null, skin: S.skin(ev),
     members: people.map(({ uid: u, nick }) => ({ uid: u, nick })), days };
@@ -535,8 +535,7 @@ async function dayView(S, env, league, day, uid, deps, nowMs) {
   const sel = await ensureSelection(S, env, league, day, data, nowMs);
   const byId = new Map(ms.map((m) => [m.id, m]));
   const matches = (sel?.matchIds || []).map((id) => byId.get(id)).filter(Boolean);
-  const picks = await readPicks(S, env, ev, year, matches.map((m) => m.id));
-  const people = await roster(S, env, league, deps);
+  const [picks, people] = await Promise.all([readPicks(S, env, ev, year, matches.map((m) => m.id)), roster(S, env, league, deps)]);
   const my = {};
   const mates = {};
   const out = [];
@@ -569,19 +568,14 @@ async function dayView(S, env, league, day, uid, deps, nowMs) {
 }
 
 async function settledDays(S, env, code, days) {
-  const out = [];
-  for (const day of days) {
-    const d = await getJ(env, keysFor(S).day(code, day));
-    if (d) out.push(d);
-  }
-  return out;
+  // 1.12.1 (build 68): all at once, kept in day order.
+  return (await Promise.all(days.map((day) => getJ(env, keysFor(S).day(code, day))))).filter(Boolean);
 }
 
 /** Today (the day), Tournament (with movement), the day's podium, the champion. */
 async function tables(S, env, league, dayParam, deps) {
   const { key: ev, year } = S.ev(league);
-  const data = await eventData(S, env, ev, year);
-  const people = await roster(S, env, league, deps);
+  const [data, people] = await Promise.all([eventData(S, env, ev, year), roster(S, env, league, deps)]);
   const settled = await settledDays(S, env, league.code, data.days);
   const day = dayParam != null ? Number(dayParam) : (settled.length ? settled[settled.length - 1].day : null);
   if (day == null) return { status: 200, body: { code: league.code, day: null, today: null, tournament: null, podium: null, champion: null } };
@@ -993,10 +987,11 @@ export async function leagueRoute(S, env, method, path, url, body, deps, nowMs =
   if (path === `${P}/me`) return sportMe(S, env, url, deps, nowMs);
   const m = new RegExp(`^${P}/league/([A-Za-z0-9]+)(?:/(table|events)|/day/(\\d{1,2})(/options)?)?$`).exec(path);
   if (!m) return null;
-  const league = await loadLeague(S, env, upper(m[1]));
-  if (!league) return deps.json(NOT_FOUND, 404, env);
   const uid = url.searchParams.get("uid") || "";
-  if (!(await isMember(env, deps, league.code, uid))) return deps.json({ error: "not a member of this league" }, 403, env);
+  // 1.12.1 (build 68): the league and the membership read together (a missing league is still a 404 first).
+  const [league, member] = await Promise.all([loadLeague(S, env, upper(m[1])), isMember(env, deps, upper(m[1]), uid)]);
+  if (!league) return deps.json(NOT_FOUND, 404, env);
+  if (!member) return deps.json({ error: "not a member of this league" }, 403, env);
   if (m[2] === "table") return out(deps, env, await tables(S, env, league, url.searchParams.get("day"), deps));
   if (m[2] === "events") return deps.json({ code: league.code, events: await listEvents(S, env, league.code) }, 200, env);
   if (m[3] && m[4]) return out(deps, env, await dayOptions(S, env, league, Number(m[3]), uid, nowMs));

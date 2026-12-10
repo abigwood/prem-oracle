@@ -4128,3 +4128,107 @@ body.view-home.tennis-soon .bottom-nav button.active { color: var(--t-header, #0
 .cta-d.whos-share.dk-whos-share { border-bottom-color: #A3140F; background: #E2231A; color: #fff; }
 .dk-whos .whos-chip.is-you.is-in { color: #16181D; }
 button.dk-mates { border: 0; font: inherit; cursor: pointer; }
+
+/* ==========================================================================
+   v1.12.1 (Adam, 9 Dec).
+   ========================================================================== */
+/* 4 · The League card's footer, football and darts: ONE row, never wraps —
+   "⇧ Invite · CODE" fills, then "⚙ Manage" and "＋ New", outlined 32pt in the
+   sport's colour. At ≤320pt the invite is "⇧ CODE". */
+.invite-row-d { flex-wrap: nowrap; gap: 6px; }
+.invite-row-d .invite-pill-d { flex: 1 1 auto; min-width: 0; justify-content: center; overflow: hidden; }
+.invite-row-d .ghost-pill.foot-pill {
+  flex: none; box-sizing: border-box; height: 32px; min-height: 32px; padding: 0 10px;
+  border: 1.5px solid #420A42; border-radius: 999px; background: #fff; color: #420A42;
+  font-size: 12px; font-weight: 800; line-height: 1; white-space: nowrap;
+}
+.invite-row-d .ghost-pill.foot-pill.dk-ghost { border-color: #16181D; color: #16181D; }
+@media (max-width: 340px) {
+  /* The table card may shrink to what's left above the tab bar, so the row is never under it
+     (its 20rem minimum was taller than a 568pt screen leaves; build 66 had it under the bar too). */
+  .board-d { min-height: 12rem; }
+  .invite-row-d { gap: 4px; padding-left: 8px; padding-right: 8px; }
+  .invite-row-d .invite-word { display: none; }
+  .invite-row-d .ghost-pill.foot-pill { padding: 0 8px; }
+}
+/* 3 · Darts Manage leagues: football's League settings, darts' colours; the admin's Delete, confirmed. */
+#dartsDialog .dk-settings { margin: 0 0 12px; }
+#dartsDialog .dk-settings .secondary { margin-top: 8px; }
+#dartsDialog .dk-settings .link-danger { margin-top: 12px; }
+#dartsDialog .dk-settings .league-settings-head, #dartsDialog .dk-settings .league-settings-head::after { color: #16181D; }
+#dartsDialog .dk-settings .league-code { background: #16181D; color: #fff; }
+#dartsDialog .dk-settings .league-code strong { color: #fff; }
+#dartsDialog .dk-settings .secondary { border-color: #16181D; color: #16181D; }
+#dartsDialog .dk-delete-text { margin: 4px 0 16px; color: #5E5A52; font-size: .95rem; line-height: 1.4; }
+#dartsDialog .primary.dk-danger { background: #B3261E; box-shadow: 0 3px 0 #7A1A14; }
+#dartsDialog .dk-delete .secondary { margin-top: 10px; }
+/* 5 · Darts cards (My Picks and the opened match): a small grey "v" on its own
+   short line between the two names, left-aligned with them; the set boxes stay
+   on their players' rows. The rows close up around it so the card hardly grows. */
+.dk-v { display: block; align-self: flex-start; font-size: 11px; font-weight: 700; line-height: 11px; letter-spacing: 1px; color: #9A958C; }
+.dk-players { gap: 1px; }
+.dk-mhead .dk-v { margin: -2px 0; }
+.dk-matchpage .dk-mhead .dk-v { margin: -3px 0; }
+/* 1.12.1 (build 68): darts tables take football's columns (.tr-pos / .tr-mv / .tr-pts,
+   8px apart) and, like football, no MOVE heading — just #, PLAYER and PTS. */
+.dk-thead, .dk-trow { gap: 8px; }
+.dk-tpos { width: 1.75rem; }
+.dk-tmove { width: 2.375rem; }
+.dk-tpts { width: 2.5rem; }
+
+/* ==========================================================================
+   v1.12.1 build 69 (Adam, 9 Dec).
+   ========================================================================== */
+/* A · The League card's footer (Invite · ⚙ Manage · ＋ New) is the card's last row,
+   OUTSIDE the table's scroller, so it is always whole above the tab bar: the
+   rows scroll inside the card; the card takes what the page leaves. Football and
+   darts alike. (It sat inside the scroller, under a 20rem card, so a long table
+   or a tall bar above pushed it under the tab bar.) */
+.board-d { min-height: 11rem; }
+.board-d > .invite-row-d { flex: none; border-top: 1px solid #EEF0F3; }
+main:has(.dk-league) { display: flex; flex-direction: column; padding-bottom: calc(var(--nav-total-height) + 8px); }
+main:has(.dk-league) > :not(.dk-league) { flex: none; }
+.dk-page.dk-league { flex: 1 1 auto; min-height: 0; padding-bottom: 4px; }
+.dk-page.dk-league > :not(.dk-board) { flex: none; }
+.dk-league .dk-board { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 11rem; }
+.dk-league .dk-board > .dk-tabs { flex: none; }
+.dk-league .dk-tbody { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.dk-league .dk-board > .invite-row-d { flex: none; border-top: 1px solid #EFEBE3; }
+/* B · ONE League status bar, football and darts (leagueStatusBarD): the height,
+   radius and underline of the bar it replaces; a main line and a subline that
+   both fit at 320pt. Solid in the sport's colour; "live ✓" OUTLINED; "Waiting
+   for …" grey and not a button. Football green #2EE07F (its words dark green on
+   it, and its outlined/link words #0B8A4B — #2EE07F on white can't be read);
+   darts red #E2231A, words white. */
+.lsb-wrap { display: flex; flex: none; flex-direction: column; align-items: stretch; gap: 4px; }
+.lsb {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; min-height: 50px;
+  padding: 4px 14px; border: 0; border-bottom: 3px solid #0B8A4B; border-radius: 12px; font: inherit; text-align: center; cursor: pointer;
+}
+.lsb-main { max-width: 100%; overflow: hidden; font-size: 15px; font-weight: 900; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.lsb-sub { max-width: 100%; overflow: hidden; margin-top: 1px; font-size: 11.5px; font-weight: 700; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; opacity: .9; }
+.lsb.is-football { background: #2EE07F; color: #0B3D22; border-bottom-color: #0B8A4B; }
+.lsb.is-darts { background: #E2231A; color: #fff; border-bottom-color: #A3140F; }
+.lsb.lsb-done { background: #fff; border: 1.5px solid; border-bottom-width: 3px; }
+.lsb.lsb-done.is-football { border-color: #2EE07F; color: #0B8A4B; }
+.lsb.lsb-done.is-darts { border-color: #E2231A; color: #E2231A; }
+.lsb.lsb-wait { background: #ECEEF2; color: #4A5263; border-bottom-color: #D5D9E0; cursor: default; }
+.lsb-edit { align-self: center; min-height: 28px; padding: 2px 8px; border: 0; background: none; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+.lsb-edit.is-football { color: #0B8A4B; }
+.lsb-edit.is-darts { color: #C41E17; }
+.dk-league .lsb-wrap { margin-bottom: 2px; }
+@media (max-width: 340px) {
+  .lsb { padding: 4px 10px; }
+  .lsb-main { font-size: 14px; }
+  .lsb-sub { font-size: 11px; }
+}
+
+/* ==========================================================================
+   v1.12.1 build 70 (Adam, 9 Dec) · 3: the space under the League footer.
+   The tab bar's height already includes the safe area (--nav-total-height),
+   so 8pt more is the gap; the footer row keeps ~7pt under its pills. The pills
+   themselves are unchanged. (Build 69: football 7 / 28pt, darts 11 / 12pt.)
+   ========================================================================== */
+main:has(.league-d) { padding-bottom: calc(var(--nav-total-height) + 8px); }
+.dk-page.dk-league { padding-bottom: 0; }
+.dk-league .dk-board > .invite-row-d { padding-bottom: 6px; }

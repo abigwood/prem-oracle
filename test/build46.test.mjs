@@ -121,7 +121,7 @@ test("build 46 · 29: NOT YET chips in a white box, each row centred; 1, 6 and 1
 
 // --- 30 · the result card ------------------------------------------------------------
 
-const RESULT = ["CARD_H_45", "drawResultCard", "RESULT_45", "resultCardLayout", "drawCardCrest", "drawCardBadge", "drawSlimFooter", "RESULT_CARD", "BADGE_STYLE",
+const RESULT = ["CARD_H_45", "drawResultCard", "RESULT_45", "resultCardLayout", "shortCardHeight", "CARD_H_SQUARE", "drawCardCrest", "drawCardBadge", "drawSlimFooter", "RESULT_CARD", "BADGE_STYLE",
   "cardCanvas", "drawFitted", "fitText", "ellipsise", "roundedRect", "cardFont", "CARD", "CARD_W", "CARD_W_PX", "CARD_H_PX", "CARD_PAD",
   "CARD_GAP", "CARD_TYPE_FLOOR", "finalScore", "teamCode", "teamInitials", "TEAM_CODES", "TEAM_MARKERS"];
 function resultCard(n) {
@@ -144,11 +144,11 @@ test("build 46 · 30: the result card is 4:5, keeps 'MWN · FT', with bigger hea
   assert.equal(big[0].x + big[1].x, 1080, "centred either side of the score");
   assert.equal(at("3 – 0").x, 540);
   assert.equal(at("🎯 1 exact · 1 of 7 got the result").x, 540);
-  for (const t of ["LEE", "COV", "Massive Prem", "Mate 3 (you)", "PREM ORACLE", " · Think you can call it?"]) assert.ok(at(t), t);
+  for (const t of ["LEE", "COV", "Massive Prem", "Mate 3", "PREM ORACLE", " · Think you can call it?"]) assert.ok(at(t), t);
 });
 
 test("build 46 · 30: rows grow to fill the card — 7 players leave no empty bottom third; big leagues shrink, two columns past 16", () => {
-  const b = load(["CARD_H_45", "resultCardLayout", "RESULT_CARD", "RESULT_45", "CARD_W", "CARD_PAD", "CARD_GAP"]);
+  const b = load(["CARD_H_45", "resultCardLayout", "shortCardHeight", "CARD_H_SQUARE", "RESULT_CARD", "RESULT_45", "CARD_W", "CARD_PAD", "CARD_GAP"]);
   const R = b.RESULT_45;
   const top = R.headH + b.CARD_GAP;
   const bottom = R.h - R.footH - b.CARD_GAP;

@@ -20,7 +20,8 @@ function render({ codes, ls, manage }) {
     createLeagueCard: () => "<CREATE-WIZARD>",
     hostSlateControl: () => "<HOST-SLATE>",
     // v1.10 F: the admin's round control on the League tab is its round door.
-    adminRoundCta: () => "<HOST-SLATE>",
+    // v1.12.1 build 69 · B: that door is the shared League status bar now.
+    leagueStatusBarD: () => "<HOST-SLATE>",
     leagueSettings: () => "<ADMIN-SETTINGS>",
     roundToggle: () => "<ROUND-TOGGLE>",
     leagueSummaryLine: () => "summary",

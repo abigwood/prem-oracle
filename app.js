@@ -1,11 +1,11 @@
 const SEASON_START = new Date("2026-08-21T20:00:00+01:00");
 const SEASON_START_DATE = "2026-08-21";
-const APP_BUILD = "20261208g";
+const APP_BUILD = "20261209e";
 // v1.10: the marketing version this build reports to the worker. The worker is
 // shared with 1.9 apps, which report none; every v1.10 alert (the 1-hour lock,
 // Round complete, the admin reminder) and the per-type alert preferences go
 // only to a device that reports 1.10 or later.
-const APP_VERSION = "1.12.0";
+const APP_VERSION = "1.12.1";
 // v1.12: darts.js (loaded first) owns Home and the darts tabs. Every hook into it
 // checks `typeof dartsOwns === "function"` inline, so app.js still runs on its
 // own (its tests lift functions out of it one at a time).
@@ -7332,6 +7332,8 @@ function readNotificationRoute(data) {
   const route = data?.po ?? data?.notification?.data?.po ?? null;
   const block = typeof route === "string" ? safeParseJSON(route) : route;
   if (!block) return null;
+  // v1.12.1: a darts alert (Darts Oracle's day open / picks lock) is darts' to route.
+  if (block.s === "darts" && typeof dartsNotificationRoute === "function") return dartsNotificationRoute(block);
   // v1.9 Slice 2: a reveal or a day's results. The same route a link carries,
   // so a tap and a shared link land on the same screen by the same path.
   if (Number(block.v) === NOTIFY_MATCHDAY_VERSION) {
@@ -7409,6 +7411,7 @@ async function openNotificationTarget(route) {
   // already kept) or a fixture picker (its selection kept as a draft).
   await clearOverlaysForRoute(route);
   if (!route) { currentView = "picks"; render({ scrollTop: true }); return "fallback:no-route"; }
+  if (route.sport === "darts" && typeof openDartsNotification === "function") return openDartsNotification(route);
   if (MATCHDAY_VIEWS.includes(route.view)) return `matchday:${await followLinkRoute(route)}`;
   // v1.10 Round complete: the selected league if it is one of them, else the
   // first this device plays. 1.11 (build 47): Results is gone, so Week complete
@@ -8529,6 +8532,18 @@ function drawSlimFooter(ctx, y, { code, link }, tagline) {
 }
 
 /** Rows into one or two columns: one up to 22 players, then two, always one card. */
+/**
+ * v1.12.1 · 7: a share card with a short table leaves no big empty band. The rows
+ * grow to their cap first; when even capped rows can't fill the frame, the card
+ * gets shorter — never below `min` (square) — and whatever is left is split above and below the rows. A table
+ * that fills the frame is drawn exactly as before.
+ */
+function shortCardHeight(n, rowH, cap, { top, below, full, min }) {
+  if (rowH < cap) return full;            // the rows already fill the frame: as before
+  return Math.max(min, Math.min(full, Math.ceil(top + n * rowH + below)));
+}
+const CARD_H_SQUARE = 1080;
+
 function resultCardLayout(count, top, bottom, { maxRow = RESULT_CARD.maxRow, single = RESULT_CARD.single } = {}) {
   const columns = count > single ? 2 : 1;
   const perColumn = Math.max(1, Math.ceil(count / columns));
@@ -8548,7 +8563,9 @@ function resultCardLayout(count, top, bottom, { maxRow = RESULT_CARD.maxRow, sin
 const RESULT_45 = { h: CARD_H_45, headH: 340, footH: 150, maxRow: 180, single: 16, r: 60 };
 function drawResultCard({ league, fixture, model }) {
   const R = RESULT_45;
-  const H = R.h;
+  // v1.12.1 · 7: a short table makes a shorter card (down to square), never an empty band.
+  const fit = resultCardLayout(model.rows.length, R.headH + CARD_GAP, R.h - R.footH - CARD_GAP, { maxRow: R.maxRow, single: R.single });
+  const H = fit.columns === 1 ? shortCardHeight(fit.perColumn, fit.rowH, R.maxRow, { top: R.headH + CARD_GAP, below: CARD_GAP + R.footH, full: R.h, min: CARD_H_SQUARE }) : R.h;
   const { canvas, ctx } = cardCanvas(H, { background: RESULT_CARD.body, height: H });
   const actual = finalScore(fixture);
   ctx.fillStyle = CARD.brand;
@@ -8579,10 +8596,11 @@ function drawResultCard({ league, fixture, model }) {
   drawFitted(ctx, model.summary, cx, 304, CARD_W - CARD_PAD * 2, { weight: 800, max: 32, min: CARD_TYPE_FLOOR, colour: CARD.muted, align: "center" });
   ctx.textAlign = "left";
   // Rows, grown to fill the space between header and footer.
-  const top = R.headH + CARD_GAP;
+  let top = R.headH + CARD_GAP;
   const footY = H - R.footH;
   const rows = model.rows;
   const lay = resultCardLayout(rows.length, top, footY - CARD_GAP, { maxRow: R.maxRow, single: R.single });
+  top += Math.max(0, Math.floor((footY - CARD_GAP - top - lay.perColumn * lay.rowH) / 2));
   const badgeW = lay.columns === 1 ? 140 : 112;
   const badgeH = Math.round(Math.min(60, lay.rowH * 0.58));
   rows.forEach((row, index) => {
@@ -8594,8 +8612,9 @@ function drawResultCard({ league, fixture, model }) {
     const base = y + (lay.rowH - 4) / 2;
     const type = Math.round(Math.min(44, lay.rowH * 0.44));
     const pickW = lay.columns === 1 ? 120 : 96;
-    drawFitted(ctx, row.you ? `${row.nick} (you)` : row.nick, x + 20, base + type * 0.36, lay.colW - badgeW - pickW - 56,
-      { max: type, min: CARD_TYPE_FLOOR, colour: row.you ? CARD.green : CARD.ink });
+    // v1.12.1 · 6: every name the same on a shared card — no own tag, no own-name colour.
+    drawFitted(ctx, row.nick, x + 20, base + type * 0.36, lay.colW - badgeW - pickW - 56,
+      { max: type, min: CARD_TYPE_FLOOR, colour: CARD.ink });
     ctx.textAlign = "center";
     ctx.fillStyle = row.none ? CARD.muted : CARD.ink;
     ctx.font = cardFont(900, row.none ? Math.round(type * 0.7) : type);
@@ -8707,15 +8726,19 @@ function revealCardRows(league, fixture) {
   if (entry?.revealed && Array.isArray(entry.picks) && entry.picks.length >= total) {
     const me = uid();
     return entry.picks.map((p) => ({ nick: p.nick, you: p.uid === me, p1: p.p1, p2: p.p2, noPick: p.p1 == null || p.p2 == null }))
-      .sort((a, b) => (b.you - a.you) || a.nick.localeCompare(b.nick));
+      .sort((a, b) => a.nick.localeCompare(b.nick));   // v1.12.1 · 6: nobody first
   }
   return fixture.rows || [];
 }
 
 function drawRevealCard({ league, fixture }, rows = fixture.rows || []) {
   // v1.10 E: the picks card's body runs #180020 → #420A42; build 41 · 8: one image for everyone.
-  const { canvas, ctx } = cardCanvas(CARD_H_PX, { background: CARD_PICKS_WASH });
   const more = Math.max(0, (Number(fixture.total) || 0) - rows.length);
+  // v1.12.1 · 7: roomier rows (to 140), and a short list makes a shorter card (down to square).
+  const REVEAL_ROW = 140;
+  const fit = resultCardLayout(rows.length + (more ? 1 : 0), RESULT_CARD.headH + CARD_GAP, CARD_H_PX - RESULT_CARD.footH - CARD_GAP, { maxRow: REVEAL_ROW });
+  const H = fit.columns === 1 ? shortCardHeight(fit.perColumn, fit.rowH, REVEAL_ROW, { top: RESULT_CARD.headH + CARD_GAP, below: CARD_GAP + RESULT_CARD.footH, full: CARD_H_PX, min: CARD_H_SQUARE }) : CARD_H_PX;
+  const { canvas, ctx } = cardCanvas(H, { background: CARD_PICKS_WASH, height: H });
   const players = rows.length + more;
   drawCardSlimHead(ctx, league.name || league.code, roundTag(league.weekLabel), (y) => {
     drawCardCrest(ctx, CARD_PAD + 28, y - 2, 28, fixture.player1);
@@ -8728,22 +8751,23 @@ function drawRevealCard({ league, fixture }, rows = fixture.rows || []) {
     drawFitted(ctx, `picks locked · ${players} ${players === 1 ? "player" : "players"}`, CARD_PAD + 190, y + 10, CARD_W - CARD_PAD * 2 - 190,
       { weight: 800, max: 30, min: CARD_TYPE_FLOOR, colour: CARD.muted });
   });
-  const top = RESULT_CARD.headH + CARD_GAP;
-  const footY = CARD_H_PX - RESULT_CARD.footH;
-  const lay = resultCardLayout(rows.length + (more ? 1 : 0), top, footY - CARD_GAP, { maxRow: 96 });
+  let top = RESULT_CARD.headH + CARD_GAP;
+  const footY = H - RESULT_CARD.footH;
+  const lay = resultCardLayout(rows.length + (more ? 1 : 0), top, footY - CARD_GAP, { maxRow: REVEAL_ROW });
+  top += Math.max(0, Math.floor((footY - CARD_GAP - top - lay.perColumn * lay.rowH) / 2));
   rows.forEach((row, index) => {
     const col = Math.floor(index / lay.perColumn);
     const x = CARD_PAD + col * (lay.colW + lay.colGap);
     const y = top + (index % lay.perColumn) * lay.rowH;
     ctx.fillStyle = index % 2 ? CARD.rowAlt : CARD.row;
     ctx.fillRect(x, y, lay.colW, lay.rowH - 4);
-    const type = Math.round(Math.min(40, lay.rowH * 0.46));
+    const type = Math.round(Math.min(44, lay.rowH * 0.46));
     const base = y + (lay.rowH - 4) / 2 + type * 0.36;
     const pickW = lay.columns === 1 ? 170 : 130;
-    drawFitted(ctx, row.you ? `${row.nick} (you)` : row.nick, x + 20, base, lay.colW - pickW - 40,
-      { max: type, min: CARD_TYPE_FLOOR, colour: row.you ? CARD.green : CARD.ink });
+    drawFitted(ctx, row.nick, x + 20, base, lay.colW - pickW - 40,
+      { max: type, min: CARD_TYPE_FLOOR, colour: CARD.ink });
     ctx.textAlign = "right";
-    ctx.fillStyle = row.noPick ? CARD.muted : row.you ? CARD.green : CARD.ink;
+    ctx.fillStyle = row.noPick ? CARD.muted : CARD.ink;
     ctx.font = cardFont(row.noPick ? 700 : 900, row.noPick ? Math.round(type * 0.8) : type);
     ctx.fillText(row.noPick ? "No pick" : `${row.p1}-${row.p2}`, x + lay.colW - 20, base);
     ctx.textAlign = "left";
@@ -8931,7 +8955,16 @@ function boardCardModel(state, board, me = uid()) {
 const BOARD_GOLD = ["#FFE07A", "#F2C14E"];
 
 function drawBoardCard(model) {
-  const { canvas, ctx } = cardCanvas(CARD_H_PX, { background: RESULT_CARD.body });
+  // v1.12.1 · 7: roomier rows (to 140), and a short table makes a shorter card (down to square).
+  const BOARD_ROW = 140;
+  const boardTop = RESULT_CARD.headH + CARD_GAP + 52;
+  const n0 = Math.max(1, model.rows.length);
+  const H = shortCardHeight(n0, Math.min(BOARD_ROW, Math.floor((CARD_H_PX - RESULT_CARD.footH - CARD_GAP - boardTop) / n0)), BOARD_ROW,
+    { top: boardTop, below: CARD_GAP + RESULT_CARD.footH, full: CARD_H_PX, min: CARD_H_SQUARE });
+  const boardRowH = Math.min(BOARD_ROW, Math.floor((H - RESULT_CARD.footH - CARD_GAP - boardTop) / n0));
+  // What a short table leaves is split above and below it (column heads and rows together).
+  const boardShift = Math.max(0, Math.floor((H - RESULT_CARD.footH - CARD_GAP - boardTop - boardRowH * n0) / 2));
+  const { canvas, ctx } = cardCanvas(H, { background: RESULT_CARD.body, height: H });
   drawCardSlimHead(ctx, model.league.name, model.tag, (y) => {
     drawFitted(ctx, model.sub, CARD_PAD, y + 10, CARD_W - CARD_PAD * 2, { weight: 900, max: 32, min: CARD_TYPE_FLOOR, colour: CARD.muted });
   });
@@ -8941,7 +8974,7 @@ function drawBoardCard(model) {
     : { mv: R - 200, medal: R - 200, last: R };
   const nameEnd = (model.kind === "cabinet" ? cols.mv : cols.mv) - 50;
   // Column heads.
-  const headY = RESULT_CARD.headH + CARD_GAP;
+  const headY = RESULT_CARD.headH + CARD_GAP + boardShift;
   ctx.fillStyle = CARD.muted;
   ctx.font = cardFont(900, 24);
   ctx.fillText("PLAYER", CARD_PAD + 110, headY + 30);
@@ -8957,11 +8990,11 @@ function drawBoardCard(model) {
   ctx.fillText(model.kind === "cabinet" ? "PODIUMS" : "PTS", cols.last, headY + 30);
   ctx.textAlign = "left";
   // Rows: one column, every player, filling the card (capped for small leagues).
-  const top = headY + 52;
-  const footY = CARD_H_PX - RESULT_CARD.footH;
+  const footY = H - RESULT_CARD.footH;
   const n = model.rows.length;
-  const rowH = Math.min(96, Math.floor((footY - CARD_GAP - top) / Math.max(1, n)));
-  const type = Math.round(Math.min(40, Math.max(CARD_TYPE_FLOOR, rowH * 0.46)));
+  const rowH = boardRowH;
+  const top = headY + 52;
+  const type = Math.round(Math.min(44, Math.max(CARD_TYPE_FLOOR, rowH * 0.46)));
   const dash = (v) => (v ? String(v) : "–");
   model.rows.forEach((row, i) => {
     const y = top + i * rowH;
@@ -8974,12 +9007,11 @@ function drawBoardCard(model) {
     ctx.fillRect(CARD_PAD, y, CARD_W - CARD_PAD * 2, rowH - 4);
     const base = y + (rowH - 4) / 2 + type * 0.36;
     const ink = row.leader ? "#3D2A00" : CARD.ink;
-    const youInk = row.leader ? "#0B6B3A" : CARD.green;
     ctx.fillStyle = row.leader ? ink : CARD.muted;
     ctx.font = cardFont(800, Math.round(type * 0.85));
     ctx.fillText(row.pos, CARD_PAD + 20, base);
-    drawFitted(ctx, row.you ? `${row.nick} (you)` : row.nick, CARD_PAD + 110, base, nameEnd - CARD_PAD - 110,
-      { weight: row.leader ? 900 : 800, max: type, min: CARD_TYPE_FLOOR, colour: row.you ? youInk : ink });
+    drawFitted(ctx, row.nick, CARD_PAD + 110, base, nameEnd - CARD_PAD - 110,
+      { weight: row.leader ? 900 : 800, max: type, min: CARD_TYPE_FLOOR, colour: ink });
     ctx.textAlign = "center";
     if (model.kind === "week") {
       if (row.medal) { ctx.font = cardFont(900, type); ctx.fillStyle = ink; ctx.fillText(row.medal, cols.medal, base); }
@@ -9069,7 +9101,7 @@ function drawPodiumCard({ league, label, steps }) {
     ctx.fillText(`${step.pts} pts`, centre, y);
     y -= type.line;
     [...names].reverse().forEach((name) => {
-      drawFitted(ctx, name.text, centre, y, colW - 8, { max: type.name, min: 30, colour: step.you ? PODIUM_CARD_STYLE.you : CARD.ink, align: "center", keep: name.keep });
+      drawFitted(ctx, name.text, centre, y, colW - 8, { max: type.name, min: 30, colour: CARD.ink, align: "center", keep: name.keep });
       y -= type.line;
     });
     if (step.medal) {
@@ -10727,7 +10759,6 @@ function leagueSliceD(state) {
   // Build 55: no your-week bar on League in any state — your place is your
   // highlighted row in the table. (My Picks' YOUR WEEK strip is separate.)
   // v1.10 P2: once the round has kicked off, mates' picks are a tap away.
-  const matesBtn = live ? matesPicksButtonD(state, current) : "";
   const pill = (key, text) => `<button type="button" class="board-pill${leagueBoard === key ? " is-on" : ""}" data-board="${key}" aria-pressed="${leagueBoard === key}">${text}</button>`;
   const roundLabel = period == null ? "" : `${roundNameD(state, period)} · ${isCurrent ? (started ? (roundSettled(round) ? "settled" : "as it stands") : `this ${unit.toLowerCase()}`) : "settled"}`;
   const canPrev = period != null && previousPeriod(period, state) != null;
@@ -10742,8 +10773,7 @@ function leagueSliceD(state) {
     : `<div class="tr-headings" aria-hidden="true"><span class="tr-head-label">${leagueBoard === "season" || !weekTablePending(round, state, period) ? `<span class="tr-updated">Updated at full time</span>` : ""}</span><span class="tr-mv"></span><span class="tr-pts">PTS</span></div>
 
        <div class="tr-list" role="table" aria-label="${leagueBoard === "season" ? (seasonOpen ? "Season table, as it stands. Arrows since the round began" : "Season table") : escapeHTML(`${roundLabel} table`)}">${leagueBoard === "season" ? seasonTableD(state) : weekTableD(round, code, period, state)}</div>`;
-  // v1.10 E: a week with no full time yet says when its table starts, where the note sits.
-  const pendingWeek = leagueBoard === "week" && weekTablePending(round, state, period);
+  // 1.12.1 b70: a week with no full time yet shows its members with '–' and no note.
   // 1.11 (build 47): the podium's door, under the week's table once that week has
   // settled. Build 49: beside it, "Week N games ›" — that week's played cards.
   const shortName = period == null ? "" : podiumShortName(period, roundNameD(state, period));
@@ -10751,15 +10781,15 @@ function leagueSliceD(state) {
     ? `<div class="past-week-links"><button type="button" class="podium-link-d is-board" data-round-complete="${escapeHTML(String(period))}" aria-label="${escapeHTML(`${roundNameD(state, period).split(" · ")[0]} podium`)}"><span aria-hidden="true">🏆 ${escapeHTML(shortName)} podium ›</span></button><button type="button" class="week-games-link" data-week-games="${escapeHTML(String(period))}" aria-label="${escapeHTML(`${roundNameD(state, period).split(" · ")[0]} games: everyone's picks and points`)}"><span aria-hidden="true">${escapeHTML(shortName)} games ›</span></button></div>` : "";
   // v1.10 F: the admin's round, as one big door — "Pick games for Week 14"
   // (with when Prem Oracle picks instead), or "Week 14 is live ›".
-  const adminCta = isAdmin ? adminRoundCta(state, live) : playerRoundCta(state, { ids, made, live });
+  // v1.12.1 build 69 · B: one status bar (it replaces "Set the games", "Week N is live ›",
+  // "N of N picked ✓", "Pick N more games" and "See mates' picks ›" here).
+  const statusBar = leagueStatusBarD(footballStatusModel(state, { ids, made, isAdmin }));
   // v1.10 F: a league of one — say so, and offer the invite.
   const lonely = memberCountOf(state) <= 1 && leagueBoard !== "cabinet"
     ? `<button type="button" class="lonely-d" data-share-league="${escapeHTML(code)}">Just you so far · invite mates ›</button>${cabinetEmptyD(state)}` : "";
   return `${lockBarD(next, { whosFrom: "league", code })}
     <div class="league-d">
-      ${adminCta}
-      ${missingCta(state)}
-      ${matesBtn}
+      ${statusBar}
       ${isAdmin ? adminRoundControls(state) : ""}
       <div class="board-d">
         <div class="board-pills">${pill("week", isSlotKey(current) ? "This round" : "This week")}${pill("season", "Season")}${pill("cabinet", '<span class="pill-cup">🏆</span> Cabinet')}
@@ -10767,9 +10797,8 @@ function leagueSliceD(state) {
         ${nav}
         <div class="board-body">${body}
         ${lonely}
-        ${leagueBoard !== "cabinet" && pendingWeek ? `<p class="board-note tr-pending">Table starts at the first full time.</p>` : ""}
-        ${podiumLink}
-        <div class="invite-row-d"><button type="button" class="invite-pill-d" data-share-league="${escapeHTML(code)}" data-invite-copy="${escapeHTML(code)}" aria-label="${escapeHTML(`Invite mates to ${state.name || "this league"}. Code ${String(code ?? "").split("").join(" ")}. Touch and hold to copy the code`)}"><span class="invite-pill-icon" aria-hidden="true">⇧</span><span aria-hidden="true">Invite · <b>${escapeHTML(code)}</b></span></button><span class="invite-spacer" aria-hidden="true"></span><button type="button" class="ghost-pill" data-create-own>＋ New league</button></div></div>
+        ${podiumLink}</div>
+        <div class="invite-row-d"><button type="button" class="invite-pill-d" data-share-league="${escapeHTML(code)}" data-invite-copy="${escapeHTML(code)}" aria-label="${escapeHTML(`Invite mates to ${state.name || "this league"}. Code ${String(code ?? "").split("").join(" ")}. Touch and hold to copy the code`)}"><span class="invite-pill-icon" aria-hidden="true">⇧</span><span aria-hidden="true"><span class="invite-word">Invite · </span><b>${escapeHTML(code)}</b></span></button><button type="button" class="ghost-pill foot-pill" data-manage-settings aria-label="Manage leagues">⚙ Manage</button><button type="button" class="ghost-pill foot-pill" data-create-own aria-label="New league">＋ New</button></div>
       </div>
     </div>`;
 }
@@ -10903,6 +10932,81 @@ function adminSavedDraft(state, period, pool) {
 }
 
 /** The admin's door on the League tab: pick the games, or the round is live. */
+/**
+ * v1.12.1 build 69 · B: ONE League status bar, football and darts — the same
+ * component and the same states; only the colours and the nouns differ
+ * (football "Week N's games", darts "Day N's matches"). By priority:
+ *   set    not set yet (football only): the admin's solid "Set Week N's games ›"
+ *   wait   …for a member: grey "Waiting for <admin> to set Week N" (not a button)
+ *   picks  open, your picks missing: solid "Make your picks ›" → My Picks
+ *   done   open, all picked: OUTLINED "Week N is live ✓" → My Picks
+ *   mates  under way (locked / in play), nothing owed: solid "See mates' picks ›"
+ * and, for the admin in picks / done until the cut-off, a small "Edit … · until"
+ * link under the bar to the picker. `m` = { sport, kind, main, sub, attrs, aria, edit }.
+ */
+function leagueStatusBarD(m) {
+  if (!m) return "";
+  const cls = `lsb is-${m.sport} lsb-${m.kind}`;
+  const inner = `<span class="lsb-main">${escapeHTML(m.main)}</span>${m.sub ? `<span class="lsb-sub">${escapeHTML(m.sub)}</span>` : ""}`;
+  const bar = m.kind === "wait"
+    ? `<div class="${cls}" role="status">${inner}</div>`
+    : `<button type="button" class="${cls}" ${m.attrs}${m.aria ? ` aria-label="${escapeHTML(m.aria)}"` : ""}>${inner}</button>`;
+  const edit = m.edit ? `<button type="button" class="lsb-edit is-${m.sport}" ${m.edit.attrs}>${escapeHTML(m.edit.label)}</button>` : "";
+  return `<div class="lsb-wrap">${bar}${edit}</div>`;
+}
+
+/** Football's model for the League status bar (leagueStatusBarD). */
+function footballStatusModel(state, { ids, made, isAdmin }) {
+  const period = state.currentPeriod;
+  if (period == null) return null;
+  const name = roundNameD(state, period).split(" · ")[0];
+  const p = escapeHTML(String(period));
+  const slate = state.currentSlate;
+  if (!slate) {
+    if (isAdmin) {
+      const m = adminPickModel(state, period);
+      if (!m) return null;
+      // "before" the real deadline: when Prem Oracle sets them instead (a day before the first kick-off).
+      return { sport: "football", kind: "set", main: `Set ${name}'s games ›`, sub: `Admin · before ${dayTime(m.deadline)}`, attrs: `data-open-picker="${p}"` };
+    }
+    const admin = (state.table || []).find((r) => r.uid === state.owner)?.nick || "your admin";
+    return { sport: "football", kind: "wait", main: `Waiting for ${admin} to set ${name}` };
+  }
+  if (!ids.length) return null;
+  const now = Date.now();
+  const games = ids.map((id) => fixtureById(id)).filter(Boolean);
+  const starts = games.map((f) => Date.parse(f.startAt)).filter(Number.isFinite);
+  const missing = games.filter((f) => !picks[f.id] && !(Date.parse(f.startAt) <= now));
+  const kicked = starts.filter((t) => t <= now);
+  const firstKick = starts.length ? Math.min(...starts) : null;
+  // The admin may change the games until the first kick-off (the live view's rule).
+  const edit = isAdmin && !slateLocked(slate) && firstKick != null && firstKick > now
+    ? { label: `Edit ${name}'s games · until ${dayTime(firstKick)}`, attrs: `data-open-picker="${p}" data-amend="1"` } : null;
+  if (missing.length) {
+    return { sport: "football", kind: "picks", main: "Make your picks ›", sub: `${name} · ${made} of ${ids.length} picked`, attrs: `data-pick-more="${p}"`, edit };
+  }
+  // This week's done, but another open round (a midweek one) still owes picks: that round.
+  const owed = typeof unpickedFor === "function" ? unpickedFor(state.code) : [];
+  if (owed.length) {
+    const first = nextLockOf(owed) || owed[0];
+    const other = state.mixed ? mixedPeriodOf(first) : first?.matchday == null ? null : String(first.matchday);
+    if (other != null && String(other) !== String(period)) {
+      const oIds = lineupIdsFor(state, other);
+      const oName = roundNameD(state, other).split(" · ")[0];
+      return { sport: "football", kind: "picks", main: "Make your picks ›", sub: `${oName} · ${oIds.filter((id) => picks[id]).length} of ${oIds.length || owed.length} picked`,
+        attrs: `data-pick-more="${escapeHTML(String(other))}"`, edit };
+    }
+  }
+  if (kicked.length) {
+    const t = Math.max(...kicked);
+    prefetchReveal(t);   // build 44 · 26: the tap finds it already here
+    return { sport: "football", kind: "mates", main: "See mates' picks ›", sub: `${name} · as it stands`, attrs: `data-see-mates="${t}"` };
+  }
+  const next = games.map((f) => Date.parse(f.startAt)).filter((t) => t > now).sort((a, b) => a - b)[0];
+  return { sport: "football", kind: "done", main: `${name} is live ✓`, sub: `All ${ids.length} picked${next ? ` · change until ${dayTime(next)}` : ""}`,
+    attrs: `data-pick-more="${p}"`, aria: `${name} is live. All ${ids.length} picked. Open My Picks`, edit };
+}
+
 function adminRoundCta(state, live) {
   const period = state.currentPeriod;
   if (period == null || live) return "";
@@ -12124,6 +12228,15 @@ document.addEventListener("click", async (event) => {
     return;
   }
   if (event.target.closest("[data-manage-open]")) { leagueManageOpen = true; render(); return; }
+  // v1.12.1 · 4: the League card's ⚙ Manage — Manage leagues, League settings expanded.
+  if (event.target.closest("[data-manage-settings]")) {
+    leagueManageOpen = true;
+    leagueSettingsOpen = true;
+    try { localStorage.setItem(STORAGE.leagueSettings, JSON.stringify(true)); } catch { /* none */ }
+    render({ scrollTop: true });
+    requestAnimationFrame(() => document.querySelector("[data-league-settings]")?.scrollIntoView?.({ block: "start" }));
+    return;
+  }
   if (event.target.closest("[data-manage-close]")) {
     leagueManageOpen = false;
     if (wizard) closeWizard();

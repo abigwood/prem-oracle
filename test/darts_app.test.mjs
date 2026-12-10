@@ -11,6 +11,11 @@ import { JSDOM } from "jsdom";
 const SRC = readFileSync(new URL("../darts.js", import.meta.url), "utf8");
 const HTML = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const CSS = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+// Football's helpers darts reuses, lifted from app.js as they are.
+const APP = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+const lift = (name) => APP.match(new RegExp(`\\nfunction ${name}\\([\\s\\S]*?\\n}\\n`))[0];
+const FOOTBALL = ["movementD", "leagueStatusBarD"].map(lift).join("\n");
+const J = (x) => JSON.parse(JSON.stringify(x));
 
 // A frozen clock: Sat 12 Dec 2026, 09:00 UK — the fixtures' second day is "Tonight".
 const NOW = Date.parse("2026-12-12T09:00:00Z");
@@ -35,7 +40,7 @@ function sandbox({ storage = {}, view = "home", name = "Adam", codes = [], api =
     api: async (path, body) => { calls.push([body ? "POST" : "GET", path, body]); return api(path, body); },
   };
   vm.createContext(ctx);
-  vm.runInContext(`${SRC}\n;globalThis.__d = { darts, currentSport, setSport, sportOnLaunch, dartsOwns, sportHomeView, homeHeaderHtml, dartsTabHeaderHtml, dartsView, setChips, dartsRulesView, dartsPickerView, dartsLinkFromUrl, pickTonight, dartsPicksView, dartsLeagueView, dartsMatchView, currentDayView, dartsLockIn, dartsSyncDialog, dartsSheetBody, tennisSoonCard, tennisStartsText, dartsSessionLive, dartsInviteLink, dartsShareText, dartsWhosInView, dartsWhosInModel };`, ctx);
+  vm.runInContext(`${FOOTBALL}\n${SRC}\n;globalThis.__d = { darts, currentSport, setSport, sportOnLaunch, dartsOwns, sportHomeView, homeHeaderHtml, dartsTabHeaderHtml, dartsView, setChips, dartsRulesView, dartsPickerView, dartsLinkFromUrl, pickTonight, dartsPicksView, dartsLeagueView, dartsMatchView, currentDayView, dartsLockIn, dartsSyncDialog, dartsSheetBody, tennisSoonCard, tennisStartsText, dartsSessionLive, dartsInviteLink, dartsShareText, dartsWhosInView, dartsWhosInModel, dartsLiveTables, dartsDeleteLeague, dartsNotificationRoute, openDartsNotification, dartsRefresh, sportHomeView };`, ctx);
   return { d: ctx.__d, ctx, store, calls, dom };
 }
 
@@ -162,11 +167,11 @@ test("football's pick flow: a chip only selects; 'Lock it in' saves, returns to 
   assert.match(d.dartsPicksView(), /<span class="pk-saved" role="status" data-pick-saved[^>]*>Pick saved<\/span>/);
 });
 
-test("admin: 'Set Day N's matches' on League and My Picks alike before the cut-off; the picker is football's Set the games — all pre-ticked, 1 to all, a confirmation", () => {
+test("admin: 'Edit Day N's matches · until <cut-off>' under League's status bar before the cut-off (1.12.1 b69 · B: no big red button, on League or My Picks); the picker is football's Set the games — all pre-ticked, 1 to all, a confirmation", () => {
   const { d } = sandbox({ view: "picks" });
   seeded(d, day({ selection: null, canPublish: true }), { code: "DDDDDD", name: "Oche Club", isAdmin: true, owner: "me" });
-  const btn = /<button type="button" class="dk-admin-cta" data-darts-picker="2"><span class="dk-admin-main">Set Day 2's matches<\/span>/;
-  assert.match(d.dartsPicksView(), btn);
+  const btn = /<button type="button" class="lsb-edit is-darts" data-darts-picker="2">Edit Day 2's matches · until (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d\d:\d\d<\/button>/;
+  assert.doesNotMatch(d.dartsPicksView(), /data-darts-picker=|dk-admin-cta/);
   assert.match(d.dartsLeagueView(), btn);
   const ids = day().matches.map((m) => m.id);
   d.darts.picker = { day: 2, selection: new Set(ids), preTicked: ids, loading: false,
@@ -195,11 +200,11 @@ test("admin: 'Set Day N's matches' on League and My Picks alike before the cut-o
   // 21: once set, the admin keeps the button until the cut-off — then it goes.
   const { d: d3 } = sandbox({ view: "picks" });
   seeded(d3, day({ canSwap: true }), { code: "DDDDDD", name: "Oche Club", isAdmin: true, owner: "me" });
-  assert.match(d3.dartsPicksView(), btn);
   assert.match(d3.dartsLeagueView(), btn);
   const { d: d4 } = sandbox({ view: "picks" });
   seeded(d4, day({ canSwap: false, canPublish: false }), { code: "DDDDDD", name: "Oche Club", isAdmin: true, owner: "me" });   // the server: past the cut-off
   assert.doesNotMatch(d4.dartsPicksView(), /data-darts-picker=/);
+  assert.doesNotMatch(d4.dartsLeagueView(), /data-darts-picker=|lsb-edit/);
 });
 
 test("21 · no day notice bar for anyone: not 'Oracle set', not 'matches are set', not 'Waiting on your admin'; the day tab status stays", () => {
@@ -218,13 +223,14 @@ test("League: Day N · Tournament · Podiums · Share, 'Day N is live ›', and 
   d.darts.tableTab = "tournament";
   const html = d.dartsLeagueView();
   assert.match(html, />Day 2<.*>Tournament<.*>Podiums<.*⇧<span class="dk-share-word"> Share<\/span>/s);
-  assert.match(html, /<button type="button" class="dk-live-cta" data-darts-live="2"><span>Day 2 is live ›<\/span><\/button>/);
-  assert.ok(html.indexOf("dk-strip") < html.indexOf("dk-live-cta") && html.indexOf("dk-live-cta") < html.indexOf("dk-board"), "under the lock bar, over the table");
+  // v1.12.1 build 69 · B: football's League status bar, darts' red — 1 of 2 picked, so "Make your picks ›".
+  assert.match(html, /<button type="button" class="lsb is-darts lsb-picks" data-darts-live="2"><span class="lsb-main">Make your picks ›<\/span><span class="lsb-sub">Day 2 · 1 of 2 picked<\/span><\/button>/);
+  assert.ok(html.indexOf("dk-strip") < html.indexOf("lsb-wrap") && html.indexOf("lsb-wrap") < html.indexOf("dk-board"), "under the lock bar, over the table");
   assert.match(html, /Biggers.*▲1.*12/s);
   assert.match(html, /Adam \(you\).*▼1/s);
-  assert.match(html, /Invite · <b>DDDDDD<\/b>/);
+  assert.match(html, /<span class="invite-word">Invite · <\/span><b>DDDDDD<\/b>/);
   assert.match(html, /data-invite-copy="DDDDDD"/);
-  assert.match(html, /＋ New league/);
+  assert.match(html, /＋ New<\/button>/);
 });
 
 test("Rules: per-session locks, sets to win per round, and the credit 'Draw & results: Wikipedia (CC BY-SA)'", () => {
@@ -289,7 +295,7 @@ test("day numbers: tabs 'DAY N' over 'Fri 11 Dec' over the state; the lock bar n
   assert.match(league, /<span class="round-nav-label">Day 1 · Fri 11 Dec<\/span>/);
   assert.match(league, /data-darts-step="-1" disabled/);
   assert.match(league, /data-darts-step="1" disabled/);
-  assert.match(league, /Day 1 is live ›/);
+  assert.match(league, /<span class="lsb-sub">Day 1 · 1 of 2 picked<\/span>/);   // v1.12.1 b69 · B
   assert.doesNotMatch(league, /Day 2 is live|Picks lock Sat/);
   // Days of play: the server's dayNumber, not the calendar (25 Dec is not a day).
   d.darts.summary.DDDDDD.days = [{ day: 17, dayNumber: 14, date: "2026-12-27", settled: true, published: true }];
@@ -310,13 +316,19 @@ test("League before any result lists every member on 0, all equal; football's in
   let html = d.dartsLeagueView();
   assert.equal((html.match(/class="dk-trow/g) || []).length, 3);
   assert.equal((html.match(/<span class="dk-tpos">=1<\/span>/g) || []).length, 3);
-  assert.match(html, /table starts at 0 for everyone/);
+  // 1.12.1 b70: the 0 rows say it — no note under them (Day N or Tournament).
+  assert.doesNotMatch(html, /starts at 0 for everyone|fills in as the matches finish|dk-empty/);
   d.darts.tableTab = "tournament";
   html = d.dartsLeagueView();
   assert.equal((html.match(/class="dk-trow/g) || []).length, 3);
+  assert.doesNotMatch(html, /Everyone starts at 0|dk-empty/, "1.12.1 b70: no note under the Tournament's 0 rows");
+  // Podiums with none yet: no rows to show, so its one line stays.
+  d.darts.tableTab = "podiums";
+  assert.match(d.dartsLeagueView(), /<p class="dk-empty">The first podium appears when the first day settles\.<\/p>/);
+  d.darts.tableTab = "tournament";
   assert.match(html, /class="invite-pill-d" data-darts-invite/);
   assert.doesNotMatch(html, /dk-invite/);
-  assert.match(html, /class="ghost-pill dk-ghost"/);
+  assert.match(html, /class="ghost-pill foot-pill dk-ghost" data-darts-sheet="create"/);
   const card = d.dartsPicksView();
   assert.doesNotMatch(card, /Match \d/);
 });
@@ -469,6 +481,246 @@ test("22 · League's Day table: football's ‹ Day N · date › stepper over th
   // Tournament: no stepper.
   d.darts.tableTab = "tournament";
   assert.doesNotMatch(d.dartsLeagueView(), /round-nav-d/);
+});
+
+test("1.12.1 · 1 — Day N and Tournament ▲▼ after every settled match (a provisional result counts), against the standings before that match; football's arrows", () => {
+  const { d } = sandbox({ view: "league", now: Date.parse("2026-12-13T15:00:00Z") });
+  seeded(d);
+  d.darts.summary.DDDDDD.days = [
+    { day: 2, dayNumber: 2, date: "2026-12-12", settled: true, published: true },
+    { day: 3, dayNumber: 3, date: "2026-12-13", settled: false, published: true },
+  ];
+  d.darts.summary.DDDDDD.members = [{ uid: "me", nick: "Adam" }, { uid: "o1", nick: "Biggers" }, { uid: "o2", nick: "Kav" }];
+  d.darts.selDay = 3;
+  // After Day 2: Kav 10, Adam 8, Biggers 4.
+  d.darts.table["DDDDDD:latest"] = { day: 2, today: { rows: [] }, tournament: { throughDay: 2, rows: [{ uid: "o2", nick: "Kav", total: 10 }, { uid: "me", nick: "Adam", total: 8 }, { uid: "o1", nick: "Biggers", total: 4 }] } };
+  const sessions = [{ session: "A", locked: true }, { session: "E", locked: false }];
+  const m = (id, order, status, extra = {}) => ({ id, session: "A", order, status, ...extra });
+  // Day 3, two of four afternoon matches done: the first final, the second provisional.
+  d.darts.day["DDDDDD:3"] = day({ day: 3, dayNumber: 3, date: "2026-12-13", sessions,
+    matches: [m("a1", 1, "final"), m("a2", 2, "final", { provisional: true }), m("a3", 3, "live"), m("a4", 4, "scheduled", { locked: true })],
+    myPicks: { a1: { points: 2 }, a2: { points: 0 } },
+    mates: { a1: [{ uid: "o1", points: 5 }, { uid: "o2", points: 0 }], a2: [{ uid: "o1", points: 5 }, { uid: "o2", points: 0 }], a3: [], a4: [] } });
+  const live = d.dartsLiveTables("DDDDDD", d.darts.day["DDDDDD:3"]);
+  // Day: before a2 Biggers 5, Adam 2, Kav 0 → after a2 Biggers 10, Adam 2, Kav 0: no change of place.
+  assert.deepEqual(J(live.day.map((r) => [r.nick, r.points, r.placeLabel, r.move])), [["Biggers", 10, "1", "same"], ["Adam", 2, "2", "same"], ["Kav", 0, "3", "same"]]);
+  // Tournament: before a2 Kav 10, Adam 10 (=1), Biggers 9 → after Biggers 14 ▲2, Adam 10, Kav 10.
+  assert.deepEqual(J(live.tour.map((r) => [r.nick, r.total, r.placeLabel, r.move, r.moveBy])), [["Biggers", 14, "1", "up", 2], ["Adam", 10, "=2", "down", -1], ["Kav", 10, "=2", "down", -1]]);
+  assert.equal(live.provisional, true);
+  d.darts.tableTab = "tonight";
+  let html = d.dartsLeagueView();
+  assert.match(html, /Day 3 · today <span class="dk-prov">provisional<\/span>/);
+  assert.match(html, /Biggers.*mv-same.*10/s);
+  d.darts.tableTab = "tournament";
+  html = d.dartsLeagueView();
+  assert.match(html, /Biggers<\/span><span class="dk-tmove"><span class="mv-d mv-up" aria-label="up 2 places">▲2<\/span>/);
+  assert.match(html, /Kav<\/span><span class="dk-tmove"><span class="mv-d mv-down" aria-label="down 1 place">▼1<\/span>/);
+  // Nothing settled yet today: no live table (the server's, as before).
+  d.darts.day["DDDDDD:3"].matches.forEach((x) => { x.status = "scheduled"; });
+  assert.equal(d.dartsLiveTables("DDDDDD", d.darts.day["DDDDDD:3"]), null);
+  // A walkover alone moves nobody.
+  d.darts.day["DDDDDD:3"].matches[0].status = "walkover";
+  assert.equal(d.dartsLiveTables("DDDDDD", d.darts.day["DDDDDD:3"]).moved, false);
+});
+
+test("1.12.1 · 3/4 — darts ⚙ Manage: Manage leagues with League settings expanded (code, Invite mates, Change my name; Delete league for the admin only); the confirm sheet; delete and rename call the engine", async () => {
+  const calls = [];
+  const { d, ctx } = sandbox({ view: "league", api: async (path, body) => { calls.push([path, body]); return path.endsWith("/nick") ? { ok: true, nick: body.nick } : path.endsWith("/delete") ? { ok: true } : {}; } });
+  seeded(d, undefined, { code: "DDDDDD", name: "Oche Club", isAdmin: true, owner: "me" });
+  d.darts.summary.DDDDDD.members = [{ uid: "me", nick: "Adam" }, { uid: "o1", nick: "Biggers" }, { uid: "o2", nick: "Kav" }];
+  const league = d.dartsLeagueView();
+  assert.match(league, /<button type="button" class="ghost-pill foot-pill dk-ghost" data-darts-sheet="manage" aria-label="Manage leagues">⚙ Manage<\/button><button type="button" class="ghost-pill foot-pill dk-ghost" data-darts-sheet="create" aria-label="New league">＋ New<\/button><\/div>/);
+  let html = d.dartsSheetBody("manage");
+  assert.match(html, /<h2>Manage leagues<\/h2>/);
+  assert.match(html, /<details class="league-settings dk-settings" open>/);
+  assert.match(html, /League settings<\/span><span class="league-settings-config">Oche Club · 3 members/);
+  assert.match(html, /League code<\/span><strong>DDDDDD/);
+  assert.match(html, /data-darts-invite="DDDDDD">Invite mates/);
+  assert.match(html, /data-darts-sheet="nick">Change my name in this league/);
+  assert.match(html, /data-darts-sheet="delete">Delete league/);
+  html = d.dartsSheetBody("delete");
+  assert.match(html, /<h2>Delete Oche Club\?<\/h2>/);
+  assert.match(html, /Removes the league and its tables for all 3 members\. Can&#39;t be undone\.|Removes the league and its tables for all 3 members\. Can't be undone\./);
+  assert.match(html, /data-darts-sheet="manage">Cancel/);
+  assert.match(d.dartsSheetBody("nick"), /value="Adam"/);
+  // A member sees nothing of it.
+  const { d: m } = sandbox({ view: "league" });
+  seeded(m, undefined, { code: "DDDDDD", name: "Oche Club", isAdmin: false, owner: "o1" });
+  assert.doesNotMatch(m.dartsSheetBody("manage"), /Delete league|data-darts-sheet="delete"/);
+  assert.match(m.dartsSheetBody("manage"), /Change my name in this league/);
+  // Delete: the engine's /darts/league/delete, the league gone from this phone.
+  d.darts.sheet = "delete";
+  await d.dartsDeleteLeague();
+  assert.deepEqual(J(calls.find(([p]) => p === "/darts/league/delete")), ["/darts/league/delete", { uid: "me", code: "DDDDDD" }]);
+  assert.equal((d.darts.me.leagues || []).some((l) => l.code === "DDDDDD"), false);
+  assert.equal(d.darts.sheet, null);
+  // A member's delete never reaches the server.
+  const before = calls.length;
+  await m.dartsDeleteLeague();
+  assert.equal(calls.length, before);
+});
+
+test("1.12.1 · 5 — darts cards: a small grey 'v' on its own line between the names (My Picks list and the opened match); set boxes stay on the players' rows; the admin picker unchanged", () => {
+  const { d } = sandbox({ view: "picks" });
+  seeded(d);
+  const list = d.dartsPicksView();
+  assert.match(list, /<span class="dk-prow"><span class="dk-pname">[^<]+(<span class="dk-seed">[^<]*<\/span>)?<\/span><span class="dk-bx[^"]*"[^>]*>[^<]*<\/span><\/span>\s*<span class="dk-v" aria-hidden="true">v<\/span>\s*<span class="dk-prow">/);
+  d.darts.matchOpen = d.currentDayView().matches[0].id;
+  assert.match(d.dartsMatchView(), /<\/div>\s*<span class="dk-v" aria-hidden="true">v<\/span>\s*<div class="dk-mrow">/);
+  const v = CSS.slice(CSS.indexOf("v1.12.1 (Adam, 9 Dec)")).match(/\n\.dk-v \{([^}]*)\}/)[1];
+  for (const want of [/font-size: 11px;/, /font-weight: 700;/, /color: #9A958C;/, /letter-spacing: 1px;/, /align-self: flex-start;/]) assert.match(v, want);
+  assert.doesNotMatch(SRC.match(/class="dk-pick-row[^\n]*/)[0], /dk-v/);   // the admin picker: unchanged
+});
+
+test("1.12.1 · 2 (app side) — a darts alert's tap { s: 'darts', v: 1, c, d } opens that league's My Picks on that day; an unknown version is ignored; football's routes untouched", async () => {
+  const { d, calls } = sandbox({ view: "home" });
+  seeded(d);
+  assert.deepEqual(J(d.dartsNotificationRoute({ s: "darts", v: 1, k: "lock", c: "dddddd", d: 1 })), { sport: "darts", code: "DDDDDD", day: 1, kind: "lock" });
+  assert.equal(d.dartsNotificationRoute({ s: "darts", v: 2, c: "DDDDDD", d: 1 }), null);
+  d.darts.selDay = 2;
+  const out = await d.openDartsNotification({ sport: "darts", code: "DDDDDD", day: 1, kind: "open" });
+  assert.equal(out, "darts:DDDDDD:1");
+  assert.equal(d.darts.selDay, 1);
+  assert.equal(d.currentSport(), "darts");
+  assert.ok(calls.some(([k, v]) => k === "nav" && v === "picks"));
+  // Not this phone's league: darts My Picks, the day untouched.
+  d.darts.selDay = 2;
+  assert.equal(await d.openDartsNotification({ sport: "darts", code: "ZZZZZZ", day: 5 }), "darts:picks:5");
+  assert.equal(d.darts.selDay, 2);
+  const APP = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.match(APP, /if \(block\.s === "darts" && typeof dartsNotificationRoute === "function"\) return dartsNotificationRoute\(block\);/);
+  assert.match(APP, /if \(route\.sport === "darts" && typeof openDartsNotification === "function"\) return openDartsNotification\(route\);/);
+});
+
+test("1.12.1 · build 68 — no 'MOVE' heading anywhere in darts (Day N, Tournament, the table card); the ▲▼ stay, in football's columns", () => {
+  const { d } = sandbox({ view: "league" });
+  seeded(d);
+  d.darts.table["DDDDDD:latest"] = { tournament: { rows: [{ uid: "o1", nick: "Biggers", total: 12, placeLabel: "1", move: "up", moveBy: 1 }, { uid: "me", nick: "Adam", total: 7, placeLabel: "2", move: "down", moveBy: -1 }] } };
+  for (const tab of ["tournament", "tonight"]) {
+    d.darts.tableTab = tab;
+    const html = d.dartsLeagueView();
+    assert.doesNotMatch(html, /MOVE/, tab);
+    assert.match(html, /<div class="dk-thead"><span class="dk-tpos">#<\/span><span class="dk-tname">PLAYER<\/span><span class="dk-tmove"><\/span><span class="dk-tpts">PTS<\/span><\/div>/, tab);
+  }
+  d.darts.tableTab = "tournament";
+  assert.match(d.dartsLeagueView(), /▲1/);
+  assert.doesNotMatch(SRC, /fillText\("MOVE"/, "the card has no MOVE heading");
+  const card = SRC.slice(SRC.indexOf("function drawDartsTableCard"), SRC.indexOf("function drawDartsPodiumCard"));
+  assert.match(card, /const R = DCARD_W - DCARD_PAD - 24;/);
+  assert.match(card, /ctx\.fillText\(mv\[0\], R - 200, base\)/, "▲▼ where football's card puts them");
+  const tail = CSS.slice(CSS.indexOf("1.12.1 (build 68)"));
+  for (const want of [/\.dk-thead, \.dk-trow \{ gap: 8px; \}/, /\.dk-tpos \{ width: 1\.75rem; \}/, /\.dk-tmove \{ width: 2\.375rem; \}/, /\.dk-tpts \{ width: 2\.5rem; \}/]) assert.match(tail, want);
+});
+
+test("1.12.1 · build 68 — the last darts view paints at once from this phone's copy (never 'Loading the day…'), a passed lock is locked, then the server's copy updates it in place; the refresh asks for /me, the league and the day together", async () => {
+  // A first session: the server answers, and the phone keeps a copy.
+  const answers = {};
+  const gate = { release: null };
+  const { d, store, calls } = sandbox({ view: "picks", api: async (path) => {
+    if (path.startsWith("/darts/me")) { if (gate.wait) await new Promise((r) => { gate.release = r; }); return answers.me; }
+    if (path === "/darts/event") return { event: "worlds", year: 2027, name: "the Worlds" };
+    if (/\/darts\/league\/DDDDDD\?/.test(path)) return answers.summary;
+    if (/\/day\/2\?/.test(path)) return answers.day;
+    if (path.includes("/table")) return { settled: false, today: { rows: [] }, tournament: { rows: [] } };
+    return {};
+  } });
+  seeded(d);
+  answers.me = J(d.darts.me);
+  answers.summary = J(d.darts.summary.DDDDDD);
+  answers.day = J(d.darts.day["DDDDDD:2"]);
+  d.darts.me = null; d.darts.summary = {}; d.darts.day = {};
+  await d.dartsRefresh();
+  await new Promise((r) => setTimeout(r, 300));          // the save is batched
+  const key = [...store.keys()].find((k) => k.startsWith("prem_oracle_darts_cache:"));
+  assert.equal(key, "prem_oracle_darts_cache:me", "per account");
+  const copy = JSON.parse(store.get(key));
+  assert.ok(copy.me && copy.summary.DDDDDD && copy.day["DDDDDD:2"]);
+  // A later session (the web view reloaded, e.g. back from WhatsApp): the copy paints at once.
+  const later = sandbox({ view: "picks", storage: Object.fromEntries(store), api: async (path) => {
+    calls2.push(path);
+    if (path.startsWith("/darts/me")) { await new Promise((r) => { gate.release = r; }); return answers.me; }
+    if (path === "/darts/event") return { event: "worlds", year: 2027, name: "the Worlds" };
+    if (/\/darts\/league\/DDDDDD\?/.test(path)) return answers.summary;
+    if (/\/day\/2\?/.test(path)) return { ...answers.day, myPicks: { ...answers.day.myPicks, fresh: { a: 3, b: 0 } } };
+    return { settled: false, today: { rows: [] }, tournament: { rows: [] } };
+  } });
+  const calls2 = [];
+  later.d.setSport("darts");
+  const html = later.d.dartsView("picks");
+  assert.doesNotMatch(html, /Loading the day|Loading darts/);
+  assert.match(html, /dk-picks/);
+  // The refresh: the league and its day go out before /me has answered.
+  const run = later.d.dartsRefresh();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.ok(calls2.some((p) => p.startsWith("/darts/me")));
+  assert.ok(calls2.some((p) => /\/darts\/league\/DDDDDD\?/.test(p)), "the summary alongside /me");
+  assert.ok(calls2.some((p) => /\/darts\/league\/DDDDDD\/day\/2\?/.test(p)), "the day alongside /me");
+  gate.release();
+  await run;
+  assert.ok(later.d.darts.day["DDDDDD:2"].myPicks.fresh, "updated in place");
+  // A lock that has passed since the copy was saved: locked on paint.
+  const past = JSON.parse(store.get(key));
+  past.day["DDDDDD:2"].matches[0].lockUtc = "2000-01-01T00:00:00Z";
+  past.day["DDDDDD:2"].matches[0].locked = false;
+  const third = sandbox({ view: "picks", storage: { ...Object.fromEntries(store), [key]: JSON.stringify(past) }, api: async () => new Promise(() => {}) });
+  third.d.setSport("darts");
+  third.d.dartsView("picks");
+  assert.equal(third.d.darts.day["DDDDDD:2"].matches[0].locked, true);
+  // Another account on this phone never sees it.
+  const other = sandbox({ view: "picks", storage: Object.fromEntries(store), api: async () => new Promise(() => {}) });
+  other.ctx.uid = () => "someone-else";
+  other.d.setSport("darts");
+  assert.match(other.d.dartsView("picks"), /Loading darts/);
+});
+
+test("1.12.1 · build 68 — Home's Darts card and the league switcher warm each league's current day (quietly, at most once a minute a league)", async () => {
+  const calls = [];
+  const { d } = sandbox({ view: "home", api: async (path) => { calls.push(path); if (/\/darts\/league\/DDDDDD\?/.test(path)) return J(d.darts.summary.DDDDDD); if (path.includes("/day/")) return J(d.darts.day["DDDDDD:2"]); return { tournament: { rows: [] } }; } });
+  seeded(d);
+  d.darts.sports = [{ id: "football", name: "Football" }, { id: "darts", name: "Darts", skin: {} }];
+  d.sportHomeView();
+  await new Promise((r) => setTimeout(r, 30));
+  assert.ok(calls.some((p) => /\/darts\/league\/DDDDDD\?/.test(p)));
+  assert.ok(calls.some((p) => /\/darts\/league\/DDDDDD\/day\/2\?/.test(p)));
+  const n = calls.length;
+  d.sportHomeView();
+  d.dartsSheetBody("leagues");
+  await new Promise((r) => setTimeout(r, 30));
+  assert.equal(calls.length, n, "not again within the minute");
+});
+
+test("1.12.1 · build 69 · B — darts' League status bar, every state: picks owed → 'Make your picks ›'; all picked → OUTLINED 'Day N is live ✓' / 'change until'; under way → 'See mates' picks ›'; never 'not set'; the admin's Edit link only before the cut-off, in picks/done", () => {
+  const html = (dv, league) => { const { d } = sandbox({ view: "league" }); seeded(d, dv, league); return d.dartsLeagueView(); };
+  const admin = { code: "DDDDDD", name: "Oche Club", isAdmin: true, owner: "me" };
+  const all = { "worlds-2027-005": { a: 3, b: 0 }, "worlds-2027-009": { a: 3, b: 1 } };
+  // 2 · picks owed (the server: still before the cut-off).
+  let h = html(day({ canSwap: true }), admin);
+  assert.match(h, /class="lsb is-darts lsb-picks" data-darts-live="2"><span class="lsb-main">Make your picks ›<\/span><span class="lsb-sub">Day 2 · 1 of 2 picked<\/span>/);
+  assert.match(h, /class="lsb-edit is-darts" data-darts-picker="2">Edit Day 2's matches · until /);
+  // 3 · all picked, nothing locked: outlined, "change until" the next session's lock.
+  h = html(day({ myPicks: all, canSwap: true }), admin);
+  assert.match(h, /class="lsb is-darts lsb-done" data-darts-live="2" aria-label="Day 2 is live\. All 2 picked\. Open My Picks"><span class="lsb-main">Day 2 is live ✓<\/span><span class="lsb-sub">All 2 picked · change until (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d\d:\d\d<\/span>/);
+  assert.match(h, /lsb-edit/);
+  // …a member: no Edit link.
+  assert.doesNotMatch(html(day({ myPicks: all }), undefined), /lsb-edit/);
+  // …past the cut-off (the server says so): no Edit link.
+  assert.doesNotMatch(html(day({ myPicks: all, canSwap: false, canPublish: false }), admin), /lsb-edit/);
+  // 4 · under way (a session locked), nothing owed: "See mates' picks ›", no Edit.
+  const lockedA = day().sessions.map((x, i) => (i === 0 ? { ...x, locked: true } : x));
+  const matches = day().matches.map((m, i) => (i === 0 ? { ...m, locked: true } : m));
+  h = html(day({ sessions: lockedA, matches, myPicks: all, canSwap: true }), admin);
+  assert.match(h, /class="lsb is-darts lsb-mates" data-darts-live="2"><span class="lsb-main">See mates' picks ›<\/span><span class="lsb-sub">Day 2 · as it stands<\/span>/);
+  assert.doesNotMatch(h, /lsb-edit/);
+  // …but a pick still owed on the open session outranks it.
+  h = html(day({ sessions: lockedA, matches, myPicks: { "worlds-2027-005": { a: 3, b: 0 } } }), admin);
+  assert.match(h, /lsb-picks/);
+  // Never "not set" / "Waiting for" in darts; no old bars.
+  for (const x of [html(day({ selection: null }), undefined), html(day({ selection: null }), admin)]) assert.doesNotMatch(x, /lsb-set|lsb-wait|Waiting for|dk-admin-cta|dk-live-cta/);
+  // The same component as football's (leagueStatusBarD), darts' colours.
+  const tail = CSS.slice(CSS.indexOf("v1.12.1 build 69 (Adam, 9 Dec)"));
+  assert.match(tail, /\.lsb\.is-darts \{ background: #E2231A; color: #fff; border-bottom-color: #A3140F; \}/);
+  assert.match(tail, /\.lsb\.is-football \{ background: #2EE07F;/);
+  assert.match(tail, /\.lsb\.lsb-done\.is-darts \{ border-color: #E2231A; color: #E2231A; \}/);
 });
 
 test("23 · a saved pick never vanishes on a stale read (KV lag), and a failed save says 'Couldn't save your pick, try again' and never looks saved", async () => {

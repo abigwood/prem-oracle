@@ -185,9 +185,10 @@ test("D · a league with two open rounds: the switcher, defaulting to the one th
   // midweek round and its own lock, and lands on it.
   const l = await bootDevice(s, { storage: { ...DEVICE, prem_oracle_leagues: '["MIXAAA"]', prem_oracle_active_league: "MIXAAA" } });
   await l.tap('.bottom-nav button[data-view="league"]');
-  const cta = l.doc.querySelector("[data-pick-more]");
-  assert.equal(cta.querySelector(".cta-d-main").textContent, "Pick 3 more games");
-  assert.match(cta.querySelector(".cta-d-sub").textContent, /^Midweek round · Next lock Tue \d\d:\d\d$/);
+  // v1.12.1 build 69 · B: the shared bar's "Make your picks ›", naming the round that owes them.
+  const cta = l.doc.querySelector(".lsb.lsb-picks[data-pick-more]");
+  assert.equal(cta.querySelector(".lsb-main").textContent, "Make your picks ›");
+  assert.match(cta.querySelector(".lsb-sub").textContent, /^Midweek round · 0 of 3 picked$/);
   await l.tap("[data-pick-more]");
   assert.equal(l.activeTab(), "picks");
   assert.equal(l.doc.querySelector(".round-switch-tab.is-on .round-switch-name").textContent, "Midweek round");
@@ -250,8 +251,10 @@ test("D/F · the admin's live round: 'Matchweek 23 is live ›' opens it — 'N 
   const s = await server({ owner: "me" });
   const d = await bootDevice(s, { storage: DEVICE });
   await d.tap('.bottom-nav button[data-view="league"]');
-  // v1.10 F: the League tab carries the round's door; the numbers live behind it.
-  await d.tap("[data-admin-live]");
+  // v1.10 F: the round's live screen. v1.12.1 build 69 · B: League's bar opens My Picks now; the
+  // admin lands on this screen after publishing (as before), so it's opened that way here.
+  d.win.eval(`adminLiveOpen = { code: "AAAAAA", period: "23" }; render();`);
+  await d.settle();
   const card = d.doc.querySelector(".admin-live-d");
   assert.equal(card.querySelector(".admin-live-big").textContent, "2 of 5 picked");
   await d.tap(".admin-live-d [data-whos-in]");
@@ -284,7 +287,7 @@ test("D · League: 'Pick N more games' only while picks are missing; Share link;
   const d = await bootDevice(s, { storage: DEVICE });
   const sent = shares(d);
   await d.tap('.bottom-nav button[data-view="league"]');
-  assert.equal(d.doc.querySelector(".league-d .cta-d .cta-d-main").textContent, "Pick 2 more games");
+  assert.equal(d.doc.querySelector(".league-d .lsb.lsb-picks .lsb-main").textContent, "Make your picks ›");   // v1.12.1 b69 · B
   assert.ok(d.doc.querySelector(".invite-row-d [data-create-own]"));
   assert.equal(d.doc.querySelector("[data-manage-open]"), null, "one row for everybody");
   await d.tap(".invite-row-d [data-share-league]");

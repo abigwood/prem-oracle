@@ -3,6 +3,10 @@
 // rounds are named "Week N · 8–14 Dec".
 //
 //   node scripts/sim/build55_server.mjs [set|mid|medals] [port]      (port 8787)
+//   open (build 69): this week published in Sports Media Prem (Biggers) and Burtons Premier
+//   (Taff runs it), every game still to come — League's status bar "Make your picks" /
+//   "Week N is live ✓"; B55_MISSING=n leaves Taff's last n picks unmade (default 0).
+//   B55_MATES=n (build 69): n members besides Taff (default 9; up to 20) — the footer test.
 //   medals (build 56): as set, with this week published in four leagues where Taff
 //   finishes =1st, 2nd, 3rd and 4th (Your results' emoji).
 //
@@ -23,7 +27,10 @@ const HOUR = 3600e3;
 const now = Date.now();
 const iso = (ms) => new Date(ms).toISOString();
 const done = (f, result) => ({ ...f, status: "complete", result });
-const MATES = ["Biggers", "Kav", "Duey", "Hoops", "Sully", "Rich", "Big Jim", "Gaz", "Deano"];
+const MATES = ["Biggers", "Kav", "Duey", "Hoops", "Sully", "Rich", "Big Jim", "Gaz", "Deano",
+  "Bryn", "Mo", "Gethin", "Spence", "Wardy", "Tommo", "Jacko", "Eddie", "Rhodri", "Lloydy", "Benaud"]
+  .slice(0, Math.max(1, Math.min(20, Number(process.env.B55_MATES || 9))));
+const MISSING = Number(process.env.B55_MISSING || 0);
 const mates = MATES.map((nick, i) => ({ uid: `m${i + 1}`, nick, since: i + 1 }));
 const ARG = process.env.B55_NOW ? Date.parse(process.env.B55_NOW) : now;
 
@@ -41,7 +48,10 @@ const last = [mk("PL", 14, 1, at(lastTue, 4, 12, 30), T[0], [2, 1]), mk("PL", 14
   mk("PL", 14, 3, at(lastTue, 5, 14), T[3], [3, 1]), mk("PL", 14, 4, at(lastTue, 5, 16, 30), T[4], [0, 2])];
 // This week: two played (Saturday, and 3h ago), one to come on Monday night
 // (run the sim before Monday 20:00 UK so it is still to play).
-const thisWeek = [mk("PL", 15, 1, Math.min(now - 5 * HOUR, at(tue, 4, 15)), T[5], [1, 0]), mk("PL", 15, 2, now - 3 * HOUR, T[6], [2, 2]),
+const thisWeek = STAGE === "open"
+  ? [mk("PL", 15, 1, now + 20 * HOUR, T[5], null), mk("PL", 15, 2, now + 22 * HOUR, T[6], null), mk("PL", 15, 3, now + 26 * HOUR, T[7], null),
+    mk("ELC", 20, 1, now + 28 * HOUR, T[1], null), mk("PL", 15, 4, now + 44 * HOUR, T[2], null), mk("PL", 15, 5, now + 46 * HOUR, T[3], null)]
+  : [mk("PL", 15, 1, Math.min(now - 5 * HOUR, at(tue, 4, 15)), T[5], [1, 0]), mk("PL", 15, 2, now - 3 * HOUR, T[6], [2, 2]),
   STAGE === "mid" ? mk("PL", 15, 3, at(tue, 6, 20), T[7], null) : mk("PL", 15, 3, now - 2 * HOUR, T[7], [3, 1]),
   // Three more, played at the weekend, so the settled list is long enough to scroll.
   mk("ELC", 20, 1, at(tue, 1, 19, 45), T[1], [0, 2]), mk("PL", 15, 4, at(tue, 4, 17, 30), T[2], [2, 0]), mk("PL", 15, 5, at(tue, 5, 14), T[3], [1, 1])];
@@ -80,6 +90,7 @@ const publish = async (code, list, setBy) => {
 };
 for (const code of Object.keys(NAMES)) await publish(code, last, code === "CCCCCC" ? "m2" : "m1");
 await publish("AAAAAA", thisWeek, "m1");
+if (STAGE === "open") await publish("BBBBBB", thisWeek, "m1");
 if (STAGE === "medals") for (const code of ["BBBBBB", "CCCCCC", "DDDDDD"]) await publish(code, thisWeek, "m1");
 const picks = new Map();
 const put = (f, uid, p) => { const all = picks.get(f.id) || {}; all[uid] = { p1: p[0], p2: p[1], ts: Math.min(now, Date.parse(f.startAt)) - 2 * HOUR }; picks.set(f.id, all); };
@@ -103,7 +114,7 @@ async function enrol(uid) {
   for (const code of Object.keys(NAMES)) s.kv.store.set(`member:${code}:${uid}`, JSON.stringify({ nick: "Taff", since: 0 }));
   setLeague("BBBBBB", { owner: uid });
   [[2, 1], [1, 1], [2, 0], [0, 1]].forEach((p, k) => put(last[k], uid, p));
-  [[1, 0], [1, 2], [2, 1], [0, 2], [1, 0], [2, 2]].forEach((p, k) => thisWeek[k] && put(thisWeek[k], uid, p));
+  [[1, 0], [1, 2], [2, 1], [0, 2], [1, 0], [2, 2]].slice(0, 6 - (STAGE === "open" ? MISSING : 0)).forEach((p, k) => thisWeek[k] && put(thisWeek[k], uid, p));
   flush();
   await s.loop(Date.now());
 }

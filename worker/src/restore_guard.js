@@ -70,8 +70,12 @@ export function restoreGuardOp(sql, op, args) {
   let refusal = null;
   for (const [scope, span, limit, row] of [["minute", MINUTE, GLOBAL_MINUTE_LIMIT, minute], ["hour", HOUR, GLOBAL_HOUR_LIMIT, hour]]) {
     if (Number(row.n) < limit) continue;
-    const recorded = sql.exec("INSERT OR IGNORE INTO restore_trips (scope, win, ts) VALUES (?, ?, ?)", scope, Math.floor(now / span), now);
-    trips.push({ scope, count: Number(row.n), firstTrip: Number(recorded.rowsWritten) === 1 });
+    // Look, then write: no reliance on a cursor's rowsWritten (in workerd it is
+    // only final once the cursor is consumed). Atomic: this op never awaits.
+    const win = Math.floor(now / span);
+    const firstTrip = !one(sql, "SELECT 1 AS x FROM restore_trips WHERE scope = ? AND win = ?", scope, win);
+    if (firstTrip) sql.exec("INSERT INTO restore_trips (scope, win, ts) VALUES (?, ?, ?)", scope, win, now);
+    trips.push({ scope, count: Number(row.n), firstTrip });
     const mine = one(sql, "SELECT MAX(ts) AS last FROM restore_attempts WHERE ipkey = ? AND ts > ?", ipKey, now - span);
     if (mine.last == null) continue; // clean inside this window
     const capLifts = Number(row.oldest) + span - now;   // the window's oldest failure ages out

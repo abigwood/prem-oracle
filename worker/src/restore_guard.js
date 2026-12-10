@@ -15,13 +15,15 @@
 //   per IP (IPv6 by /64): IP_FAIL_LIMIT per rolling hour
 //   global:               GLOBAL_MINUTE_LIMIT per rolling minute,
 //                         GLOBAL_HOUR_LIMIT per rolling hour
-// A global block reports `firstTrip` once per scope and window, so the worker
-// logs and records it once rather than on every refused request.
+// A tripped global cap never locks everyone out: it blocks only addresses that
+// already failed inside that cap's window; a clean address still restores.
+// The trip reports `firstTrip` once per scope and window (on a refusal or on an
+// allowed attempt alike), so the worker logs and records it exactly once.
 
 export const RESTORE_GUARD_NAME = "restore-guard"; // never a league code: those are 6 chars of A–Z/2–9
 export const IP_FAIL_LIMIT = 10;
-export const GLOBAL_MINUTE_LIMIT = 10;
-export const GLOBAL_HOUR_LIMIT = 60;
+export const GLOBAL_MINUTE_LIMIT = 30;
+export const GLOBAL_HOUR_LIMIT = 300;
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 
@@ -62,21 +64,25 @@ export function restoreGuardOp(sql, op, args) {
   }
   const minute = one(sql, "SELECT COUNT(*) AS n, MIN(ts) AS oldest FROM restore_attempts WHERE ts > ?", now - MINUTE);
   const hour = one(sql, "SELECT COUNT(*) AS n, MIN(ts) AS oldest FROM restore_attempts");
-  let scope = null, window = 0, retryAfterS = 0, count = 0;
-  if (Number(minute.n) >= GLOBAL_MINUTE_LIMIT) {
-    scope = "minute"; window = Math.floor(now / MINUTE); count = Number(minute.n);
-    retryAfterS = Math.ceil((Number(minute.oldest) + MINUTE - now) / 1000);
-  } else if (Number(hour.n) >= GLOBAL_HOUR_LIMIT) {
-    scope = "hour"; window = Math.floor(now / HOUR); count = Number(hour.n);
-    retryAfterS = Math.ceil((Number(hour.oldest) + HOUR - now) / 1000);
+  // Every tripped cap is recorded (firstTrip once per scope and window); the
+  // address is refused if it already failed inside ANY tripped cap's window.
+  const trips = [];
+  let refusal = null;
+  for (const [scope, span, limit, row] of [["minute", MINUTE, GLOBAL_MINUTE_LIMIT, minute], ["hour", HOUR, GLOBAL_HOUR_LIMIT, hour]]) {
+    if (Number(row.n) < limit) continue;
+    const recorded = sql.exec("INSERT OR IGNORE INTO restore_trips (scope, win, ts) VALUES (?, ?, ?)", scope, Math.floor(now / span), now);
+    trips.push({ scope, count: Number(row.n), firstTrip: Number(recorded.rowsWritten) === 1 });
+    const mine = one(sql, "SELECT MAX(ts) AS last FROM restore_attempts WHERE ipkey = ? AND ts > ?", ipKey, now - span);
+    if (mine.last == null) continue; // clean inside this window
+    const capLifts = Number(row.oldest) + span - now;   // the window's oldest failure ages out
+    const mineLeaves = Number(mine.last) + span - now;  // this address's last failure ages out
+    const retryAfterS = Math.max(1, Math.ceil(Math.min(capLifts, mineLeaves) / 1000));
+    if (!refusal || retryAfterS > refusal.retryAfterS) refusal = { scope, retryAfterS };
   }
-  if (scope) {
-    const trip = sql.exec("INSERT OR IGNORE INTO restore_trips (scope, win, ts) VALUES (?, ?, ?)", scope, window, now);
-    return { blocked: "global", scope, count, retryAfterS: Math.max(1, retryAfterS), firstTrip: Number(trip.rowsWritten) === 1 };
-  }
+  if (refusal) return { blocked: "global", ...refusal, trips };
   const id = crypto.randomUUID();
   sql.exec("INSERT INTO restore_attempts (id, ipkey, ts) VALUES (?, ?, ?)", id, ipKey, now);
-  return { ok: true, id };
+  return { ok: true, id, trips };
 }
 
 /** Expand an IPv6 address to its eight groups (null if it is not one). */

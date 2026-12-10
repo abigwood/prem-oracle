@@ -2463,11 +2463,15 @@ async function restore(env, body, request) {
       return json({ error: "Restore is unavailable right now. Please try again in a minute." }, 503, env,
         { "cache-control": "no-store", "retry-after": "60" });
     }
+    // A tripped global cap is logged and recorded once, whether this request
+    // is refused (it failed recently) or allowed (a clean address).
+    for (const trip of guard.trips || []) if (trip?.firstTrip) await restoreGuardTripped(env, trip);
     if (guard.blocked) {
-      if (guard.blocked === "global" && guard.firstTrip) await restoreGuardTripped(env, guard);
       const error = guard.blocked === "ip"
         ? "Too many tries with recovery codes. Please try again in an hour."
-        : "Too many restore attempts right now. Please try again in a few minutes.";
+        : guard.scope === "minute"
+          ? "Too many restore attempts right now. Please try again in a few minutes."
+          : "Too many restore attempts right now. Please try again later.";
       return json({ error }, 429, env, { "cache-control": "no-store", "retry-after": String(guard.retryAfterS) });
     }
     reservation = guard.id;
@@ -2499,8 +2503,8 @@ async function restoreGuardCall(env, op, args) {
 /** A global cap tripped (once per scope and window): an error line for the
  *  Workers logs, and the last 50 trips kept in KV at ops:restore-guard:trips. */
 const RESTORE_TRIPS_KEY = "ops:restore-guard:trips";
-async function restoreGuardTripped(env, guard) {
-  const entry = { at: new Date().toISOString(), scope: guard.scope, failures: guard.count, retryAfterS: guard.retryAfterS };
+async function restoreGuardTripped(env, guard) { // guard = one trip: { scope, count }
+  const entry = { at: new Date().toISOString(), scope: guard.scope, failures: guard.count };
   console.error(`ALERT restore-guard global cap tripped ${JSON.stringify(entry)}`);
   try {
     const prior = await kvGet(env, RESTORE_TRIPS_KEY);

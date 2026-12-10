@@ -114,50 +114,115 @@ test("the stored key is a hash, never the address", async () => {
   assert.ok(!key.includes("203"));
 });
 
-test(`global: ${GLOBAL_MINUTE_LIMIT} failures in a minute from many IPs blocks the next minute, alerts once`, async () => {
-  const { env, store } = setup();
+// Fill the global minute cap from distinct addresses (none near its own limit).
+async function tripMinuteCap(env, base = T0) {
+  for (let i = 0; i < GLOBAL_MINUTE_LIMIT; i++) {
+    at(base + i * 1000);
+    assert.equal((await restore(env, bad(i), `192.0.${Math.floor(i / 200)}.${(i % 200) + 1}`)).status, 404, `failure ${i + 1}`);
+  }
+}
+
+function captureErrors() {
   const errors = [];
   const spy = mock.method(console, "error", (...a) => { errors.push(a.join(" ")); });
+  return { errors, restore: () => spy.mock.restore() };
+}
+
+test(`global minute cap (${GLOBAL_MINUTE_LIMIT}) tripped: a CLEAN address still restores, and can still fail once`, async () => {
+  const { env } = setup();
+  const log = captureErrors();
   try {
-    for (let i = 0; i < GLOBAL_MINUTE_LIMIT; i++) {
-      at(T0 + i * S);
-      assert.equal((await restore(env, bad(i), `192.0.2.${i + 1}`)).status, 404);
-    }
-    at(T0 + 20 * S);
-    for (const ip of ["198.51.100.1", "198.51.100.2", "198.51.100.3"]) {
-      const res = await restore(env, GOOD, ip);
-      assert.equal(res.status, 429);
-      assert.equal(res.headers.get("retry-after"), "40"); // the first failure leaves the minute at T0+60s
-      assert.match((await res.json()).error, /Too many restore attempts right now/);
-    }
-    assert.equal(errors.length, 1, "one alert per tripped window, not one per refusal");
-    assert.match(errors[0], /^ALERT restore-guard global cap tripped .*"scope":"minute"/);
-    const trips = JSON.parse(store.get("ops:restore-guard:trips"));
-    assert.equal(trips.length, 1);
-    assert.equal(trips[0].scope, "minute");
-    assert.equal(trips[0].failures, GLOBAL_MINUTE_LIMIT);
-    // A minute after the first failure the cap lifts.
-    at(T0 + MIN + S);
-    assert.equal((await restore(env, GOOD, "198.51.100.1")).status, 200);
-  } finally { spy.mock.restore(); }
+    await tripMinuteCap(env);
+    at(T0 + 40 * S);
+    assert.equal((await restore(env, GOOD, "198.51.100.1")).status, 200, "a clean address was locked out");
+    assert.equal((await restore(env, GOOD, "198.51.100.2")).status, 200);
+    // A clean address with a typo gets its honest 404, not a 429...
+    assert.equal((await restore(env, bad(900), "198.51.100.3")).status, 404);
+    // ...and only then, having failed inside the tripped window, is it refused.
+    const again = await restore(env, GOOD, "198.51.100.3");
+    assert.equal(again.status, 429);
+    assert.match((await again.json()).error, /Too many restore attempts right now\. Please try again in a few minutes\./);
+  } finally { log.restore(); }
 });
 
-test(`global: ${GLOBAL_HOUR_LIMIT} failures in an hour (under the minute cap) blocks, alerts once`, async () => {
-  const { env, store } = setup();
-  const errors = [];
-  const spy = mock.method(console, "error", (...a) => { errors.push(a.join(" ")); });
+test("global minute cap tripped: an address that failed in the window is blocked, until the cap lifts", async () => {
+  const { env } = setup();
+  const log = captureErrors();
   try {
+    await tripMinuteCap(env);
+    at(T0 + 40 * S);
+    const res = await restore(env, GOOD, "192.0.0.5"); // failed at T0+4s
+    assert.equal(res.status, 429);
+    assert.equal(res.headers.get("retry-after"), "20"); // the cap lifts when the T0 failure ages out (T0+60s)
+    assert.equal(res.headers.get("cache-control"), "no-store");
+    at(T0 + MIN + S);
+    assert.equal((await restore(env, GOOD, "192.0.0.5")).status, 200, "still blocked after the cap lifted");
+  } finally { log.restore(); }
+});
+
+test("a tripped cap alerts exactly once (log line + KV record), whether the first request after it is allowed or refused", async () => {
+  for (const firstIp of ["198.51.100.1" /* clean: allowed */, "192.0.0.1" /* failed: refused */]) {
+    const { env, store } = setup();
+    const log = captureErrors();
+    try {
+      await tripMinuteCap(env);
+      at(T0 + 40 * S);
+      await restore(env, GOOD, firstIp);
+      await restore(env, GOOD, "192.0.0.2");
+      await restore(env, GOOD, "198.51.100.9");
+      const alerts = log.errors.filter((e) => e.startsWith("ALERT restore-guard global cap tripped"));
+      assert.equal(alerts.length, 1, `first request from ${firstIp}`);
+      assert.match(alerts[0], /"scope":"minute"/);
+      const trips = JSON.parse(store.get("ops:restore-guard:trips"));
+      assert.equal(trips.length, 1);
+      assert.equal(trips[0].scope, "minute");
+      assert.equal(trips[0].failures, GLOBAL_MINUTE_LIMIT);
+    } finally { log.restore(); }
+  }
+});
+
+test(`global hour cap (${GLOBAL_HOUR_LIMIT}) under the minute cap: blocks only addresses that failed this hour`, async () => {
+  const { env, store } = setup();
+  const log = captureErrors();
+  try {
+    const per = Math.floor(HOUR / GLOBAL_HOUR_LIMIT); // evenly over the hour: far under the minute cap
     for (let i = 0; i < GLOBAL_HOUR_LIMIT; i++) {
-      at(T0 + i * 30 * S); // 2 a minute: well under the minute cap
-      assert.equal((await restore(env, bad(i), `10.0.${Math.floor(i / 5)}.${i % 5}`)).status, 404, `failure ${i + 1}`);
+      at(T0 + i * per);
+      assert.equal((await restore(env, bad(i), `10.${Math.floor(i / 250)}.${i % 250}.1`)).status, 404, `failure ${i + 1}`);
     }
-    at(T0 + GLOBAL_HOUR_LIMIT * 30 * S);
-    assert.equal((await restore(env, GOOD, "198.51.100.1")).status, 429);
-    assert.equal((await restore(env, GOOD, "198.51.100.2")).status, 429);
-    assert.equal(errors.length, 1);
-    assert.match(errors[0], /"scope":"hour"/);
+    at(T0 + HOUR - S);
+    const blocked = await restore(env, GOOD, "10.0.7.1"); // failed earlier this hour
+    assert.equal(blocked.status, 429);
+    assert.match((await blocked.json()).error, /Please try again later\./);
+    assert.equal((await restore(env, GOOD, "198.51.100.1")).status, 200, "a clean address was locked out");
+    assert.equal(log.errors.length, 1);
+    assert.match(log.errors[0], /"scope":"hour"/);
     assert.equal(JSON.parse(store.get("ops:restore-guard:trips"))[0].scope, "hour");
-  } finally { spy.mock.restore(); }
+  } finally { log.restore(); }
+});
+
+test("an address clean this minute but failing earlier this hour is refused while the hour cap is tripped", async () => {
+  const { env } = setup();
+  const log = captureErrors();
+  try {
+    const per = Math.floor(HOUR / GLOBAL_HOUR_LIMIT);
+    for (let i = 0; i < GLOBAL_HOUR_LIMIT; i++) { at(T0 + i * per); await restore(env, bad(i), `10.${Math.floor(i / 250)}.${i % 250}.1`); }
+    at(T0 + HOUR - S); // 10.0.0.1 failed at T0: an hour-window failure, not a minute-window one
+    assert.equal((await restore(env, GOOD, "10.0.0.1")).status, 429);
+  } finally { log.restore(); }
+});
+
+test("successes never count toward a global cap, even in bulk from many addresses", async () => {
+  const { env, store } = setup();
+  const log = captureErrors();
+  try {
+    for (let i = 0; i < GLOBAL_HOUR_LIMIT + GLOBAL_MINUTE_LIMIT; i++) {
+      at(T0 + i * 100); // all within one minute
+      assert.equal((await restore(env, GOOD, `172.16.${Math.floor(i / 250)}.${i % 250}`)).status, 200, `success ${i + 1}`);
+    }
+    assert.equal(log.errors.length, 0, "successes tripped a cap");
+    assert.equal(store.has("ops:restore-guard:trips"), false);
+  } finally { log.restore(); }
 });
 
 test("a parallel burst from one IP gets at most the limit through to the lookup", async () => {

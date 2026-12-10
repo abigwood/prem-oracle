@@ -22,6 +22,7 @@ import {
   matchLocked,
   makeCode,
   makeRecovery,
+  makeLegacyRecovery,
   DEFAULT_NICK,
   normNick,
   normaliseJoinNick,
@@ -2086,6 +2087,14 @@ async function roundSlotsAdmin(env, body) {
 // not sign out a phone that is already in.
 
 const RECOVERY_RESET_DOMAIN = "prem-oracle/recovery-reset/v1";
+// 1.12.2: codes come from the 2,048-word list. A reset claimed from now on
+// derives its code under v2 (a new domain, 11 bits a word); a claim started or
+// completed before the change keeps v1 (the 49-word list), so a crashed reset
+// resumed across the deploy writes the SAME code it would have before it and
+// never leaves a second, orphan mapping. The version is never stored: it is
+// recognised from the claim's own resume tag (whose domain is versioned too)
+// or, for a completed replay, from which derivation the account's code is.
+const RECOVERY_RESET_DOMAIN_V2 = "prem-oracle/recovery-reset/v2";
 const RECOVERY_AUDIT_PREFIX = "recovery-reset:";
 // A caller-generated UUID with valid version (1–5) and variant (8–b) nibbles,
 // not merely 8-4-4-4-12 hex; and a league code in the app's own alphabet
@@ -2098,6 +2107,25 @@ const MEMBER_UID_MAX = 128;
 const EXACT_NICK_MAX = 24;
 const EXACT_NICK_RAW_MAX = 256;
 const RESUME_TAG_DOMAIN = "prem-oracle/recovery-reset-resume/v1";
+const RESUME_TAG_DOMAIN_V2 = "prem-oracle/recovery-reset-resume/v2";
+/**
+ * The reset derivations. v2 for every new claim. Because a v2 claim's resume
+ * tag is under the v2 resume domain, a build that predates it (a rollback to
+ * 51e294aa) recomputes a v1 tag, finds a mismatch and refuses to resume (zero
+ * mutation) instead of finishing the reset with a different (v1) code.
+ */
+const RESET_DERIVATIONS = {
+  v1: { domain: RECOVERY_RESET_DOMAIN, resume: RESUME_TAG_DOMAIN, make: (bytes) => makeLegacyRecovery(bytes) },
+  v2: { domain: RECOVERY_RESET_DOMAIN_V2, resume: RESUME_TAG_DOMAIN_V2, make: (bytes) => makeRecovery(bytes) },
+};
+const CURRENT_RESET_DERIVATION = "v2";
+
+async function hmacSha256(secret, text) {
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(String(secret ?? "")),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text)));
+}
 
 /** Length-aware constant-time compare, so a wrong secret leaks no timing. */
 function safeEqual(a, b) {
@@ -2121,13 +2149,10 @@ function safeEqual(a, b) {
  * deterministic for a given (secret, requestId, uid), which is what makes a
  * retry idempotent and a second credential impossible while the secret holds.
  */
-async function deriveRecoveryCandidate(secret, requestId, uid) {
-  const key = await crypto.subtle.importKey(
-    "raw", new TextEncoder().encode(String(secret ?? "")),
-    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const message = new TextEncoder().encode(`${RECOVERY_RESET_DOMAIN}\n${requestId}\n${uid}`);
-  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, message));
-  return makeRecovery((n) => mac.subarray(0, n));
+async function deriveRecoveryCandidate(secret, requestId, uid, version = CURRENT_RESET_DERIVATION) {
+  const d = RESET_DERIVATIONS[version];
+  const mac = await hmacSha256(secret, `${d.domain}\n${requestId}\n${uid}`);
+  return d.make((n) => mac.subarray(0, n));
 }
 
 /**
@@ -2138,12 +2163,8 @@ async function deriveRecoveryCandidate(secret, requestId, uid) {
  * detect a secret rotation (the recomputed tag will not match) and refuse
  * before deriving or writing any candidate. Removed at completion.
  */
-async function deriveResumeTag(secret, requestId, uid) {
-  const key = await crypto.subtle.importKey(
-    "raw", new TextEncoder().encode(String(secret ?? "")),
-    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key,
-    new TextEncoder().encode(`${RESUME_TAG_DOMAIN}\n${requestId}\n${uid}`)));
+async function deriveResumeTag(secret, requestId, uid, version = CURRENT_RESET_DERIVATION) {
+  const mac = await hmacSha256(secret, `${RESET_DERIVATIONS[version].resume}\n${requestId}\n${uid}`);
   return Array.from(mac, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
@@ -2221,7 +2242,21 @@ async function recoveryReset(env, request, body) {
     // completion; only the run that finishes stamps completedAt.
     const startedAt = (prior && prior.startedAt) || new Date().toISOString();
 
-    const candidate = await deriveRecoveryCandidate(env.RECOVERY_ADMIN_SECRET, requestId, uid);
+    // Which derivation this operation uses (see RESET_DERIVATIONS). New claims
+    // are v2. An incomplete claim whose resume tag is a v1 tag under the
+    // current secret was started before 1.12.2: it finishes on v1, the code it
+    // was always going to get. A completed op replays on whichever derivation
+    // produced the account's current code. Each test is one HMAC, no I/O.
+    let version = CURRENT_RESET_DERIVATION;
+    if (prior && prior.status !== "completed" && prior.resumeTag
+      && safeEqual(await deriveResumeTag(env.RECOVERY_ADMIN_SECRET, requestId, uid, "v1"), prior.resumeTag)) {
+      version = "v1";
+    }
+    let candidate = await deriveRecoveryCandidate(env.RECOVERY_ADMIN_SECRET, requestId, uid, version);
+    if (prior && prior.status === "completed" && candidate !== currentCode) {
+      const legacy = await deriveRecoveryCandidate(env.RECOVERY_ADMIN_SECRET, requestId, uid, "v1");
+      if (legacy === currentCode) { version = "v1"; candidate = legacy; }
+    }
     // OWNERSHIP CHECK ON EVERY ATTEMPT — initial, resume and replay. A crash
     // right after the claim could let another account come to own the candidate
     // before the retry; writing over it would be a takeover.
@@ -2252,7 +2287,7 @@ async function recoveryReset(env, request, body) {
       // was rotated since — refuse with zero mutation, which closes the window
       // where a crash between the mapping write and completion could otherwise
       // leave a second live credential.
-      const tag = await deriveResumeTag(env.RECOVERY_ADMIN_SECRET, requestId, uid);
+      const tag = await deriveResumeTag(env.RECOVERY_ADMIN_SECRET, requestId, uid, version);
       if (!prior.resumeTag || !safeEqual(tag, prior.resumeTag)) {
         return deny(409, "operation cannot be safely resumed after a credential change");
       }
@@ -2263,7 +2298,7 @@ async function recoveryReset(env, request, body) {
       // The started claim — written before any credential change — carries the
       // transient resume tag, and makes a same-requestId-different-target reuse
       // fail even across a crash.
-      const resumeTag = await deriveResumeTag(env.RECOVERY_ADMIN_SECRET, requestId, uid);
+      const resumeTag = await deriveResumeTag(env.RECOVERY_ADMIN_SECRET, requestId, uid, version);
       await kvPut(env, auditKey, { ...identity, status: "started", startedAt, resumeTag });
     }
 

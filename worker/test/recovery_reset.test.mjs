@@ -6,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/worker.js";
 import { readFileSync } from "node:fs";
-import { makeRecovery } from "../src/logic.js";
+import { makeRecovery, makeLegacyRecovery } from "../src/logic.js";
 import { registrarNamespace } from "./registrar_harness.mjs";
 
 const SECRET = "test-recovery-admin-secret";
@@ -43,15 +43,17 @@ async function seeded({ secret = SECRET } = {}) {
   await post("/join", { uid: "gift", code, nickname: "The Gift" });
   await post("/join", { uid: "other", code, nickname: "Someone Else" });
   // Pin each account's recovery code to one a reset can never mint. The worker
-  // draws these at random from the same 117,649-code space (3 of 49 words) as the HMAC
-  // candidate, so a random requestId could (about 1 run in 40,000) derive a
-  // candidate equal to one of them; the reset then rightly refuses before its
-  // claim, and a test expecting the claim failed (Verify on main, 10 Dec 2026).
-  // "seed" is not a recovery word, so no candidate can equal these.
+  // draws these at random from the same space as the HMAC candidate, so a
+  // random requestId could derive a candidate equal to one of them; the reset
+  // then rightly refuses before its claim, and a test expecting the claim
+  // failed (Verify on main, 10 Dec 2026). 1.12.2: "seed", "owner", "gift",
+  // "other" and "code" are ALL words of the 2,048-word list, so the old
+  // three-part "seed-<uid>-code" became mintable. Every derivation (v1 and v2)
+  // mints exactly three words, so a FOUR-part seed can never equal a candidate.
   for (const uid of ["owner", "gift", "other"]) {
     const user = JSON.parse(store.get(`user:${uid}`));
     if (user.recovery) store.delete(`recovery:${user.recovery}`);
-    user.recovery = `seed-${uid}-code`;
+    user.recovery = `seed-${uid}-code-pinned`;
     store.set(`user:${uid}`, JSON.stringify(user));
     store.set(`recovery:${user.recovery}`, JSON.stringify(uid));
   }
@@ -61,24 +63,31 @@ async function seeded({ secret = SECRET } = {}) {
 // Mirror of the worker's own HMAC derivation — same domain, same secret keying.
 // A collision or a secret-keying test can compute the exact candidate; it also
 // pins the derivation (change the domain or the keying and this fails loudly).
-async function derive(secret, requestId, uid) {
+// 1.12.2: new claims derive under v2 (the 2,048-word list, 11 bits a word);
+// v1 (the 49-word list) is kept for claims started or completed before it.
+async function hmac(secret, text) {
   const key = await crypto.subtle.importKey(
     "raw", new TextEncoder().encode(String(secret ?? "")),
     { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key,
-    new TextEncoder().encode(`prem-oracle/recovery-reset/v1\n${requestId}\n${uid}`)));
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text)));
+}
+async function derive(secret, requestId, uid) {
+  const mac = await hmac(secret, `prem-oracle/recovery-reset/v2\n${requestId}\n${uid}`);
   return makeRecovery((n) => mac.subarray(0, n));
+}
+async function deriveV1(secret, requestId, uid) {
+  const mac = await hmac(secret, `prem-oracle/recovery-reset/v1\n${requestId}\n${uid}`);
+  return makeLegacyRecovery((n) => mac.subarray(0, n));
 }
 
 // Mirror of deriveResumeTag — a SEPARATE domain, so it is independent of the
 // candidate. Lets the rotation test seed a claim's tag under one secret.
+const hex = (mac) => Array.from(mac, (b) => b.toString(16).padStart(2, "0")).join("");
 async function resumeTag(secret, requestId, uid) {
-  const key = await crypto.subtle.importKey(
-    "raw", new TextEncoder().encode(String(secret ?? "")),
-    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key,
-    new TextEncoder().encode(`prem-oracle/recovery-reset-resume/v1\n${requestId}\n${uid}`)));
-  return Array.from(mac, (b) => b.toString(16).padStart(2, "0")).join("");
+  return hex(await hmac(secret, `prem-oracle/recovery-reset-resume/v2\n${requestId}\n${uid}`));
+}
+async function resumeTagV1(secret, requestId, uid) {
+  return hex(await hmac(secret, `prem-oracle/recovery-reset-resume/v1\n${requestId}\n${uid}`));
 }
 
 const recoveryFor = (store, uid) => [...store.entries()]
@@ -543,4 +552,137 @@ test("C · an account missing or not carrying the named league is refused", asyn
   assert.equal(res.status, 409);
   assert.deepEqual(await res.json(), { error: "target account is not restorable" });
   assert.deepEqual(snapshot(store), before);
+});
+
+// --- 1.12.2 · the word-list change and resets that span it -----------------
+//
+// A reset claimed before the deploy (v1: 49 words, resume tag under the v1
+// domain) and crashed must, when resumed after it, write the SAME code it was
+// always going to — not a v2 one — or the v1 mapping it may already have
+// written would be left as a second, orphan credential.
+
+const claimV1 = async (store, rid, code, extra = {}) => store.set(`recovery-reset:${rid}`, JSON.stringify({
+  action: "recovery-reset", route: "/admin/recovery-reset", requestId: rid,
+  leagueCode: code, targetUid: "gift", targetNick: "The Gift", actor: "recovery-admin",
+  status: "started", startedAt: "2026-12-01T00:00:00.000Z", resumeTag: await resumeTagV1(SECRET, rid, "gift"), ...extra,
+}));
+
+test("1.12.2 · a fresh reset mints a v2 code: three words of the 2,048-word list", async () => {
+  const { RECOVERY_WORDS } = await import("../src/recovery_words.js");
+  const words = new Set(RECOVERY_WORDS);
+  const { env, code } = await seeded();
+  for (let i = 0; i < 5; i++) {
+    const rid = UUID();
+    const body = await (await call(env, { requestId: rid, leagueCode: code, memberUid: "gift" })).json();
+    assert.equal(body.recovery, await derive(SECRET, rid, "gift"));
+    const parts = body.recovery.split("-");
+    assert.equal(parts.length, 3);
+    for (const w of parts) assert.ok(words.has(w), `${w} is not a 1.12.2 word`);
+  }
+});
+
+test("1.12.2 · a v1 claim crashed after its mapping write resumes on v1: one credential, no orphan", async () => {
+  const { store, code } = await seeded();
+  const rid = UUID();
+  const oldCode = JSON.parse(store.get("user:gift")).recovery;
+  const v1 = await deriveV1(SECRET, rid, "gift");
+  // Before the deploy: claim written, the v1 mapping written, then a crash.
+  await claimV1(store, rid, code);
+  store.set(`recovery:${v1}`, JSON.stringify("gift"));
+  const env = { KV: memoryKV(store), RECOVERY_ADMIN_SECRET: SECRET };
+  const res = await call(env, { requestId: rid, leagueCode: code, memberUid: "gift" });
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.recovery, v1, "the resume switched derivations");
+  assert.deepEqual(recoveryFor(store, "gift"), [v1], "not exactly one credential");
+  assert.equal(store.has(`recovery:${await derive(SECRET, rid, "gift")}`), false, "a v2 credential appeared too");
+  assert.equal(store.has(`recovery:${oldCode}`), false);
+  assert.equal(JSON.parse(store.get("user:gift")).recovery, v1);
+  const audit = JSON.parse(store.get(`recovery-reset:${rid}`));
+  assert.equal(audit.status, "completed");
+  assert.equal(audit.resumeTag, undefined);
+  assert.equal(audit.startedAt, "2026-12-01T00:00:00.000Z");
+  // The v1 code still restores (old-format codes are looked up as typed).
+  const restored = await (await worker.fetch(new Request("https://worker.test/restore", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: v1.toUpperCase().replace(/-/g, " ") }),
+  }), { ...env, LEAGUE_REGISTRAR: registrarNamespace() })).json();
+  assert.equal(restored.uid, "gift");
+});
+
+test("1.12.2 · a v1 claim crashed at every later stage converges on its v1 code", async () => {
+  // Stages after the claim: the mapping, the old-mapping delete, the user write, the finalise.
+  for (let failAt = 1; failAt <= 4; failAt++) {
+    const { store, code } = await seeded();
+    const rid = UUID();
+    const v1 = await deriveV1(SECRET, rid, "gift");
+    await claimV1(store, rid, code);
+    const crashed = await call({ KV: failingKV(store, failAt), RECOVERY_ADMIN_SECRET: SECRET }, { requestId: rid, leagueCode: code, memberUid: "gift" });
+    assert.equal(crashed.status, 500, `failAt=${failAt}`);
+    const done = await call({ KV: memoryKV(store), RECOVERY_ADMIN_SECRET: SECRET }, { requestId: rid, leagueCode: code, memberUid: "gift" });
+    assert.equal(done.status, 200, `failAt=${failAt}`);
+    assert.equal((await done.json()).recovery, v1, `failAt=${failAt}`);
+    assert.deepEqual(recoveryFor(store, "gift"), [v1], `failAt=${failAt}: not exactly one credential`);
+  }
+});
+
+test("1.12.2 · a reset completed on v1 replays its v1 code; nothing is rotated", async () => {
+  const { store, env, code } = await seeded();
+  const rid = UUID();
+  const v1 = await deriveV1(SECRET, rid, "gift");
+  // Completed before the deploy (no resume tag on a completed audit).
+  const user = JSON.parse(store.get("user:gift"));
+  store.delete(`recovery:${user.recovery}`);
+  user.recovery = v1;
+  store.set("user:gift", JSON.stringify(user));
+  store.set(`recovery:${v1}`, JSON.stringify("gift"));
+  store.set(`recovery-reset:${rid}`, JSON.stringify({
+    action: "recovery-reset", route: "/admin/recovery-reset", requestId: rid,
+    leagueCode: code, targetUid: "gift", targetNick: "The Gift", actor: "recovery-admin",
+    status: "completed", startedAt: "2026-12-01T00:00:00.000Z", completedAt: "2026-12-01T00:00:01.000Z",
+  }));
+  const before = snapshot(store);
+  const res = await call(env, { requestId: rid, leagueCode: code, memberUid: "gift" });
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.recovery, v1);
+  assert.equal(body.replayed, true);
+  assert.deepEqual(snapshot(store), before, "a v1 replay mutated state");
+});
+
+test("1.12.2 · a v1 claim under a rotated secret still refuses (neither tag matches)", async () => {
+  const { store, code } = await seeded();
+  const rid = UUID();
+  store.set(`recovery-reset:${rid}`, JSON.stringify({
+    action: "recovery-reset", route: "/admin/recovery-reset", requestId: rid,
+    leagueCode: code, targetUid: "gift", targetNick: "The Gift", actor: "recovery-admin",
+    status: "started", startedAt: "2026-12-01T00:00:00.000Z", resumeTag: await resumeTagV1("secret-A", rid, "gift"),
+  }));
+  const before = snapshot(store);
+  const res = await call({ KV: memoryKV(store), RECOVERY_ADMIN_SECRET: "secret-B" }, { requestId: rid, leagueCode: code, memberUid: "gift" }, { auth: "secret-B" });
+  assert.equal(res.status, 409);
+  assert.match((await res.json()).error, /cannot be safely resumed/);
+  assert.deepEqual(snapshot(store), before);
+});
+
+test("1.12.2 · a new claim's resume tag is v2, so a pre-1.12.2 build (rollback) refuses to resume it", async () => {
+  const { store, code } = await seeded();
+  const rid = UUID();
+  // Stop right after the claim write.
+  await call({ KV: failingKV(store, 2), RECOVERY_ADMIN_SECRET: SECRET }, { requestId: rid, leagueCode: code, memberUid: "gift" });
+  const started = JSON.parse(store.get(`recovery-reset:${rid}`));
+  assert.equal(started.resumeTag, await resumeTag(SECRET, rid, "gift"), "the claim is not tagged v2");
+  // What 51e294aa recomputes is the v1 tag: it does not match, so it refuses with zero mutation.
+  assert.notEqual(started.resumeTag, await resumeTagV1(SECRET, rid, "gift"));
+});
+
+test("1.12.2 · the seeds can never be minted: every derivation is exactly three words", async () => {
+  const { store } = await seeded();
+  for (const uid of ["owner", "gift", "other"]) {
+    assert.equal(JSON.parse(store.get(`user:${uid}`)).recovery.split("-").length, 4);
+  }
+  for (let i = 0; i < 200; i++) {
+    const rid = UUID();
+    assert.equal((await derive(SECRET, rid, "gift")).split("-").length, 3);
+    assert.equal((await deriveV1(SECRET, rid, "gift")).split("-").length, 3);
+  }
 });

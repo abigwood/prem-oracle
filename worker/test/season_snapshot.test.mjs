@@ -233,12 +233,41 @@ async function runSeason(t, modules) {
   return { log, kv, snapshots: Object.fromEntries([...w.kv.store.entries()].filter(([key]) => key.startsWith("picksnap:"))), w };
 }
 
+// 1.12.2: recovery codes are now three words of the 2,048-word list (five
+// random bytes, not three), so a freshly minted code differs from the deployed
+// build's BY DESIGN, and every later draw from the shared seeded stream shifts.
+// The guardrail compares everything else byte for byte: each code is replaced
+// by a stand-in for its owner, and the current build's codes are checked to be
+// three words of the new list.
+const RECOVERY_IN_TEXT = /"recovery":"([a-z]+(?:-[a-z]+){2})"/g;
+function recoveryOwners(kv) {
+  const owners = new Map();
+  for (const [key, value] of Object.entries(kv)) if (key.startsWith("recovery:")) owners.set(key.slice(9), JSON.parse(value));
+  return owners;
+}
+function withoutRecoveryCodes(run) {
+  const owners = recoveryOwners(run.kv);
+  const stand = (code) => `<recovery of ${owners.get(code) ?? "?"}>`;
+  const log = run.log.map(([label, text]) => [label, typeof text === "string" ? text.replace(RECOVERY_IN_TEXT, (_, code) => `"recovery":"${stand(code)}"`) : text]);
+  const kv = {};
+  for (const [key, value] of Object.entries(run.kv)) {
+    if (key.startsWith("recovery:")) { kv[`recovery:${stand(key.slice(9))}`] = value; continue; }
+    kv[key] = value.replace(RECOVERY_IN_TEXT, (_, code) => `"recovery":"${stand(code)}"`);
+  }
+  return { ...run, log, kv };
+}
+
 test("snapshot · guardrail 2: every route's answer, 1.9 and 1.10, is byte-identical to the deployed worker's, across a season", { timeout: 300_000 }, async (t) => {
   const baseline = await loadBaseline();
   if (!baseline) { t.skip(`deployed worker (${BASELINE}) not in local history`); return; }
   t.mock.timers.enable({ apis: ["Date"], now: T("2027-01-04T09:00:00Z") });
-  const before = await runSeason(t, baseline);
-  const after = await runSeason(t, CURRENT);
+  const before = withoutRecoveryCodes(await runSeason(t, baseline));
+  const rawAfter = await runSeason(t, CURRENT);
+  const { RECOVERY_WORDS } = await import("../src/recovery_words.js");
+  const minted = [...recoveryOwners(rawAfter.kv).keys()];
+  assert.ok(minted.length >= 6, `recovery codes minted: ${minted.length}`);
+  for (const code of minted) assert.ok(code.split("-").length === 3 && code.split("-").every((w) => RECOVERY_WORDS.includes(w)), code);
+  const after = withoutRecoveryCodes(rawAfter);
   assert.equal(after.log.length, before.log.length);
   const diffs = [];
   for (let i = 0; i < before.log.length; i++) {

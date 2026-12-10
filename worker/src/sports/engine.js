@@ -80,6 +80,11 @@ function groupsOf(S, data, day) {
 /** A day's first lock (tennis: the day lock; darts: its first session). */
 const firstLock = (S, data, day) => groupsOf(S, data, day)[0]?.lockUtc ?? null;
 const lastLock = (S, data, day) => groupsOf(S, data, day).at(-1)?.lockUtc ?? null;
+/** 1.12.2 (darts pushes): a day's first and last lock, or null when it has none. Read-only. */
+export function dayLockSpan(S, data, day) {
+  const groups = groupsOf(S, data, day);
+  return groups.length ? { first: groups[0].lockUtc, last: groups.at(-1).lockUtc } : null;
+}
 /** One match's lock: its group's. */
 function matchLock(S, data, m) {
   const g = S.groupOf(m);

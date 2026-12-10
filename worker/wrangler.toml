@@ -35,6 +35,12 @@ ALLOWED_ORIGIN = "https://abigwood.github.io"
 # ordinary 404 and the */2 tick does nothing. "on" enables the Worlds.
 # Switched on 7 Dec 2026 (Adam's go) with the */2 trigger above.
 DARTS_ENABLED = "on"
+# 1.12.2 darts pushes ("Day N is open", "Picks lock in 1 hour"). Default OFF
+# (unset): the */2 darts tick is exactly as before, nothing is queued and APNs
+# is never called. "on" plans them every 10 minutes of that tick (no cron change)
+# into NOTIFY_QUEUE, exactly-once per player and day via RevealSlot claims. See
+# docs/1.12.2-slice-c-deploy.md. Switching it off also drops queued jobs unsent.
+# DARTS_PUSH = "on"
 # v1.12: Home lists a Tennis placeholder card (one "soon" screen in the app). TENNIS_ENABLED stays off.
 TENNIS_HOME = "soon"
 

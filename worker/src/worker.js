@@ -119,7 +119,7 @@ import {
 import {
   ALERT_TYPES, LOCK_ALERT_LEAD_MS, ROUND_COMPLETE_DELAY_S, ROUND_COMPLETE_EXPIRY_MS,
   adminReminderMessage, alertOn, alertTransitions, effectiveAlerts, lockAlertPayload, lockCollapseId,
-  lockInstance, lockKey, migrateAlerts, isV110Client, isV110Version, validAppVersion, normaliseAlerts, switchOnEventKey, switchOffEventKey, SWITCH_EVENTS_NOTE, readAlertsBody, roundCollapseId,
+  lockInstance, lockKey, migrateAlerts, isV110Client, isV110Version, validAppVersion, compareVersions, normaliseAlerts, switchOnEventKey, switchOffEventKey, SWITCH_EVENTS_NOTE, readAlertsBody, roundCollapseId,
   roundCompletePayload, roundInstance, roundKey,
 } from "./alerts.js";
 import { teamCode } from "./team_codes.js";
@@ -131,8 +131,9 @@ import { tennisLeagueRoute, leaguesTick, tleagueKey, tennisAccountDelete } from 
 import { tennisEnv, sportEnv, SPORT_VIEWS } from "./tennis/kvview.js";
 // v1.12 darts. Reached only with DARTS_ENABLED on; off, nothing below calls in.
 import { DARTS_CRON, dartsEnabled, dartsTick } from "./darts/ingest.js";
+import { dartsPushOn, dartsPushTickDue, planDartsPushes, dartsAlertKinds } from "./darts/push.js";
 import { statsTick as dartsStatsTick } from "./darts/stats.js";
-import { dartsRoute, dartsLeaguesTick, dartsAccountDelete, dleagueKey, sportsList, tennisHomeOn } from "./darts/leagues.js";
+import { dartsRoute, dartsLeaguesTick, dartsAccountDelete, dleagueKey, dpicksKey, sportsList, tennisHomeOn } from "./darts/leagues.js";
 import { dartsAdminRoute } from "./darts/admin.js";
 
 
@@ -3638,6 +3639,7 @@ function notifyDeps(env, nowMs) {
     sendPush,
     leaguesForFixture: (fixtureId) => leaguesForFixture(env, fixtureId),
     readPicks: async (fixtureId) => (await kvGet(env, `picks:${fixtureId}`)) || {},
+    readDartsPicks: async (ev, year, matchId) => (await kvGet(env, dpicksKey(ev, year, matchId))) || {},
     readSlate: (code, period) => kvGet(env, slateKey(code, period)),
     readPush: (uid) => kvGet(env, `push:${uid}`),
     dropPushToken: (uid, token) => dropPushToken(env, uid, token),
@@ -4335,6 +4337,12 @@ export async function deliverAlertJob(job, env, deps) {
   const stats = { sent: 0, dropped: 0, failed: 0, held: 0 };
   if (!recipients.length || !ALERT_KINDS[kind]) return { ack: true, stats };
   const spec = ALERT_KINDS[kind];
+  // 1.12.2: a kind behind a flag (darts) is acked and dropped, unsent, once the
+  // flag is off — switching DARTS_PUSH off also stops jobs already queued.
+  if (spec.enabled && !spec.enabled(env)) {
+    stats.dropped = recipients.length;
+    return { ack: true, stats };
+  }
   const expiresAt = spec.expiresAt(job);
   if (!Number.isFinite(expiresAt) || now >= expiresAt) {
     stats.dropped = recipients.length;
@@ -4354,6 +4362,7 @@ export async function deliverAlertJob(job, env, deps) {
     const push = await deps.readPush(r.uid);
     if (!push?.token) { drop("no-token"); continue; }
     if (spec.v110Only && !isV110Client(push)) { drop("pre-1.10-client"); continue; }
+    if (spec.minVersion && !atLeastAppVersion(push.appVersion, spec.minVersion)) { drop("old-client"); continue; }
     if (!alertOn(push, spec.pref)) { drop("off"); continue; }
     let member = false;
     for (const code of r.codes || []) {
@@ -4435,7 +4444,33 @@ const ALERT_KINDS = {
     collapseId: (job) => roundCollapseId(job.s),
     payload: (job, r) => roundCompletePayload({ slotId: job.s, label: r.label, finishes: r.finishes }),
   },
+  // 1.12.2 darts: "Day N is open" and "Picks lock in 1 hour" (darts/push.js), behind DARTS_PUSH.
+  ...dartsAlertKinds({ lowestCode: (codes) => chooseLeagueCodeOf(codes) }),
 };
+
+/** A device whose push record states at least `min` (an unstated version is older). */
+const atLeastAppVersion = (version, min) => validAppVersion(version) && compareVersions(version, min) >= 0;
+
+/**
+ * 1.12.2 — the darts push planner's tick (DARTS_PUSH on): every 10 minutes of
+ * the 2-minute darts cron, only with the alert infrastructure bound (the
+ * RevealSlot claims, the queue) and APNs configured. Never throws.
+ */
+export async function dartsPushTick(env, nowMs, { force = false } = {}) {
+  if (!dartsPushOn(env) || !revealEnabled(env) || !apnsConfigured(env)) return null;
+  if (!force && !dartsPushTickDue(nowMs)) return null;
+  try {
+    return await planDartsPushes(env, nowMs, {
+      members: (e, league) => members(e, league),
+      slot: (name) => revealClient(env, name),
+      send: (job) => env.NOTIFY_QUEUE.send(job),
+      alertOn, atLeast: atLeastAppVersion, pack: packAlertJobs,
+    });
+  } catch (error) {
+    console.error(`darts.push.error ${String(error?.message || error).slice(0, 200)}`);
+    return null;
+  }
+}
 
 /** The lowest code, as reminders have always chosen: stable, no extra read. */
 const chooseLeagueCodeOf = (codes) => [...new Set((codes || []).map(String))].sort()[0] || null;
@@ -4880,7 +4915,12 @@ export default {
     // flag off that tick is a no-op. Every other cron runs exactly as before.
     // v1.12 darts rides its own 2-minute cron; with the flag off that tick is a no-op.
     if (event?.cron === DARTS_CRON) {
-      if (dartsEnabled(env)) ctx.waitUntil(dartsTick(env, nowMs, { stats: (e) => dartsStatsTick(env, e, nowMs), leagues: (ev, year) => dartsLeaguesTick(env, ev, year, nowMs, tennisDeps()) }));
+      if (dartsEnabled(env)) {
+        const tick = dartsTick(env, nowMs, { stats: (e) => dartsStatsTick(env, e, nowMs), leagues: (ev, year) => dartsLeaguesTick(env, ev, year, nowMs, tennisDeps()) });
+        // 1.12.2: darts pushes ride the same tick, after its leagues pass (so a
+        // day's selection is as fresh as it gets). DARTS_PUSH off: exactly as before.
+        ctx.waitUntil(dartsPushOn(env) ? tick.then(() => dartsPushTick(env, nowMs)) : tick);
+      }
       return;
     }
     if (event?.cron === TENNIS_CRON) {

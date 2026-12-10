@@ -122,6 +122,7 @@ import {
   roundCompletePayload, roundInstance, roundKey,
 } from "./alerts.js";
 import { teamCode } from "./team_codes.js";
+import { RESTORE_GUARD_NAME, restoreIpKey } from "./restore_guard.js";
 import { nextSnapshot, picksnapKey, seasonPicks, usableSnapshot } from "./season_snapshot.js";
 // v1.12 tennis. Reached only with TENNIS_ENABLED on; off, nothing below calls in.
 import { TENNIS_CRON, tennisEnabled, tennisTick, tennisRead } from "./tennis/ingest.js";
@@ -2448,12 +2449,63 @@ async function updateLeagueNick(env, body) {
   return json({ ok: true, code, uid, nick }, 200, env);
 }
 
-async function restore(env, body) {
+async function restore(env, body, request) {
+  // Rate limits (restore_guard.js): every attempt is reserved BEFORE the lookup;
+  // a success releases it, so only failures count. Without the registrar binding
+  // (never in production) the route runs as it always did.
+  let reservation = null;
+  if (env.LEAGUE_REGISTRAR) {
+    let guard;
+    try {
+      guard = await restoreGuardCall(env, "guardReserve", { ipKey: await restoreIpKey(request), now: Date.now() });
+    } catch {
+      // Fails closed: an unguarded restore is the thing this exists to stop.
+      return json({ error: "Restore is unavailable right now. Please try again in a minute." }, 503, env,
+        { "cache-control": "no-store", "retry-after": "60" });
+    }
+    if (guard.blocked) {
+      if (guard.blocked === "global" && guard.firstTrip) await restoreGuardTripped(env, guard);
+      const error = guard.blocked === "ip"
+        ? "Too many tries with recovery codes. Please try again in an hour."
+        : "Too many restore attempts right now. Please try again in a few minutes.";
+      return json({ error }, 429, env, { "cache-control": "no-store", "retry-after": String(guard.retryAfterS) });
+    }
+    reservation = guard.id;
+  }
   const recovery = normRecovery(body.code);
   const uid = await kvGet(env, `recovery:${recovery}`);
   if (!uid) return json({ error: "recovery code not found" }, 404, env);
+  if (reservation) {
+    try { await restoreGuardCall(env, "guardRelease", { id: reservation }); } catch { /* counted as a failure; harmless */ }
+  }
   const user = await kvGet(env, `user:${uid}`);
   return json({ ok: true, uid, nickname: user?.nickname || "", leagues: user?.leagues || [], recovery, picks: await userPicks(env, uid, { every: isV110Version(body.appVersion) }) }, 200, env);
+}
+
+async function restoreGuardCall(env, op, args) {
+  const stub = env.LEAGUE_REGISTRAR.get(env.LEAGUE_REGISTRAR.idFromName(RESTORE_GUARD_NAME));
+  const response = await stub.fetch("https://league-registrar/rpc", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ op, ...args }),
+  });
+  if (!response.ok) throw new Error(`restore guard ${op} failed: ${response.status}`);
+  const data = await response.json();
+  if (!data || typeof data !== "object" || (op === "guardReserve" && !data.blocked && !(data.ok && data.id))) {
+    throw new Error(`restore guard ${op} malformed`);
+  }
+  return data;
+}
+
+/** A global cap tripped (once per scope and window): an error line for the
+ *  Workers logs, and the last 50 trips kept in KV at ops:restore-guard:trips. */
+const RESTORE_TRIPS_KEY = "ops:restore-guard:trips";
+async function restoreGuardTripped(env, guard) {
+  const entry = { at: new Date().toISOString(), scope: guard.scope, failures: guard.count, retryAfterS: guard.retryAfterS };
+  console.error(`ALERT restore-guard global cap tripped ${JSON.stringify(entry)}`);
+  try {
+    const prior = await kvGet(env, RESTORE_TRIPS_KEY);
+    await kvPut(env, RESTORE_TRIPS_KEY, [...(Array.isArray(prior) ? prior : []), entry].slice(-50));
+  } catch { /* the log line already went out */ }
 }
 
 async function getMe(env, url) {
@@ -4947,7 +4999,7 @@ async function route(request, env) {
       if (path === "/league/weekly-rule") return await setWeeklyRule(env, body);
       if (path === "/league/custom-mix") return await setCustomMix(env, body);
       if (path === "/account/delete") return await deleteAccountRoute(env, body);
-      if (path === "/restore") return await restore(env, body);
+      if (path === "/restore") return await restore(env, body, request);
       if (path === "/pick") return await savePick(env, body);
       if (path === "/push-token") return await savePushToken(env, body);
       if (path === "/notification-prefs") return await setNotificationPrefs(env, body);

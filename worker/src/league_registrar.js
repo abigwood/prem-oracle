@@ -40,6 +40,8 @@ const PENDING_TTL_MS = 10 * 60 * 1000;
 /** A departure that crashed holding the lease releases it after this long. */
 export const DEPARTURE_LEASE_MS = 2 * 60 * 1000; // far longer than a join, short enough not to strand a name
 
+import { restoreGuardOp } from "./restore_guard.js";
+
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS claims (
   uid       TEXT PRIMARY KEY,
@@ -590,6 +592,11 @@ export class LeagueRegistrar {
 
   async fetch(request) {
     const { op, ...args } = await request.json();
+    // The restore guard lives in its own dedicated instance (restore_guard.js);
+    // no league instance is ever sent these ops.
+    if (op === "guardReserve" || op === "guardRelease") {
+      return new Response(JSON.stringify(restoreGuardOp(this.sql, op, args)), { headers: { "content-type": "application/json" } });
+    }
     const handlers = {
       begin: () => this.begin(args),
       commit: () => this.commit(args),

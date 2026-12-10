@@ -43,7 +43,7 @@ async function seeded({ secret = SECRET } = {}) {
   await post("/join", { uid: "gift", code, nickname: "The Gift" });
   await post("/join", { uid: "other", code, nickname: "Someone Else" });
   // Pin each account's recovery code to one a reset can never mint. The worker
-  // draws these at random from the same 125,000-code space as the HMAC
+  // draws these at random from the same 117,649-code space (3 of 49 words) as the HMAC
   // candidate, so a random requestId could (about 1 run in 40,000) derive a
   // candidate equal to one of them; the reset then rightly refuses before its
   // claim, and a test expecting the claim failed (Verify on main, 10 Dec 2026).

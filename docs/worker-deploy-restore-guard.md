@@ -6,7 +6,7 @@ Live worker before this deploy: `fc20f3cc-4dc6-4eb6-8cb5-28334667a061` (code = `
 ## What changes
 
 `/restore` turns a recovery code into an account. It had no limit, so at
-280 accounts in 125,000 codes about 1 random guess in 446 opened someone's account.
+294 recovery codes in a 117,649-code space (3 of 49 words), about 1 random guess in 400 opened someone's account.
 
 - **Per IP:** 10 failed restores per rolling hour (IPv6 counted per /64). After
   that, every restore from that address gets `429` "Too many tries with recovery

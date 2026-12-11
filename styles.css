@@ -4349,3 +4349,38 @@ main:has(.dk-picks) > .dk-night { height: 34px; margin-bottom: 2px; }
 .dk-dstrip-wrap.is-compact .dk-dcard.is-on { border-color: #16181D; }
 .dk-dstrip-wrap.is-compact .dk-dcard.is-on .dk-dno { color: #fff; }
 .dk-dstrip-wrap.is-compact .dk-dots { margin-top: 3px; }
+
+/* ==========================================================================
+   1.12.2 build 73 (Adam, 11 Dec) — League, football and darts.
+   ========================================================================== */
+/* 2 · ONE links row under the status bar: the admin's "✎ Edit … · until …" and
+   "👥 Who's in ›" side by side, a thin divider between; a member's "👥 Who's in ·
+   every game ›" alone, centred. Too wide (320pt): "· until …" goes (is-tight). */
+.lsb-links { display: flex; align-items: center; justify-content: center; gap: 2px; min-width: 0; margin-top: -2px; white-space: nowrap; }
+.lsb-links .lsb-edit, .lsb-links .lsb-whos { flex: 0 1 auto; align-self: center; min-width: 0; min-height: 30px; margin: 0; padding: 2px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lsb-links .lsb-whos { flex: none; }
+.lsb-div { flex: none; width: 1px; height: 14px; margin: 0 2px; background: #CFD4DC; }
+.lsb-links.is-two { gap: 0; margin-left: -6px; margin-right: -6px; }
+.lsb-links.is-tight .lsb-until { display: none; }
+.lsb-whos.is-darts { color: #C41E17; }
+.dk-league .lsb-div { background: #DCD5CA; }
+/* 3 · darts' "Who's in · every match": football's per-game card, darts' red. */
+.dk-whos-list .whos-back { color: #C41E17; }
+.dk-whos-list .live-card { border-color: #E6E0D6; }
+.dk-whos-list .live-card-head { color: #A3140F; }
+.dk-whos-list .live-game { border-top-color: #EFEBE3; }
+.dk-whos-list .live-time { width: 44px; }
+.dk-live-players { display: flex; flex: 1 1 auto; flex-direction: column; gap: 1px; min-width: 0; font-size: .8125rem; font-weight: 800; color: #16181D; }
+.dk-live-players em { font-size: .625rem; font-style: normal; font-weight: 700; color: #9A958C; line-height: 1; }
+.dk-live-players .dk-lp { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-in.is-darts { border-color: #E2231A; color: #C41E17; }
+.dk-whos-list .live-game { flex-basis: 56px; padding-top: 6px; padding-bottom: 6px; }
+/* 4 · darts' League rows (Day, Tournament, Podiums) take football's row: 30pt, 13px bold
+   (measured on the Simulator: football's .tr-d is 30pt at 393 and 320; darts' were 44pt, 14px). */
+.dk-trow { box-sizing: border-box; height: 30px; min-height: 30px; padding-top: 0; padding-bottom: 0; font-size: .8125rem; font-weight: 700; }
+.dk-podrow { min-height: 30px; font-size: .8125rem; }
+.dk-trow.is-top { font-weight: 700; }
+.dk-trow.is-you { font-weight: 800; }
+.dk-whos-list .live-game { flex: none; min-height: 56px; gap: 8px; }
+.dk-whos-list .dk-live-players { align-items: stretch; justify-content: center; overflow: hidden; text-align: left; }
+.dk-whos-list .dk-live-players em { padding-left: 1.6em; }

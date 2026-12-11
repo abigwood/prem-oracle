@@ -85,12 +85,12 @@ test("B4 · Rules: 'Not picked by <admin>? Prem Oracle picks the games…' — t
 
 test("B3 · every member gets '👥 Who's in · every game ›' under the bar (its own class, never the admin's Edit)", () => {
   const { leagueStatusBarD } = load(["leagueStatusBarD"]);
-  const html = leagueStatusBarD({ sport: "football", kind: "done", main: "Week 15 is live ✓", attrs: 'data-pick-more="w"', whos: { label: "👥 Who's in · every game ›", attrs: 'data-admin-live="w2026-12-08"' } });
-  assert.match(html, /<button type="button" class="lsb-whos is-football" data-admin-live="w2026-12-08">👥 Who&#39;s in · every game ›<\/button>/);
+  const html = leagueStatusBarD({ sport: "football", kind: "done", main: "Week 15 is live ✓", attrs: 'data-pick-more="w"', whos: { attrs: 'data-admin-live="w2026-12-08"' } });
+  assert.match(html, /<div class="lsb-links"><button type="button" class="lsb-whos is-football" data-admin-live="w2026-12-08" aria-label="Who&#39;s in, every game"><span aria-hidden="true">👥 Who&#39;s in · every game ›<\/span><\/button><\/div>/);
   assert.doesNotMatch(html, /lsb-edit/);
   const src = load(["leagueSliceD"]).leagueSliceD.toString();
   assert.match(src, /if \(adminLiveOpen && adminLiveOpen\.code === code\) return adminLiveView\(state\);/, "the games list is for every member");
-  assert.match(src, /statusModel\.whos = \{ label: "👥 Who's in · every game ›"/);
+  assert.match(src, /statusModel\.whos = \{ attrs: `data-admin-live=/);
   assert.match(src, /statusModel\.kind !== "wait" && statusModel\.kind !== "set"/, "not before the round has its games");
 });
 
@@ -153,4 +153,29 @@ test("build 72 · the opening tab is decided before the first paint: Home from w
   const src = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   const at = src.indexOf("const earlyOpening = earlyLaunchView();");
   assert.ok(at > 0 && at < src.indexOf("render();", at) && src.indexOf("render();", at) < src.indexOf("Promise.all([loadFixtures(), hydrateIdentity()])"), "decided before the first paint, before the network");
+});
+
+test("build 73 · football links row: the admin '✎ Edit games · until …' | '👥 Who's in ›' on one row, a thin divider; members '👥 Who's in · every game ›' centred; '· until' can drop at 320pt", () => {
+  const { leagueStatusBarD } = load(["leagueStatusBarD"]);
+  const both = leagueStatusBarD({ sport: "football", kind: "done", main: "Week 15 is live ✓", attrs: 'data-pick-more="w"',
+    edit: { label: "Edit games", until: "until Sat 12:30", attrs: 'data-open-picker="w" data-amend="1"' }, whos: { attrs: 'data-admin-live="w"' } });
+  assert.match(both, /<div class="lsb-links is-two"><button type="button" class="lsb-edit is-football" data-open-picker="w" data-amend="1" aria-label="Edit games until Sat 12:30"><span aria-hidden="true">✎ Edit games<span class="lsb-until"> · until Sat 12:30<\/span><\/span><\/button><span class="lsb-div" aria-hidden="true"><\/span><button type="button" class="lsb-whos is-football" data-admin-live="w"[^>]*><span aria-hidden="true">👥 Who&#39;s in ›<\/span><\/button><\/div>/);
+  const edit = leagueStatusBarD({ sport: "football", kind: "picks", main: "Make your picks ›", attrs: "", edit: { label: "Edit games", until: "until Sat 12:30", attrs: "" } });
+  assert.match(edit, /<div class="lsb-links">.*✎ Edit games/);
+  assert.doesNotMatch(edit, /lsb-div|lsb-whos/);
+  assert.match(CSS, /\.lsb-links \{ display: flex; align-items: center; justify-content: center;/);
+  assert.match(CSS, /\.lsb-links\.is-tight \.lsb-until \{ display: none; \}/);
+  const src = load(["fitLeagueLinks"]).fitLeagueLinks.toString();
+  assert.match(src, /if \(over\(row\) \|\| \[\.\.\.row\.children\]\.some\(over\)\) row\.classList\.add\("is-tight"\)/);
+  assert.match(load(["footballStatusModel"]).footballStatusModel.toString(), /label: "Edit games", until: `until \$\{dayTime\(firstKick\)\}`/);
+});
+
+test("build 73 · darts League table rows (Day, Tournament, Podiums) take football's row: 30pt, 13px bold — the last word in the stylesheet", () => {
+  const last = (re) => { let m, out = null; const g = new RegExp(re.source, "g"); while ((m = g.exec(CSS))) out = m; return out; };
+  assert.match(CSS, /\.tr-d \{ border-top: 1px solid #EEF0F3; font-size: \.8125rem; font-weight: 700; \}/, "football: 13px bold");
+  assert.match(last(/\.tr-d \{ padding-top: (\d+)px; padding-bottom: \d+px; \}/)[0], /padding-top: 6px; padding-bottom: 6px/, "football: 6 + 17 + 6 + 1 = 30pt");
+  const dk = last(/\.dk-trow \{[^}]*\}/)[0];
+  assert.match(dk, /height: 30px; min-height: 30px;/);
+  assert.match(dk, /font-size: \.8125rem; font-weight: 700;/);
+  assert.match(last(/\.dk-podrow \{[^}]*\}/)[0], /min-height: 30px; font-size: \.8125rem;/);
 });

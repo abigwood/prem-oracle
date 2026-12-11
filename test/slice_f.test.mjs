@@ -123,7 +123,7 @@ test("F2/F3 · picker as live (tap, 🎲 Surprise me, Use all N, publish confirm
   // v1.12.1 build 69 · B: back on League, the shared bar — picks owed — with the admin's Edit link.
   assert.equal(d.doc.querySelector(".lsb.lsb-picks .lsb-main").textContent, "Make your picks ›");
   assert.equal(d.doc.querySelector(".lsb.lsb-picks .lsb-sub").textContent, "Matchweek 23 · 0 of 4 picked");
-  assert.match(d.doc.querySelector(".lsb-edit").textContent, /^Edit Matchweek 23's games · until (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d\d:\d\d$/);
+  assert.match(d.doc.querySelector(".lsb-edit").textContent, /^✎ Edit games · until (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d\d:\d\d$/);
   // The server holds the admin's four.
   assert.equal(JSON.parse(s.kv.store.get("custom_slate:AAAAAA:23")).fixtureIds.length, 4);
   d.close();

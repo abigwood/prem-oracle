@@ -1,6 +1,6 @@
 const SEASON_START = new Date("2026-08-21T20:00:00+01:00");
 const SEASON_START_DATE = "2026-08-21";
-const APP_BUILD = "20261211b";
+const APP_BUILD = "20261211c";
 // v1.10: the marketing version this build reports to the worker. The worker is
 // shared with 1.9 apps, which report none; every v1.10 alert (the 1-hour lock,
 // Round complete, the admin reminder) and the per-type alert preferences go
@@ -10840,7 +10840,7 @@ function leagueSliceD(state) {
   // 1.12.2 · B3 (approved): "👥 Who's in · every game ›" under the bar, for every member, once the round has its games.
   const statusModel = footballStatusModel(state, { ids, made, isAdmin });
   if (statusModel && ids.length && state.currentSlate && statusModel.kind !== "wait" && statusModel.kind !== "set") {
-    statusModel.whos = { label: "👥 Who's in · every game ›", attrs: `data-admin-live="${escapeHTML(String(state.currentPeriod))}"` };
+    statusModel.whos = { attrs: `data-admin-live="${escapeHTML(String(state.currentPeriod))}"` };
   }
   const statusBar = leagueStatusBarD(statusModel);
   // v1.10 F: a league of one — say so, and offer the invite.
@@ -11010,10 +11010,30 @@ function leagueStatusBarD(m) {
   const bar = m.kind === "wait"
     ? `<div class="${cls}" role="status">${inner}</div>`
     : `<button type="button" class="${cls}" ${m.attrs}${m.aria ? ` aria-label="${escapeHTML(m.aria)}"` : ""}>${inner}</button>`;
-  const edit = m.edit ? `<button type="button" class="lsb-edit is-${m.sport}" ${m.edit.attrs}>${escapeHTML(m.edit.label)}</button>` : "";
+  // 1.12.2 build 73 (Adam): ONE links row under the bar, football and darts. The admin:
+  // "✎ Edit games · until Sat 12:30" | "👥 Who's in ›", a thin divider between; a
+  // member: "👥 Who's in · every game ›" (darts: "every match"), centred. Where the
+  // row doesn't fit (320pt), "· until …" goes (fitLeagueLinks).
+  const e = m.edit;
+  const edit = e ? `<button type="button" class="lsb-edit is-${m.sport}" ${e.attrs} aria-label="${escapeHTML(`${e.label}${e.until ? ` ${e.until}` : ""}`)}"><span aria-hidden="true">✎ ${escapeHTML(e.label)}${e.until ? `<span class="lsb-until"> · ${escapeHTML(e.until)}</span>` : ""}</span></button>` : "";
   // 1.12.2 · B3: every member's way to Who's in for any game of the round.
-  const whos = m.whos ? `<button type="button" class="lsb-whos is-${m.sport}" ${m.whos.attrs}>${escapeHTML(m.whos.label)}</button>` : "";
-  return `<div class="lsb-wrap">${bar}${edit}${whos}</div>`;
+  const noun = m.sport === "darts" ? "every match" : "every game";
+  const whos = m.whos ? `<button type="button" class="lsb-whos is-${m.sport}" ${m.whos.attrs} aria-label="${escapeHTML(`Who's in, ${noun}`)}"><span aria-hidden="true">${escapeHTML(e ? "👥 Who's in ›" : `👥 Who's in · ${noun} ›`)}</span></button>` : "";
+  const links = e || m.whos ? `<div class="lsb-links${e && m.whos ? " is-two" : ""}">${edit}${e && m.whos ? `<span class="lsb-div" aria-hidden="true"></span>` : ""}${whos}</div>` : "";
+  return `<div class="lsb-wrap">${bar}${links}</div>`;
+}
+
+/** Build 73: a links row too wide for the phone (320pt) drops its "· until …". */
+let leagueLinksFontHook = false;
+function fitLeagueLinks() {
+  if (typeof document === "undefined") return;
+  if (!leagueLinksFontHook && document.fonts?.ready) { leagueLinksFontHook = true; document.fonts.ready.then(() => fitLeagueLinks(), () => {}); }
+  document.querySelectorAll(".lsb-links").forEach((row) => {
+    row.classList.remove("is-tight");
+    // A link cut short (its "…") or the row itself overflowing: drop "· until …".
+    const over = (el) => el.scrollWidth > el.clientWidth + 1;
+    if (over(row) || [...row.children].some(over)) row.classList.add("is-tight");
+  });
 }
 
 /** Football's model for the League status bar (leagueStatusBarD). */
@@ -11050,7 +11070,7 @@ function footballStatusModel(state, { ids, made, isAdmin }) {
   const firstKick = starts.length ? Math.min(...starts) : null;
   // The admin may change the games until the first kick-off (the live view's rule).
   const edit = isAdmin && !slateLocked(slate) && firstKick != null && firstKick > now
-    ? { label: `Edit ${name}'s games · until ${dayTime(firstKick)}`, attrs: `data-open-picker="${p}" data-amend="1"` } : null;
+    ? { label: "Edit games", until: `until ${dayTime(firstKick)}`, attrs: `data-open-picker="${p}" data-amend="1"` } : null;
   if (missing.length) {
     return { sport: "football", kind: "picks", main: "Make your picks ›", sub: `${name} · ${made} of ${ids.length} picked`, attrs: `data-pick-more="${p}"`, edit };
   }
@@ -11608,6 +11628,7 @@ function render(options = {}) {
   if (changed) centreWeekStrip();
   // 1.12.2 · A1: darts' swipe-the-days row opens centred on the selected day (or where it was swiped).
   if (changed && typeof dartsPlaceStrips === "function") dartsPlaceStrips();
+  if (typeof fitLeagueLinks === "function") fitLeagueLinks();   // build 73: every paint (a web font arriving can change the fit)
   fitPickGamesButtons(app);
   if (options.anchorMatchId) {
     requestAnimationFrame(() => document.querySelector(`[data-match-card="${CSS.escape(options.anchorMatchId)}"]`)?.scrollIntoView({ block: "center" }));

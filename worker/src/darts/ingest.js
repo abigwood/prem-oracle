@@ -273,7 +273,10 @@ export async function pollEvent(env, e, nowMs, { log = defaultLog, sleep = (ms) 
   try {
     const revid = await latestRevision(e.wikiTitle);
     let bad = null;
-    if (revid && revid !== poll.revid) {
+    // 1.12.2 · A2: a good parse saved by an older build has no `countries`; read
+    // the page once more (same revision) so flags don't wait for the next edit.
+    const stale = !!parsed0 && !parsed0.countries && !poll.bad;
+    if (revid && (revid !== poll.revid || stale)) {
       await sleep(1100); // at most one request a second
       const page = await pageWikitext(e.wikiTitle);
       const parsed = parsePage(page.wikitext, e);

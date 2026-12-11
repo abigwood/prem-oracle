@@ -737,3 +737,21 @@ test("A2 · last year's live page too: every player has a country, incl. a name 
   assert.equal(p.countries[looseKey("Arno Merk")], "GER");
   assert.equal(p.countries[looseKey("Andreas Harrysson")], "SWE");
 });
+
+test("A2 · a parse saved by an older build (no countries) is read again once at the same revision, then not again", async () => {
+  const w = makeWorld();
+  const t = DAYS[0].first - 6 * HOUR;
+  await w.tick(t);
+  const key = "dparse:worlds:2026";
+  const saved = w.kvJson(key);
+  assert.ok(saved && "countries" in saved);
+  delete saved.countries;                                  // as the build before 1.12.2 stored it
+  w.kv.store.set(key, JSON.stringify(saved));
+  const before = w.calls.parse;
+  await w.tick(t + 31 * MIN);
+  assert.equal(w.calls.parse, before + 1, "the stale parse was not read again");
+  assert.ok("countries" in w.kvJson(key));
+  assert.equal(w.kvJson(key).revid, saved.revid, "same revision");
+  await w.tick(t + 62 * MIN);
+  assert.equal(w.calls.parse, before + 1, "read again with countries already there");
+});

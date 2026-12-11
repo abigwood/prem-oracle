@@ -293,9 +293,9 @@ test("day numbers: tabs 'DAY N' over 'Fri 11 Dec' over the state; the lock bar n
   d.darts.day["DDDDDD:1"] = day({ day: 1, dayNumber: 1, date: "2026-12-11" });
   const league = d.dartsLeagueView();
   assert.match(league, /data-darts-tab="tonight"[^>]*>Day 1</);
-  assert.match(league, /<span class="round-nav-label">Day 1 · Fri 11 Dec<\/span>/);
-  assert.match(league, /data-darts-step="-1" disabled/);
-  assert.match(league, /data-darts-step="1" disabled/);
+  // 1.12.2 · A1: the compact day row — only Day 1 (the current day), selected; no later day.
+  assert.match(league, /data-darts-lday="1" data-dstrip-anchor aria-label="Day 1, Fri 11 Dec/);
+  assert.doesNotMatch(league, /data-darts-lday="2"/);
   assert.match(league, /<span class="lsb-sub">Day 1 · 1 of 2 picked<\/span>/);   // v1.12.1 b69 · B
   assert.doesNotMatch(league, /Day 2 is live|Picks lock Sat/);
   // Days of play: the server's dayNumber, not the calendar (25 Dec is not a day).
@@ -464,9 +464,9 @@ test("22 · League's Day table: football's ‹ Day N · date › stepper over th
   d.darts.day["DDDDDD:3"] = day({ day: 3, dayNumber: 3, date: "2026-12-13" });
   d.darts.tableTab = "tonight";
   let html = d.dartsLeagueView();
-  assert.match(html, /<span class="round-nav-label">Day 3 · today<\/span>/);
-  assert.match(html, /data-darts-step="-1" aria-label="Previous day"/);
-  assert.match(html, /data-darts-step="1" disabled/);
+  // 1.12.2 · A1: the compact day row, Day 3 (today) selected, Days 1–2 behind it.
+  assert.match(html, /data-darts-lday="3" data-dstrip-anchor/);
+  assert.match(html, /data-darts-lday="1"[^>]*>.*data-darts-lday="2"[^>]*>/s);
   // Back one: Day 2, settled — final table with movement and the podium link.
   d.darts.leagueDay = 2;
   d.darts.table["DDDDDD:2"] = { settled: true, today: { rows: [{ uid: "o1", nick: "Biggers", points: 7, placeLabel: "1" }, { uid: "me", nick: "Adam", points: 5, placeLabel: "2" }] } };
@@ -475,14 +475,14 @@ test("22 · League's Day table: football's ‹ Day N · date › stepper over th
     matches: [{ id: "a", session: "A", status: "final" }, { id: "e", session: "E", status: "final" }],
     myPicks: { a: { points: 5 }, e: { points: 0 } }, mates: { a: [{ uid: "o1", points: 2 }], e: [{ uid: "o1", points: 5 }] } });
   html = d.dartsLeagueView();
-  assert.match(html, /<span class="round-nav-label">Day 2 · Sat 12 Dec · settled<\/span>/);
-  assert.match(html, /data-darts-step="1" aria-label="Next day"/);
+  assert.match(html, /class="dk-dcard is-settled is-on" data-darts-lday="2" data-dstrip-anchor aria-label="Day 2, Sat 12 Dec, Settled"/);
+  assert.match(html, /data-darts-lday="3"/);
   assert.match(html, /Biggers.*▲1.*7/s);      // overtook Adam in the evening session
   assert.match(html, /Adam \(you\).*▼1.*5/s);
   assert.match(html, /🏆 Day 2 podium ›/);
   // Tournament: no stepper.
   d.darts.tableTab = "tournament";
-  assert.doesNotMatch(d.dartsLeagueView(), /round-nav-d/);
+  assert.doesNotMatch(d.dartsLeagueView(), /round-nav-d|dk-dstrip/);
 });
 
 test("1.12.1 · 1 — Day N and Tournament ▲▼ after every settled match (a provisional result counts), against the standings before that match; football's arrows", () => {
@@ -511,7 +511,7 @@ test("1.12.1 · 1 — Day N and Tournament ▲▼ after every settled match (a p
   assert.equal(live.provisional, true);
   d.darts.tableTab = "tonight";
   let html = d.dartsLeagueView();
-  assert.match(html, /Day 3 · today <span class="dk-prov">provisional<\/span>/);
+  assert.match(html, /data-darts-lday="3" data-dstrip-anchor.*<span class="dk-prov dk-strip-prov">provisional<\/span>/s);
   assert.match(html, /Biggers.*mv-same.*10/s);
   d.darts.tableTab = "tournament";
   html = d.dartsLeagueView();
@@ -919,20 +919,41 @@ test("A1 · fit: a 4-match day is one section label per session and no extra lin
   assert.match(css, /\.dk-dstrip \{[^}]*scroll-snap-type: x mandatory;/);
 });
 
-test("A1 · League's compact row is off until approved: the ‹ Day N › stepper stays", () => {
-  const { d, store } = sandbox({ view: "league" });
+test("A1 · League: the compact day row (approved) replaces ‹ Day N ›; only days up to the current one; a tap shows that day", () => {
+  const { d, dom } = sandbox({ view: "league" });
   seeded(d);
   d.darts.tableTab = "tonight";
   d.darts.day["DDDDDD:1"] = day({ day: 1, dayNumber: 1, date: "2026-12-11" });
-  assert.match(d.dartsLeagueView(), /data-darts-step="-1"/);
-  assert.doesNotMatch(d.dartsLeagueView(), /data-dstrip/);
-  store.set("prem_oracle_dk_league_strip", "1");   // the screenshot switch
+  d.darts.summary.DDDDDD.days.push({ day: 3, dayNumber: 3, date: "2026-12-13", published: false, drawn: 0 });
   const html = d.dartsLeagueView();
+  assert.doesNotMatch(html, /data-darts-step=/);
   assert.match(html, /<div class="dk-dstrip-wrap is-compact">/);
   assert.match(html, /data-darts-lday="1"/);
   assert.match(html, /data-darts-lday="2" data-dstrip-anchor/);
-  d.darts.summary.DDDDDD.days.push({ day: 3, dayNumber: 3, date: "2026-12-13", published: false, drawn: 0 });
-  assert.doesNotMatch(d.dartsLeagueView(), /data-darts-lday="3"/, "a future day in the League row");
+  assert.doesNotMatch(html, /data-darts-lday="3"/, "a future day in the League row");
+  assert.doesNotMatch(html, /class="dk-dstate"/, "compact cards carry no state line");
+  dom.window.document.getElementById("app").innerHTML = html;
+  dom.window.document.querySelector('[data-darts-lday="1"]').click();
+  assert.equal(d.darts.leagueDay, 1);
+});
+
+test("dates: real 2026 fixture dates format to their weekday in Europe/London (11 Dec = Fri, 20 Dec = Sun)", () => {
+  const { d } = sandbox({ view: "picks", now: Date.parse("2026-12-10T09:00:00Z") });
+  seeded(d);
+  d.darts.summary.DDDDDD.days = [
+    { day: 1, dayNumber: 1, date: "2026-12-11", published: true, count: 4, rule: { count: 4 } },
+    { day: 2, dayNumber: 2, date: "2026-12-12", published: true, count: 2, rule: { count: 2 } },
+    { day: 9, dayNumber: 9, date: "2026-12-20", published: false, drawn: 0 },
+  ];
+  const html = d.dartsPicksView();
+  assert.match(html, /DAY 1<\/span><b>Fri 11 Dec<\/b>/);
+  assert.match(html, /DAY 2<\/span><b>Sat 12 Dec<\/b>/);
+  assert.match(html, /DAY 9<\/span><b>Sun 20 Dec<\/b>/);
+  // The lock bar's weekday, from a UTC lock in Europe/London: Fri 11 Dec 19:00 GMT.
+  d.darts.selDay = 1;
+  d.darts.day["DDDDDD:1"] = day({ day: 1, dayNumber: 1, date: "2026-12-11", sessions: [{ session: "2026-12-11-E", name: "Evening", start: "19:00", label: "EVENING · 19:00", lockUtc: "2026-12-11T19:00:00.000Z", locked: false }],
+    matches: [{ ...day().matches[1], session: "2026-12-11-E", tournamentDay: "2026-12-11" }] });
+  assert.match(d.dartsPicksView(), /Picks lock Fri 19:00/);
 });
 
 test("A2 · flags: England, Scotland, Wales by their own flags; NIR as 🇬🇧; IOC codes; unknown → nothing and no gap", () => {
@@ -1042,4 +1063,15 @@ test("A3 · before any result the header pill still counts picks and no card is 
   seeded(d);
   assert.match(d.dartsTabHeaderHtml("picks"), /<span class="dk-pill">1 OF 2<\/span>/);
   assert.doesNotMatch(d.dartsPicksView(), /dk-rtag|is-now|See mates' picks/);
+});
+
+test("A2 · every country code on last year's and this year's live Worlds pages maps to a flag (the page mixes LIT/LTU, LAT/LVA)", () => {
+  const { d } = sandbox({ view: "picks" });
+  const codes = new Set();
+  for (const f of ["worlds2026_live_rev1390551896.wikitext", "worlds2027_2026-12-10_rev1390609022.wikitext"]) {
+    const w = readFileSync(new URL(`../worker/test/fixtures/darts/${f}`, import.meta.url), "utf8");
+    for (const m of w.matchAll(/\{\{flagathlete\|.*?\|([A-Z]{3})(?:\|[^}]*)?\}\}/g)) codes.add(m[1]);
+  }
+  assert.ok(codes.size >= 30);
+  assert.deepEqual([...codes].filter((c) => !d.dartsFlag(c)), []);
 });

@@ -4285,3 +4285,26 @@ main:has(.dk-picks) { width: 100%; max-width: 792px; padding-left: 16px; padding
 .dk-night-day { color: #fff; }
 .dk-night-day.is-up { color: #7BE0A6; }
 .dk-night-day.is-down { color: #FF8A84; }
+/* A1 fit (measured at 393pt): a 4-match day plus its "Pick N more" fits one screen.
+   The list's cards are 2pt tighter top and bottom with 30pt boxes; the gaps above
+   and below the list are trimmed. The opened match keeps its big boxes. */
+main:has(.dk-picks) { padding-bottom: calc(var(--nav-total-height) + 2px); }
+.dk-page.dk-picks { padding-top: 2px; padding-bottom: 4px; }
+.dk-picks .dk-match { padding-top: 8px; padding-bottom: 8px; }
+.dk-picks .dk-match.is-now { padding-top: 7px; padding-bottom: 7px; }
+.dk-picks .dk-match.is-result { padding: 0; }
+.dk-picks .dk-mtop { padding-top: 8px; padding-bottom: 8px; }
+.dk-picks .dk-bx, .dk-picks .dk-be { width: 30px; height: 30px; }
+.dk-picks .dk-sess { padding-top: 0; }
+.dk-picks .dk-sess .dk-sets { width: 30px; }
+main:has(.dk-picks) { padding-top: 12px; }
+main:has(.dk-picks) > .dk-strip { padding-top: 6px; padding-bottom: 6px; }
+main:has(.dk-picks) > .dk-night { height: 34px; margin-bottom: 2px; }
+.dk-picks .dk-dots { margin-top: 2px; }
+.dk-picks .dk-dstrip-wrap { margin-bottom: 0; }
+.dk-picks .dk-match { padding-top: 7px; padding-bottom: 7px; }
+.dk-picks .dk-match.is-now { padding-top: 6px; padding-bottom: 6px; }
+.dk-picks .dk-mtop { padding-top: 7px; padding-bottom: 7px; }
+/* The list scrolls; its cards never shrink (a result card clips its corners, which
+   would otherwise let the column squeeze it to nothing). */
+.dk-picks > .dk-match, .dk-picks > .dk-sess, .dk-picks > .dk-cta, .dk-picks > .dk-share-link { flex: none; }

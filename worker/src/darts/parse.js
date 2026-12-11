@@ -95,6 +95,8 @@ export function parseCountries(raw) {
     const link = LINK.exec(cell);
     add(link ? (link[2] || link[1]) : cell.replace(BOLD, ""), code);
   }
+  // A name inside an interlanguage link: {{flagathlete|{{ill|Darren Beveridge|de}}|SCO}} (the 2026 page).
+  for (const [, name, code] of w.matchAll(/\{\{flagathlete\|\{\{(?:ill|interlanguage link)\|([^|}]+)[^}]*\}\}\|([A-Z]{3})(?:\|[^}]*)?\}\}/gi)) add(name.trim(), code);
   for (const [, body] of w.matchAll(/\{\{PDCFlag\|([^}]*)\}\}/g)) {
     const txt = /(?:^|\|)txt=([^|]+)/.exec(body), flag = /(?:^|\|)flag=([A-Z]{3})(?:\||$)/.exec(body);
     if (txt && flag) add(txt[1].trim(), flag[1]);

@@ -501,7 +501,7 @@ const seedTag = (p) => (p?.seed ? ` <span class="dk-seed">[${p.seed}]</span>` : 
 const DARTS_ISO2 = {
   IRL: "IE", NED: "NL", GER: "DE", BEL: "BE", AUT: "AT", SWE: "SE", AUS: "AU", JPN: "JP", CZE: "CZ", POL: "PL",
   USA: "US", CAN: "CA", HKG: "HK", CHN: "CN", IND: "IN", PHL: "PH", PHI: "PH", MAC: "MO", POR: "PT", TUR: "TR",
-  HUN: "HU", ARG: "AR", NOR: "NO", NZL: "NZ", KEN: "KE", RSA: "ZA", ESP: "ES", LVA: "LV", LAT: "LV", LTU: "LT",
+  HUN: "HU", ARG: "AR", NOR: "NO", NZL: "NZ", KEN: "KE", RSA: "ZA", ESP: "ES", LVA: "LV", LAT: "LV", LTU: "LT", LIT: "LT",
   FIN: "FI", DEN: "DK", SUI: "CH", FRA: "FR", ITA: "IT", CRO: "HR", SRB: "RS", SVK: "SK", SLO: "SI", EST: "EE",
   BRA: "BR", MEX: "MX", SIN: "SG", SGP: "SG", MAS: "MY", THA: "TH", KOR: "KR", TPE: "TW", BAH: "BS", GIB: "GI",
   ISR: "IL", UKR: "UA", ROU: "RO", BUL: "BG", GRE: "GR", ISL: "IS", LUX: "LU", CYP: "CY", MLT: "MT", RUS: null,
@@ -1110,7 +1110,7 @@ function podiumsHtml(code) {
   return rows.length ? rows.join("") : `<p class="dk-empty">The first podium appears when the first day settles.</p>`;
 }
 
-const DARTS_LEAGUE_STRIP = false;
+const DARTS_LEAGUE_STRIP = true;
 function dartsLeagueView() {
   const code = dartsCode();
   const league = dartsLeague();
@@ -1147,8 +1147,8 @@ function dartsLeagueView() {
     // v1.12.1 · 1: the table as it stands after every settled match, ▲ / ▼ against before the last one.
     const live = dartsLiveTables(code, shownView);
     const label = `Day ${no} · ${isCur ? (date === ukToday() ? "today" : (date ? ukDayLabel(date) : "")) : (date ? ukDayLabel(date) : "")}${!isCur && final ? " · settled" : ""}`;
-    // 1.12.2 · A1: the same swipe row, compact, in place of ‹ Day N › — off until Adam approves the screenshot.
-    const stripOn = DARTS_LEAGUE_STRIP || (typeof localStorage !== "undefined" && (() => { try { return localStorage.getItem("prem_oracle_dk_league_strip") === "1"; } catch { return false; } })());
+    // 1.12.2 · A1: the same swipe row, compact, in place of ‹ Day N › (approved by Adam, 11 Dec).
+    const stripOn = DARTS_LEAGUE_STRIP;
     const pastDays = { days: (darts.summary[code]?.days || []).filter((d) => days.indexOf(d.day) <= days.indexOf(cur)) };
     const nav = stripOn ? `${dayStrip(pastDays, code, { compact: true, selected: shown, attr: "data-darts-lday" })}${(live ? live.provisional : t?.today?.provisional) ? `<span class="dk-prov dk-strip-prov">provisional</span>` : ""}` : `<div class="round-nav-d dk-round-nav"><button type="button" class="round-nav-btn" data-darts-step="-1"${at > 0 ? "" : " disabled"} aria-label="Previous day">‹</button>
         <span class="round-nav-label">${dEsc(label)}${(live ? live.provisional : t?.today?.provisional) ? ` <span class="dk-prov">provisional</span>` : ""}</span>

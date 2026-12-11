@@ -726,3 +726,14 @@ test("A1 · the league summary gives each settled day the asker's own points (my
   const outsider = await w.get(`/darts/league/${L.L4}?uid=nobody-here`);
   assert.ok(outsider.status !== 200 || outsider.body.days.every((d) => d.myPoints === undefined));
 });
+
+test("A2 · last year's live page too: every player has a country, incl. a name inside {{ill|…}} (Darren Beveridge, SCO)", () => {
+  const W26 = readFileSync(new URL("./fixtures/darts/worlds2026_live_rev1390551896.wikitext", import.meta.url), "utf8");
+  const p = parsePage(W26, E26);
+  const players = new Set(p.schedule.flatMap((r) => [r.p1?.name, r.p2?.name]).filter(Boolean));
+  assert.equal(players.size, 128);
+  assert.deepEqual([...players].filter((n) => !p.countries[looseKey(n)]), []);
+  assert.equal(p.countries[looseKey("Darren Beveridge")], "SCO");
+  assert.equal(p.countries[looseKey("Arno Merk")], "GER");
+  assert.equal(p.countries[looseKey("Andreas Harrysson")], "SWE");
+});

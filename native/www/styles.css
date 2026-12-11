@@ -4232,3 +4232,110 @@ main:has(.dk-league) > :not(.dk-league) { flex: none; }
 main:has(.league-d) { padding-bottom: calc(var(--nav-total-height) + 8px); }
 .dk-page.dk-league { padding-bottom: 0; }
 .dk-league .dk-board > .invite-row-d { padding-bottom: 6px; }
+
+/* ==========================================================================
+   1.12.2 · Slice A — darts: swipe the days (A1), nationality flags (A2),
+   My Picks after a result (A3). Prototype: Darts 01, 01b, 06.
+   ========================================================================== */
+/* The day row runs edge to edge: on darts' My Picks the page gutter moves inside
+   main (same content width), so the row can bleed past it. */
+main:has(.dk-picks) { width: 100%; max-width: 792px; padding-left: 16px; padding-right: 16px; }
+.dk-page.dk-picks { margin: 0 -16px; padding-left: 16px; padding-right: 16px; gap: 7px; }
+.dk-dstrip-wrap { flex: none; margin: 0 -16px 1px; }
+.dk-dstrip { display: flex; gap: 8px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; padding: 0 16px; scroll-padding: 0 16px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.dk-dstrip::-webkit-scrollbar { display: none; }
+.dk-dcard { flex: 0 0 112px; scroll-snap-align: center; display: block; min-height: 44px; padding: 7px 10px; border: 1px solid #E2DED5; border-radius: 12px; background: #fff; color: #17150F; font: inherit; text-align: left; cursor: pointer; }
+.dk-dcard .dk-dno { display: block; font-size: .594rem; font-weight: 900; letter-spacing: .12em; line-height: 1.3; color: #A3140F; white-space: nowrap; }
+.dk-dcard b { display: block; font-size: .875rem; font-weight: 900; white-space: nowrap; }
+.dk-dcard .dk-dstate { display: block; font-size: .6875rem; font-weight: 700; color: #6B6760; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dk-dcard.is-settled .dk-dno, .dk-dcard.is-nodraw .dk-dno { color: #6B6760; }
+.dk-dcard.is-settled .dk-dstate { color: #0B8A4B; }
+.dk-dcard.is-live .dk-dno { color: #E2231A; }
+.dk-dcard.is-nodraw { opacity: .55; }
+.dk-dcard.is-on { background: #16181D; border-color: #16181D; color: #fff; opacity: 1; }
+.dk-dcard.is-on .dk-dno { color: #FF6B63; }
+.dk-dcard.is-on .dk-dstate { color: #BDB7AC; }
+.dk-dcard.is-on.is-settled .dk-dstate { color: #7BE0A6; }
+.dk-ddot { display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; background: #FF6B63; vertical-align: 1px; }
+.dk-dots { display: flex; justify-content: center; gap: 4px; margin-top: 3px; }
+.dk-dotp { flex: none; width: 5px; height: 5px; border-radius: 3px; background: #CFC9BE; transition: width .15s ease; }
+.dk-dotp.is-on { width: 14px; background: #16181D; }
+/* The League's compact row (behind DARTS_LEAGUE_STRIP until approved). */
+.dk-dstrip-wrap.is-compact { margin: 0 0 6px; }
+.dk-dstrip-wrap.is-compact .dk-dstrip { padding: 0 2px; scroll-padding: 0 2px; }
+.dk-dstrip-wrap.is-compact .dk-dcard { flex-basis: 92px; min-height: 44px; padding: 5px 9px; }
+.dk-strip-prov { align-self: center; margin: -2px 0 4px; }
+/* A1 fit: the round lives in the section label, so no line above the list. */
+.dk-picks .dk-sess { padding-top: 2px; }
+/* A2 */
+.dk-flag { margin-right: 4px; font-weight: 400; }
+/* A3: a played match */
+.dk-match.is-result { flex-direction: column; align-items: stretch; gap: 0; padding: 0; overflow: hidden; background: #FAF9F6; border-color: #D3CEC4; }
+.dk-mtop { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+.dk-rtag { align-self: flex-start; padding: 2px 6px; border-radius: 5px; background: #16181D; color: #fff; font-size: .594rem; font-weight: 900; letter-spacing: .08em; }
+.dk-pname.is-lost { color: #9A958C; }
+.dk-mfoot { display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-top: 1px solid #E2DED5; font-size: .78rem; font-weight: 800; color: #3B372F; }
+.dk-verdict { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dk-mfoot .dk-prov { margin-left: 4px; }
+/* A3: the match on now */
+.dk-match.is-now { border: 2px solid #E2231A; padding: 9px 11px; }
+.dk-first.is-now { display: flex; align-items: center; gap: 4px; color: #E2231A; }
+.dk-first.is-now i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #E2231A; }
+/* A3: YOUR DAY — your place on the day, ▲ / ▼ */
+.dk-night-day { color: #fff; }
+.dk-night-day.is-up { color: #7BE0A6; }
+.dk-night-day.is-down { color: #FF8A84; }
+/* A1 fit (measured at 393pt): a 4-match day plus its "Pick N more" fits one screen.
+   The list's cards are 2pt tighter top and bottom with 30pt boxes; the gaps above
+   and below the list are trimmed. The opened match keeps its big boxes. */
+main:has(.dk-picks) { padding-bottom: calc(var(--nav-total-height) + 2px); }
+.dk-page.dk-picks { padding-top: 2px; padding-bottom: 4px; }
+.dk-picks .dk-match { padding-top: 8px; padding-bottom: 8px; }
+.dk-picks .dk-match.is-now { padding-top: 7px; padding-bottom: 7px; }
+.dk-picks .dk-match.is-result { padding: 0; }
+.dk-picks .dk-mtop { padding-top: 8px; padding-bottom: 8px; }
+.dk-picks .dk-bx, .dk-picks .dk-be { width: 30px; height: 30px; }
+.dk-picks .dk-sess { padding-top: 0; }
+.dk-picks .dk-sess .dk-sets { width: 30px; }
+main:has(.dk-picks) { padding-top: 12px; }
+main:has(.dk-picks) > .dk-strip { padding-top: 6px; padding-bottom: 6px; }
+main:has(.dk-picks) > .dk-night { height: 34px; margin-bottom: 2px; }
+.dk-picks .dk-dots { margin-top: 2px; }
+.dk-picks .dk-dstrip-wrap { margin-bottom: 0; }
+.dk-picks .dk-match { padding-top: 7px; padding-bottom: 7px; }
+.dk-picks .dk-match.is-now { padding-top: 6px; padding-bottom: 6px; }
+.dk-picks .dk-mtop { padding-top: 7px; padding-bottom: 7px; }
+/* The list scrolls; its cards never shrink (a result card clips its corners, which
+   would otherwise let the column squeeze it to nothing). */
+.dk-picks > .dk-match, .dk-picks > .dk-sess, .dk-picks > .dk-cta, .dk-picks > .dk-share-link { flex: none; }
+
+/* ==========================================================================
+   1.12.2 · Slice B
+   ========================================================================== */
+/* B1: Home's sport cards say what's next there. */
+.sport-next { display: inline-block; margin-top: 2px; padding: 5px 12px; border-radius: 999px; background: rgba(255, 255, 255, .14); color: #fff; font-size: .875rem; font-weight: 800; white-space: nowrap; max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis; }
+/* B2: at 320pt (Display Zoom) the whole League page scrolls, football and darts,
+   instead of the table squeezing to a row or two between the bar and the footer.
+   393pt and wider keep build 69's pinned footer. */
+@media (max-width: 340px) {
+  main:has(.league-d), main:has(.dk-league) { display: block; }
+  .league-d, .dk-page.dk-league { flex: none; min-height: 0; }
+  .board-d, .dk-league .dk-board { flex: none; min-height: 0; overflow: visible; }
+  .board-body, .dk-league .dk-tbody { flex: none; min-height: 0; overflow: visible; }
+}
+/* B3 (approved): Who's in for any game — the link under football's status bar and
+   each game's "N/M in ›" on the round's games list. */
+.lsb-whos { align-self: center; min-height: 28px; margin-top: -2px; padding: 2px 8px; border: 0; background: none; font: inherit; font-size: 12px; font-weight: 800; color: #0B8A4B; cursor: pointer; }
+.live-in { flex: none; margin-left: auto; min-height: 32px; padding: 0 10px; border: 1.5px solid #2EE07F; border-radius: 999px; background: #fff; color: #0B8A4B; font: inherit; font-size: 12px; font-weight: 900; white-space: nowrap; cursor: pointer; }
+@media (max-width: 340px) { .live-in { padding: 0 7px; font-size: 11px; } }
+/* B5 (approved): football's weeks row — darts' day row in football's colours, inside the gutter. */
+.fb-weeks { flex: none; margin: 0 0 8px; }
+.fb-weeks .dk-dstrip { padding: 0 2px; scroll-padding: 0 2px; }
+.fb-weeks .dk-dcard { flex-basis: 118px; }
+.fb-weeks .dk-dcard .dk-dno { color: #420A42; }
+.fb-weeks .dk-dcard.is-settled .dk-dno, .fb-weeks .dk-dcard.is-nodraw .dk-dno { color: #6B7280; }
+.fb-weeks .dk-dcard.is-on { background: #420A42; border-color: #420A42; }
+.fb-weeks .dk-dcard.is-on .dk-dno { color: #14E77C; }
+.fb-weeks .dk-dcard.is-on .dk-dstate { color: #D9C9D9; }
+.fb-weeks .dk-dotp.is-on { background: #420A42; }
+.fb-weeks .dk-dcard[disabled] { cursor: default; }

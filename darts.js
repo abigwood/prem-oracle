@@ -1044,18 +1044,36 @@ function dartsWhosListView() {
   const total = (darts.summary[code]?.members || []).length;
   const name = dayName(view);
   const ms = view.matches.filter((m) => !m.void).slice().sort((a, b) => (a.sessionStart || "").localeCompare(b.sessionStart || "") || a.order - b.order);
-  const row = (m) => {
+  const countOf = (m) => {
     const mm = view.mates?.[m.id];
-    const n = !Array.isArray(mm) && !Array.isArray(mm?.picked) && Number.isInteger(mm?.count) ? mm.count : dartsPickedBy(view, m.id).size;
+    return !Array.isArray(mm) && !Array.isArray(mm?.picked) && Number.isInteger(mm?.count) ? mm.count : dartsPickedBy(view, m.id).size;
+  };
+  // build 74 (Adam): football's "Week N is live" screen, darts' colours — the hero,
+  // the list (with the admin's "Edit line-up ›" before the cut-off) and the footer card.
+  const started = (view.sessions || []).some((x) => x.locked) || !!view.locked;
+  const canEdit = !!dartsLeague()?.isAdmin && !!(view.canSwap || view.canPublish) && !!view.cutOffUtc;
+  const next = ms.filter((m) => !m.locked && m.status !== "walkover").sort((a, b) => Date.parse(a.lockUtc || "") - Date.parse(b.lockUtc || ""))[0] || null;
+  const nextSess = next ? (view.sessions || []).find((x) => x.session === next.session) : null;
+  const nextLock = next ? (next.lockUtc || nextSess?.lockUtc) : null;
+  const row = (m) => {
+    const n = countOf(m);
     const vs = `${m.p1?.name || "TBC"} v ${m.p2?.name || "TBC"}`;
     return `<li class="live-game dk-live-game"><span class="live-time">${dEsc(m.sessionStart || "")}</span><span class="live-teams dk-live-players"><span class="dk-lp">${playerD({ ...m.p1, seed: null })}</span><em>v</em><span class="dk-lp">${playerD({ ...m.p2, seed: null })}</span></span>${total ? `<button type="button" class="live-in is-darts" data-darts-whos="${dEsc(m.id)}" aria-label="${dEsc(`${n} of ${total} in for ${vs}. See who's in`)}"><span aria-hidden="true">${n}/${total} in ›</span></button>` : ""}</li>`;
   };
+  const hero = `<div class="live-hero dk-live-hero${started ? " is-locked" : ""}">${started ? "" : `<span class="live-tick" aria-hidden="true">✓</span>`}<div><div class="live-big">${dEsc(started ? `${name} · as it stands` : `${name} is live`)}</div><div class="live-sub">${ms.length} ${ms.length === 1 ? "match" : "matches"} · ${total} ${total === 1 ? "player" : "players"}</div></div></div>`;
+  const foot = next
+    ? `<div class="admin-live-d dk-live-foot"><div class="admin-live-text"><div class="admin-live-big">${countOf(next)} of ${total} picked</div><div class="admin-live-sub">${dEsc(`Hidden until ${nextLock ? dDayTime(nextLock) : next.sessionStart || "the lock"}`)}</div></div>
+        <button type="button" class="cta-d is-small dk-cta-small" data-darts-whos="${dEsc(next.id)}" aria-label="${dEsc(`Who's in for ${next.p1?.name || "TBC"} v ${next.p2?.name || "TBC"}, ${name}`)}"><span class="cta-d-main" aria-hidden="true">Who's in ›</span></button></div>`
+    : `<div class="admin-live-d dk-live-foot"><div class="admin-live-text"><div class="admin-live-big">All picks revealed</div><div class="admin-live-sub">Every match locked</div></div>
+        <button type="button" class="cta-d is-small dk-cta-small" data-darts-live="${dEsc(view.day)}"><span class="cta-d-main">See picks ›</span></button></div>`;
   return `<section class="admin-live-d2 dk-whos-list" aria-label="${dEsc(`${name}: who's in`)}">
       ${back}
+      ${hero}
       <div class="live-card">
-        <div class="live-card-head"><span>${dEsc(`${name}'s matches · who's in`.toUpperCase())}</span></div>
+        <div class="live-card-head"><span>${dEsc(`${name}'s matches · who's in`.toUpperCase())}</span>${canEdit ? `<button type="button" class="link-d" data-darts-picker="${dEsc(view.day)}">Edit line-up ›</button>` : ""}</div>
         <ul class="live-games">${ms.map(row).join("")}</ul>
       </div>
+      ${foot}
     </section>`;
 }
 

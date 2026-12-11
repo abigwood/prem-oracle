@@ -1160,3 +1160,31 @@ test("build 73 · darts 'Who's in · every match': the day's matches, each 'N/M 
   assert.equal(d.darts.whosList, null);
   assert.match(d.dartsView("league"), /dk-league/);
 });
+
+test("build 74 · darts 'Who's in · every match' is football's live screen: hero 'Day N is live ✓ · N matches · N players' (locked: 'Day N · as it stands'), the admin's 'Edit line-up ›' before the cut-off, footer 'N of M picked · Hidden until …' + 'Who's in ›' (all locked: 'All picks revealed')", () => {
+  const members = [{ uid: "me", nick: "Taff" }, { uid: "o1", nick: "Kav" }, { uid: "x", nick: "Duey" }];
+  const admin = { code: "DDDDDD", name: "Oche Club", isAdmin: true, owner: "me" };
+  const list = (dv, league) => { const { d } = sandbox({ view: "league" }); seeded(d, dv, league); d.darts.summary.DDDDDD.members = members; d.darts.whosList = 2; return d.dartsView("league"); };
+  // Before the lock, the admin, before the cut-off.
+  let h = list(day({ canSwap: true }), admin);
+  assert.match(h, /<div class="live-hero dk-live-hero"><span class="live-tick" aria-hidden="true">✓<\/span><div><div class="live-big">Day 2 is live<\/div><div class="live-sub">2 matches · 3 players<\/div>/);
+  assert.match(h, /class="live-card-head"><span>DAY 2'S MATCHES · WHO'S IN<\/span><button type="button" class="link-d" data-darts-picker="2">Edit line-up ›<\/button>/);
+  assert.match(h, /<div class="admin-live-big">2 of 3 picked<\/div><div class="admin-live-sub">Hidden until (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d\d:\d\d<\/div>/);
+  assert.match(h, /data-darts-whos="worlds-2027-005"[^>]*><span class="cta-d-main" aria-hidden="true">Who's in ›/);
+  assert.ok(h.indexOf("live-hero") < h.indexOf("live-games") && h.indexOf("live-games") < h.indexOf("dk-live-foot"));
+  // A member, or past the cut-off: no Edit line-up.
+  assert.doesNotMatch(list(day({ canSwap: true }), undefined), /Edit line-up/);
+  assert.doesNotMatch(list(day({ canSwap: false, canPublish: false }), admin), /Edit line-up/);
+  // The afternoon locked: "as it stands", no tick; the footer moves to the evening's match.
+  const lockedA = day().sessions.map((x, i) => (i === 0 ? { ...x, locked: true } : x));
+  h = list(day({ sessions: lockedA, matches: day().matches.map((m, i) => (i === 0 ? { ...m, locked: true } : m)) }), admin);
+  assert.match(h, /<div class="live-hero dk-live-hero is-locked"><div><div class="live-big">Day 2 · as it stands<\/div>/);
+  assert.match(h, /<div class="admin-live-big">3 of 3 picked<\/div>/);
+  assert.match(h, /class="cta-d is-small dk-cta-small" data-darts-whos="worlds-2027-009"/);
+  // Everything locked: "All picks revealed".
+  const allLocked = day().sessions.map((x) => ({ ...x, locked: true }));
+  h = list(day({ sessions: allLocked, locked: true, matches: day().matches.map((m) => ({ ...m, locked: true })) }), admin);
+  assert.match(h, /<div class="admin-live-big">All picks revealed<\/div><div class="admin-live-sub">Every match locked<\/div>/);
+  assert.doesNotMatch(h, /Hidden until/);
+  assert.match(h, /data-darts-live="2"><span class="cta-d-main">See picks ›/);
+});

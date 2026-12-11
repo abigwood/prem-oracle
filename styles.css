@@ -4339,3 +4339,13 @@ main:has(.dk-picks) > .dk-night { height: 34px; margin-bottom: 2px; }
 .fb-weeks .dk-dcard.is-on .dk-dstate { color: #D9C9D9; }
 .fb-weeks .dk-dotp.is-on { background: #420A42; }
 .fb-weeks .dk-dcard[disabled] { cursor: default; }
+
+/* build 72 (Adam, TestFlight 71): League's compact day row — "Day N" only, one line,
+   the height of the Day N / Tournament / Podiums pills, so the table gets the space back. */
+.dk-dstrip-wrap.is-compact { margin: 0 0 4px; }
+.dk-dstrip-wrap.is-compact .dk-dstrip { gap: 6px; }
+.dk-dstrip-wrap.is-compact .dk-dcard { flex: 0 0 72px; display: flex; align-items: center; justify-content: center; min-height: 30px; height: 30px; padding: 0 8px; border: 1.5px solid #CFC9BE; border-radius: 999px; }
+.dk-dstrip-wrap.is-compact .dk-dcard .dk-dno { font-size: .72rem; font-weight: 800; letter-spacing: 0; line-height: 1; color: #16181D; }
+.dk-dstrip-wrap.is-compact .dk-dcard.is-on { border-color: #16181D; }
+.dk-dstrip-wrap.is-compact .dk-dcard.is-on .dk-dno { color: #fff; }
+.dk-dstrip-wrap.is-compact .dk-dots { margin-top: 3px; }

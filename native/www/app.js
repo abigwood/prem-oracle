@@ -1,6 +1,6 @@
 const SEASON_START = new Date("2026-08-21T20:00:00+01:00");
 const SEASON_START_DATE = "2026-08-21";
-const APP_BUILD = "20261211a";
+const APP_BUILD = "20261211b";
 // v1.10: the marketing version this build reports to the worker. The worker is
 // shared with 1.9 apps, which report none; every v1.10 alert (the 1-hour lock,
 // Round complete, the admin reminder) and the per-type alert preferences go
@@ -12028,6 +12028,15 @@ window.addEventListener("scroll", () => {
  * football league, which keeps the football launch branch (undefined), or a
  * build without the sports layer. A notification routes after this, on top.
  */
+/** build 72: freshLaunchView from what this phone knows synchronously (the URL, localStorage). */
+function earlyLaunchView() {
+  if (!(typeof dartsOwns === "function")) return undefined;
+  const asked = requestedView();
+  const dartsInvite = isNativeApp() ? "" : dartsLinkFromUrl(location.href);
+  const sport = inviteCode || asked ? "football" : (currentSport() || (leagueCodes.length ? "football" : ""));
+  return freshLaunchView({ asked, dartsInvite, sport, inviteCode, sports: true });
+}
+
 function freshLaunchView({ asked, dartsInvite, sport, inviteCode, sports }) {
   if (asked) return asked;
   if (dartsInvite) return null;
@@ -13722,6 +13731,13 @@ hydrateCachedLeague();
 // seconds to settle — longer for a Championship league, whose fixture list is
 // half again as large — and until this call existed the app showed an empty
 // content area for the whole of it.
+// 1.12.2 (build 72): the opening tab is decided HERE, before the first paint and
+// before any network — Home (from the sport cards cached on this phone) rather
+// than a blank My Picks for the seconds identity and fixtures take. The full
+// decision below repeats it with the same answer; a link or notification still
+// routes on top.
+const earlyOpening = earlyLaunchView();
+if (earlyOpening === "home") { currentView = "home"; launchRouted = true; }
 render();
 
 // v1.9 §2: the first load gets a deadline, so a hung request ends in an honest

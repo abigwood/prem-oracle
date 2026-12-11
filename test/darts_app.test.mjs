@@ -932,6 +932,9 @@ test("A1 · League: the compact day row (approved) replaces ‹ Day N ›; only 
   assert.match(html, /data-darts-lday="2" data-dstrip-anchor/);
   assert.doesNotMatch(html, /data-darts-lday="3"/, "a future day in the League row");
   assert.doesNotMatch(html, /class="dk-dstate"/, "compact cards carry no state line");
+  // build 72: "Day N" alone on one line — no date, no state.
+  assert.match(html, /data-darts-lday="1"[^>]*><span class="dk-dno">Day 1<\/span><\/button>/);
+  assert.doesNotMatch(html.slice(html.indexOf("is-compact")), /<b>Fri 11 Dec<\/b>/);
   dom.window.document.getElementById("app").innerHTML = html;
   dom.window.document.querySelector('[data-darts-lday="1"]').click();
   assert.equal(d.darts.leagueDay, 1);

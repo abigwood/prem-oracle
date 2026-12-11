@@ -747,7 +747,10 @@ function dayStrip(summary, code = dartsCode(), { compact = false, selected = dar
     const st = dayCardState(d, code);
     const no = Number.isInteger(d.dayNumber) ? d.dayNumber : dayNo(d.day, code);
     const cls = `dk-dcard is-${st.kind}${on ? " is-on" : ""}`;
-    return `<button type="button" role="tab" aria-selected="${on}" class="${cls}" ${attr}="${d.day}"${on ? " data-dstrip-anchor" : ""} aria-label="${dEsc(`Day ${no}, ${ukDayLabel(d.date)}, ${st.text}`)}"><span class="dk-dno">${st.kind === "live" ? `<i class="dk-ddot" aria-hidden="true"></i>` : ""}DAY ${no}</span><b>${dEsc(ukDayLabel(d.date))}</b>${compact ? "" : `<span class="dk-dstate">${dEsc(st.text)}</span>`}</button>`;
+    return `<button type="button" role="tab" aria-selected="${on}" class="${cls}" ${attr}="${d.day}"${on ? " data-dstrip-anchor" : ""} aria-label="${dEsc(`Day ${no}, ${ukDayLabel(d.date)}, ${st.text}`)}">${compact
+      // build 72 (Adam): the League's row is "Day N" alone, one line, as tall as the Day / Tournament / Podiums pills.
+      ? `<span class="dk-dno">${st.kind === "live" ? `<i class="dk-ddot" aria-hidden="true"></i>` : ""}Day ${no}</span>`
+      : `<span class="dk-dno">${st.kind === "live" ? `<i class="dk-ddot" aria-hidden="true"></i>` : ""}DAY ${no}</span><b>${dEsc(ukDayLabel(d.date))}</b><span class="dk-dstate">${dEsc(st.text)}</span>`}</button>`;
   }).join("");
   const dots = days.map((d, i) => `<span class="dk-dotp${i === at ? " is-on" : ""}"></span>`).join("");
   return `<div class="dk-dstrip-wrap${compact ? " is-compact" : ""}"><div class="dk-dstrip" role="tablist" aria-label="Days" data-dstrip="${dEsc(code)}:${compact ? "c" : "p"}">${cards}</div><div class="dk-dots" aria-hidden="true">${dots}</div></div>`;

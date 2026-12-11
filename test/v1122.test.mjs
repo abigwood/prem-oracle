@@ -140,3 +140,17 @@ test("B5 · two open weeks are both cards; a matchweek or weekend/midweek league
   assert.equal(weeksBox({ current: "23", open: [{ period: "23", fixtures: [] }] }), "");
   assert.equal(weeksBox({ open: [{ period: "s2026-12-12", fixtures: [] }] }), "");
 });
+
+test("build 72 · the opening tab is decided before the first paint: Home from what the phone knows (URL, storage) — no blank My Picks", () => {
+  const box = (over) => load(["earlyLaunchView", "freshLaunchView"], { dartsOwns: () => true, isNativeApp: () => false, dartsLinkFromUrl: () => "",
+    requestedView: () => null, inviteCode: "", currentSport: () => "", leagueCodes: [], location: { href: "https://x/" }, ...over }).earlyLaunchView();
+  assert.equal(box({}), "home", "a new install");
+  assert.equal(box({ currentSport: () => "darts" }), "home");
+  assert.equal(box({ leagueCodes: ["AAAAAA"] }), "home", "a football player");
+  assert.equal(box({ requestedView: () => "league" }), "league");
+  assert.equal(box({ inviteCode: "AAAAAA", leagueCodes: ["AAAAAA"] }), undefined, "an invite: the full launch decides");
+  assert.equal(box({ dartsLinkFromUrl: () => "ABCDEF" }), null, "a darts link routes itself");
+  const src = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const at = src.indexOf("const earlyOpening = earlyLaunchView();");
+  assert.ok(at > 0 && at < src.indexOf("render();", at) && src.indexOf("render();", at) < src.indexOf("Promise.all([loadFixtures(), hydrateIdentity()])"), "decided before the first paint, before the network");
+});

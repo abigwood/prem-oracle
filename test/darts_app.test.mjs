@@ -1075,3 +1075,20 @@ test("A2 · every country code on last year's and this year's live Worlds pages 
   assert.ok(codes.size >= 30);
   assert.deepEqual([...codes].filter((c) => !d.dartsFlag(c)), []);
 });
+
+test("B1 · Home's Darts card says what's next there, from the League status bar ('Make your picks ›', then 'See mates' picks ›')", () => {
+  const { d } = sandbox({ view: "home" });
+  seeded(d);
+  d.darts.summary.DDDDDD.days = [{ day: 2, dayNumber: 2, date: "2026-12-12", published: true, count: 2, rule: { count: 2 } }];
+  d.darts.sports = [{ id: "football", name: "Football", emoji: "⚽", skin: {} }, { id: "darts", name: "Darts", emoji: "🎯", skin: { header: "#16181D", accent: "#E2231A" } }];
+  let html = d.sportHomeView();
+  assert.match(html, /data-sport="darts"[^>]*aria-label="Darts\. Make your picks"><span class="sport-emoji"[^>]*>🎯<\/span><span class="sport-name">Darts<\/span><span class="sport-next" aria-hidden="true">Make your picks ›<\/span>/);
+  const dv = d.darts.day["DDDDDD:2"];
+  dv.myPicks = { [dv.matches[0].id]: { a: 3, b: 0 }, [dv.matches[1].id]: { a: 3, b: 1 } };
+  dv.sessions = dv.sessions.map((s) => ({ ...s, locked: true }));
+  html = d.sportHomeView();
+  assert.match(html, /<span class="sport-next" aria-hidden="true">See mates' picks ›<\/span>/);
+  // No darts league: just the name.
+  d.darts.me.leagues = [];
+  assert.doesNotMatch(d.sportHomeView(), /data-sport="darts"[^>]*>[^]*?sport-next[^]*?<\/button>(?![^]*data-sport)/);
+});

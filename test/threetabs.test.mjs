@@ -90,7 +90,7 @@ test("T2 · a link naming a removed view opens My Picks in its league context", 
   assert.match(APP, /new URLSearchParams\(location\.search\)\.get\("league"\)/);
   // v1.8 Slice A moved the invite onto a join sheet, so the invite branch no
   // longer sets currentView; the requested-view branch is now the leading if.
-  assert.match(APP, /if \(asked\) \{ launchRouted = true; currentView = asked; \}/);
+  assert.match(APP, /if \(asked\) return asked;/);
 });
 
 test("T2 · notifications still open the fixture on My Picks", () => {

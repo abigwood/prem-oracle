@@ -566,6 +566,21 @@ function picksMade(view) {
 
 // --- Home -------------------------------------------------------------------
 
+/** The next action for a sport's Home card, from that sport's League status bar; null when there is none to say. */
+function sportNextAction(id) {
+  try {
+    if (id === "football") return typeof footballHomeAction === "function" ? footballHomeAction()?.main || null : null;
+    if (id === "darts") {
+      const code = darts.me?.leagues?.length ? dartsCode() : null;
+      if (!code) return null;
+      const day = currentDayOf(code);
+      const view = day == null ? null : darts.day[`${code}:${day}`];
+      return dartsStatusModel(code, view, dartsLeague())?.main || null;
+    }
+  } catch { /* a half-loaded state: just the name */ }
+  return null;
+}
+
 function sportHomeView() {
   if (darts.tennisOpen && tennisSoonCard()) return tennisSoonView();
   const list = (darts.sports?.length ? darts.sports : [FOOTBALL_CARD]).filter((s) => s.id === "football" || s.id === "darts" || s.id === "tennis");
@@ -573,7 +588,9 @@ function sportHomeView() {
     const skin = s.skin || {};
     const bg = skin.header || "#141A26";
     const line = s.id === "football" ? "#14E77C" : (skin.accent || skin.underline || "#fff");
-    return `<button type="button" class="sport-card" data-sport="${dEsc(s.id)}" style="--card-bg:${dEsc(bg)};--card-line:${dEsc(line)}" aria-label="${dEsc(s.name)}"><span class="sport-emoji" aria-hidden="true">${dEsc(s.emoji || "")}</span><span class="sport-name">${dEsc(s.name)}</span></button>`;
+    // 1.12.2 · B1: the card says what's next there ("Make your picks ›", "Day N is live ✓").
+    const next = sportNextAction(s.id);
+    return `<button type="button" class="sport-card" data-sport="${dEsc(s.id)}" style="--card-bg:${dEsc(bg)};--card-line:${dEsc(line)}" aria-label="${dEsc(next ? `${s.name}. ${next.replace(/ ›$/, "")}` : s.name)}"><span class="sport-emoji" aria-hidden="true">${dEsc(s.emoji || "")}</span><span class="sport-name">${dEsc(s.name)}</span>${next ? `<span class="sport-next" aria-hidden="true">${dEsc(next)}</span>` : ""}</button>`;
   }).join("");
   // 1.12.1 (build 68): the Darts card is on screen — warm the darts day (after this paint).
   if (list.some((x) => x.id === "darts") && typeof setTimeout === "function") setTimeout(dartsPrefetchAll, 0);

@@ -50,6 +50,6 @@ test("C6 · a viewer, alert or link that has already chosen is never moved", () 
   assert.match(sourceOf("navigateToView"), /launchRouted = true;/);
   assert.match(sourceOf("followLinkRoute"), /launchRouted = true;\n  const dialog = document\.getElementById\("joinDialog"\);/);
   // Boot: the first answer from memory, then confirmed once leagues answer.
-  assert.match(APP, /else applyLaunchBranch\(\);/);
+  assert.match(APP, /if \(opening === undefined\) applyLaunchBranch\(\);/);
   assert.match(APP, /settleOpeningView\(\)\.then\(\(\) => \{[\s\S]*?if \(!externallyRouted\) offerRecovery\(\);[\s\S]*?registerServiceWorker\(\);/);
 });

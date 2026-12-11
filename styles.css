@@ -4308,3 +4308,34 @@ main:has(.dk-picks) > .dk-night { height: 34px; margin-bottom: 2px; }
 /* The list scrolls; its cards never shrink (a result card clips its corners, which
    would otherwise let the column squeeze it to nothing). */
 .dk-picks > .dk-match, .dk-picks > .dk-sess, .dk-picks > .dk-cta, .dk-picks > .dk-share-link { flex: none; }
+
+/* ==========================================================================
+   1.12.2 · Slice B
+   ========================================================================== */
+/* B1: Home's sport cards say what's next there. */
+.sport-next { display: inline-block; margin-top: 2px; padding: 5px 12px; border-radius: 999px; background: rgba(255, 255, 255, .14); color: #fff; font-size: .875rem; font-weight: 800; white-space: nowrap; max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis; }
+/* B2: at 320pt (Display Zoom) the whole League page scrolls, football and darts,
+   instead of the table squeezing to a row or two between the bar and the footer.
+   393pt and wider keep build 69's pinned footer. */
+@media (max-width: 340px) {
+  main:has(.league-d), main:has(.dk-league) { display: block; }
+  .league-d, .dk-page.dk-league { flex: none; min-height: 0; }
+  .board-d, .dk-league .dk-board { flex: none; min-height: 0; overflow: visible; }
+  .board-body, .dk-league .dk-tbody { flex: none; min-height: 0; overflow: visible; }
+}
+/* B3 (approved): Who's in for any game — the link under football's status bar and
+   each game's "N/M in ›" on the round's games list. */
+.lsb-whos { align-self: center; min-height: 28px; margin-top: -2px; padding: 2px 8px; border: 0; background: none; font: inherit; font-size: 12px; font-weight: 800; color: #0B8A4B; cursor: pointer; }
+.live-in { flex: none; margin-left: auto; min-height: 32px; padding: 0 10px; border: 1.5px solid #2EE07F; border-radius: 999px; background: #fff; color: #0B8A4B; font: inherit; font-size: 12px; font-weight: 900; white-space: nowrap; cursor: pointer; }
+@media (max-width: 340px) { .live-in { padding: 0 7px; font-size: 11px; } }
+/* B5 (approved): football's weeks row — darts' day row in football's colours, inside the gutter. */
+.fb-weeks { flex: none; margin: 0 0 8px; }
+.fb-weeks .dk-dstrip { padding: 0 2px; scroll-padding: 0 2px; }
+.fb-weeks .dk-dcard { flex-basis: 118px; }
+.fb-weeks .dk-dcard .dk-dno { color: #420A42; }
+.fb-weeks .dk-dcard.is-settled .dk-dno, .fb-weeks .dk-dcard.is-nodraw .dk-dno { color: #6B7280; }
+.fb-weeks .dk-dcard.is-on { background: #420A42; border-color: #420A42; }
+.fb-weeks .dk-dcard.is-on .dk-dno { color: #14E77C; }
+.fb-weeks .dk-dcard.is-on .dk-dstate { color: #D9C9D9; }
+.fb-weeks .dk-dotp.is-on { background: #420A42; }
+.fb-weeks .dk-dcard[disabled] { cursor: default; }

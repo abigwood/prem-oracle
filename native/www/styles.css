@@ -4384,3 +4384,12 @@ main:has(.dk-picks) > .dk-night { height: 34px; margin-bottom: 2px; }
 .dk-whos-list .live-game { flex: none; min-height: 56px; gap: 8px; }
 .dk-whos-list .dk-live-players { align-items: stretch; justify-content: center; overflow: hidden; text-align: left; }
 .dk-whos-list .dk-live-players em { padding-left: 1.6em; }
+
+/* 1.12.2 build 74 (Adam): darts' "Who's in · every match" takes football's "Week N is live"
+   screen — hero, list, footer card — in darts' colours. */
+.dk-live-hero { background: #16181D; border-bottom-color: #E2231A; }
+.dk-live-hero .live-tick { background: #E2231A; color: #fff; }
+.dk-live-hero .live-sub { color: #D9D4CB; }
+.dk-whos-list .live-card-head .link-d { color: #C41E17; }
+.dk-live-foot { border-color: #E6E0D6; }
+.dk-whos-list .cta-d.dk-cta-small { background: #E2231A; color: #fff; border-bottom-color: #A3140F; }

@@ -64,6 +64,8 @@ export const DARTS = {
   provisional: true,
   whoPicked: true,    // before a lock, the day view names who has picked (never what)  // results count provisionally at once; a day re-settles when one is revised
   daySummary: (groups, nowMs) => ({
+    // 1.12.2 · A1: how many of the day's matches have both players known ("Draw not out" at 0). Additive.
+    drawn: groups.reduce((n, g) => n + g.ms.filter((m) => m.p1?.name && m.p2?.name).length, 0),
     sessions: groups.map((g) => ({
       session: g.group, name: g.ms[0]?.sessionName ?? null, start: g.ms[0]?.sessionStart ?? null,
       label: sessionLabel(g.ms[0]?.sessionName, g.ms[0]?.sessionStart), lockUtc: g.lockUtc, locked: nowMs >= Date.parse(g.lockUtc),

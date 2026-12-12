@@ -155,7 +155,7 @@ test("E · every points badge in the app is pointsBadge: game cards, the mates' 
   // 1.11 (build 47): the Results game cards went with the tab; My Picks' played cards (pkFootD) wear it.
   for (const fn of ["pkFootD", "resultsSheetD", "pickRowOutcome", "pointsPill", "rulesView"]) assert.match(sourceOf(fn), /pointsBadge\(/, fn);
   // The scoring table: 🎯 +5, +2, +2, +1, 0.
-  const b = load(["rulesView", "pointsBadge", "pointsSpoken"], { escapeHTML: (v) => String(v) });
+  const b = load(["rulesView", "rulesAutoPickLine", "pointsBadge", "pointsSpoken"], { escapeHTML: (v) => String(v), uid: () => "me", leagueState: null });
   const doc = new JSDOM(b.rulesView()).window.document;
   assert.deepEqual([...doc.querySelectorAll(".score-row .pts-badge")].map((e) => e.textContent), ["🎯 +5", "+2", "+2", "+1", "0"]);
   // Invite: how it works.

@@ -9,11 +9,15 @@
 //   asc     Sat 20 Dec 2025 10:40 UK — after the cut-off, before the 12:30 lock (App Store shots)
 //   day1    Day 1, an hour before its first session: no result yet (build 70)
 //
-//   node scripts/sim/darts_server.mjs [admin|set|live|prov] [port] [stats] [tennis]
+//   node scripts/sim/darts_server.mjs [admin|set|live|prov] [port] [stats] [tennis] [flags]
+//   flags: 1.12.2 · A2 — last year's trimmed page has no participants list, so the
+//   sim adds each player's country from last year's live page (and this year's), demo screens only.
 // Demo data only: player names are last year's public results; the league and its
 // members (Biggers, Kav, Duey …) are made up.
 import http from "node:http";
 import worker from "../../worker/src/worker.js";
+import { readFileSync } from "node:fs";
+import { parseCountries, looseKey } from "../../worker/src/darts/parse.js";
 import { makeWorld, DAYS, byNo, SEEDS, MIN, HOUR, DRAW_LAG_MS } from "../../worker/test/darts_harness.mjs";
 import { nameKey } from "../../worker/src/darts/parse.js";
 import { forecast } from "../../worker/src/darts/forecast.js";
@@ -22,6 +26,9 @@ const STAGE = process.argv[2] || "admin";
 const PORT = Number(process.argv[3] || 8787);
 // "stats": add MADE-UP head to head and our forecast (on invented averages) to day views, to see the panels.
 const STATS = process.argv.includes("stats");
+const FLAGS = process.argv.includes("flags");
+const COUNTRIES = FLAGS ? { ...parseCountries(readFileSync(new URL("../../worker/test/fixtures/darts/worlds2027_2026-12-10_rev1390609022.wikitext", import.meta.url), "utf8")), ...parseCountries(readFileSync(new URL("../../worker/test/fixtures/darts/worlds2026_live_rev1390551896.wikitext", import.meta.url), "utf8")) } : {};
+const withFlag = (p) => (p?.name && !p.country && COUNTRIES[looseKey(p.name)] ? { ...p, country: COUNTRIES[looseKey(p.name)] } : p);
 // DARTS_MATES=n (build 69): n members besides Taff (default 8, up to 19) — the footer test.
 const MATES = ["Biggers", "Kav", "Duey", "Hoops", "Sully", "Rich", "Big Jim", "Gaz", "Deano", "Bryn", "Mo", "Gethin", "Spence", "Wardy", "Tommo", "Jacko", "Eddie", "Rhodri", "Lloydy"]
   .slice(0, Math.max(1, Math.min(19, Number(process.env.DARTS_MATES || 8))));
@@ -67,8 +74,12 @@ async function enrol(uid) {
     w.clock = pickAt;
     const view = await w.get(`/darts/league/${code}/day/${d.day}?uid=${uid}`);
     for (const [i, [mid]] of members.entries()) {
-      if (mid === uid && d.date === "2025-12-20") continue; // tonight: Taff still to pick
-      for (const m of view.body.matches || []) if (!(i === 3 && d.day % 3 === 0)) await w.post("/darts/pick", { uid: mid, code, matchId: m.id, ...pickFor(i, m) });
+      if (mid === uid && d.date === "2025-12-20" && !process.env.TAFF_PICKS) continue; // tonight: Taff still to pick (TAFF_PICKS=1: picked, for the 1.12.2 result shots)
+      for (const m of view.body.matches || []) {
+        if (i === 3 && d.day % 3 === 0) continue;
+        if (mid === uid && process.env.TAFF_HALF && m.order > 2) continue;   // TAFF_HALF=1: Taff picks 2 of each day's 4 (the 1.12.2 fit check)
+        await w.post("/darts/pick", { uid: mid, code, matchId: m.id, ...pickFor(i, m) });
+      }
     }
     for (const s of d.sessions) if (s + MIN <= until) await w.tick(s + MIN);
     for (const m of d.matches) {
@@ -113,6 +124,12 @@ const server = http.createServer(async (req, res) => {
   const out = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type" };
   response.headers.forEach((v, k) => { out[k] = v; });
   let buf = Buffer.from(await response.arrayBuffer());
+  if (FLAGS && /^\/darts\/league\/[^/]+\/day\/\d+(\/options)?$/.test(url.pathname) && response.status === 200) {
+    const view = JSON.parse(buf.toString());
+    for (const m of view.matches || []) { m.p1 = withFlag(m.p1); m.p2 = withFlag(m.p2); }
+    buf = Buffer.from(JSON.stringify(view));
+    delete out["content-length"];
+  }
   if (STATS && /^\/darts\/league\/[^/]+\/day\/\d+$/.test(url.pathname) && response.status === 200) {
     const view = JSON.parse(buf.toString());
     for (const m of view.matches || []) {

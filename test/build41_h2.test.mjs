@@ -333,7 +333,7 @@ test("build 41 · 10 → 1.12.1 b69 · B: open and all picked — 'Matchweek 23 
   assert.equal(liveBtn.querySelector(".lsb-main").textContent, "Matchweek 23 is live ✓");
   assert.match(liveBtn.querySelector(".lsb-sub").textContent, /^All 2 picked · change until (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d\d:\d\d$/);
   const edit = admin.doc.querySelector(".lsb-edit");
-  assert.match(edit.textContent, /^Edit Matchweek 23's games · until (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d\d:\d\d$/);
+  assert.match(edit.textContent, /^✎ Edit games · until (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d\d:\d\d$/);
   assert.equal(edit.dataset.openPicker, "23");
   assert.equal(edit.dataset.amend, "1");
   admin.close();

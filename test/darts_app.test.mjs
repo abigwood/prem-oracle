@@ -40,7 +40,7 @@ function sandbox({ storage = {}, view = "home", name = "Adam", codes = [], api =
     api: async (path, body) => { calls.push([body ? "POST" : "GET", path, body]); return api(path, body); },
   };
   vm.createContext(ctx);
-  vm.runInContext(`${FOOTBALL}\n${SRC}\n;globalThis.__d = { darts, currentSport, setSport, sportOnLaunch, dartsOwns, sportHomeView, homeHeaderHtml, dartsTabHeaderHtml, dartsView, setChips, dartsRulesView, dartsPickerView, dartsLinkFromUrl, pickTonight, dartsPicksView, dartsLeagueView, dartsMatchView, currentDayView, dartsLockIn, dartsSyncDialog, dartsSheetBody, tennisSoonCard, tennisStartsText, dartsSessionLive, dartsInviteLink, dartsShareText, dartsWhosInView, dartsWhosInModel, dartsLiveTables, dartsDeleteLeague, dartsNotificationRoute, openDartsNotification, dartsRefresh, sportHomeView };`, ctx);
+  vm.runInContext(`${FOOTBALL}\n${SRC}\n;globalThis.__d = { darts, currentSport, setSport, sportOnLaunch, dartsOwns, sportHomeView, homeHeaderHtml, dartsTabHeaderHtml, dartsView, setChips, dartsRulesView, dartsPickerView, dartsLinkFromUrl, pickTonight, dartsPicksView, dartsLeagueView, dartsMatchView, currentDayView, dartsLockIn, dartsSyncDialog, dartsSheetBody, tennisSoonCard, tennisStartsText, dartsSessionLive, dartsInviteLink, dartsShareText, dartsWhosInView, dartsWhosInModel, dartsLiveTables, dartsDeleteLeague, dartsNotificationRoute, openDartsNotification, dartsRefresh, sportHomeView, dartsFlag, playerTextD, dayStrip, dayCardState, onNowId, dartsPlaceStrips, dartsWhosListView, dartsStatusModel };`, ctx);
   return { d: ctx.__d, ctx, store, calls, dom };
 }
 
@@ -170,7 +170,7 @@ test("football's pick flow: a chip only selects; 'Lock it in' saves, returns to 
 test("admin: 'Edit Day N's matches · until <cut-off>' under League's status bar before the cut-off (1.12.1 b69 · B: no big red button, on League or My Picks); the picker is football's Set the games — all pre-ticked, 1 to all, a confirmation", () => {
   const { d } = sandbox({ view: "picks" });
   seeded(d, day({ selection: null, canPublish: true }), { code: "DDDDDD", name: "Oche Club", isAdmin: true, owner: "me" });
-  const btn = /<button type="button" class="lsb-edit is-darts" data-darts-picker="2">Edit Day 2's matches · until (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d\d:\d\d<\/button>/;
+  const btn = /<button type="button" class="lsb-edit is-darts" data-darts-picker="2" aria-label="Edit Day 2(&#39;|')s matches until (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d\d:\d\d"><span aria-hidden="true">✎ Edit Day 2(&#39;|')s matches<span class="lsb-until"> · until (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d\d:\d\d<\/span><\/span><\/button>/;
   assert.doesNotMatch(d.dartsPicksView(), /data-darts-picker=|dk-admin-cta/);
   assert.match(d.dartsLeagueView(), btn);
   const ids = day().matches.map((m) => m.id);
@@ -212,7 +212,8 @@ test("21 · no day notice bar for anyone: not 'Oracle set', not 'matches are set
     const { d } = sandbox({ view: "picks" });
     seeded(d, day({ selection: source ? { matchIds: ["worlds-2027-005", "worlds-2027-009"], source, version: 1, voided: [] } : null }), { code: "DDDDDD", name: "Oche Club", isAdmin, owner: isAdmin ? "me" : "o1" });
     for (const html of [d.dartsPicksView(), d.dartsLeagueView()]) assert.doesNotMatch(html, /dk-notice|Oracle set|matches are set|Waiting on your admin|weren't set/, `${source} ${isAdmin}`);
-    assert.match(d.dartsPicksView(), /<span class="dk-dno">DAY 2<\/span><b>Sat 12 Dec<\/b><span>All matches<\/span>/);
+    // 1.12.2 · A1: the day cards say how many ("All 2 matches").
+    assert.match(d.dartsPicksView(), /<span class="dk-dno">DAY 2<\/span><b>Sat 12 Dec<\/b><span class="dk-dstate">All 2 matches<\/span>/);
   }
 });
 
@@ -222,7 +223,7 @@ test("League: Day N · Tournament · Podiums · Share, 'Day N is live ›', and 
   d.darts.table["DDDDDD:latest"] = { tournament: { rows: [{ uid: "o1", nick: "Biggers", total: 12, place: 1, placeLabel: "1", move: "up", moveBy: 1 }, { uid: "me", nick: "Adam", total: 7, place: 2, placeLabel: "2", move: "down", moveBy: -1 }] } };
   d.darts.tableTab = "tournament";
   const html = d.dartsLeagueView();
-  assert.match(html, />Day 2<.*>Tournament<.*>Podiums<.*⇧<span class="dk-share-word"> Share<\/span>/s);
+  assert.match(html, /data-darts-tab="tonight"[^>]*>Day<.*>Tournament<.*>Podiums<.*⇧<span class="dk-share-word"> Share<\/span>/s);   // build 73: the pill is "Day"
   // v1.12.1 build 69 · B: football's League status bar, darts' red — 1 of 2 picked, so "Make your picks ›".
   assert.match(html, /<button type="button" class="lsb is-darts lsb-picks" data-darts-live="2"><span class="lsb-main">Make your picks ›<\/span><span class="lsb-sub">Day 2 · 1 of 2 picked<\/span><\/button>/);
   assert.ok(html.indexOf("dk-strip") < html.indexOf("lsb-wrap") && html.indexOf("lsb-wrap") < html.indexOf("dk-board"), "under the lock bar, over the table");
@@ -281,20 +282,20 @@ test("day numbers: tabs 'DAY N' over 'Fri 11 Dec' over the state; the lock bar n
   seeded(d);
   d.darts.selDay = 2;
   const html = d.dartsPicksView();
-  assert.match(html, /<span class="dk-dno">DAY 1<\/span><b>Fri 11 Dec<\/b><span>All matches<\/span>/);
-  assert.match(html, /<span class="dk-dno">DAY 2<\/span><b>Sat 12 Dec<\/b><span>All matches<\/span>/);
+  assert.match(html, /<span class="dk-dno">DAY 1<\/span><b>Fri 11 Dec<\/b><span class="dk-dstate">All 4 matches<\/span>/);   // 1.12.2 · A1
+  assert.match(html, /<span class="dk-dno">DAY 2<\/span><b>Sat 12 Dec<\/b><span class="dk-dstate">All 2 matches<\/span>/);
   assert.match(html, /Picks lock Sat 12:30/);
-  assert.match(html, /DAY 2<\/span><span>starts Sat</);
+  assert.match(html, /YOUR DAY 2<\/span><span>starts Sat</);
   d.darts.summary.DDDDDD.days[1] = { ...d.darts.summary.DDDDDD.days[1], published: false };
-  assert.match(d.dartsPicksView(), /DAY 2<\/span><b>Sat 12 Dec<\/b><span>Not set yet<\/span>/);
+  assert.match(d.dartsPicksView(), /DAY 2<\/span><b>Sat 12 Dec<\/b><span class="dk-dstate">Not set yet<\/span>/);
   d.darts.tableTab = "tonight";
   // 22: League is on the CURRENT day (Day 1, Thu 10 Dec) even though My Picks was browsed to Day 2.
   d.darts.day["DDDDDD:1"] = day({ day: 1, dayNumber: 1, date: "2026-12-11" });
   const league = d.dartsLeagueView();
-  assert.match(league, /data-darts-tab="tonight"[^>]*>Day 1</);
-  assert.match(league, /<span class="round-nav-label">Day 1 · Fri 11 Dec<\/span>/);
-  assert.match(league, /data-darts-step="-1" disabled/);
-  assert.match(league, /data-darts-step="1" disabled/);
+  assert.match(league, /data-darts-tab="tonight"[^>]*>Day</);   // build 73: "Day" — the row under it names Day 1
+  // 1.12.2 · A1: the compact day row — only Day 1 (the current day), selected; no later day.
+  assert.match(league, /data-darts-lday="1" data-dstrip-anchor aria-label="Day 1, Fri 11 Dec/);
+  assert.doesNotMatch(league, /data-darts-lday="2"/);
   assert.match(league, /<span class="lsb-sub">Day 1 · 1 of 2 picked<\/span>/);   // v1.12.1 b69 · B
   assert.doesNotMatch(league, /Day 2 is live|Picks lock Sat/);
   // Days of play: the server's dayNumber, not the calendar (25 Dec is not a day).
@@ -433,7 +434,8 @@ test("19 · a provisional result: a small grey 'provisional' tag on the card's r
   const m5 = { ...day().matches[0], status: "final", s1: 3, s2: 1, winner: 1, provisional: true, locked: true };
   seeded(d, day({ ...locked, matches: [m5, { ...day().matches[1], locked: true }], myPicks: { [m5.id]: { a: 3, b: 1, points: 5, exact: true } } }));
   let html = d.dartsPicksView();
-  assert.match(html, /<span class="dk-result">3–1<\/span>.*<span class="dk-prov">provisional<\/span>/s);
+  // 1.12.2 · A3: the real score in the boxes, and "provisional" on the card's verdict line.
+  assert.match(html, /<span class="dk-rtag">RESULT<\/span>.*<span class="dk-bx">3<\/span>.*<span class="dk-bx">1<\/span>.*<span class="dk-verdict">You 3–1 · exact score <span class="dk-prov">provisional<\/span>/s);
   d.darts.matchOpen = m5.id;
   assert.match(d.dartsMatchView(), /Result: Ian White 3–1 Kam Weng Cheng <span class="dk-prov">provisional<\/span>/);
   assert.equal(d.dartsSessionLive(), true);
@@ -462,9 +464,9 @@ test("22 · League's Day table: football's ‹ Day N · date › stepper over th
   d.darts.day["DDDDDD:3"] = day({ day: 3, dayNumber: 3, date: "2026-12-13" });
   d.darts.tableTab = "tonight";
   let html = d.dartsLeagueView();
-  assert.match(html, /<span class="round-nav-label">Day 3 · today<\/span>/);
-  assert.match(html, /data-darts-step="-1" aria-label="Previous day"/);
-  assert.match(html, /data-darts-step="1" disabled/);
+  // 1.12.2 · A1: the compact day row, Day 3 (today) selected, Days 1–2 behind it.
+  assert.match(html, /data-darts-lday="3" data-dstrip-anchor/);
+  assert.match(html, /data-darts-lday="1"[^>]*>.*data-darts-lday="2"[^>]*>/s);
   // Back one: Day 2, settled — final table with movement and the podium link.
   d.darts.leagueDay = 2;
   d.darts.table["DDDDDD:2"] = { settled: true, today: { rows: [{ uid: "o1", nick: "Biggers", points: 7, placeLabel: "1" }, { uid: "me", nick: "Adam", points: 5, placeLabel: "2" }] } };
@@ -473,14 +475,14 @@ test("22 · League's Day table: football's ‹ Day N · date › stepper over th
     matches: [{ id: "a", session: "A", status: "final" }, { id: "e", session: "E", status: "final" }],
     myPicks: { a: { points: 5 }, e: { points: 0 } }, mates: { a: [{ uid: "o1", points: 2 }], e: [{ uid: "o1", points: 5 }] } });
   html = d.dartsLeagueView();
-  assert.match(html, /<span class="round-nav-label">Day 2 · Sat 12 Dec · settled<\/span>/);
-  assert.match(html, /data-darts-step="1" aria-label="Next day"/);
+  assert.match(html, /class="dk-dcard is-settled is-on" data-darts-lday="2" data-dstrip-anchor aria-label="Day 2, Sat 12 Dec, Settled"/);
+  assert.match(html, /data-darts-lday="3"/);
   assert.match(html, /Biggers.*▲1.*7/s);      // overtook Adam in the evening session
   assert.match(html, /Adam \(you\).*▼1.*5/s);
   assert.match(html, /🏆 Day 2 podium ›/);
   // Tournament: no stepper.
   d.darts.tableTab = "tournament";
-  assert.doesNotMatch(d.dartsLeagueView(), /round-nav-d/);
+  assert.doesNotMatch(d.dartsLeagueView(), /round-nav-d|dk-dstrip/);
 });
 
 test("1.12.1 · 1 — Day N and Tournament ▲▼ after every settled match (a provisional result counts), against the standings before that match; football's arrows", () => {
@@ -509,7 +511,7 @@ test("1.12.1 · 1 — Day N and Tournament ▲▼ after every settled match (a p
   assert.equal(live.provisional, true);
   d.darts.tableTab = "tonight";
   let html = d.dartsLeagueView();
-  assert.match(html, /Day 3 · today <span class="dk-prov">provisional<\/span>/);
+  assert.match(html, /data-darts-lday="3" data-dstrip-anchor.*<span class="dk-prov dk-strip-prov">provisional<\/span>/s);
   assert.match(html, /Biggers.*mv-same.*10/s);
   d.darts.tableTab = "tournament";
   html = d.dartsLeagueView();
@@ -696,7 +698,7 @@ test("1.12.1 · build 69 · B — darts' League status bar, every state: picks o
   // 2 · picks owed (the server: still before the cut-off).
   let h = html(day({ canSwap: true }), admin);
   assert.match(h, /class="lsb is-darts lsb-picks" data-darts-live="2"><span class="lsb-main">Make your picks ›<\/span><span class="lsb-sub">Day 2 · 1 of 2 picked<\/span>/);
-  assert.match(h, /class="lsb-edit is-darts" data-darts-picker="2">Edit Day 2's matches · until /);
+  assert.match(h, /class="lsb-edit is-darts" data-darts-picker="2"[^>]*><span aria-hidden="true">✎ Edit Day 2(&#39;|')s matches<span class="lsb-until"> · until /);
   // 3 · all picked, nothing locked: outlined, "change until" the next session's lock.
   h = html(day({ myPicks: all, canSwap: true }), admin);
   assert.match(h, /class="lsb is-darts lsb-done" data-darts-live="2" aria-label="Day 2 is live\. All 2 picked\. Open My Picks"><span class="lsb-main">Day 2 is live ✓<\/span><span class="lsb-sub">All 2 picked · change until (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d\d:\d\d<\/span>/);
@@ -842,4 +844,347 @@ test("25 · 'N of M mates picked' opens Who's in: Picked / Still to pick (names 
   v.mates[m.id] = [{ uid: "o1", nick: "Biggers", a: 3, b: 0, points: null }];
   d.darts.whosIn = null;
   assert.match(d.dartsMatchView(), /data-darts-reveal[^>]*>See everyone's picks ›/);
+});
+
+
+// ─── 1.12.2 · Slice A ─────────────────────────────────────────────────────────
+
+const ENG = String.fromCodePoint(0x1F3F4, 0xE0067, 0xE0062, 0xE0065, 0xE006E, 0xE0067, 0xE007F);
+const SCO = String.fromCodePoint(0x1F3F4, 0xE0067, 0xE0062, 0xE0073, 0xE0063, 0xE0074, 0xE007F);
+const WAL = String.fromCodePoint(0x1F3F4, 0xE0067, 0xE0062, 0xE0077, 0xE006C, 0xE0073, 0xE007F);
+
+test("A1 · swipe the days: one card per day of play, the selected one dark and anchored, dots underneath", () => {
+  const { d } = sandbox({ view: "picks" });
+  seeded(d);
+  d.darts.summary.DDDDDD.days.push({ day: 3, dayNumber: 3, date: "2026-12-13", settled: false, published: false, count: null, rule: { mode: "all", count: 8 }, drawn: 0 });
+  const html = d.dartsPicksView();
+  const cards = [...html.matchAll(/<button type="button" role="tab" aria-selected="(\w+)" class="dk-dcard ([^"]*)" data-darts-day="(\d+)"/g)].map((m) => [m[3], m[1], m[2]]);
+  assert.deepEqual(cards, [["1", "false", "is-open"], ["2", "true", "is-open is-on"], ["3", "false", "is-nodraw"]]);
+  assert.match(html, /data-darts-day="2" data-dstrip-anchor/);
+  assert.equal((html.match(/class="dk-dotp/g) || []).length, 3);
+  assert.match(html, /class="dk-dotp"><\/span><span class="dk-dotp is-on"><\/span><span class="dk-dotp"><\/span>/);
+  assert.match(html, /DAY 3<\/span><b>Sun 13 Dec<\/b><span class="dk-dstate">Draw not out<\/span>/);
+  assert.match(html, /data-dstrip="DDDDDD:p"/);
+  // The old three-tile row and the "Round 1 · 1 of 2 picked" line are gone; the round is in the section label.
+  assert.doesNotMatch(html, /class="dk-days"|class="dk-sub"/);
+  assert.match(html, /ROUND 1 · AFTERNOON · 12:30/);
+});
+
+test("A1 · card states: settled with your points, provisional, live (results or points so far), part-set, not set, no draw", () => {
+  const { d } = sandbox({ view: "picks" });
+  seeded(d);
+  const st = (x) => JSON.parse(JSON.stringify(d.dayCardState({ day: 9, dayNumber: 9, date: "2026-12-20", ...x }, "DDDDDD")));
+  assert.deepEqual(st({ settled: true, myPoints: 7 }), { kind: "settled", text: "Settled · 7 pts" });
+  assert.deepEqual(st({ settled: true, provisional: true, myPoints: 4 }), { kind: "settled", text: "Provisional · 4 pts" });
+  assert.deepEqual(st({ settled: true }), { kind: "settled", text: "Settled" });   // an older server: no myPoints
+  assert.deepEqual(st({ published: true, count: 4, rule: { count: 4 } }), { kind: "open", text: "All 4 matches" });
+  assert.deepEqual(st({ published: true, count: 3, rule: { count: 8 } }), { kind: "open", text: "3 matches" });
+  assert.deepEqual(st({ published: false, drawn: 4 }), { kind: "open", text: "Not set yet" });
+  assert.deepEqual(st({ published: false }), { kind: "open", text: "Not set yet" });   // older server: no drawn
+  assert.deepEqual(st({ published: false, drawn: 0 }), { kind: "nodraw", text: "Draw not out" });
+  // The current day once its first session has locked: live.
+  const live = day({ locked: true, sessions: day().sessions.map((x) => ({ ...x, locked: true })) });
+  live.matches = live.matches.map((m) => ({ ...m, locked: true }));
+  d.darts.day["DDDDDD:2"] = live;
+  d.darts.summary.DDDDDD.days = [{ day: 2, dayNumber: 2, date: "2026-12-12", locked: true, published: true, count: 2, rule: { count: 2 } }];
+  const cur = () => JSON.parse(JSON.stringify(d.dayCardState(d.darts.summary.DDDDDD.days[0], "DDDDDD")));
+  assert.deepEqual(cur(), { kind: "live", text: "Live · 0 of 2" });
+  live.matches[0] = { ...live.matches[0], status: "final", s1: 3, s2: 0 };
+  assert.deepEqual(cur(), { kind: "live", text: "Live · 1 of 2" });
+  live.myPicks = { [live.matches[0].id]: { a: 3, b: 1, points: 2 } };
+  assert.deepEqual(cur(), { kind: "live", text: "Live · 2 pts" });
+  assert.match(d.dayStrip(d.darts.summary.DDDDDD, "DDDDDD"), /class="dk-dcard is-live is-on"[^>]*><span class="dk-dno"><i class="dk-ddot" aria-hidden="true"><\/i>DAY 2/);
+});
+
+test("A1 · a tap selects the day; a swipe only scrolls (selection unchanged, position kept across repaints)", async () => {
+  const { d, dom, calls } = sandbox({ view: "picks" });
+  seeded(d);
+  dom.window.document.getElementById("app").innerHTML = d.dartsPicksView();
+  const strip = dom.window.document.querySelector("[data-dstrip]");
+  strip.dataset.placed = "1";
+  strip.scrollLeft = 120;
+  strip.dispatchEvent(new dom.window.Event("scroll"));
+  assert.equal(d.darts.selDay, 2, "a swipe changed the selected day");
+  assert.equal(d.darts.stripScroll["DDDDDD:p"].left, 120);
+  assert.equal(d.darts.stripScroll["DDDDDD:p"].sel, 2);
+  dom.window.document.querySelector('[data-darts-day="1"]').click();
+  assert.equal(d.darts.selDay, 1, "a tap did not select the day");
+  assert.ok(calls.some(([verb, path]) => verb === "GET" && /\/darts\/league\/DDDDDD\/day\/1/.test(path)));
+});
+
+test("A1 · fit: a 4-match day is one section label per session and no extra line; the list gap is 7pt", () => {
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.match(css, /\.dk-page\.dk-picks \{ margin: 0 -16px; padding-left: 16px; padding-right: 16px; gap: 7px; \}/);
+  assert.match(css, /\.dk-dcard \{ flex: 0 0 112px; scroll-snap-align: center;/);
+  assert.match(css, /\.dk-dstrip \{[^}]*scroll-snap-type: x mandatory;/);
+});
+
+test("A1 · League: the compact day row (approved) replaces ‹ Day N ›; only days up to the current one; a tap shows that day", () => {
+  const { d, dom } = sandbox({ view: "league" });
+  seeded(d);
+  d.darts.tableTab = "tonight";
+  d.darts.day["DDDDDD:1"] = day({ day: 1, dayNumber: 1, date: "2026-12-11" });
+  d.darts.summary.DDDDDD.days.push({ day: 3, dayNumber: 3, date: "2026-12-13", published: false, drawn: 0 });
+  const html = d.dartsLeagueView();
+  assert.doesNotMatch(html, /data-darts-step=/);
+  assert.match(html, /<div class="dk-dstrip-wrap is-compact">/);
+  assert.match(html, /data-darts-lday="1"/);
+  assert.match(html, /data-darts-lday="2" data-dstrip-anchor/);
+  assert.doesNotMatch(html, /data-darts-lday="3"/, "a future day in the League row");
+  assert.doesNotMatch(html, /class="dk-dstate"/, "compact cards carry no state line");
+  // build 72: "Day N" alone on one line — no date, no state.
+  assert.match(html, /data-darts-lday="1"[^>]*><span class="dk-dno">Day 1<\/span><\/button>/);
+  assert.doesNotMatch(html.slice(html.indexOf("is-compact")), /<b>Fri 11 Dec<\/b>/);
+  dom.window.document.getElementById("app").innerHTML = html;
+  dom.window.document.querySelector('[data-darts-lday="1"]').click();
+  assert.equal(d.darts.leagueDay, 1);
+});
+
+test("dates: real 2026 fixture dates format to their weekday in Europe/London (11 Dec = Fri, 20 Dec = Sun)", () => {
+  const { d } = sandbox({ view: "picks", now: Date.parse("2026-12-10T09:00:00Z") });
+  seeded(d);
+  d.darts.summary.DDDDDD.days = [
+    { day: 1, dayNumber: 1, date: "2026-12-11", published: true, count: 4, rule: { count: 4 } },
+    { day: 2, dayNumber: 2, date: "2026-12-12", published: true, count: 2, rule: { count: 2 } },
+    { day: 9, dayNumber: 9, date: "2026-12-20", published: false, drawn: 0 },
+  ];
+  const html = d.dartsPicksView();
+  assert.match(html, /DAY 1<\/span><b>Fri 11 Dec<\/b>/);
+  assert.match(html, /DAY 2<\/span><b>Sat 12 Dec<\/b>/);
+  assert.match(html, /DAY 9<\/span><b>Sun 20 Dec<\/b>/);
+  // The lock bar's weekday, from a UTC lock in Europe/London: Fri 11 Dec 19:00 GMT.
+  d.darts.selDay = 1;
+  d.darts.day["DDDDDD:1"] = day({ day: 1, dayNumber: 1, date: "2026-12-11", sessions: [{ session: "2026-12-11-E", name: "Evening", start: "19:00", label: "EVENING · 19:00", lockUtc: "2026-12-11T19:00:00.000Z", locked: false }],
+    matches: [{ ...day().matches[1], session: "2026-12-11-E", tournamentDay: "2026-12-11" }] });
+  assert.match(d.dartsPicksView(), /Picks lock Fri 19:00/);
+});
+
+test("A2 · flags: England, Scotland, Wales by their own flags; NIR as 🇬🇧; IOC codes; unknown → nothing and no gap", () => {
+  const { d } = sandbox({ view: "picks" });
+  assert.equal(d.dartsFlag("ENG"), ENG);
+  assert.equal(d.dartsFlag("SCO"), SCO);
+  assert.equal(d.dartsFlag("WAL"), WAL);
+  assert.equal(d.dartsFlag("NIR"), "🇬🇧");
+  assert.equal(d.dartsFlag("NED"), "🇳🇱");
+  assert.equal(d.dartsFlag("GER"), "🇩🇪");
+  assert.equal(d.dartsFlag("IRL"), "🇮🇪");
+  assert.equal(d.dartsFlag("MAC"), "🇲🇴");
+  assert.equal(d.dartsFlag("PHL"), "🇵🇭");
+  assert.equal(d.dartsFlag("RSA"), "🇿🇦");
+  assert.equal(d.dartsFlag("XYZ"), "");
+  assert.equal(d.dartsFlag(undefined), "");
+  assert.equal(d.playerTextD({ name: "Luke Littler", country: "ENG" }), `${ENG} Luke Littler`);
+  assert.equal(d.playerTextD({ name: "Luke Littler" }), "Luke Littler");
+});
+
+test("A2 · flags before every darts player's name: My Picks, the opened match, Who's in, the admin picker", () => {
+  const { d } = sandbox({ view: "picks" });
+  const dv = day();
+  dv.matches[0] = { ...dv.matches[0], p1: { name: "Ian White", country: "ENG" }, p2: { name: "Kam Weng Cheng", country: "MAC" } };
+  dv.matches[1] = { ...dv.matches[1], p1: { name: "Luke Littler", seed: 1, country: "ENG" }, p2: { name: "Christian Kist" } };
+  seeded(d, dv);
+  const html = d.dartsPicksView();
+  assert.match(html, new RegExp(`<span class="dk-pname"><span class="dk-flag" aria-hidden="true">${ENG}</span>Luke Littler <span class="dk-seed">\\[1\\]</span></span>`));
+  assert.match(html, /<span class="dk-flag" aria-hidden="true">🇲🇴<\/span>Kam Weng Cheng/);
+  assert.match(html, /<span class="dk-pname">Christian Kist<\/span>/, "no country: no flag and no gap");
+  d.darts.matchOpen = dv.matches[1].id;
+  assert.match(d.dartsMatchView(), new RegExp(`<span class="dk-flag" aria-hidden="true">${ENG}</span>Luke Littler`));
+  d.darts.matchOpen = null;
+  d.darts.whosIn = dv.matches[0].id;
+  assert.match(d.dartsWhosInView(), /🇲🇴<\/span>Kam Weng Cheng/);
+  d.darts.whosIn = null;
+  d.darts.picker = { day: 2, selection: new Set(), options: { matches: dv.matches, rule: { min: 1, max: 2 }, date: "2026-12-12", cutOffUtc: dv.cutOffUtc, lockUtc: dv.lockUtc } };
+  assert.match(d.dartsPickerView(), new RegExp(`${ENG}</span>Ian White`));
+});
+
+function afterFirstResult() {
+  const { d } = sandbox({ view: "picks" });
+  const sessions = day().sessions.map((x) => ({ ...x, locked: true }));
+  const m5 = { ...day().matches[0], status: "final", s1: 3, s2: 1, locked: true };
+  const m9 = { ...day().matches[1], locked: true };
+  const dv = day({ locked: true, sessions, matches: [m5, m9], myPicks: { [m5.id]: { a: 3, b: 0, points: 2, exact: false }, [m9.id]: { a: 3, b: 1 } },
+    mates: { [m5.id]: [{ uid: "o1", nick: "Biggers", a: 1, b: 3, points: 0 }, { uid: "x", nick: "Xan", a: 3, b: 1, points: 5, exact: true }], [m9.id]: [] } });
+  seeded(d, dv);
+  d.darts.summary.DDDDDD.members = [{ uid: "me", nick: "Adam" }, { uid: "o1", nick: "Biggers" }, { uid: "x", nick: "Xan" }];
+  return { d, dv, m5, m9 };
+}
+
+test("A3 · after a result: RESULT tag, the real score in the boxes, the loser greyed, 'You 3–0 · right winner' and +2", () => {
+  const { d, m5 } = afterFirstResult();
+  const html = d.dartsPicksView();
+  const card = html.slice(html.indexOf(`data-darts-match="${m5.id}"`), html.indexOf("</button>", html.indexOf(`data-darts-match="${m5.id}"`)));
+  assert.match(card, /<span class="dk-rtag">RESULT<\/span><span class="dk-time">12:30<\/span>/);
+  assert.match(card, /<span class="dk-pname">Ian White<\/span><span class="dk-bx">3<\/span>/);
+  assert.match(card, /<span class="dk-pname is-lost">Kam Weng Cheng<\/span><span class="dk-bx">1<\/span>/);
+  assert.match(card, /<span class="dk-verdict">You 3–0 · right winner<\/span><span class="pick-pill pick-pill-result pts-badge pts-2 dk-badge"[^>]*>\+2<\/span>/);
+});
+
+test("A3 · verdicts: exact score, wrong winner (grey 0), no pick, void", () => {
+  const { d, dv, m5 } = afterFirstResult();
+  const verdict = (mine, m = m5) => { dv.myPicks = mine ? { [m.id]: mine } : {}; const h = d.dartsPicksView(); return /<span class="dk-verdict">([^<]*)/.exec(h)[1]; };
+  assert.equal(verdict({ a: 3, b: 1, points: 5, exact: true }), "You 3–1 · exact score");
+  assert.equal(verdict({ a: 1, b: 3, points: 0 }), "You 1–3 · wrong winner");
+  assert.match(d.dartsPicksView(), /pick-pill-miss pts-badge pts-0 dk-badge"[^>]*>0</);
+  assert.equal(verdict(null), "No pick");
+  dv.matches[0] = { ...m5, status: "walkover", s1: null, s2: null, void: true };
+  assert.equal(verdict(null, dv.matches[0]), "Void · 0 for everyone");
+});
+
+test("A3 · the match on now: red outline and '● On now' — the first unfinished match of a locked session", () => {
+  const { d, dv, m9 } = afterFirstResult();
+  assert.equal(d.onNowId(dv), m9.id);
+  const html = d.dartsPicksView();
+  assert.match(html, new RegExp(`class="dk-match is-now" data-darts-match="${m9.id}"`));
+  assert.match(html, /<span class="dk-first is-now"><i aria-hidden="true"><\/i>On now<\/span>/);
+  // Before any lock nothing is on.
+  assert.equal(d.onNowId(day()), null);
+  // A live status from the server wins.
+  assert.equal(d.onNowId({ ...dv, matches: [{ ...m9, status: "live" }] }), m9.id);
+});
+
+test("A3 · YOUR DAY shows points so far and your place ▲; the header pill says N PTS; the lock bar counts played; the button goes to mates' picks", () => {
+  const { d } = afterFirstResult();
+  const html = d.dartsPicksView();
+  // Everyone starts level (=1st); after the first result Xan has 5, you 2: 2nd, down.
+  assert.match(html, /<span class="dk-night-lb">YOUR DAY 2<\/span><span>2 pts so far<\/span><span class="dk-grow"><\/span><span class="dk-night-day is-down">2nd ▼<\/span>/);
+  assert.match(d.dartsTabHeaderHtml("picks"), /<span class="dk-pill">2 PTS<\/span>/);
+  assert.match(html, /<span class="dk-strip-main">Picks locked · Day 2 under way<\/span><span>1 of 2 played<\/span>/);
+  assert.match(html, /<button type="button" class="dk-cta" data-view="league">See mates' picks ›<\/button>/);
+  assert.doesNotMatch(html, /Pick \d+ more/);
+});
+
+test("A3 · YOUR DAY's arrow goes up when the last result lifts you", () => {
+  const { d, dv, m5, m9 } = afterFirstResult();
+  dv.matches[1] = { ...m9, status: "final", s1: 3, s2: 1 };
+  dv.myPicks = { [m5.id]: { a: 1, b: 3, points: 0 }, [m9.id]: { a: 3, b: 1, points: 5, exact: true } };
+  dv.mates = { [m5.id]: [{ uid: "o1", nick: "Biggers", points: 2 }, { uid: "x", nick: "Xan", points: 5 }], [m9.id]: [{ uid: "o1", nick: "Biggers", points: 0 }, { uid: "x", nick: "Xan", points: 0 }] };
+  assert.match(d.dartsPicksView(), /<span>5 pts so far<\/span><span class="dk-grow"><\/span><span class="dk-night-day is-up">=1st ▲<\/span>/);
+});
+
+test("A3 · before any result the header pill still counts picks and no card is a result", () => {
+  const { d } = sandbox({ view: "picks" });
+  seeded(d);
+  assert.match(d.dartsTabHeaderHtml("picks"), /<span class="dk-pill">1 OF 2<\/span>/);
+  assert.doesNotMatch(d.dartsPicksView(), /dk-rtag|is-now|See mates' picks/);
+});
+
+test("A2 · every country code on last year's and this year's live Worlds pages maps to a flag (the page mixes LIT/LTU, LAT/LVA)", () => {
+  const { d } = sandbox({ view: "picks" });
+  const codes = new Set();
+  for (const f of ["worlds2026_live_rev1390551896.wikitext", "worlds2027_2026-12-10_rev1390609022.wikitext"]) {
+    const w = readFileSync(new URL(`../worker/test/fixtures/darts/${f}`, import.meta.url), "utf8");
+    for (const m of w.matchAll(/\{\{flagathlete\|.*?\|([A-Z]{3})(?:\|[^}]*)?\}\}/g)) codes.add(m[1]);
+  }
+  assert.ok(codes.size >= 30);
+  assert.deepEqual([...codes].filter((c) => !d.dartsFlag(c)), []);
+});
+
+test("B1 · Home's Darts card says what's next there, from the League status bar ('Make your picks ›', then 'See mates' picks ›')", () => {
+  const { d } = sandbox({ view: "home" });
+  seeded(d);
+  d.darts.summary.DDDDDD.days = [{ day: 2, dayNumber: 2, date: "2026-12-12", published: true, count: 2, rule: { count: 2 } }];
+  d.darts.sports = [{ id: "football", name: "Football", emoji: "⚽", skin: {} }, { id: "darts", name: "Darts", emoji: "🎯", skin: { header: "#16181D", accent: "#E2231A" } }];
+  let html = d.sportHomeView();
+  assert.match(html, /data-sport="darts"[^>]*aria-label="Darts\. Make your picks"><span class="sport-emoji"[^>]*>🎯<\/span><span class="sport-name">Darts<\/span><span class="sport-next" aria-hidden="true">Make your picks ›<\/span>/);
+  const dv = d.darts.day["DDDDDD:2"];
+  dv.myPicks = { [dv.matches[0].id]: { a: 3, b: 0 }, [dv.matches[1].id]: { a: 3, b: 1 } };
+  dv.sessions = dv.sessions.map((s) => ({ ...s, locked: true }));
+  html = d.sportHomeView();
+  assert.match(html, /<span class="sport-next" aria-hidden="true">See mates' picks ›<\/span>/);
+  // No darts league: just the name.
+  d.darts.me.leagues = [];
+  assert.doesNotMatch(d.sportHomeView(), /data-sport="darts"[^>]*>[^]*?sport-next[^]*?<\/button>(?![^]*data-sport)/);
+});
+
+// --- 1.12.2 build 73 (Adam, 11 Dec) ------------------------------------------
+
+test("build 73 · League: the top pill is 'Day'; one day alone has no dots, two or more do", () => {
+  const { d } = sandbox({ view: "league" });
+  seeded(d);
+  const html = d.dartsLeagueView();
+  assert.match(html, /data-darts-tab="tonight" aria-pressed="true">Day<\/button>/);
+  assert.doesNotMatch(html, /data-darts-tab="tonight"[^>]*>Day \d/);
+  const one = d.dayStrip({ days: [{ day: 1, dayNumber: 1, date: "2026-12-11", published: true, count: 4 }] }, "DDDDDD", { compact: true, selected: 1, attr: "data-darts-lday" });
+  assert.doesNotMatch(one, /dk-dots|dk-dotp/);
+  assert.match(one, /dk-dstrip-wrap is-compact is-single/);
+  const two = d.dayStrip(d.darts.summary.DDDDDD, "DDDDDD", { compact: true, selected: 2, attr: "data-darts-lday" });
+  assert.equal((two.match(/class="dk-dotp/g) || []).length, 2);
+});
+
+test("build 73 · darts links row: the admin gets '✎ Edit Day N's matches · until …' | '👥 Who's in ›' with a divider; a member '👥 Who's in · every match ›' alone", () => {
+  const html = (league) => { const { d } = sandbox({ view: "league" }); seeded(d, day({ canSwap: true }), league); return d.dartsLeagueView(); };
+  const a = html({ code: "DDDDDD", name: "Oche Club", isAdmin: true, owner: "me" });
+  assert.match(a, /<div class="lsb-links is-two"><button type="button" class="lsb-edit is-darts" data-darts-picker="2"[^>]*><span aria-hidden="true">✎ Edit Day 2's matches<span class="lsb-until"> · until (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d\d:\d\d<\/span><\/span><\/button><span class="lsb-div" aria-hidden="true"><\/span><button type="button" class="lsb-whos is-darts" data-darts-whos-all="2" aria-label="Who's in, every match"><span aria-hidden="true">👥 Who's in ›<\/span><\/button><\/div>/);
+  const m = html(undefined);
+  assert.match(m, /<div class="lsb-links"><button type="button" class="lsb-whos is-darts" data-darts-whos-all="2"[^>]*><span aria-hidden="true">👥 Who's in · every match ›<\/span><\/button><\/div>/);
+  assert.doesNotMatch(m, /lsb-edit|lsb-div|is-two/);
+  // Under way: still Who's in, never Edit.
+  const lockedA = day().sessions.map((x, i) => (i === 0 ? { ...x, locked: true } : x));
+  const { d } = sandbox({ view: "league" });
+  seeded(d, day({ sessions: lockedA, myPicks: { "worlds-2027-005": { a: 3, b: 0 }, "worlds-2027-009": { a: 3, b: 1 } }, canSwap: true }), { code: "DDDDDD", name: "Oche Club", isAdmin: true, owner: "me" });
+  const u = d.dartsLeagueView();
+  assert.match(u, /lsb-mates/);
+  assert.match(u, /👥 Who's in · every match ›/);
+});
+
+test("build 73 · darts 'Who's in · every match': the day's matches, each 'N/M in ›' (live shape: names before the lock, rows after), opening the darts Who's in; back returns to the list, then League", () => {
+  const { d, dom } = sandbox({ view: "league" });
+  const lockedA = day().sessions.map((x, i) => (i === 0 ? { ...x, locked: true } : x));
+  // The live server: a locked match's mates are rows (without me), an open one's names who picked (with me).
+  seeded(d, day({ sessions: lockedA, matches: day().matches.map((m, i) => (i === 0 ? { ...m, locked: true } : m)),
+    myPicks: { "worlds-2027-005": { a: 3, b: 0 } },
+    mates: { "worlds-2027-005": [{ uid: "o1", nick: "Kav", a: 3, b: 1 }, { uid: "x", nick: "Duey", a: null, b: null, missed: true }], "worlds-2027-009": { count: 2, picked: ["o1", "x"] } } }));
+  d.darts.summary.DDDDDD.members = [{ uid: "me", nick: "Taff" }, { uid: "o1", nick: "Kav" }, { uid: "x", nick: "Duey" }];
+  dom.window.document.getElementById("app").innerHTML = d.dartsLeagueView();
+  dom.window.document.querySelector("[data-darts-whos-all]").click();
+  assert.equal(d.darts.whosList, 2);
+  const list = d.dartsView("league");
+  assert.match(list, /class="admin-live-d2 dk-whos-list"/);
+  assert.match(list, /DAY 2'S MATCHES · WHO'S IN/);
+  assert.match(list, /<span class="live-time">12:30<\/span>.*Ian White.*data-darts-whos="worlds-2027-005"[^>]*><span aria-hidden="true">2\/3 in ›/s);
+  assert.match(list, /<span class="live-time">19:00<\/span>.*Luke Littler.*data-darts-whos="worlds-2027-009"[^>]*><span aria-hidden="true">2\/3 in ›/s);
+  assert.ok(list.indexOf("12:30") < list.indexOf("19:00"));
+  dom.window.document.getElementById("app").innerHTML = list;
+  dom.window.document.querySelector('[data-darts-whos="worlds-2027-009"]').click();
+  assert.equal(d.darts.whosIn, "worlds-2027-009");
+  const whos = d.dartsView("league");
+  assert.match(whos, /dk-whos/);
+  assert.match(whos, /2 of 3 picked/);
+  assert.match(d.dartsTabHeaderHtml("league"), /data-darts-whos-back[^>]*><span aria-hidden="true">‹ Matches<\/span>/);
+  dom.window.document.getElementById("app").innerHTML = d.dartsTabHeaderHtml("league");   // the back is the header's
+  dom.window.document.querySelector("[data-darts-whos-back]").click();
+  assert.equal(d.darts.whosIn, null);
+  assert.match(d.dartsView("league"), /dk-whos-list/);
+  dom.window.document.getElementById("app").innerHTML = d.dartsView("league");
+  dom.window.document.querySelector("[data-darts-whos-list-close]").click();
+  assert.equal(d.darts.whosList, null);
+  assert.match(d.dartsView("league"), /dk-league/);
+});
+
+test("build 74 · darts 'Who's in · every match' is football's live screen: hero 'Day N is live ✓ · N matches · N players' (locked: 'Day N · as it stands'), the admin's 'Edit line-up ›' before the cut-off, footer 'N of M picked · Hidden until …' + 'Who's in ›' (all locked: 'All picks revealed')", () => {
+  const members = [{ uid: "me", nick: "Taff" }, { uid: "o1", nick: "Kav" }, { uid: "x", nick: "Duey" }];
+  const admin = { code: "DDDDDD", name: "Oche Club", isAdmin: true, owner: "me" };
+  const list = (dv, league) => { const { d } = sandbox({ view: "league" }); seeded(d, dv, league); d.darts.summary.DDDDDD.members = members; d.darts.whosList = 2; return d.dartsView("league"); };
+  // Before the lock, the admin, before the cut-off.
+  let h = list(day({ canSwap: true }), admin);
+  assert.match(h, /<div class="live-hero dk-live-hero"><span class="live-tick" aria-hidden="true">✓<\/span><div><div class="live-big">Day 2 is live<\/div><div class="live-sub">2 matches · 3 players<\/div>/);
+  assert.match(h, /class="live-card-head"><span>DAY 2'S MATCHES · WHO'S IN<\/span><button type="button" class="link-d" data-darts-picker="2">Edit line-up ›<\/button>/);
+  assert.match(h, /<div class="admin-live-big">2 of 3 picked<\/div><div class="admin-live-sub">Hidden until (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d\d:\d\d<\/div>/);
+  assert.match(h, /data-darts-whos="worlds-2027-005"[^>]*><span class="cta-d-main" aria-hidden="true">Who's in ›/);
+  assert.ok(h.indexOf("live-hero") < h.indexOf("live-games") && h.indexOf("live-games") < h.indexOf("dk-live-foot"));
+  // A member, or past the cut-off: no Edit line-up.
+  assert.doesNotMatch(list(day({ canSwap: true }), undefined), /Edit line-up/);
+  assert.doesNotMatch(list(day({ canSwap: false, canPublish: false }), admin), /Edit line-up/);
+  // The afternoon locked: "as it stands", no tick; the footer moves to the evening's match.
+  const lockedA = day().sessions.map((x, i) => (i === 0 ? { ...x, locked: true } : x));
+  h = list(day({ sessions: lockedA, matches: day().matches.map((m, i) => (i === 0 ? { ...m, locked: true } : m)) }), admin);
+  assert.match(h, /<div class="live-hero dk-live-hero is-locked"><div><div class="live-big">Day 2 · as it stands<\/div>/);
+  assert.match(h, /<div class="admin-live-big">3 of 3 picked<\/div>/);
+  assert.match(h, /class="cta-d is-small dk-cta-small" data-darts-whos="worlds-2027-009"/);
+  // Everything locked: "All picks revealed".
+  const allLocked = day().sessions.map((x) => ({ ...x, locked: true }));
+  h = list(day({ sessions: allLocked, locked: true, matches: day().matches.map((m) => ({ ...m, locked: true })) }), admin);
+  assert.match(h, /<div class="admin-live-big">All picks revealed<\/div><div class="admin-live-sub">Every match locked<\/div>/);
+  assert.doesNotMatch(h, /Hidden until/);
+  assert.match(h, /data-darts-live="2"><span class="cta-d-main">See picks ›/);
 });

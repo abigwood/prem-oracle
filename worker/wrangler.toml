@@ -38,6 +38,20 @@ DARTS_ENABLED = "on"
 # v1.12: Home lists a Tennis placeholder card (one "soon" screen in the app). TENNIS_ENABLED stays off.
 TENNIS_HOME = "soon"
 
+# 1.12.2 C2: Workers Logs, so console output (notably the restore guard's
+# "ALERT restore-guard ..." lines) is kept and searchable in the dashboard for
+# 7 days. Every request is logged (head_sampling_rate = 1, the default),
+# including cron, queue and Durable Object invocations. Cost: Cloudflare
+# Observability pricing (from 1 Dec 2026). The Paid allowance is 50 GB ingested
+# and 10 GB-month stored per billing cycle, then $0.25/GB and $0.10/GB-month,
+# with no spend cap. The Free allowance is 0.5 GB a day, after which ingestion
+# just stops. This worker's volume is a small fraction of either. Invocation
+# logs carry request URLs, which include uid query parameters. Removing this
+# block and redeploying turns it off.
+[observability]
+enabled = true
+head_sampling_rate = 1
+
 [[kv_namespaces]]
 binding = "KV"
 id = "4d6fa971722242a69e1644725ef2b11b"

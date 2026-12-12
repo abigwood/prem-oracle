@@ -14,7 +14,10 @@ const out = {};
 let code = "";
 let fbCode = "";
 // The league code and recovery words are random per run: masked, everything else byte for byte.
-const sha = (b) => createHash("sha256").update(JSON.stringify(b).replaceAll(code, "CODE").replaceAll(fbCode || "\u0000", "FBCODE").replace(/"recovery":"[^"]*"/g, '"recovery":"R"')).digest("hex").slice(0, 16);
+// PARITY_STRIP=a,b,c drops those keys everywhere before hashing: proves a change is only additive fields.
+const STRIP = new Set(String(process.env.PARITY_STRIP || "").split(",").filter(Boolean));
+const strip = (v) => Array.isArray(v) ? v.map(strip) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).filter(([k]) => !STRIP.has(k)).map(([k, x]) => [k, strip(x)])) : v;
+const sha = (b) => createHash("sha256").update(JSON.stringify(STRIP.size ? strip(b) : b).replaceAll(code, "CODE").replaceAll(fbCode || "\u0000", "FBCODE").replace(/"recovery":"[^"]*"/g, '"recovery":"R"')).digest("hex").slice(0, 16);
 w.clock = Date.parse("2025-12-09T12:00:00Z");
 const c = await w.post("/darts/league", { uid: "taff", nickname: "Taff", name: "Oche Club", event: "worlds", year: 2026 });
 code = c.body.code;

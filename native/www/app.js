@@ -1,11 +1,11 @@
 const SEASON_START = new Date("2026-08-21T20:00:00+01:00");
 const SEASON_START_DATE = "2026-08-21";
-const APP_BUILD = "20261209e";
+const APP_BUILD = "20261211d";
 // v1.10: the marketing version this build reports to the worker. The worker is
 // shared with 1.9 apps, which report none; every v1.10 alert (the 1-hour lock,
 // Round complete, the admin reminder) and the per-type alert preferences go
 // only to a device that reports 1.10 or later.
-const APP_VERSION = "1.12.1";
+const APP_VERSION = "1.12.2";
 // v1.12: darts.js (loaded first) owns Home and the darts tabs. Every hook into it
 // checks `typeof dartsOwns === "function"` inline, so app.js still runs on its
 // own (its tests lift functions out of it one at a time).
@@ -2744,6 +2744,8 @@ let launchRouted = false;
 // True once an alert or a link has chosen the screen. The recovery moment is
 // never put over a screen somebody was sent to; it waits for the next stop.
 let externallyRouted = false;
+// 1.12.2 · B1: when a notification or link last routed the app (a resume never overrides it).
+let externalRouteAt = 0;
 
 /**
  * Sets the opening tab from the branch.
@@ -7224,6 +7226,14 @@ function leagueView() {
   return `<div class="section-head tab-dup"><div><span class="eyebrow">Private predictor leagues</span><h2>League table</h2></div></div>${flash()}${content}<div class="league-actions-foot"><button class="secondary wide" type="button" data-manage-open>Manage leagues</button></div>`;
 }
 
+/** 1.12.2 · B4: the auto-pick rule build 69 took off League, back in Rules (the admin's nick when known). */
+function rulesAutoPickLine() {
+  const state = typeof leagueState !== "undefined" && leagueState && !leagueState.error ? leagueState : null;
+  const nick = state?.owner && state.owner !== uid() ? (state.table || []).find((r) => r.uid === state.owner)?.nick : null;
+  const who = state?.owner === uid() ? "you" : nick ? escapeHTML(nick) : "your admin";
+  return `Not picked by ${who}? Prem Oracle picks the games a day before the first kick-off, so the week always has its games.`;
+}
+
 function rulesView() {
   // v1.10 E: the scoring table wears the same badges as every result.
   const rule = (pts, exact, text, pick, ends) => `<li class="score-row">${pointsBadge(pts, { exact, short: true, extra: " score-badge" })}<span class="score-text">${text}</span><span class="score-eg" aria-label="${escapeHTML(`For example, pick ${pick}, ends ${ends}`)}"><span aria-hidden="true">pick ${pick}<br>ends ${ends}</span></span></li>`;
@@ -7241,6 +7251,7 @@ function rulesView() {
     <ul class="rules-list">
       <li>Picks lock at scheduled kick-off and then reveal to the league: tap a played game on My Picks to see everyone's pick.</li>
       <li>Postponed or abandoned matches are void until they are rescheduled.</li>
+      <li>${rulesAutoPickLine()}</li>
     </ul>
     <p class="rules-attribution">Match data: <a href="https://www.football-data.org/" target="_blank" rel="noopener">football-data.org</a>. Football data provided by the Football-Data.org API.</p>
   </div>`;
@@ -7406,6 +7417,7 @@ function safeParseJSON(value) {
  */
 async function openNotificationTarget(route) {
   externallyRouted = true;
+  externalRouteAt = Date.now();
   // v1.10: an alert's screen is never left under something else — the My
   // Leagues sheet, Profile, Quick pick (its membership and saved picks are
   // already kept) or a fixture picker (its selection kept as a draft).
@@ -10037,6 +10049,47 @@ function picksRounds(code = activeLeague) {
   return { open, selected };
 }
 
+/*
+ * 1.12.2 · B5 (approved): football's weeks row — darts' swipe-the-days row with
+ * weeks. Up to three weeks gone (Settled · N pts, from that week's table when
+ * this phone has it), every open week ("N of M picked", the selected one dark),
+ * and the next week while it isn't set ("Not set yet", faded). A tap on an open
+ * week selects it; on a week gone, opens its played cards on League.
+ */
+function footballWeeksRow(state, open, selected) {
+  const code = state.code;
+  const current = state.currentPeriod;
+  // Weeks only: a matchweek league or a weekend / midweek league keeps its round switcher.
+  if (!isWindowKey(current) || open.some((e) => !isWindowKey(e.period))) return "";
+  const all = typeof periodsInOrder === "function" ? periodsInOrder().map(String) : [];
+  const openKeys = open.map((e) => String(e.period));
+  const firstOpen = openKeys.map((k) => all.indexOf(k)).filter((i) => i >= 0).sort((a, b) => a - b)[0];
+  const at = Number.isInteger(firstOpen) ? firstOpen : all.indexOf(String(current));
+  const name = (p) => roundNameD(state, p).split(" · ")[0];
+  const dates = (p) => (isWindowKey(p) ? weekDateRange(p) : (roundNameParts(state, p)[1] || ""));
+  const card = ({ p, kind, text, on = false, attrs = "" }) =>
+    `<button type="button" role="tab" aria-selected="${on}" class="dk-dcard fb-wcard is-${kind}${on ? " is-on" : ""}" ${attrs}${on ? " data-dstrip-anchor" : ""} aria-label="${escapeHTML(`${name(p)}, ${dates(p)}, ${text}`)}"${kind === "nodraw" ? " disabled" : ""}><span class="dk-dno">${escapeHTML(name(p).toUpperCase())}</span><b>${escapeHTML(dates(p))}</b><span class="dk-dstate">${escapeHTML(text)}</span></button>`;
+  const cards = [];
+  if (at > 0) for (const p of all.slice(Math.max(0, at - 3), at)) {
+    if (openKeys.includes(p)) continue;
+    const round = cachedRoundState(code, p);
+    const mine = round && !round.error ? (round.table || []).find((r) => r.uid === uid()) : null;
+    cards.push(card({ p, kind: "settled", text: mine && round.complete ? `Settled · ${mine.pts} pts` : round?.complete ? "Settled" : "Played", attrs: `data-weeks-past="${escapeHTML(p)}"` }));
+  }
+  for (const entry of open) {
+    const ids = lineupIdsFor(state, entry.period);
+    const total = ids.length || entry.fixtures.length;
+    const made = ids.filter((id) => picks[id]).length;
+    cards.push(card({ p: String(entry.period), kind: "open", text: `${made} of ${total} picked`, on: entry.period === selected.period, attrs: `data-picks-round="${escapeHTML(entry.period)}"` }));
+  }
+  const last = Math.max(at, ...openKeys.map((k) => all.indexOf(k)));
+  const next = last >= 0 ? all[last + 1] : null;
+  if (next && !openKeys.includes(next)) cards.push(card({ p: next, kind: "nodraw", text: "Not set yet" }));
+  if (cards.length < 2) return "";
+  const on = Math.max(0, cards.findIndex((c) => c.includes("data-dstrip-anchor")));
+  return `<div class="dk-dstrip-wrap fb-weeks"><div class="dk-dstrip" role="tablist" aria-label="Weeks" data-dstrip="${escapeHTML(code)}:fw">${cards.join("")}</div><div class="dk-dots" aria-hidden="true">${cards.map((_, i) => `<span class="dk-dotp${i === on ? " is-on" : ""}"></span>`).join("")}</div></div>`;
+}
+
 /** The round switcher, when a league has two open rounds. */
 function roundSwitcherD(state, open, selected) {
   if (open.length < 2) return "";
@@ -10166,7 +10219,7 @@ function picksSliceD(state) {
   return `${installNotice()}
     ${lockBarD(first)}
     ${period == null || typeof yourWeekStripD !== "function" ? "" : yourWeekStripD(state, period, slots.map((slot) => String(slot.id)))}
-    ${selected ? roundSwitcherD(state, open, selected) : ""}
+    ${selected ? (footballWeeksRow(state, open, selected) || roundSwitcherD(state, open, selected)) : ""}
     <div class="pk-detail-back"><button type="button" class="link-d" data-pk-back>‹ All picks</button></div>
     <div class="pick-list pk-list${many ? " is-scrolling" : ""}${expandedPickId && slots.some((slot) => slot.fixture && String(slot.id) === expandedPickId) ? " has-detail" : ""}" data-pick-list style="--pk-rows:${Math.min(6, Math.max(1, slots.length))};--pk-n:${Math.max(1, slots.length)}">${
       slots.map((slot) => pickCardD(slot, { state, first, code: activeLeague })).join("")
@@ -10734,7 +10787,8 @@ function seasonPlaceD(state) {
 
 function leagueSliceD(state) {
   const code = state.code;
-  if (adminLiveOpen && adminLiveOpen.code === code && state.owner === uid()) return adminLiveView(state);
+  // 1.12.2 · B3: the round's games and who's in, for every member (its "Edit line-up" stays the admin's).
+  if (adminLiveOpen && adminLiveOpen.code === code) return adminLiveView(state);
   // 1.11 (build 47): Week complete — the podium — stands on League now.
   if (roundCompleteOpen != null && (typeof podiumFrom === "undefined" || podiumFrom !== "picks")) return roundCompleteView(state, roundCompleteOpen);
   // Build 49: a settled week's played cards, read-only, from "Week N games ›".
@@ -10783,7 +10837,12 @@ function leagueSliceD(state) {
   // (with when Prem Oracle picks instead), or "Week 14 is live ›".
   // v1.12.1 build 69 · B: one status bar (it replaces "Set the games", "Week N is live ›",
   // "N of N picked ✓", "Pick N more games" and "See mates' picks ›" here).
-  const statusBar = leagueStatusBarD(footballStatusModel(state, { ids, made, isAdmin }));
+  // 1.12.2 · B3 (approved): "👥 Who's in · every game ›" under the bar, for every member, once the round has its games.
+  const statusModel = footballStatusModel(state, { ids, made, isAdmin });
+  if (statusModel && ids.length && state.currentSlate && statusModel.kind !== "wait" && statusModel.kind !== "set") {
+    statusModel.whos = { attrs: `data-admin-live="${escapeHTML(String(state.currentPeriod))}"` };
+  }
+  const statusBar = leagueStatusBarD(statusModel);
   // v1.10 F: a league of one — say so, and offer the invite.
   const lonely = memberCountOf(state) <= 1 && leagueBoard !== "cabinet"
     ? `<button type="button" class="lonely-d" data-share-league="${escapeHTML(code)}">Just you so far · invite mates ›</button>${cabinetEmptyD(state)}` : "";
@@ -10951,11 +11010,41 @@ function leagueStatusBarD(m) {
   const bar = m.kind === "wait"
     ? `<div class="${cls}" role="status">${inner}</div>`
     : `<button type="button" class="${cls}" ${m.attrs}${m.aria ? ` aria-label="${escapeHTML(m.aria)}"` : ""}>${inner}</button>`;
-  const edit = m.edit ? `<button type="button" class="lsb-edit is-${m.sport}" ${m.edit.attrs}>${escapeHTML(m.edit.label)}</button>` : "";
-  return `<div class="lsb-wrap">${bar}${edit}</div>`;
+  // 1.12.2 build 73 (Adam): ONE links row under the bar, football and darts. The admin:
+  // "✎ Edit games · until Sat 12:30" | "👥 Who's in ›", a thin divider between; a
+  // member: "👥 Who's in · every game ›" (darts: "every match"), centred. Where the
+  // row doesn't fit (320pt), "· until …" goes (fitLeagueLinks).
+  const e = m.edit;
+  const edit = e ? `<button type="button" class="lsb-edit is-${m.sport}" ${e.attrs} aria-label="${escapeHTML(`${e.label}${e.until ? ` ${e.until}` : ""}`)}"><span aria-hidden="true">✎ ${escapeHTML(e.label)}${e.until ? `<span class="lsb-until"> · ${escapeHTML(e.until)}</span>` : ""}</span></button>` : "";
+  // 1.12.2 · B3: every member's way to Who's in for any game of the round.
+  const noun = m.sport === "darts" ? "every match" : "every game";
+  const whos = m.whos ? `<button type="button" class="lsb-whos is-${m.sport}" ${m.whos.attrs} aria-label="${escapeHTML(`Who's in, ${noun}`)}"><span aria-hidden="true">${escapeHTML(e ? "👥 Who's in ›" : `👥 Who's in · ${noun} ›`)}</span></button>` : "";
+  const links = e || m.whos ? `<div class="lsb-links${e && m.whos ? " is-two" : ""}">${edit}${e && m.whos ? `<span class="lsb-div" aria-hidden="true"></span>` : ""}${whos}</div>` : "";
+  return `<div class="lsb-wrap">${bar}${links}</div>`;
+}
+
+/** Build 73: a links row too wide for the phone (320pt) drops its "· until …". */
+let leagueLinksFontHook = false;
+function fitLeagueLinks() {
+  if (typeof document === "undefined") return;
+  if (!leagueLinksFontHook && document.fonts?.ready) { leagueLinksFontHook = true; document.fonts.ready.then(() => fitLeagueLinks(), () => {}); }
+  document.querySelectorAll(".lsb-links").forEach((row) => {
+    row.classList.remove("is-tight");
+    // A link cut short (its "…") or the row itself overflowing: drop "· until …".
+    const over = (el) => el.scrollWidth > el.clientWidth + 1;
+    if (over(row) || [...row.children].some(over)) row.classList.add("is-tight");
+  });
 }
 
 /** Football's model for the League status bar (leagueStatusBarD). */
+/** 1.12.2 · B1: the Football card's next action on Home — the League status bar's own words. */
+function footballHomeAction() {
+  const state = leagueState?.code === activeLeague ? leagueState : leagueStates?.[activeLeague];
+  if (!state || state.error || state.currentPeriod == null) return null;
+  const ids = lineupIdsFor(state, state.currentPeriod);
+  try { return footballStatusModel(state, { ids, made: ids.filter((id) => picks[id]).length, isAdmin: state.owner === uid() }); } catch { return null; }
+}
+
 function footballStatusModel(state, { ids, made, isAdmin }) {
   const period = state.currentPeriod;
   if (period == null) return null;
@@ -10981,7 +11070,7 @@ function footballStatusModel(state, { ids, made, isAdmin }) {
   const firstKick = starts.length ? Math.min(...starts) : null;
   // The admin may change the games until the first kick-off (the live view's rule).
   const edit = isAdmin && !slateLocked(slate) && firstKick != null && firstKick > now
-    ? { label: `Edit ${name}'s games · until ${dayTime(firstKick)}`, attrs: `data-open-picker="${p}" data-amend="1"` } : null;
+    ? { label: "Edit games", until: `until ${dayTime(firstKick)}`, attrs: `data-open-picker="${p}" data-amend="1"` } : null;
   if (missing.length) {
     return { sport: "football", kind: "picks", main: "Make your picks ›", sub: `${name} · ${made} of ${ids.length} picked`, attrs: `data-pick-more="${p}"`, edit };
   }
@@ -11128,14 +11217,18 @@ function adminLiveView(state) {
   const canEdit = state.owner === uid() && slate && !slateLocked(slate) && !(games[0] && Date.parse(games[0].startAt) <= Date.now());
   const auto = roundAutoPicked(state, period);
   const back = `<button type="button" class="whos-back" data-admin-live-close aria-label="Back to League"><span aria-hidden="true">‹ League</span></button>`;
-  const row = (f) => `<li class="live-game"><span class="live-time">${escapeHTML(pickerKickoff(f))}</span><span class="live-teams">${crestD(f.player1, 34)}<em>v</em>${crestD(f.player2, 34)}</span>${competitionChip(f)}<span class="sr-only">${escapeHTML(`${f.player1} v ${f.player2}`)}</span></li>`;
+  // 1.12.2 · B3: each game's "N/M in ›" opens its Who's in — any game, not just the next lock.
+  const row = (f) => {
+    const n = pickedUids(state, f.id).length;
+    return `<li class="live-game"><span class="live-time">${escapeHTML(pickerKickoff(f))}</span><span class="live-teams">${crestD(f.player1, 34)}<em>v</em>${crestD(f.player2, 34)}</span>${competitionChip(f)}<span class="sr-only">${escapeHTML(`${f.player1} v ${f.player2}`)}</span>${total ? `<button type="button" class="live-in" data-whos-in="${escapeHTML(String(f.id))}" data-whos-from="round" data-whos-period="${escapeHTML(String(period))}" data-whos-in-league="${escapeHTML(state.code)}" aria-label="${escapeHTML(`${n} of ${total} in for ${f.player1} v ${f.player2}. See who's in`)}"><span aria-hidden="true">${n}/${total} in ›</span></button>` : ""}</li>`;
+  };
   return `${lockBarD(next, { whosFrom: "round", code: state.code })}
     <section class="admin-live-d2" aria-label="${escapeHTML(`${name} is live`)}">
       ${back}
       <div class="live-hero"><span class="live-tick" aria-hidden="true">✓</span><div><div class="live-big">${escapeHTML(name)} is live</div><div class="live-sub">${games.length} ${games.length === 1 ? "game" : "games"} · ${total} ${total === 1 ? "player" : "players"}</div></div></div>
       ${auto ? `<p class="live-auto">🎲 Picked by Prem Oracle this ${unit}</p>` : ""}
       <div class="live-card">
-        <div class="live-card-head"><span>THIS ${unit.toUpperCase()}'S GAMES</span>${canEdit ? `<button type="button" class="link-d" data-open-picker="${escapeHTML(String(period))}" data-amend="1">Edit line-up ›</button>` : ""}</div>
+        <div class="live-card-head"><span>THIS ${unit.toUpperCase()}'S GAMES · WHO'S IN</span>${canEdit ? `<button type="button" class="link-d" data-open-picker="${escapeHTML(String(period))}" data-amend="1">Edit line-up ›</button>` : ""}</div>
         <ul class="live-games">${games.map(row).join("")}</ul>
         ${canEdit ? `<p class="live-note">You can change these until the first kick-off</p>` : ""}
       </div>
@@ -11412,6 +11505,9 @@ function handleSliceDClick(event) {
     loadMatchdayScreen(screen);
     return true;
   }
+  // 1.12.2 · B5: a week gone, from My Picks' weeks row — its played cards, on League.
+  const pastWeek = t.closest("[data-weeks-past]");
+  if (pastWeek) { weekGamesOpen = { code: activeLeague, period: pastWeek.dataset.weeksPast }; resultsSheetId = null; navigateToView("league"); render({ scrollTop: true }); return true; }
   const weekGames = t.closest("[data-week-games]");
   if (weekGames) { weekGamesOpen = { code: activeLeague, period: weekGames.dataset.weekGames }; resultsSheetId = null; render({ scrollTop: true }); return true; }
   if (t.closest("[data-week-games-close]")) { weekGamesOpen = null; resultsSheetId = null; render({ scrollTop: true }); return true; }
@@ -11530,6 +11626,9 @@ function render(options = {}) {
   // Re-centring a strip nobody rebuilt would only fight a viewer who has
   // scrolled it themselves.
   if (changed) centreWeekStrip();
+  // 1.12.2 · A1: darts' swipe-the-days row opens centred on the selected day (or where it was swiped).
+  if (changed && typeof dartsPlaceStrips === "function") dartsPlaceStrips();
+  if (typeof fitLeagueLinks === "function") fitLeagueLinks();   // build 73: every paint (a web font arriving can change the fit)
   fitPickGamesButtons(app);
   if (options.anchorMatchId) {
     requestAnimationFrame(() => document.querySelector(`[data-match-card="${CSS.escape(options.anchorMatchId)}"]`)?.scrollIntoView({ block: "center" }));
@@ -11944,7 +12043,48 @@ window.addEventListener("scroll", () => {
  * polling: it fires on a return to the foreground, and only when that return
  * crossed a kick-off the view was waiting on.
  */
+/**
+ * 1.12.2 · B1: where a fresh launch opens. A view the URL asked for; a darts
+ * link routes itself (null); otherwise Home — unless this is an invite to a
+ * football league, which keeps the football launch branch (undefined), or a
+ * build without the sports layer. A notification routes after this, on top.
+ */
+/** build 72: freshLaunchView from what this phone knows synchronously (the URL, localStorage). */
+function earlyLaunchView() {
+  if (!(typeof dartsOwns === "function")) return undefined;
+  const asked = requestedView();
+  const dartsInvite = isNativeApp() ? "" : dartsLinkFromUrl(location.href);
+  const sport = inviteCode || asked ? "football" : (currentSport() || (leagueCodes.length ? "football" : ""));
+  return freshLaunchView({ asked, dartsInvite, sport, inviteCode, sports: true });
+}
+
+function freshLaunchView({ asked, dartsInvite, sport, inviteCode, sports }) {
+  if (asked) return asked;
+  if (dartsInvite) return null;
+  if (!sport || (sports && !inviteCode)) return "home";
+  if (sport === "darts") return "picks";
+  return undefined;
+}
+
+/*
+ * 1.12.2 · B1: back from the background within HOME_AFTER_MS keeps the screen;
+ * longer away, the app returns to Home — unless a notification or a link is what
+ * brought it back (it routes itself, a moment after the foreground event).
+ */
+const HOME_AFTER_MS = 10 * 60_000;
+let hiddenAt = null;
+function homeAfterAway(away) {
+  if (!(away >= HOME_AFTER_MS) || !(typeof dartsOwns === "function")) return false;
+  setTimeout(() => {
+    if (Date.now() - externalRouteAt < 5000) return;
+    if (document.querySelector("dialog[open]")) return;   // a sheet mid-use stays
+    if (normaliseView(currentView) !== "home") navigateToView("home");
+  }, 700);
+  return true;
+}
 document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { hiddenAt = Date.now(); }
+  else { const away = hiddenAt == null ? 0 : Date.now() - hiddenAt; hiddenAt = null; homeAfterAway(away); }
   if (!document.hidden) refreshRevealOnForeground();
   // Build 46 · 32: back in the foreground with a failed read — ask again.
   if (!document.hidden && anyLoadFailed()) retryFailedLoads();
@@ -13536,6 +13676,7 @@ function linkRoute(url) {
 async function followLinkRoute(route) {
   if (!route) return "none";
   externallyRouted = true;
+  externalRouteAt = Date.now();
   if (route.darts) { await followDartsLink(route.darts); return "darts"; }
   // A football link means football.
   if ((typeof dartsOwns === "function") && isDartsMode()) setSport("football");
@@ -13611,6 +13752,13 @@ hydrateCachedLeague();
 // seconds to settle — longer for a Championship league, whose fixture list is
 // half again as large — and until this call existed the app showed an empty
 // content area for the whole of it.
+// 1.12.2 (build 72): the opening tab is decided HERE, before the first paint and
+// before any network — Home (from the sport cards cached on this phone) rather
+// than a blank My Picks for the seconds identity and fixtures take. The full
+// decision below repeats it with the same answer; a link or notification still
+// routes on top.
+const earlyOpening = earlyLaunchView();
+if (earlyOpening === "home") { currentView = "home"; launchRouted = true; }
 render();
 
 // v1.9 §2: the first load gets a deadline, so a hung request ends in an honest
@@ -13671,11 +13819,9 @@ Promise.all([loadFixtures(), hydrateIdentity()]).then(() => {
   // updating to 1.12 is a football player; a new install opens on Home.
   const dartsInvite = isNativeApp() || !(typeof dartsOwns === "function") ? "" : dartsLinkFromUrl(location.href);
   const sport = !(typeof dartsOwns === "function") ? "football" : inviteCode || asked ? (setSport("football"), "football") : sportOnLaunch();
-  if (asked) { launchRouted = true; currentView = asked; }
-  else if (dartsInvite) { launchRouted = true; }
-  else if (!sport) { launchRouted = true; currentView = "home"; }
-  else if (sport === "darts") { launchRouted = true; currentView = "picks"; }
-  else applyLaunchBranch();
+  const opening = freshLaunchView({ asked, dartsInvite, sport, inviteCode, sports: typeof dartsOwns === "function" });
+  if (opening === undefined) applyLaunchBranch();
+  else { launchRouted = true; if (opening) currentView = opening; }
   if (dartsInvite) followDartsLink(dartsInvite);
   else if (sport === "darts" || currentView === "home") dartsOnNavigate(normaliseView(currentView));
   // The switch renders; without one, the ordinary first paint does.

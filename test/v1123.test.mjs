@@ -288,3 +288,60 @@ test("shares · every card prints the join code + link ('Join league CODE · lin
   assert.match(DARTS.slice(DARTS.indexOf("function drawDartsMatchCard(")).split("\n}\n")[0], /dCardFooterSlim\(ctx/);
   assert.match(DARTS, /`Join league \$\{code\} · \$\{dartsInviteLink\(code\)\}`/);
 });
+
+// --- build 76 · football My Picks' "See mates' picks ›" -----------------------------------
+
+function picksBox({ selected = "w2026-12-15", starts = {}, expanded = null } = {}) {
+  const fx = (id) => ({ id, player1: "Fulham", player2: "Chelsea", startAt: starts[id] });
+  return load(["picksSliceD"], {
+    picksRounds: () => ({ open: [{ period: "w2026-12-15" }, { period: "w2026-12-22" }], selected: { period: selected } }),
+    lineupIdsFor: (state, period) => (period === "w2026-12-22" ? ["c", "d"] : ["a", "b"]),
+    matchweekSlots: () => [], matchweekSlate: () => null, fixtureById: (id) => fx(id), nextLockOf: () => null,
+    installNotice: () => "", lockBarD: () => "", yourWeekStripD: () => "", footballWeeksRow: () => "<nav data-weeks></nav>", roundSwitcherD: () => "",
+    pickCardD: (slot) => `<div data-card="${slot.id}"></div>`, expandedPickId: expanded, activeLeague: "AAAAAA", resultsSheetId: null, picksSheetD: () => "",
+    escapeHTML: (v) => String(v),
+  });
+}
+const past = new Date(Date.now() - 3600e3).toISOString();
+const later = new Date(Date.now() + 86400e3).toISOString();
+
+test("build 76: football My Picks — no 'See mates' picks ›' before any game in the week shown has locked", () => {
+  const html = picksBox({ starts: { a: later, b: later } }).picksSliceD({ currentPeriod: "w2026-12-15" });
+  assert.doesNotMatch(html, /data-mates-picks|See mates' picks/);
+});
+
+test("build 76: football My Picks — once one game has locked, darts' bottom button in football green opens that week's Mates' picks", () => {
+  const html = picksBox({ starts: { a: past, b: later } }).picksSliceD({ currentPeriod: "w2026-12-15" });
+  assert.match(html, /<button type="button" class="cta-d pk-mates-cta" data-mates-picks="w2026-12-15"><span class="cta-d-main">See mates' picks ›<\/span><\/button>/);
+  assert.ok(html.indexOf("data-mates-picks") > html.indexOf('data-card="b"'), "at the bottom, under the games");
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.match(css, /\.cta-d\.pk-mates-cta \{ flex: none; box-sizing: border-box; min-height: 50px; margin-top: 7px; border-bottom-width: 4px; border-radius: 14px;/);
+  assert.match(css, /\.cta-d\.pk-mates-cta \.cta-d-main \{ font-size: 1\.0625rem; font-weight: 900; \}/);
+});
+
+test("build 76: football My Picks — the week picked on the weeks row is the week the button opens; hidden while a game's detail is open", () => {
+  const box = picksBox({ selected: "w2026-12-22", starts: { a: past, b: past, c: past, d: later } });
+  assert.match(box.picksSliceD({ currentPeriod: "w2026-12-15" }), /data-mates-picks="w2026-12-22"/);
+  const none = picksBox({ selected: "w2026-12-22", starts: { c: later, d: later } }).picksSliceD({ currentPeriod: "w2026-12-15" });
+  assert.doesNotMatch(none, /data-mates-picks/, "that week has nothing locked yet");
+  const open = picksBox({ starts: { a: past, b: later }, expanded: "b" }).picksSliceD({ currentPeriod: "w2026-12-15" });
+  assert.doesNotMatch(open, /data-mates-picks/);
+});
+
+test("build 76: football My Picks' button opens the week's Mates' picks on My Picks (‹ My Picks back); darts' own button is unchanged", async () => {
+  const { s, storage } = await full();
+  const d = await bootDevice(s, { storage });
+  await d.tap('.bottom-nav [data-view="picks"]');
+  await d.settle();
+  const btn = d.doc.querySelector(".pk-mates-cta[data-mates-picks]");
+  assert.ok(btn, "the week has kicked off");
+  await d.tap(".pk-mates-cta");
+  await d.settle(); await d.settle();
+  assert.equal(d.activeTab(), "picks");
+  assert.equal(d.headerTitle(), "Mates' picks");
+  assert.ok(d.doc.querySelector(".mates-picks-d .mp-game"));
+  await d.tap("[data-mates-picks-close]");
+  assert.ok(d.doc.querySelector(".pk-mates-cta"), "back on My Picks, the button again");
+  d.close();
+  assert.match(DARTS, /<button type="button" class="dk-cta" data-darts-mates="\$\{dEsc\(view\.day\)\}">See mates' picks ›<\/button>/);
+});

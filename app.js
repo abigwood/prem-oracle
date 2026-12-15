@@ -1,6 +1,6 @@
 const SEASON_START = new Date("2026-08-21T20:00:00+01:00");
 const SEASON_START_DATE = "2026-08-21";
-const APP_BUILD = "20261215a";
+const APP_BUILD = "20261215b";
 // v1.10: the marketing version this build reports to the worker. The worker is
 // shared with 1.9 apps, which report none; every v1.10 alert (the 1-hour lock,
 // Round complete, the admin reminder) and the per-type alert preferences go
@@ -10183,14 +10183,22 @@ function picksSliceD(state) {
   const fixturesHere = slots.map((slot) => slot.fixture).filter(Boolean);
   const first = nextLockOf(fixturesHere);
   const many = slots.length > 6;
+  const detailOpen = !!(expandedPickId && slots.some((slot) => slot.fixture && String(slot.id) === expandedPickId));
+  // 1.12.3 · build 76 (Adam): darts' bottom button, in football green — once a game in the
+  // week shown has locked (kicked off), "See mates' picks ›" opens that week's Mates' picks.
+  const now = Date.now();
+  const anyLocked = period != null && fixturesHere.some((f) => Date.parse(f.startAt) <= now);
+  const matesCta = anyLocked && !detailOpen
+    ? `<button type="button" class="cta-d pk-mates-cta" data-mates-picks="${escapeHTML(String(period))}"><span class="cta-d-main">See mates' picks ›</span></button>` : "";
   return `${installNotice()}
     ${lockBarD(first)}
     ${period == null || typeof yourWeekStripD !== "function" ? "" : yourWeekStripD(state, period, slots.map((slot) => String(slot.id)))}
     ${selected ? (footballWeeksRow(state, open, selected) || roundSwitcherD(state, open, selected)) : ""}
     <div class="pk-detail-back"><button type="button" class="link-d" data-pk-back>‹ All picks</button></div>
-    <div class="pick-list pk-list${many ? " is-scrolling" : ""}${expandedPickId && slots.some((slot) => slot.fixture && String(slot.id) === expandedPickId) ? " has-detail" : ""}" data-pick-list style="--pk-rows:${Math.min(6, Math.max(1, slots.length))};--pk-n:${Math.max(1, slots.length)}">${
+    <div class="pick-list pk-list${many ? " is-scrolling" : ""}${detailOpen ? " has-detail" : ""}" data-pick-list style="--pk-rows:${Math.min(6, Math.max(1, slots.length))};--pk-n:${Math.max(1, slots.length)}">${
       slots.map((slot) => pickCardD(slot, { state, first, code: activeLeague })).join("")
     }</div>
+    ${matesCta}
     ${typeof resultsSheetId !== "undefined" && resultsSheetId && period != null && slots.some((slot) => String(slot.id) === String(resultsSheetId)) ? picksSheetD(state, period, resultsSheetId) : ""}`;
 
 }

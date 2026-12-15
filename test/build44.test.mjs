@@ -61,7 +61,9 @@ test("build 44 · 18: the column is a real flex chain (main → list → open ca
 });
 
 test("build 44 · 18: 'has-detail' follows the cards actually drawn (not the line-up ids), and opening starts the screen at its top", () => {
-  assert.match(sourceOf("picksSliceD"), /expandedPickId && slots\.some\(\(slot\) => slot\.fixture && String\(slot\.id\) === expandedPickId\) \? " has-detail"/);
+  // Build 76: the same test, named once (detailOpen) — it also hides My Picks' mates button.
+  assert.match(sourceOf("picksSliceD"), /const detailOpen = !!\(expandedPickId && slots\.some\(\(slot\) => slot\.fixture && String\(slot\.id\) === expandedPickId\)\);/);
+  assert.match(sourceOf("picksSliceD"), /\$\{detailOpen \? " has-detail" : ""\}/);
   assert.doesNotMatch(sourceOf("picksSliceD"), /ids\.includes\(expandedPickId\)/);
   assert.match(sourceOf("expandPick"), /if \(wanted\) \{ if \(list\) list\.scrollTop = 0;/);
 });

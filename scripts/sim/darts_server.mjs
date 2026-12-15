@@ -11,6 +11,7 @@
 //   aft     Sat 20 Dec 2025 17:30 UK — the afternoon played, the evening still to lock (1.12.3 Mates' picks)
 //
 //   node scripts/sim/darts_server.mjs [admin|set|live|prov] [port] [stats] [tennis] [flags]
+//   DARTS_MOCK="no:round:need,…" (build 77): restyle a match's round and format in day views, for the stepper shots.
 //   flags: 1.12.2 · A2 — last year's trimmed page has no participants list, so the
 //   sim adds each player's country from last year's live page (and this year's), demo screens only.
 // Demo data only: player names are last year's public results; the league and its
@@ -130,6 +131,15 @@ const server = http.createServer(async (req, res) => {
   if (FLAGS && /^\/darts\/league\/[^/]+\/day\/\d+(\/options)?$/.test(url.pathname) && response.status === 200) {
     const view = JSON.parse(buf.toString());
     for (const m of view.matches || []) { m.p1 = withFlag(m.p1); m.p2 = withFlag(m.p2); }
+    buf = Buffer.from(JSON.stringify(view));
+    delete out["content-length"];
+  }
+  // DARTS_MOCK="66:3:4,67:7:7" (build 77): show match no 66 as Round 3, first to 4, and 67 as the Final, first to 7 —
+  // the day view only (the screen's steppers), never a save: the engine still holds the real format.
+  if (process.env.DARTS_MOCK && /^\/darts\/league\/[^/]+\/day\/\d+$/.test(url.pathname) && response.status === 200) {
+    const mock = Object.fromEntries(process.env.DARTS_MOCK.split(",").map((x) => { const [no, round, need] = x.split(":").map(Number); return [no, { round, needSets: need, bestOf: 2 * need - 1 }]; }));
+    const view = JSON.parse(buf.toString());
+    for (const m of view.matches || []) if (mock[m.no]) Object.assign(m, mock[m.no]);
     buf = Buffer.from(JSON.stringify(view));
     delete out["content-length"];
   }

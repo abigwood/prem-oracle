@@ -1268,7 +1268,7 @@ test("build 77 · Round 2: steppers beside each set box from 0–0, − off at 0
   assert.match(html, /Luke Littler <span class="dk-seed">\[1\]<\/span><\/span><span class="dk-steps"[^>]*>.*?<span class="dk-bx is-big" data-dk-value="a">0<\/span>/);
   assert.match(html, /Round 2 · First to 3 sets/);
   assert.match(html, /<p class="dk-step-help" role="status">One player needs 3 sets to win<\/p>/);
-  assert.match(html, /Tap \+ or − to set each score/);
+  assert.match(html, /Tap \+ or −<span class="dk-wide"> to set each score<\/span><span class="dk-narrow"> to pick<\/span>/);
   assert.match(html, /data-darts-lock="worlds-2027-070" disabled>Lock it in</);
   d.darts.draft = { matchId: m.id, a: 3, b: 2 };
   html = d.dartsMatchView();

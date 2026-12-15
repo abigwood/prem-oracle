@@ -1267,7 +1267,7 @@ function dartsMatchView() {
     </div>
     ${stepOn ? `<p class="dk-step-help${valid ? " is-valid" : ""}" role="status">${dEsc(stepHelp(m, sa, sb, target))}</p>` : ""}
     ${m.locked ? "" : h2hPanel(m) + forecastPanel(m)}
-    <div class="dk-tapline"><span class="pd-lock">${m.locked ? "Picks are locked" : mine ? `<span class="pd-lock-icon" aria-hidden="true">🔒</span>Your pick is locked in` : `<span class="pd-muted">${steppers ? "Tap + or − to set each score" : "Tap a score to pick it"}</span>`}</span>${matesHtml}</div>
+    <div class="dk-tapline"><span class="pd-lock">${m.locked ? "Picks are locked" : mine ? `<span class="pd-lock-icon" aria-hidden="true">🔒</span>Your pick is locked in` : `<span class="pd-muted">${steppers ? `Tap + or −<span class="dk-wide"> to set each score</span><span class="dk-narrow"> to pick</span>` : "Tap a score to pick it"}</span>`}</span>${matesHtml}</div>
     ${steppers ? "" : `<span class="dk-lb dk-wide-block">PICK THE SCORE IN SETS</span>
     <div class="dk-chips">${chips}</div>`}
     ${mine && m.locked ? `<p class="dk-yours">Your pick ${mine.a}–${mine.b} ${pointsBadgeD(mine)}${m.status === "final" && m.provisional && mine.points != null ? ` <span class="dk-prov">provisional</span>` : ""}</p>` : ""}

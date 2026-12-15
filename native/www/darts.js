@@ -952,6 +952,42 @@ function setChips(m) {
   for (let l = 0; l < n; l++) chips.push({ a: l, b: n, label: `${lastName(m.p2?.name)} ${n}–${l}` });
   return chips;
 }
+/**
+ * 1.12.3 build 77 (Adam, 15 Dec): Round 1 keeps the six-chip grid; every later
+ * round picks with football's − / + steppers, one per player, 0 to the target.
+ * The target is the match's own "first to N sets" (needSets, sent with every
+ * match); without one, the round's: R1–R2 3, R3–R4 4, QF 5, SF 6, Final 7.
+ */
+const DARTS_TARGET_BY_ROUND = { 1: 3, 2: 3, 3: 4, 4: 4, 5: 5, 6: 6, 7: 7 };
+function dartsTarget(m) {
+  const n = Number(m?.needSets);
+  return Number.isInteger(n) && n > 0 ? n : DARTS_TARGET_BY_ROUND[Number(m?.round)] ?? 3;
+}
+const dartsUsesSteppers = (m) => Number.isInteger(Number(m?.round)) && Number(m.round) > 1;
+/** Each player's ceiling: the target, or one short of it while the other player is on it. */
+function stepCaps(a, b, n) {
+  return { a: b === n ? n - 1 : n, b: a === n ? n - 1 : n };
+}
+/** Exactly one player on the target, the other below it: the only scores the server takes. */
+function stepValid(a, b, n) {
+  const ok = (x) => Number.isInteger(x) && x >= 0;
+  return ok(a) && ok(b) && ((a === n && b < n) || (b === n && a < n));
+}
+/** One tap on a stepper: the score after it, held inside 0 and that player's cap. */
+function stepApply(sel, side, delta, n) {
+  const a = sel?.a ?? 0, b = sel?.b ?? 0;
+  const caps = stepCaps(a, b, n);
+  const next = { a, b };
+  next[side] = Math.max(0, Math.min(caps[side], next[side] + delta));
+  return next;
+}
+/** The line under the card: what's missing, or the pick in words. */
+function stepHelp(m, a, b, n) {
+  if (!stepValid(a, b, n)) return `One player needs ${n} sets to win`;
+  const winner = a === n ? m.p1?.name : m.p2?.name;
+  return `Your pick: ${winner || "Winner"} ${Math.max(a, b)}–${Math.min(a, b)}`;
+}
+
 /** A chip's name: everything after the first name ("Gian van Veen" → "van Veen"). */
 const lastName = (name) => { const parts = String(name || "").trim().split(/\s+/); return parts.length > 1 ? parts.slice(1).join(" ") : parts[0] || ""; };
 
@@ -1192,7 +1228,21 @@ function dartsMatchView() {
   const draft = darts.draft?.matchId === m.id ? darts.draft : null;
   const shown = draft || mine;
   const saving = darts.busyMatch === m.id;
-  const chips = setChips(m).map((c) => {
+  // build 77: Round 2 onwards picks with steppers (0–0 until a tap or a saved pick).
+  const steppers = dartsUsesSteppers(m);
+  const target = dartsTarget(m);
+  const stepOn = steppers && !m.locked && !m.void;
+  const sa = shown?.a ?? 0, sb = shown?.b ?? 0;
+  const valid = !steppers || (shown && stepValid(shown.a, shown.b, target));
+  const caps = stepCaps(sa, sb, target);
+  const stepBtn = (side, delta, name) => {
+    const off = saving || (delta < 0 ? (side === "a" ? sa : sb) <= 0 : (side === "a" ? sa : sb) >= caps[side]);
+    return `<button type="button" class="pd-step dk-step" data-dk-step="${dEsc(m.id)},${side},${delta}" aria-label="${delta < 0 ? "Decrease" : "Increase"} ${dEsc(name || "")} sets"${off ? " disabled" : ""}>${delta < 0 ? "−" : "+"}</button>`;
+  };
+  const scoreBox = (side, name) => stepOn
+    ? `<span class="dk-steps" role="group" aria-label="${dEsc(`${name || ""} sets`)}">${stepBtn(side, -1, name)}<span class="dk-bx is-big" data-dk-value="${side}">${side === "a" ? sa : sb}</span>${stepBtn(side, 1, name)}</span>`
+    : setBox(shown ? shown[side] : null, "dk-bx is-big");
+  const chips = steppers ? "" : setChips(m).map((c) => {
     const on = !!shown && shown.a === c.a && shown.b === c.b;
     return `<button type="button" class="dk-chip${on ? " is-on" : ""}" data-darts-select="${dEsc(m.id)}" data-a="${c.a}" data-b="${c.b}"${m.locked || m.void || saving ? " disabled" : ""} aria-pressed="${on}">${dEsc(c.label)}</button>`;
   }).join("");
@@ -1209,22 +1259,23 @@ function dartsMatchView() {
     <button type="button" class="dk-back" data-darts-back>‹ All picks</button>
     <div class="dk-card dk-mhead">
       <span class="dk-mwhen">${sessionIndex(view, m) === 0 ? "First on" : `${ordinalD(sessionIndex(view, m) + 1)} match`} · ${dEsc(`${dayName(view)} · ${ukDayLabel(m.tournamentDay)}`)} · ${dEsc(sess?.start || m.sessionStart)}</span>
-      <div class="dk-mrow"><span class="dk-pname">${playerD(m.p1)}</span>${setBox(shown ? shown.a : null, "dk-bx is-big")}</div>
+      <div class="dk-mrow"><span class="dk-pname">${playerD(m.p1)}</span>${scoreBox("a", m.p1?.name)}</div>
       <span class="dk-v" aria-hidden="true">v</span>
-      <div class="dk-mrow"><span class="dk-pname">${playerD(m.p2)}</span>${setBox(shown ? shown.b : null, "dk-bx is-big")}</div>
-      <span class="dk-mrule">${dEsc(ROUND_NAMES[m.round] || "")} · First to ${m.needSets} sets<span class="dk-wide"> · Each set first to 3 legs</span></span>
+      <div class="dk-mrow"><span class="dk-pname">${playerD(m.p2)}</span>${scoreBox("b", m.p2?.name)}</div>
+      <span class="dk-mrule">${dEsc(ROUND_NAMES[m.round] || "")} · First to ${target} sets<span class="dk-wide"> · Each set first to 3 legs</span></span>
       ${resultLine}
     </div>
+    ${stepOn ? `<p class="dk-step-help${valid ? " is-valid" : ""}" role="status">${dEsc(stepHelp(m, sa, sb, target))}</p>` : ""}
     ${m.locked ? "" : h2hPanel(m) + forecastPanel(m)}
-    <div class="dk-tapline"><span class="pd-lock">${m.locked ? "Picks are locked" : mine ? `<span class="pd-lock-icon" aria-hidden="true">🔒</span>Your pick is locked in` : `<span class="pd-muted">Tap a score to pick it</span>`}</span>${matesHtml}</div>
-    <span class="dk-lb dk-wide-block">PICK THE SCORE IN SETS</span>
-    <div class="dk-chips">${chips}</div>
+    <div class="dk-tapline"><span class="pd-lock">${m.locked ? "Picks are locked" : mine ? `<span class="pd-lock-icon" aria-hidden="true">🔒</span>Your pick is locked in` : `<span class="pd-muted">${steppers ? "Tap + or − to set each score" : "Tap a score to pick it"}</span>`}</span>${matesHtml}</div>
+    ${steppers ? "" : `<span class="dk-lb dk-wide-block">PICK THE SCORE IN SETS</span>
+    <div class="dk-chips">${chips}</div>`}
     ${mine && m.locked ? `<p class="dk-yours">Your pick ${mine.a}–${mine.b} ${pointsBadgeD(mine)}${m.status === "final" && m.provisional && mine.points != null ? ` <span class="dk-prov">provisional</span>` : ""}</p>` : ""}
     ${reveal}
     ${m.locked && Array.isArray(mates) ? `<button type="button" class="dk-share-link" data-darts-share-match="${dEsc(m.id)}">⇧ Share this match</button>` : ""}
     ${m.locked || m.void
       ? `<button type="button" class="dk-cta" data-darts-back>Back to my picks</button>`
-      : `<button type="button" class="dk-cta lock-pick-button" data-darts-lock="${dEsc(m.id)}"${saving || !shown ? " disabled" : ""}>${saving ? "Saving..." : mine ? "Update pick" : "Lock it in"}</button>`}
+      : `<button type="button" class="dk-cta lock-pick-button" data-darts-lock="${dEsc(m.id)}"${saving || !shown || !valid ? " disabled" : ""}>${saving ? "Saving..." : mine ? "Update pick" : "Lock it in"}</button>`}
   </div>`;
 }
 
@@ -1709,6 +1760,9 @@ async function dartsLockIn(matchId) {
   const sel = darts.draft?.matchId === matchId ? darts.draft : view?.myPicks?.[matchId];
   if (!view || !sel || darts.busyMatch) return;
   const { a, b } = sel;
+  // build 77: a stepper score is saved only once exactly one player is on the target.
+  const match = (view.matches || []).find((x) => x.id === matchId);
+  if (match && dartsUsesSteppers(match) && !stepValid(a, b, dartsTarget(match))) return;
   const prev = view.myPicks?.[matchId];
   // Nothing looks saved until the server says so: the draft shows while saving.
   darts.draft = { matchId, a, b };
@@ -1902,6 +1956,16 @@ document.addEventListener("click", (event) => {
   if ((el = on("[data-darts-match]"))) { stop(); darts.matchOpen = el.dataset.dartsMatch; if (normaliseView(currentView) !== "picks") { navigateToView("picks"); darts.matchOpen = el.dataset.dartsMatch; } render({ scrollTop: true }); return; }
   if (on("[data-darts-back]")) { stop(); darts.matchOpen = null; darts.draft = null; darts.listScroll = 0; render({ scrollTop: true }); return; }
   if ((el = on("[data-darts-select]"))) { stop(); darts.draft = { matchId: el.dataset.dartsSelect, a: Number(el.dataset.a), b: Number(el.dataset.b) }; render(); return; }
+  if ((el = on("[data-dk-step]"))) {
+    stop();
+    const [matchId, side, delta] = el.dataset.dkStep.split(",");
+    const m = (currentDayView()?.matches || []).find((x) => x.id === matchId);
+    if (!m || m.locked || m.void || darts.busyMatch) return;
+    const from = darts.draft?.matchId === matchId ? darts.draft : currentDayView()?.myPicks?.[matchId];
+    darts.draft = { matchId, ...stepApply(from, side, Number(delta), dartsTarget(m)) };
+    render();
+    return;
+  }
   if ((el = on("[data-darts-lock]"))) { stop(); dartsLockIn(el.dataset.dartsLock); return; }
   if ((el = on("[data-darts-day]"))) {
     stop();

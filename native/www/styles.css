@@ -4426,3 +4426,10 @@ main:has(.dk-picks) > .dk-night { height: 34px; margin-bottom: 2px; }
 /* 1.12.3 · build 76: football My Picks' "See mates' picks ›" — darts' bottom button (.dk-cta), in football green. */
 .cta-d.pk-mates-cta { flex: none; box-sizing: border-box; min-height: 50px; margin-top: 7px; border-bottom-width: 4px; border-radius: 14px; font: inherit; cursor: pointer; }
 .cta-d.pk-mates-cta .cta-d-main { font-size: 1.0625rem; font-weight: 900; }
+
+/* 1.12.3 build 77: Round 2 onwards — football's − / + steppers beside each player's set box. */
+.dk-steps { flex: none; display: flex; align-items: center; gap: 6px; }
+.dk-steps .pd-step { cursor: pointer; font-family: inherit; }
+.dk-steps .pd-step:disabled { opacity: .35; cursor: default; }
+.dk-step-help { margin: 8px 2px 0; font-size: .875rem; font-weight: 800; color: #8A4B12; text-align: center; }
+.dk-step-help.is-valid { color: #16181D; }

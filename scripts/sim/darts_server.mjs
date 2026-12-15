@@ -8,6 +8,7 @@
 //   prov    the evening's first result 2 minutes in (provisional, not yet final)
 //   asc     Sat 20 Dec 2025 10:40 UK — after the cut-off, before the 12:30 lock (App Store shots)
 //   day1    Day 1, an hour before its first session: no result yet (build 70)
+//   aft     Sat 20 Dec 2025 17:30 UK — the afternoon played, the evening still to lock (1.12.3 Mates' picks)
 //
 //   node scripts/sim/darts_server.mjs [admin|set|live|prov] [port] [stats] [tennis] [flags]
 //   flags: 1.12.2 · A2 — last year's trimmed page has no participants list, so the
@@ -35,6 +36,8 @@ const MATES = ["Biggers", "Kav", "Duey", "Hoops", "Sully", "Rich", "Big Jim", "G
 const D20 = DAYS.find((x) => x.date === "2025-12-20");
 const PROV_AT = (() => { const eve = Math.max(...D20.sessions); const ev = D20.matches.filter((m) => m.sessionStart === eve).sort((a, b) => a.end - b.end)[0]; return new Date(ev.end + DRAW_LAG_MS + 2 * MIN).toISOString(); })();
 const FROZEN = { admin: "2025-12-20T09:30:00Z", set: "2025-12-20T09:40:00Z", live: "2025-12-20T19:20:00Z", prov: PROV_AT, asc: "2025-12-20T10:40:00Z",
+  // aft (1.12.3): Sat 20 Dec 2025 17:30 UK — the afternoon locked and played, the evening still to lock at 19:00 (Mates' picks before the lock).
+  aft: "2025-12-20T17:30:00Z",
   // day1 (build 70): Day 1, an hour before its first session — no result anywhere yet.
   day1: new Date(DAYS[0].first - HOUR).toISOString() }[STAGE];
 

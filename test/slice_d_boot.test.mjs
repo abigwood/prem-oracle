@@ -313,6 +313,7 @@ test("D · League: ‹ › browses past rounds, never a future one", async () =>
   const s = await server();
   const d = await bootDevice(s, { storage: DEVICE });
   await d.tap('.bottom-nav button[data-view="league"]');
+  await d.tap('[data-board="week"]');   // 1.12.3 · 1: League opens on Season
   assert.equal(d.doc.querySelector('[data-league-round="next"]').disabled, true, "nothing after this round");
   assert.match(d.doc.querySelector(".round-nav-label").textContent, /^Matchweek 23 · this week$/);
   await d.tap('[data-league-round="prev"]');
@@ -451,6 +452,7 @@ test("1.11 · as it stands: the strip's gold place while the round plays; Week c
   const done22 = await bootDevice(await server(), { storage: DEVICE });
   await done22.tap('.bottom-nav button[data-view="league"]');
   await done22.settle();
+  await done22.tap('[data-board="week"]');   // 1.12.3 · 1: League opens on Season
   await done22.tap('[data-league-round="prev"]');
   assert.equal(done22.doc.querySelector(".board-body [data-round-complete]").getAttribute("aria-label"), "Matchweek 22 podium");
   await done22.tap(".board-body [data-round-complete]");

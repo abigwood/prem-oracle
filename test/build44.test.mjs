@@ -157,7 +157,6 @@ test("build 44 · 26: Mates' picks keeps the server's answer only after kick-off
   assert.match(sourceOf("revealCached"), /`\$\{uid\(\)\}\|\$\{Number\(t\)\}`/);
   // Prefetch only for a kick-off already played; the button itself only exists then.
   assert.match(sourceOf("prefetchReveal"), /if \(!API \|\| !\(Number\(t\) <= Date\.now\(\)\)\) return;/);
-  assert.match(sourceOf("matesPicksButtonD"), /t <= Date\.now\(\)[\s\S]*prefetchReveal\(t\)/);
 });
 
 async function revealDevice() {
@@ -167,37 +166,28 @@ async function revealDevice() {
   return { s, d };
 }
 
-test("build 44 · 26: the League tab prefetches Mates' picks; a FIRST tap paints from it — even with the network gone", async () => {
+test("1.12.3 · 2: League's 'See mates' picks ›' opens Mates' picks for the week (on My Picks), not one kick-off's reveal; a second open paints even offline", async () => {
   const { d } = await revealDevice();
-  assert.ok(d.doc.querySelector("[data-see-mates]"), "the round has kicked off: the button is there");
-  assert.ok(d.requests.some((r) => r.startsWith("/reveal-slot")), "prefetched before any tap");
-  // Never opened before, and no network now: only the prefetched answer can paint it.
-  d.setOnline(false);
-  await d.tap("[data-see-mates]");
-  assert.equal(d.doc.querySelector("[data-pick-skeleton]"), null, "no skeleton");
-  assert.ok(d.doc.querySelector(".md-rows li, .md-hub-row"), "content from the prefetch");
-  // Offline: the offline bar says it (one message, not two).
-  assert.equal(d.doc.querySelector(".refresh-failed-d"), null);
-  d.close();
-});
-
-test("build 44 · 26: a failed refresh keeps Mates' picks on screen with 'Couldn't refresh · Retry'; Retry fetches again", async () => {
-  const { d } = await revealDevice();
-  await d.tap("[data-see-mates]");
-  await d.tap("[data-md-close]");
+  await d.settle();
+  const btn = d.doc.querySelector("[data-mates-picks]");
+  assert.ok(btn, "the round has kicked off: the button is there");
+  assert.equal(d.doc.querySelector("[data-see-mates]"), null, "the old reveal door is gone from League");
+  await d.tap("[data-mates-picks]");
+  await d.settle(); await d.settle();
+  assert.equal(d.activeTab(), "picks");
+  assert.equal(d.headerTitle(), "Mates' picks");
+  assert.match(d.doc.querySelector("#tabHead .tab-back").textContent, /‹ My Picks/);
+  assert.ok(d.doc.querySelector(".mates-picks-d .mp-game"), "the week's games");
+  assert.ok(d.doc.querySelector(".mp-game .sheet-d-row.is-you"), "your row, highlighted");
+  assert.equal(d.doc.querySelector(".md-more, .md-more-note"), null, "never '+N more'");
+  await d.tap("[data-mates-picks-close]");
+  assert.equal(d.headerTitle(), "My Picks");
+  // Again, offline: the round already read paints it.
   await d.tap('.bottom-nav [data-view="league"]');
-  // The server answers with an error this time (not offline): the kept view stays, with the line.
-  d.run(`window.__realFetch = window.fetch; window.fetch = (u, i) => String(u).includes("/reveal-slot") ? Promise.resolve(new Response("{}", { status: 503 })) : window.__realFetch(u, i);`);
-  await d.tap("[data-see-mates]");
-  assert.ok(d.doc.querySelector(".md-rows li, .md-hub-row"), "the kept view stays");
-  const line = d.doc.querySelector(".refresh-failed-d");
-  assert.ok(line, "the failure line");
-  assert.equal(line.textContent.replace(/\s+/g, " ").trim(), "Couldn't refresh · Retry");
-  d.run("window.fetch = window.__realFetch;");
-  const before = d.requests.length;
-  await d.tap("[data-reveal-retry]");
-  assert.ok(d.requests.slice(before).some((r) => r.startsWith("/reveal-slot")));
-  assert.equal(d.doc.querySelector(".refresh-failed-d"), null, "gone once it refreshed");
+  d.setOnline(false);
+  await d.tap("[data-mates-picks]");
+  await d.settle();
+  assert.ok(d.doc.querySelector(".mates-picks-d .mp-game"), "painted from the kept round");
   d.close();
 });
 

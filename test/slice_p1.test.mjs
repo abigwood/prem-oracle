@@ -155,6 +155,7 @@ const ROUND_TAP = tapOf({ aps: { alert: { title: "Matchweek 22 complete", body: 
 async function openWeekComplete(d) {
   await d.tap('.bottom-nav button[data-view="league"]');
   await d.settle(); await sleep(20); await d.settle();
+  await d.tap('[data-board="week"]');   // 1.12.3 · 1: League opens on Season
   if (!d.doc.querySelector("[data-round-complete]")) { await d.tap('[data-league-round="prev"]'); await d.settle(); }
   await d.tap("[data-round-complete]");
   await d.settle(); await sleep(1000); await d.settle();

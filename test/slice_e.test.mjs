@@ -383,6 +383,7 @@ test("E · Week complete from a BACKGROUNDED app, and from League's podium link 
   // A week still to play has none.
   await d.tap('[data-league-round="next"]');
   assert.equal(d.doc.querySelector(".board-body [data-round-complete]"), null, "a week still to play has a podium link");
+  await d.tap('[data-board="week"]');   // 1.12.3 · 1: League opens on Season
   await d.tap('[data-league-round="prev"]');
   await d.tap(".board-body [data-round-complete]");
   assert.equal(JSON.stringify(podium(d)), viaAlert);
@@ -436,8 +437,7 @@ test("E · Share the podium: the podium card through the iOS share sheet", async
   await d.tap("[data-share-podium]");
   await d.settle();
   assert.equal(shared.length, 1);
-  assert.equal(shared[0].title, "Sports Media Prem · Matchweek 22 podium");
-  assert.match(shared[0].text, /Join league AAAAAA/);
+  assert.deepEqual(Object.keys(shared[0]), ["files"], "1.12.3: the picture only — no title, text or url");
   assert.deepEqual([...shared[0].files], ["file:///cache/prem-oracle-podium-AAAAAA-22.png"]);
   d.close();
 });
@@ -485,6 +485,7 @@ test("E · the League week table before the first full time: members with '–' 
   const s = await server({ picks: () => null });
   const d = await bootDevice(s, { storage: DEVICE });
   await d.tap('.bottom-nav button[data-view="league"]');
+  await d.tap('[data-board="week"]');   // 1.12.3 · 1: League opens on Season
   await d.settle();
   const rows = [...d.doc.querySelectorAll(".tr-list .tr-d")].map((r) => [r.querySelector(".tr-pos").textContent, r.querySelector(".tr-pts").textContent]);
   assert.equal(rows.length, 5);

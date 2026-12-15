@@ -4393,3 +4393,32 @@ main:has(.dk-picks) > .dk-night { height: 34px; margin-bottom: 2px; }
 .dk-whos-list .live-card-head .link-d { color: #C41E17; }
 .dk-live-foot { border-color: #E6E0D6; }
 .dk-whos-list .cta-d.dk-cta-small { background: #E2231A; color: #fff; border-bottom-color: #A3140F; }
+
+/* --- 1.12.3 · 2: Mates' picks (football and darts), on My Picks ------------------ */
+.mates-picks-d { display: flex; flex-direction: column; gap: 10px; padding-bottom: 16px; }
+.mp-top, .dk-mp-top { margin: 2px 0 0; color: #5E6676; font-size: .75rem; font-weight: 800; letter-spacing: .02em; }
+.mp-game { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; background: #fff; border: 1px solid #DDE1E8; border-radius: 16px; }
+.mp-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mp-score { color: #3D0A3D; font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+.mp-when { margin-left: auto; color: #5E6676; font-size: .6875rem; font-weight: 800; white-space: nowrap; }
+.mp-hidden, .dk-mp-hidden { margin: 0; color: #5E6676; font-size: .8125rem; font-weight: 700; }
+.mp-list { flex: none; max-height: 360px; }
+.mp-game.is-hidden { background: #F7F8FA; }
+.dk-mates-picks { gap: 10px; }
+.dk-mp { display: flex; flex-direction: column; gap: 6px; }
+.dk-mp-head { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dk-mp-when { color: #6B6760; font-size: .6875rem; font-weight: 800; }
+.dk-mp-players { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: .875rem; font-weight: 800; }
+.dk-mp-p { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dk-mp-p.is-2 { text-align: right; }
+.dk-mp-score { flex: none; color: #C41E17; font-variant-numeric: tabular-nums; }
+.dk-mp.is-hidden { background: #F7F5F0; }
+.dk-mp-list { max-height: 360px; overflow-y: auto; }
+.dk-rrow.is-you { margin: 0 -12px; padding: 0 12px; background: #FDF0EF; box-shadow: inset 3px 0 0 #E2231A; color: #A3140F; }
+.dk-rrow > span:nth-child(2) { flex: none; min-width: 3.5rem; text-align: center; font-variant-numeric: tabular-nums; }
+.dk-rrow > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* --- 1.12.3 · 3: every mate's pick, scrolling inside its card -------------------- */
+.md-rows.md-scroll { max-height: 420px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+/* 1.12.3: at 320pt a long summary ("🎯 11 exact · 11 of 13 got the result") leaves no room for the tag — the tag goes, the words stay. */
+@media (max-width: 359px) { .sheet-d-sumrow > .sheet-d-tag { display: none; } }

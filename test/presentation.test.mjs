@@ -42,7 +42,7 @@ const NAMES = ["roundTableHtml", "seasonTableHtml", "weeklyMovementBadge", "move
   "drawCardRowRule", "weeklyCardGeometry", "drawCardHonours", "drawCardFooter",
   "drawFitted", "fitText", "ellipsise", "roundedRect", "cardCanvas", "cardRowMetrics", "cardFont",
   "cardDate", "sentenceCase", "seasonCardModel",
-  "weeklyCardModel", "weeklyCardCaption", "weeklyShareStatus", "weeklyTerminalCount",
+  "weeklyCardModel", "weeklyShareStatus", "weeklyTerminalCount",
   "shareSurface", "shareRound", "sharePeriod", "normaliseView", "LEGACY_VIEWS",
   "cardPageRows", "cardPageLabel", "cardTableTop", "CARD_MIN_NAME", "weeklySharePublished", "shareCardState", "seasonShareFreshness", "shareIconButton",
   "podiumCounts", "weeklyRanks", "sharedRankByUid", "winnerNames", "weekLeaders", "noteWeeklyFinalMismatch",

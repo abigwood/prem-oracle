@@ -45,8 +45,7 @@ test("48 · 1: during the round, 'YOUR WEEK +N pts' shares the week as it stands
   await d.tap(".yw-strip button.yw-me");
   await d.settle();
   assert.equal(shared.length, 1, "nothing was shared");
-  assert.match(shared[0].title, /^Sports Media Prem · Taff's .+ so far$/);
-  assert.match(shared[0].text, /think you can beat that\? Join league AAAAAA: https:\/\/abigwood\.github\.io\/prem-oracle\/\?league=AAAAAA$/);
+  assert.deepEqual(Object.keys(shared[0]), ["files"], "1.12.3: the picture only — no title, text or url");
   assert.match([...shared[0].files][0], /^file:\/\/\/cache\/prem-oracle-week-AAAAAA-.+\.png$/);
   // The card: AS IT STANDS, the finished game in full, the one to play without a pick.
   assert.ok(drawn.includes("Taff's week · 2 games · as it stands"), drawn.join(" | "));
@@ -75,6 +74,7 @@ test("48 · 2: Week complete — 'Share my week ›' directly under YOU FINISHED
   const d = await bootDevice(s, { storage: DEVICE });
   await d.tap('.bottom-nav button[data-view="league"]');
   await d.settle();
+  await d.tap('[data-board="week"]');   // 1.12.3 · 1: League opens on Season
   for (let i = 0; i < 3 && !d.doc.querySelector(".board-body [data-round-complete]"); i++) await d.tap('[data-league-round="prev"]');
   await d.tap(".board-body [data-round-complete]");
   await d.settle();
@@ -92,8 +92,7 @@ test("48 · 2: Week complete — 'Share my week ›' directly under YOU FINISHED
   await d.tap(".podium-myweek");
   await d.settle();
   assert.equal(shared.length, 1);
-  assert.match(shared[0].title, /^Sports Media Prem · Taff's .+[^r]$/);
-  assert.doesNotMatch(shared[0].title, /so far$/);
+  assert.deepEqual(Object.keys(shared[0]), ["files"], "1.12.3: the picture only");
   assert.ok(drawn.includes("Taff's week · 2 games · full time"), drawn.join(" | "));
   assert.ok(drawn.includes("MY WEEK"));
   assert.ok(drawn.includes("you 1-1"), "a finished game shows the pick");

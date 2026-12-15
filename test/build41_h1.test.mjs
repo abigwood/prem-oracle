@@ -322,10 +322,9 @@ test("build 41 · 15: 'Share this result' (green, one line, 40px) shares that ga
   await d.tap(`[data-sheet-share="${f.id}"]`);
   await d.settle();
   assert.equal(shared.length, 1);
-  assert.equal(shared[0].title, `Sports Media Prem · ${f.player1} v ${f.player2}`);
+  assert.deepEqual(Object.keys(shared[0]), ["files"], "1.12.3: the picture only — no title, text or url");
   assert.deepEqual([...shared[0].files], [`file:///cache/prem-oracle-result-${f.id}.png`]);
   // Build 46 · 30: the same words as the sheet's share always used.
-  assert.match(shared[0].text, /^[A-Z]{3} \d-\d [A-Z]{3} · \d+ of \d+ got it\.( Next one's [A-Z]{3} v [A-Z]{3} (at|on \w{3} at) \d\d:\d\d 👀)? https:\/\/abigwood\.github\.io\/prem-oracle\/\?league=AAAAAA$/);
   // An unplayed game has no door to a sheet, and the share refuses it.
   const open = s.md23[1];
   assert.equal(card(d, open).querySelector("[data-results-game], [data-share-result]"), null);

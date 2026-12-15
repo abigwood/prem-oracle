@@ -40,7 +40,7 @@ function sandbox({ storage = {}, view = "home", name = "Adam", codes = [], api =
     api: async (path, body) => { calls.push([body ? "POST" : "GET", path, body]); return api(path, body); },
   };
   vm.createContext(ctx);
-  vm.runInContext(`${FOOTBALL}\n${SRC}\n;globalThis.__d = { darts, currentSport, setSport, sportOnLaunch, dartsOwns, sportHomeView, homeHeaderHtml, dartsTabHeaderHtml, dartsView, setChips, dartsRulesView, dartsPickerView, dartsLinkFromUrl, pickTonight, dartsPicksView, dartsLeagueView, dartsMatchView, currentDayView, dartsLockIn, dartsSyncDialog, dartsSheetBody, tennisSoonCard, tennisStartsText, dartsSessionLive, dartsInviteLink, dartsShareText, dartsWhosInView, dartsWhosInModel, dartsLiveTables, dartsDeleteLeague, dartsNotificationRoute, openDartsNotification, dartsRefresh, sportHomeView, dartsFlag, playerTextD, dayStrip, dayCardState, onNowId, dartsPlaceStrips, dartsWhosListView, dartsStatusModel };`, ctx);
+  vm.runInContext(`${FOOTBALL}\n${SRC}\n;globalThis.__d = { darts, currentSport, setSport, sportOnLaunch, dartsOwns, sportHomeView, homeHeaderHtml, dartsTabHeaderHtml, dartsView, setChips, dartsRulesView, dartsPickerView, dartsLinkFromUrl, pickTonight, dartsPicksView, dartsLeagueView, dartsMatchView, currentDayView, dartsLockIn, dartsSyncDialog, dartsSheetBody, tennisSoonCard, tennisStartsText, dartsSessionLive, dartsInviteLink, dartsWhosInView, dartsWhosInModel, dartsLiveTables, dartsDeleteLeague, dartsNotificationRoute, openDartsNotification, dartsRefresh, sportHomeView, dartsFlag, playerTextD, dayStrip, dayCardState, onNowId, dartsPlaceStrips, dartsWhosListView, dartsStatusModel };`, ctx);
   return { d: ctx.__d, ctx, store, calls, dom };
 }
 
@@ -711,7 +711,7 @@ test("1.12.1 · build 69 · B — darts' League status bar, every state: picks o
   const lockedA = day().sessions.map((x, i) => (i === 0 ? { ...x, locked: true } : x));
   const matches = day().matches.map((m, i) => (i === 0 ? { ...m, locked: true } : m));
   h = html(day({ sessions: lockedA, matches, myPicks: all, canSwap: true }), admin);
-  assert.match(h, /class="lsb is-darts lsb-mates" data-darts-live="2"><span class="lsb-main">See mates' picks ›<\/span><span class="lsb-sub">Day 2 · as it stands<\/span>/);
+  assert.match(h, /class="lsb is-darts lsb-mates" data-darts-mates="2"><span class="lsb-main">See mates' picks ›<\/span><span class="lsb-sub">Day 2 · as it stands<\/span>/);
   assert.doesNotMatch(h, /lsb-edit/);
   // …but a pick still owed on the open session outranks it.
   h = html(day({ sessions: lockedA, matches, myPicks: { "worlds-2027-005": { a: 3, b: 0 } } }), admin);
@@ -796,7 +796,8 @@ test("24 · darts links and previews: /prem-oracle/darts/?join=CODE everywhere, 
   assert.doesNotMatch(og, /goal diff|\+1|result</);
   // The text share: "Darts Oracle · <league> · Day N", the table, the darts link.
   seededLeague(d);
-  assert.match(d.dartsShareText("DDDDDD", "Day 2", [{ placeLabel: "1", nick: "Adam", points: 7 }], "points"), /^Darts Oracle · Oche Club · Day 2\n1 Adam 7\nhttps:\/\/abigwood\.github\.io\/prem-oracle\/darts\/\?join=DDDDDD$/);
+  // 1.12.3 (Adam): no share text at all — the card carries "Join league CODE · link".
+  assert.equal(typeof d.dartsShareText, "undefined");
 });
 
 function seededLeague(d) {
@@ -1049,7 +1050,7 @@ test("A3 · YOUR DAY shows points so far and your place ▲; the header pill say
   assert.match(html, /<span class="dk-night-lb">YOUR DAY 2<\/span><span>2 pts so far<\/span><span class="dk-grow"><\/span><span class="dk-night-day is-down">2nd ▼<\/span>/);
   assert.match(d.dartsTabHeaderHtml("picks"), /<span class="dk-pill">2 PTS<\/span>/);
   assert.match(html, /<span class="dk-strip-main">Picks locked · Day 2 under way<\/span><span>1 of 2 played<\/span>/);
-  assert.match(html, /<button type="button" class="dk-cta" data-view="league">See mates' picks ›<\/button>/);
+  assert.match(html, /<button type="button" class="dk-cta" data-darts-mates="2">See mates' picks ›<\/button>/);
   assert.doesNotMatch(html, /Pick \d+ more/);
 });
 
@@ -1101,6 +1102,9 @@ test("B1 · Home's Darts card says what's next there, from the League status bar
 test("build 73 · League: the top pill is 'Day'; one day alone has no dots, two or more do", () => {
   const { d } = sandbox({ view: "league" });
   seeded(d);
+  // 1.12.3 · 1: League opens on Tournament; Day is one tap away.
+  assert.match(d.dartsLeagueView(), /data-darts-tab="tournament" aria-pressed="true">Tournament<\/button>/);
+  d.darts.tableTab = "tonight";
   const html = d.dartsLeagueView();
   assert.match(html, /data-darts-tab="tonight" aria-pressed="true">Day<\/button>/);
   assert.doesNotMatch(html, /data-darts-tab="tonight"[^>]*>Day \d/);
@@ -1186,5 +1190,5 @@ test("build 74 · darts 'Who's in · every match' is football's live screen: her
   h = list(day({ sessions: allLocked, locked: true, matches: day().matches.map((m) => ({ ...m, locked: true })) }), admin);
   assert.match(h, /<div class="admin-live-big">All picks revealed<\/div><div class="admin-live-sub">Every match locked<\/div>/);
   assert.doesNotMatch(h, /Hidden until/);
-  assert.match(h, /data-darts-live="2"><span class="cta-d-main">See picks ›/);
+  assert.match(h, /data-darts-mates="2"><span class="cta-d-main">See picks ›/);
 });

@@ -353,7 +353,7 @@ test("display only: scoring, settlement, the table and the exports never see it"
   const count = (src) => src.split("pick-pill").length - 1;
   // v1.10 E: …and the one points badge they all wear (pointsBadge). (1.11:
   // the Results game cards, resultGameD, went with the Results tab.)
-  assert.equal(count(APP), ["pickRowOutcome", "pointsPill", "dayTableRow", "matchdayRow", "pointsBadge"].reduce((n, fn) => n + count(sourceOf(fn)), 0));
+  assert.equal(count(APP), ["pickRowOutcome", "pointsPill", "dayTableRow", "matchdayRow", "pointsBadge", "matesPicksGameD"].reduce((n, fn) => n + count(sourceOf(fn)), 0));
   for (const fn of ["drawWeeklyPage", "weeklyCardModel", "drawRevealCard", "shareScorecardNow", "roundTableHtml", "seasonTableHtml"]) {
     assert.doesNotMatch(sourceOf(fn), /pick-pill/, fn);
   }

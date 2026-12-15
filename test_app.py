@@ -538,7 +538,6 @@ class MatchweekTerminologyTests(unittest.TestCase):
             'countPhrase(rounds, "Matchweeks")',
             'class="tour-badge">Matchweek ',
             "Matchweek ${escapeHTML(period)} is open",
-            "🏆 ${competition} ${week}",
             'title="${escapeHTML(label)}">Weekly \u25be',   # the week is the tooltip; the segment says what it is
             "Share Matchweek ",
             "Loading this week",
@@ -782,11 +781,11 @@ class CompetitionAppTests(unittest.TestCase):
 
     def test_competition_identity_is_visible_in_header_and_shares(self):
         self.assertIn("function leagueCompetitionNames(state)", self.app)
-        self.assertIn("🏆 ${competition} ${week}", self.app)
-        # A mixed league has no matchweek number, so it shares its window instead.
+        # 1.12.3 (Adam): shares are the picture only — no caption. The card itself
+        # names the competition, and a mixed league still names its window.
+        self.assertNotIn("function weeklyCardCaption(", self.app)
+        self.assertNotIn("function leagueTableShareText(", self.app)
         self.assertIn("periodLabel(round.period)", self.app)
-        # A mixed league names both competitions, not just the first.
-        self.assertIn("Prem Oracle ${leagueCompetitionNames(state)} table", self.app)
 
     def test_matchweek_share_leads_with_the_champion_not_a_rostrum(self):
         # The shared matchweek still knows the same three names, in the same
@@ -2282,7 +2281,7 @@ class LeagueSwitchAndShareTests(unittest.TestCase):
         # Build 19 had to wait on toBlob before it could share, which on iOS
         # ends the tap and loses the sheet. Nothing on this path awaits.
         for name in ("function shareCardNow(surface = shareSurface())", "function cardPng(canvas, filename)",
-                     "function shareCardFile(pages, { title, text })"):
+                     "function shareCardFile(pages)"):
             fn = self.app[self.app.index(name):]
             fn = fn[:fn.index("\n}")]
             self.assertNotIn("await", fn, name)
@@ -2293,11 +2292,13 @@ class LeagueSwitchAndShareTests(unittest.TestCase):
         self.assertNotIn(".toBlob(", self.app, "toBlob is asynchronous and would end the tap")
         # The one thing that must wait is the native write, and it waits after
         # the tap on its own promise rather than in front of the share.
-        native = self.app[self.app.index("async function shareCardNatively(pages, { title, text })"):]
+        native = self.app[self.app.index("async function shareCardNatively(pages)"):]
         native = native[:native.index("\n}")]
         self.assertIn('directory: "CACHE"', native)
         # Every page in one sheet: a paged table is one action, not three.
         self.assertIn("files: uris", native)
+        # 1.12.3 (Adam): and nothing else — no title, text or url beside the picture.
+        self.assertIn("await Share.share({ files: uris });", native)
         self.assertIn("uris.push(uri);", native)
 
     def test_the_weekly_card_is_available_from_publication(self):

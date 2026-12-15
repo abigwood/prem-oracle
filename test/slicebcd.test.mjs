@@ -525,7 +525,7 @@ const CARD_NAMES = ["CARD_W_PX", "CARD_H_PX", "CARD_W", "CARD_HEAD_H", "CARD_HER
   "seasonMovement", "movementMark", "cardMovementText", "cardMovementWidth", "drawCardMovement",
   "slateIdsOf", "weeklyMovement", "settlementWindows", "windowPointsByUid",
   "weeklyFinalMismatchLines", "noteWeeklyFinalMismatch", "seasonShareFreshness", "weeklySharePublished", "shareCardState",
-  "weeklyCardCaption", "podiumCounts", "weeklyRanks", "sharedRankByUid", "winnerNames", "weekLeaders", "cardHasMovement",
+  "podiumCounts", "weeklyRanks", "sharedRankByUid", "winnerNames", "weekLeaders", "cardHasMovement",
   "finalScore", "isVoidFixture", "isPostponed", "VOID_STATUSES",
   "CARD", "CARD_PAD", "cardFont", "cardDate", "sentenceCase",
   "CARD_TYPE_FLOOR", "CARD_SECOND_FLOOR", "CARD_MIN_ROW", "cardHonoursParts", "CARD_HONOURS_SEP", "cardHonoursWidth", "cardHonoursSize", "drawCardCellSplit", "CARD_MOVE_GAP", "CARD_MOVE_COLOUR", "CARD_SEASON_MAX_ROWS", "CARD_ROW_TWO_LINE", "CARD_TABLE_LEAD", 
@@ -695,30 +695,13 @@ test("C-B · a mid-week tie for the lead names both leaders, never broken by alp
   assert.equal(model.heroEyebrow, "AS IT STANDS");
   assert.equal(model.heroName, "Bex & Adam");
   assert.equal(model.heroLine, "Leading Matchweek 3 · 5 pts");
-  assert.match(s.weeklyCardCaption({ code: "AAA", name: "Sunday Six" }, round), /Bex & Adam leading on 5/);
 });
 
-test("C-B · the caption says nothing-settled ONLY at 0 of M", () => {
-  const s = cardBox();
-  const league = { code: "AAA", name: "Sunday Six" };
-  const none = s.weeklyCardCaption(league, wround(3, slots(0)));
-  assert.match(none, /nothing settled yet/);
-  assert.ok(!/leading/i.test(none), "a not-started caption named a leader");
-
-  const some = s.weeklyCardCaption(league, wround(3, slots(2)));
-  assert.ok(!/nothing settled yet/.test(some), "a part-settled week claimed nothing was settled");
-  assert.match(some, /after 2 of 6 fixtures/);
-  assert.ok(!/settled/.test(some.replace("nothing settled yet", "")), "a void was described as settled");
-  assert.match(some, /Player 1 leading on/);
-
-  const done = s.weeklyCardCaption(league, wround(3, slots(6), true));
-  assert.match(done, /won by/);
-  assert.ok(!/nothing settled yet/.test(done));
-});
-
-test("C-B · the share TITLE is state-neutral before settlement", () => {
-  const title = sourceOf("shareCardNow");
-  assert.match(title, /weeklyShareStatus\(roundState\)\.final \? "matchweek result" : "matchweek standings"/);
+test("C-B · 1.12.3: the weekly / season card goes as the picture only — no caption, no title", () => {
+  const src = sourceOf("shareCardNow");
+  assert.doesNotMatch(src, /const (title|text) =/);
+  assert.match(src, /shareCardFile\(\[png\]\)/);
+  assert.match(src, /sharePagesSequentially\(plan, \{ nameFor, rows, startedAt: t0, at \}\)/);
 });
 
 // --- C · postponed is not terminal ------------------------------------------

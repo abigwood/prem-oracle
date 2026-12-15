@@ -4422,3 +4422,7 @@ main:has(.dk-picks) > .dk-night { height: 34px; margin-bottom: 2px; }
 .md-rows.md-scroll { max-height: 420px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 /* 1.12.3: at 320pt a long summary ("🎯 11 exact · 11 of 13 got the result") leaves no room for the tag — the tag goes, the words stay. */
 @media (max-width: 359px) { .sheet-d-sumrow > .sheet-d-tag { display: none; } }
+
+/* 1.12.3 · build 76: football My Picks' "See mates' picks ›" — darts' bottom button (.dk-cta), in football green. */
+.cta-d.pk-mates-cta { flex: none; box-sizing: border-box; min-height: 50px; margin-top: 7px; border-bottom-width: 4px; border-radius: 14px; font: inherit; cursor: pointer; }
+.cta-d.pk-mates-cta .cta-d-main { font-size: 1.0625rem; font-weight: 900; }

@@ -1,5 +1,5 @@
-const CACHE = "prem-oracle-v1-20261215a";
-const ASSETS = ["./", "index.html", "reset-cache.html", "styles.css?v=20261215a", "darts.js?v=20261215a", "app.js?v=20261215a", "vendor/capacitor/capacitor.js", "vendor/capacitor/push-notifications.js", "vendor/capacitor/app.js", "vendor/capacitor/share.js", "vendor/capacitor/filesystem.js", "vendor/capacitor/in-app-review.js", "data/fixtures.json", "icon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "manifest.webmanifest"];
+const CACHE = "prem-oracle-v1-20261215b";
+const ASSETS = ["./", "index.html", "reset-cache.html", "styles.css?v=20261215b", "darts.js?v=20261215b", "app.js?v=20261215b", "vendor/capacitor/capacitor.js", "vendor/capacitor/push-notifications.js", "vendor/capacitor/app.js", "vendor/capacitor/share.js", "vendor/capacitor/filesystem.js", "vendor/capacitor/in-app-review.js", "data/fixtures.json", "icon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "manifest.webmanifest"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => Promise.allSettled(ASSETS.map(asset => cache.add(new Request(asset, { cache: "reload" }))))));

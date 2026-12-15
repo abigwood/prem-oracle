@@ -40,7 +40,7 @@ function sandbox({ storage = {}, view = "home", name = "Adam", codes = [], api =
     api: async (path, body) => { calls.push([body ? "POST" : "GET", path, body]); return api(path, body); },
   };
   vm.createContext(ctx);
-  vm.runInContext(`${FOOTBALL}\n${SRC}\n;globalThis.__d = { darts, currentSport, setSport, sportOnLaunch, dartsOwns, sportHomeView, homeHeaderHtml, dartsTabHeaderHtml, dartsView, setChips, dartsRulesView, dartsPickerView, dartsLinkFromUrl, pickTonight, dartsPicksView, dartsLeagueView, dartsMatchView, currentDayView, dartsLockIn, dartsSyncDialog, dartsSheetBody, tennisSoonCard, tennisStartsText, dartsSessionLive, dartsInviteLink, dartsWhosInView, dartsWhosInModel, dartsLiveTables, dartsDeleteLeague, dartsNotificationRoute, openDartsNotification, dartsRefresh, sportHomeView, dartsFlag, playerTextD, dayStrip, dayCardState, onNowId, dartsPlaceStrips, dartsWhosListView, dartsStatusModel };`, ctx);
+  vm.runInContext(`${FOOTBALL}\n${SRC}\n;globalThis.__d = { darts, currentSport, setSport, sportOnLaunch, dartsOwns, sportHomeView, homeHeaderHtml, dartsTabHeaderHtml, dartsView, setChips, dartsRulesView, dartsPickerView, dartsLinkFromUrl, pickTonight, dartsPicksView, dartsLeagueView, dartsMatchView, currentDayView, dartsLockIn, dartsSyncDialog, dartsSheetBody, tennisSoonCard, tennisStartsText, dartsSessionLive, dartsInviteLink, dartsWhosInView, dartsWhosInModel, dartsLiveTables, dartsDeleteLeague, dartsNotificationRoute, openDartsNotification, dartsRefresh, sportHomeView, dartsFlag, playerTextD, dayStrip, dayCardState, onNowId, dartsPlaceStrips, dartsWhosListView, dartsStatusModel, dartsTarget, dartsUsesSteppers, stepCaps, stepValid, stepApply, stepHelp };`, ctx);
   return { d: ctx.__d, ctx, store, calls, dom };
 }
 
@@ -1191,4 +1191,151 @@ test("build 74 · darts 'Who's in · every match' is football's live screen: her
   assert.match(h, /<div class="admin-live-big">All picks revealed<\/div><div class="admin-live-sub">Every match locked<\/div>/);
   assert.doesNotMatch(h, /Hidden until/);
   assert.match(h, /data-darts-mates="2"><span class="cta-d-main">See picks ›/);
+});
+
+// --- 1.12.3 build 77: Round 2 onwards picks with football's − / + steppers -------------
+
+const r2 = (over = {}) => ({ id: "worlds-2027-070", no: 70, round: 2, needSets: 3, bestOf: 5, session: "2026-12-12-E", sessionName: "Evening", sessionStart: "19:00", order: 2, tournamentDay: "2026-12-12", status: "scheduled", p1: { name: "Luke Littler", seed: 1 }, p2: { name: "Gian van Veen", seed: 9 }, locked: false, void: false, ...over });
+function seededR2(d, m, myPicks = {}) {
+  const dv = day();
+  dv.matches = [...dv.matches, m];
+  dv.myPicks = { ...dv.myPicks, ...myPicks };
+  dv.mates[m.id] = { count: 0 };
+  seeded(d, dv);
+  d.darts.matchOpen = m.id;
+}
+
+test("build 77 · the cap: a player on the target holds the other at target−1; nobody goes below 0 or above the target", () => {
+  const { d } = sandbox();
+  const plain = (x) => JSON.parse(JSON.stringify(x));
+  assert.deepEqual(plain(d.stepCaps(0, 0, 3)), { a: 3, b: 3 });
+  assert.deepEqual(plain(d.stepCaps(3, 1, 3)), { a: 3, b: 2 });
+  assert.deepEqual(plain(d.stepCaps(2, 4, 4)), { a: 3, b: 4 });
+  assert.deepEqual(plain(d.stepCaps(7, 6, 7)), { a: 7, b: 6 });
+  // − at 0 stays 0; + at the cap stays put; + up to the target, then the other stops one short.
+  assert.deepEqual(plain(d.stepApply(null, "a", -1, 3)), { a: 0, b: 0 });
+  assert.deepEqual(plain(d.stepApply({ a: 3, b: 0 }, "a", 1, 3)), { a: 3, b: 0 });
+  assert.deepEqual(plain(d.stepApply({ a: 2, b: 0 }, "a", 1, 3)), { a: 3, b: 0 });
+  assert.deepEqual(plain(d.stepApply({ a: 3, b: 2 }, "b", 1, 3)), { a: 3, b: 2 }, "the other player caps at N−1");
+  assert.deepEqual(plain(d.stepApply({ a: 3, b: 2 }, "a", -1, 3)), { a: 2, b: 2 });
+  assert.deepEqual(plain(d.stepApply({ a: 2, b: 2 }, "b", 1, 3)), { a: 2, b: 3 }, "then the other can win it");
+  assert.deepEqual(plain(d.stepApply({ a: 7, b: 5 }, "b", 1, 7)), { a: 7, b: 6 });
+  assert.deepEqual(plain(d.stepApply({ a: 7, b: 6 }, "b", 1, 7)), { a: 7, b: 6 });
+});
+
+test("build 77 · valid only when exactly one player reaches the target", () => {
+  const { d } = sandbox();
+  for (const [a, b] of [[3, 0], [3, 2], [0, 3], [2, 3]]) assert.equal(d.stepValid(a, b, 3), true, `${a}–${b}`);
+  for (const [a, b] of [[0, 0], [2, 2], [2, 1], [3, 3], [4, 0], [-1, 3], [1.5, 3]]) assert.equal(d.stepValid(a, b, 3), false, `${a}–${b}`);
+  assert.equal(d.stepValid(7, 6, 7), true);
+  assert.equal(d.stepValid(6, 6, 7), false);
+  const m = { p1: { name: "Luke Littler" }, p2: { name: "Gian van Veen" } };
+  assert.equal(d.stepHelp(m, 0, 0, 3), "One player needs 3 sets to win");
+  assert.equal(d.stepHelp(m, 2, 2, 4), "One player needs 4 sets to win");
+  assert.equal(d.stepHelp(m, 3, 1, 3), "Your pick: Luke Littler 3–1");
+  assert.equal(d.stepHelp(m, 6, 7, 7), "Your pick: Gian van Veen 7–6");
+});
+
+test("build 77 · the target: the match's own needSets, else the round's (R1–R2 3, R3–R4 4, QF 5, SF 6, Final 7); only Round 1 keeps the grid", () => {
+  const { d } = sandbox();
+  assert.equal(d.dartsTarget({ round: 7, needSets: 7 }), 7);
+  assert.equal(d.dartsTarget({ round: 3, needSets: 5 }), 5, "the feed's format wins");
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7].map((round) => d.dartsTarget({ round })), [3, 3, 4, 4, 5, 6, 7]);
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7].map((round) => d.dartsUsesSteppers({ round })), [false, true, true, true, true, true, true]);
+  assert.equal(d.dartsUsesSteppers({}), false, "no round: the grid, as before");
+});
+
+test("build 77 · Round 1 is unchanged: six chips, no steppers", () => {
+  const { d } = sandbox({ view: "picks" });
+  seeded(d);
+  d.darts.matchOpen = "worlds-2027-009";
+  const html = d.dartsMatchView();
+  assert.equal((html.match(/data-darts-select=/g) || []).length, 6);
+  assert.match(html, /PICK THE SCORE IN SETS/);
+  assert.doesNotMatch(html, /data-dk-step|dk-step-help/);
+});
+
+test("build 77 · Round 2: steppers beside each set box from 0–0, − off at 0, the helper line, and no save until valid", () => {
+  const { d } = sandbox({ view: "picks" });
+  const m = r2();
+  seededR2(d, m);
+  let html = d.dartsMatchView();
+  assert.doesNotMatch(html, /data-darts-select=|PICK THE SCORE IN SETS/);
+  assert.equal((html.match(/data-dk-step=/g) || []).length, 4);
+  assert.match(html, /class="pd-step dk-step" data-dk-step="worlds-2027-070,a,-1"[^>]* disabled>−</);
+  assert.match(html, /data-dk-step="worlds-2027-070,a,1"[^>]*>\+</);
+  assert.doesNotMatch(html, /data-dk-step="worlds-2027-070,a,1"[^>]* disabled/);
+  assert.match(html, /Luke Littler <span class="dk-seed">\[1\]<\/span><\/span><span class="dk-steps"[^>]*>.*?<span class="dk-bx is-big" data-dk-value="a">0<\/span>/);
+  assert.match(html, /Round 2 · First to 3 sets/);
+  assert.match(html, /<p class="dk-step-help" role="status">One player needs 3 sets to win<\/p>/);
+  assert.match(html, /Tap \+ or − to set each score/);
+  assert.match(html, /data-darts-lock="worlds-2027-070" disabled>Lock it in</);
+  d.darts.draft = { matchId: m.id, a: 3, b: 2 };
+  html = d.dartsMatchView();
+  assert.match(html, /<p class="dk-step-help is-valid" role="status">Your pick: Luke Littler 3–2<\/p>/);
+  assert.match(html, /data-darts-lock="worlds-2027-070">Lock it in</);
+  assert.match(html, /data-dk-step="worlds-2027-070,a,1"[^>]* disabled>\+</, "+ off at the target");
+  assert.match(html, /data-dk-step="worlds-2027-070,b,1"[^>]* disabled>\+</, "+ off at N−1 for the other");
+});
+
+test("build 77 · a stepper pick saves in the grid's format ({ a, b } to /darts/pick); an invalid one is never sent", async () => {
+  const { d, calls } = sandbox({ view: "picks", api: async (path) => (path === "/darts/pick" ? { ok: true } : {}) });
+  const m = r2({ round: 3, needSets: 4 });
+  seededR2(d, m);
+  d.darts.draft = { matchId: m.id, a: 2, b: 2 };
+  await d.dartsLockIn(m.id);
+  assert.equal(calls.filter((c) => c[1] === "/darts/pick").length, 0);
+  d.darts.draft = { matchId: m.id, a: 1, b: 4 };
+  await d.dartsLockIn(m.id);
+  const saved = calls.filter((c) => c[1] === "/darts/pick");
+  assert.equal(saved.length, 1);
+  assert.deepEqual(J({ matchId: saved[0][2].matchId, a: saved[0][2].a, b: saved[0][2].b }), { matchId: m.id, a: 1, b: 4 });
+  assert.deepEqual(Object.keys(saved[0][2]).sort(), ["a", "b", "code", "matchId", "uid"]);
+});
+
+test("build 77 · an existing pick prefills the steppers (Update pick); a locked match shows the pick read-only, no steppers", () => {
+  const { d } = sandbox({ view: "picks" });
+  const m = r2({ round: 7, needSets: 7, roundLabel: "F" });
+  seededR2(d, m, { [m.id]: { a: 7, b: 6 } });
+  let html = d.dartsMatchView();
+  assert.match(html, /data-dk-value="a">7<.*data-dk-value="b">6</s);
+  assert.match(html, /Final · First to 7 sets/);
+  assert.match(html, /Your pick: Luke Littler 7–6/);
+  assert.match(html, /data-darts-lock="worlds-2027-070">Update pick</);
+  m.locked = true;
+  html = d.dartsMatchView();
+  assert.doesNotMatch(html, /data-dk-step|dk-step-help/);
+  assert.match(html, /<span class="dk-bx is-big">7<\/span>.*<span class="dk-bx is-big">6<\/span>/s);
+  assert.match(html, /Your pick 7–6/);
+  assert.match(html, /Back to my picks/);
+});
+
+test("build 77 · a stepper tap goes through the darts click handler (never football's data-score-step)", () => {
+  assert.match(SRC, /on\("\[data-dk-step\]"\)/);
+  assert.match(SRC, /darts\.draft = \{ matchId, \.\.\.stepApply\(from, side, Number\(delta\), dartsTarget\(m\)\) \};/);
+  assert.doesNotMatch(SRC, /data-score-step/);
+  assert.match(CSS, /\.dk-steps \.pd-step:disabled \{ opacity: \.35;/);
+});
+
+test("build 77 · taps on the real buttons: + to the target, the other's + stops at N−1, − at 0 does nothing; locked ignores taps", () => {
+  const { d, ctx, dom } = sandbox({ view: "picks" });
+  const m = r2({ round: 3, needSets: 4 });
+  seededR2(d, m);
+  const app = dom.window.document.getElementById("app");
+  ctx.render = () => { app.innerHTML = d.dartsMatchView(); };
+  ctx.render();
+  const tap = (side, delta) => app.querySelector(`[data-dk-step="${m.id},${side},${delta}"]`).dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true, cancelable: true }));
+  const shown = () => [...app.querySelectorAll("[data-dk-value]")].map((el) => Number(el.textContent));
+  tap("a", -1);
+  assert.deepEqual(shown(), [0, 0]);
+  for (let i = 0; i < 6; i++) tap("a", 1);
+  assert.deepEqual(shown(), [4, 0]);
+  for (let i = 0; i < 6; i++) tap("b", 1);
+  assert.deepEqual(shown(), [4, 3]);
+  assert.match(app.querySelector(".dk-step-help").textContent, /^Your pick: Luke Littler 4–3$/);
+  assert.equal(app.querySelector("[data-darts-lock]").disabled, false);
+  tap("a", -1);
+  assert.deepEqual(shown(), [3, 3]);
+  assert.equal(app.querySelector(".dk-step-help").textContent, "One player needs 4 sets to win");
+  assert.equal(app.querySelector("[data-darts-lock]").disabled, true);
 });

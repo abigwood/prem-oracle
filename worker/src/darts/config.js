@@ -16,6 +16,8 @@ export const DARTS_EVENTS = {
       2027: {
         first: "2026-12-11", last: "2027-01-03",
         wikiTitle: "2027 PDC World Darts Championship",
+        // The names-only backup (hu.js), for rows English leaves blank.
+        huTitle: "2027-es PDC-dartsvilágbajnokság",
         matches: 127,
       },
     },

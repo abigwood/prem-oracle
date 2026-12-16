@@ -115,6 +115,23 @@ export function normalise(parsed, e, prevObs = {}, overrides = {}, nowMs = Date.
     if (m.p1 && m.p2) drawBy.set(pairKey(m.round, m.p1, m.p2), m);
     if (m.round === 1) for (const [p, s] of [[m.p1, m.seed1], [m.p2, m.seed2]]) if (p) seeds.set(nameKey(p), s);
   }
+  // A Schedule row that names one player only: that player's own Draw pair (same
+  // round, exactly one pair holding them) names the opponent. Never by position —
+  // Schedule match numbers do not follow the bracket's order — so a row with no
+  // name at all stays blank until the Schedule (or an admin fixture) names it.
+  const pairsOf = new Map();
+  for (const m of draw) {
+    for (const [me, other] of [[m.p1, m.p2], [m.p2, m.p1]]) {
+      if (!me) continue;
+      const k = `${m.round}|${nameKey(me)}`;
+      if (!pairsOf.has(k)) pairsOf.set(k, []);
+      pairsOf.get(k).push(other || null);
+    }
+  }
+  const opponentFromDraw = (round, name) => {
+    const found = name ? pairsOf.get(`${round}|${nameKey(name)}`) : null;
+    return found && found.length === 1 ? found[0] : null;
+  };
   const obs = {};
   const logs = [];
   const bySession = new Map();
@@ -136,7 +153,10 @@ export function normalise(parsed, e, prevObs = {}, overrides = {}, nowMs = Date.
       const country = countries[looseKey(n)];
       return { name: n, key: p?.target && !name ? `w:${p.target}` : `n:${nameKey(n)}`, seed: seed && /^\d+$/.test(seed) ? Number(seed) : null, qualifier: seed === "Q", ...(country ? { country } : {}) };
     };
-    const p1 = player(r.p1, fx.p1), p2 = player(r.p2, fx.p2);
+    let p1 = player(r.p1, fx.p1), p2 = player(r.p2, fx.p2);
+    // Schedule (and an admin fixture) win; the Draw only fills the blank side of a half-named row.
+    if (p1 && !p2) { const o = opponentFromDraw(round, p1.name); if (o) p2 = player(null, o); }
+    else if (p2 && !p1) { const o = opponentFromDraw(round, p2.name); if (o) p1 = player(null, o); }
     // The candidate result: the Schedule's, confirmed by the Draw.
     const dm = p1 && p2 ? drawBy.get(pairKey(round, p1.name, p2.name)) : null;
     const flip = dm && nameKey(dm.p1) !== nameKey(p1.name);

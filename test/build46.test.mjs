@@ -168,9 +168,8 @@ test("build 46 · 30: rows grow to fill the card — 7 players leave no empty bo
   assert.ok(rows.at(-1).y + rows.at(-1).h > bottom - 40, "the bottom third is filled");
 });
 
-test("build 46 · 30: both result shares send the same words (item 15's now uses the sheet's text)", () => {
-  assert.match(sourceOf("shareResultNow"), /const text = resultShareText\(fixture, model\.rows, league\.code\);/);
-  assert.match(sourceOf("shareSheetResult"), /const text = resultShareText\(match, model\.rows, code\);/);
+test("build 46 · 30 (1.12.3): both result shares send the picture only — no words at all", () => {
+  for (const fn of ["shareResultNow", "shareSheetResult"]) assert.doesNotMatch(sourceOf(fn), /const (title|text) =|resultShareText/, fn);
   // And both draw item 15's renderer.
   assert.match(sourceOf("shareResultNow"), /drawResultCard\(/);
   assert.match(sourceOf("shareSheetResult"), /drawResultCard\(/);

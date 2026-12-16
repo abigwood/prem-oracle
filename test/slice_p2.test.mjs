@@ -113,30 +113,37 @@ test("P2 · the bar: '=2nd', 'top of the week', 'joint top with …' and the pla
 
 // --- 2/3 · as it stands, and "See mates' picks ›" ------------------------------------------
 
-test("P2 · as it stands: the bar speaks for the round in play; 'See mates' picks ›' opens that kick-off's reveal", async () => {
+test("P2 → 1.12.3 · 2: as it stands, the bar's 'See mates' picks ›' opens the week's Mates' picks — every locked game with everyone's pick, the rest 'Picks hidden until …'", async () => {
   const s = await server({ live: true });
-  const kick = Date.parse(s.md23[1].startAt);
-  await s.call(() => planRevealSlots(s.env, kick - 20 * 60e3));
-  await s.call(() => s.ns.instance(slotName(kick)).alarm());
   const d = await bootDevice(s, { storage: DEVICE });
   await d.tap('.bottom-nav button[data-view="league"]');
   await d.settle(); await sleep(20); await d.settle();
-  assert.equal(bar(d), null, "build 55: no bar");
-  const btn = d.doc.querySelector("[data-see-mates]");
+  const btn = d.doc.querySelector("[data-mates-picks]");
   assert.ok(btn, "the button");
-  // v1.12.1 build 69 · B: the shared status bar, with its subline.
   assert.equal(btn.querySelector(".lsb-main").textContent, "See mates' picks ›");
   assert.equal(btn.querySelector(".lsb-sub").textContent, "Matchweek 23 · as it stands");
-  assert.equal(Number(btn.dataset.seeMates), kick, "the latest kick-off");
+  assert.equal(btn.dataset.matesPicks, "23");
   // Build 55: the button leads League, before the table.
   assert.ok(btn.compareDocumentPosition(d.doc.querySelector(".board-d")) & d.win.Node.DOCUMENT_POSITION_FOLLOWING);
-  await d.tap("[data-see-mates]");
+  await d.tap("[data-mates-picks]");
   await d.settle(); await sleep(50); await d.settle();
-  // The reveal for that kick-off: one league, so straight to the game's picks.
+  assert.equal(d.activeTab(), "picks");
+  assert.equal(d.headerTitle(), "Mates' picks");
   const screen = text(d.doc.querySelector("#app"));
-  assert.match(screen, /Sports Media Prem · Matchweek 23/);
-  assert.match(screen, /Picks locked at \d\d:\d\d/);
-  assert.match(screen, /Taff YOU/);
+  assert.match(screen, /Matchweek 23 · as it stands · \d+ of \d+ games locked/);
+  const games = [...d.doc.querySelectorAll(".mp-game")];
+  assert.ok(games.length > 1);
+  const open = games.filter((g) => !g.classList.contains("is-hidden"));
+  const hidden = games.filter((g) => g.classList.contains("is-hidden"));
+  assert.ok(open.length >= 1, "a locked game shows its picks");
+  for (const g of open) {
+    assert.ok(g.querySelector(".sheet-d-row.is-you"), "your row, highlighted");
+    assert.match(text(g.querySelector(".sheet-d-row.is-you")), /Taff \(you\)/);
+  }
+  for (const g of hidden) {
+    assert.match(text(g), /Picks hidden until \w{3} \d\d:\d\d/);
+    assert.equal(g.querySelector(".sheet-d-row"), null, "nothing before the lock");
+  }
   d.close();
 });
 
@@ -179,6 +186,7 @@ test("P2 · 'Updated at full time' sits in the table's header row, left of PTS; 
   // An empty week: no "Updated" label (nothing has updated yet), and (1.12.1 b70) no note.
   const e = await bootDevice(await server(), { storage: DEVICE });
   await e.tap('.bottom-nav button[data-view="league"]');
+  await e.tap('[data-board="week"]');   // 1.12.3 · 1: League opens on Season
   await e.settle(); await sleep(20); await e.settle();
   assert.equal(e.doc.querySelector(".tr-headings .tr-updated"), null);
   assert.equal(e.doc.querySelector(".board-note.tr-pending"), null);

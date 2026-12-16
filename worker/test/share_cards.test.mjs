@@ -176,8 +176,6 @@ function cards({ native = false } = {}) {
     ${lift("function winnerNames(round)")}
     ${lift("function leagueCompetitionNames(state)")}
     ${lift("function inviteLinkFor(code)")}
-    ${lift("function weeklyCardCaption(state, round)")}
-    ${lift("function leagueTableShareText(state)")}
     ${lift("function leagueSupportsRounds(state)")}
     ${lift("function weeklyCardReady()")}
     let currentView = "league";
@@ -196,7 +194,6 @@ function cards({ native = false } = {}) {
       drawSeasonPages: () => drawSeasonTableCard(leagueState),
       shareState: () => shareCardState(),
       ready: () => weeklyCardReady(),
-      captions: () => ({ weekly: roundState ? weeklyCardCaption(leagueState, roundState) : null, season: leagueTableShareText(leagueState) }),
       cols: () => CARD_COL,
       recorded: () => recorded,
       canvases: () => canvases,
@@ -422,11 +419,9 @@ test("a weekly card from an old worker draws no podium it was never sent", () =>
 test("drawing either card makes no request", () => {
   const weekly = build(LEAGUE, SETTLED_WEEK, "matchday");
   weekly.drawWeekly();
-  weekly.captions();
   assert.equal(weekly.requests(), 0);
   const season = build(LEAGUE, null, "season");
   season.drawSeason();
-  season.captions();
   assert.equal(season.requests(), 0);
 });
 
@@ -444,22 +439,20 @@ test("a card grows with its table rather than dropping players", () => {
   assert.equal(app.seasonModel().rows.length, 12);
 });
 
-// --- the caption that travels with it --------------------------------------
+// --- 1.12.3 (Adam): no caption travels with it — the card carries the link -----
 
-test("both captions carry a joinable link and the league code", () => {
-  const app = build(LEAGUE, SETTLED_WEEK, "matchday");
-  const { weekly, season } = app.captions();
-  for (const caption of [weekly, season]) {
-    assert.match(caption, /ABC234/);
-    assert.match(caption, /https:\/\/abigwood\.github\.io\/prem-oracle\/\?league=ABC234/);
+test("no caption at all: the share functions build no title or text beside the picture", () => {
+  for (const name of ["weeklyCardCaption", "leagueTableShareText"]) {
+    assert.ok(!APP.includes(`function ${name}(`), `${name} is gone`);
   }
-  assert.match(weekly, /Premier League Matchweek 3: won by Adam/);
 });
 
-test("the native caption links to the public site, never to the shell's origin", () => {
+test("the native card links to the public site, never to the shell's origin (it is on the card)", () => {
   const app = build(LEAGUE, SETTLED_WEEK, "matchday", { native: true });
-  assert.match(app.captions().weekly, /https:\/\/abigwood\.github\.io\/prem-oracle\/\?league=ABC234/);
-  assert.doesNotMatch(app.captions().weekly, /premoracle:\/\//);
+  app.drawWeekly();
+  const drawn = texts(app.recorded()[0]);
+  assert.ok(drawn.some((t) => t.includes("https://abigwood.github.io/prem-oracle/?league=ABC234")));
+  assert.ok(!drawn.some((t) => /premoracle:\/\//.test(t)));
 });
 
 // --- the drawing itself ----------------------------------------------------
@@ -555,15 +548,17 @@ function delivery({ native = false, canShareFiles = true, plugins = ["Filesystem
 
     ${lift("function cardPng(canvas, filename)")}
     ${lift("function downloadCard(png)")}
-    ${lift("async function shareCardNatively(pages, { title, text })")}
-    ${lift("function shareCardFile(pages, { title, text })")}
+    const setFlash = (m) => { log.push(["flash", m]); };
+    const render = () => {};
+    ${lift("async function shareCardNatively(pages)")}
+    ${lift("function cardShareFailed()")}
+    ${lift("function shareCardFile(pages)")}
 
     return {
       png: () => cardPng(canvas, "prem-oracle-matchweek.png"),
-      send: () => shareCardFile([cardPng(canvas, "prem-oracle-matchweek.png")], { title: "Sunday Six", text: "join us" }),
+      send: () => shareCardFile([cardPng(canvas, "prem-oracle-matchweek.png")]),
       sendPages: (n) => shareCardFile(
-        Array.from({ length: n }, (_, i) => cardPng(canvas, "prem-oracle-season-table-" + (i + 1) + "-of-" + n + ".png")),
-        { title: "Sunday Six", text: "join us" }),
+        Array.from({ length: n }, (_, i) => cardPng(canvas, "prem-oracle-season-table-" + (i + 1) + "-of-" + n + ".png"))),
       log: () => log,
     };
   `);
@@ -586,16 +581,16 @@ test("native writes the card to the cache and shares the file", async () => {
   assert.deepEqual(log[0], ["write", "prem-oracle-matchweek.png", "CACHE", "UFJFTQ=="]);
   assert.deepEqual(log[1], ["uri", "prem-oracle-matchweek.png", "CACHE"]);
   assert.equal(log[2][0], "capacitor-share");
-  assert.deepEqual(log[2][1].files, ["file:///cache/prem-oracle-matchweek.png"]);
-  assert.equal(log[2][1].text, "join us");
+  // 1.12.3 (Adam): the file ONLY — no title, text, url or dialogTitle.
+  assert.deepEqual(log[2][1], { files: ["file:///cache/prem-oracle-matchweek.png"] });
   assert.ok(!log.some((entry) => entry[0] === "web-share"), "the native shell never touches navigator.share");
 });
 
-test("a native build missing the filesystem still shares the words", async () => {
+test("a native build missing the filesystem says so — it never sends words instead of the picture", async () => {
   const app = delivery({ native: true, plugins: ["Share"] });
   app.send();
   await new Promise((resolve) => setImmediate(resolve));
-  assert.deepEqual(app.log().map((entry) => entry[0]), ["text-only"]);
+  assert.deepEqual(app.log(), [["flash", "Couldn't share the picture. Try again."]]);
 });
 
 test("the web shares the file itself when it can", () => {
@@ -603,6 +598,7 @@ test("the web shares the file itself when it can", () => {
   app.send();
   const [kind, data] = app.log()[0];
   assert.equal(kind, "web-share");
+  assert.deepEqual(Object.keys(data), ["files"], "the file only");
   assert.equal(data.files.length, 1);
   assert.equal(data.files[0].name, "prem-oracle-matchweek.png");
 });

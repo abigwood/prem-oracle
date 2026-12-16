@@ -154,6 +154,7 @@ test("1.11 · window B settles — the strip follows (+15 pts); the last game se
   // The place is League's: its week table says 1st on 20.
   await d.tap('.bottom-nav button[data-view="league"]');
   await d.settle();
+  await d.tap('[data-board="week"]');   // 1.12.3 · 1: League opens on Season
   if (!d.doc.querySelector(".board-body [data-round-complete]")) await d.tap('[data-league-round="prev"]');
   assert.deepEqual(await leagueMine(d), ["1", "20"]);
   d.close();
@@ -242,7 +243,7 @@ test("build 41 · 11: during the week the bar is ONE line — the big place, the
   const mates = d.doc.querySelector(".lsb.lsb-mates");
   assert.equal(mates.querySelector(".lsb-main").textContent, "See mates' picks ›");
   assert.equal(mates.querySelector(".lsb-sub").textContent, "Matchweek 23 · as it stands");
-  assert.ok(mates.dataset.seeMates);
+  assert.equal(mates.dataset.matesPicks, "23", "1.12.3 · 2: the week's Mates' picks");
   d.close();
 });
 
@@ -362,6 +363,7 @@ test("build 41 · 13: Week complete — no footnote; the podium fills the screen
   // 1.11 (build 47): the podium's door is under League's settled week table.
   await d.tap('.bottom-nav button[data-view="league"]');
   await d.settle();
+  await d.tap('[data-board="week"]');   // 1.12.3 · 1: League opens on Season
   if (!d.doc.querySelector(".board-body [data-round-complete]")) await d.tap('[data-league-round="prev"]');
   await d.tap(".board-body [data-round-complete]");
   const app = d.doc.getElementById("app");

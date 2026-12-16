@@ -79,7 +79,8 @@ test("53 · on screen: This week · Season · 🏆 Cabinet, then the Share butto
   assert.deepEqual(kids.slice(0, 3).map((k) => k.textContent), ["This week", "Season", "🏆 Cabinet"]);
   assert.equal(kids[3].getAttribute("aria-label"), "Share this table");
   assert.equal(kids[3].querySelector("svg").getAttribute("aria-hidden"), "true");
-  // It still shares the highlighted table.
-  assert.equal(kids[3].dataset.shareBoard, "week");
+  // It still shares the highlighted table — 1.12.3 · 1: Season, where League opens.
+  assert.equal(kids[3].dataset.shareBoard, "season");
+  assert.equal(kids[1].getAttribute("aria-pressed"), "true", "Season is on");
   d.close();
 });

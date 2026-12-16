@@ -180,10 +180,10 @@ function recorder() {
 }
 const CARD_NAMES = ["CARD_H_45", "drawWhosInCard", "whosCardChips", "WHOS_CARD", "lockPillText", "lockInText", "dayTime", "ukPart", "drawCardCrest",
   "teamCode", "teamInitials", "TEAM_CODES", "TEAM_MARKERS", "cardCanvas", "drawFitted", "fitText", "ellipsise", "roundedRect", "cardFont",
-  "CARD", "CARD_W", "CARD_W_PX", "CARD_H_PX", "CARD_PAD"];
+  "CARD", "CARD_W", "CARD_W_PX", "CARD_H_PX", "CARD_PAD", "CARD_TYPE_FLOOR", "inviteLinkFor", "WEB_BASE"];
 function card(model) {
   const made = [];
-  const b = load(CARD_NAMES, { document: { createElement: () => { const r = recorder(); made.push(r); return r.canvas; } } });
+  const b = load(CARD_NAMES, { isNativeApp: () => true, document: { createElement: () => { const r = recorder(); made.push(r); return r.canvas; } } });
   const now = Date.parse("2026-12-05T10:53:00Z");
   b.drawWhosInCard({ league: "Sports Media Prem", home: "Tottenham Hotspur", away: "Fulham", lockAt: now + 97 * MIN, picked: 1, total: 7,
     notYet: ["Kav", "Duey", "Hoops", "Lloydy", "Bryn", "Taff"], now, ...model });
@@ -212,7 +212,16 @@ test("build 45 · 27: the card — #420A42 with the #14E77C top bar; league + WH
   // Who, never what: nothing that looks like a score, and nothing but names and counts goes in.
   assert.ok(!text.some((t) => /\d\s*[-–]\s*\d/.test(t)));
   assert.deepEqual(Object.keys(load(["whosInCardModel"]).whosInCardModel({ match: { player1: "A", player2: "B" }, lockAt: 1, inn: [{}], total: 2, out: [{ name: "X", uid: "x" }] }, "L")).sort(),
-    ["away", "home", "league", "lockAt", "notYet", "picked", "total"]);
+    ["away", "code", "home", "league", "lockAt", "notYet", "picked", "total"]);
+});
+
+test("1.12.3: the Who's in card prints 'Join league CODE · link' under PREM ORACLE, as every card does", () => {
+  const { marks } = card({ code: "AAAAAA" });
+  const join = marks.find((m) => m.text === "Join league AAAAAA · https://abigwood.github.io/prem-oracle/?league=AAAAAA");
+  assert.ok(join, "the join line");
+  assert.ok(join.y > marks.find((m) => m.text === "PREM ORACLE").y && join.y < 1350, "under the brand, on the card");
+  const { marks: none } = card({});
+  assert.ok(!none.some((m) => /^Join league/.test(m.text)), "no code, no line");
 });
 
 test("build 45 · 27: a 21-player league's chips all fit above the footer; a huge one shrinks, then ends with '+N more', never off the card", () => {
@@ -233,7 +242,7 @@ test("build 45 · 27: a 21-player league's chips all fit above the footer; a hug
 
 // --- sharing -------------------------------------------------------------------------
 
-test("build 45 · 27: Share sends the PICTURE CARD plus the text, through the share sheet (native); Prem Oracle sends nothing itself", async () => {
+test("build 45 · 27 (1.12.3): Share sends the PICTURE CARD only, through the share sheet (native); Prem Oracle sends nothing itself", async () => {
   const s = await server();
   const d = await openWhos(s);
   const shared = [];
@@ -251,7 +260,7 @@ test("build 45 · 27: Share sends the PICTURE CARD plus the text, through the sh
   await d.settle();
   assert.equal(shared.length, 1);
   assert.deepEqual([...shared[0].files], ["file:///cache/prem-oracle-whos-in-AAAAAA.png"]);
-  assert.equal(shared[0].text, "Bryn, Duey, Hoops, Kav, Lloydy: TOT v FUL locks in 1h 37m and you're not in. 1 of 7 picked so far 👀 https://abigwood.github.io/prem-oracle/?league=AAAAAA");
+  assert.deepEqual(Object.keys(shared[0]), ["files"], "1.12.3: the picture only — no title, text or url");
   assert.ok(r.marks.some((m) => m.text === "NOT YET · 6"), "the card drawn is this match's");
   assert.ok(r.marks.some((m) => m.text === "Taff"), "the card is plain names (no '(you)')");
   assert.equal(s.queued.length + s.apns.length, before, "nothing was sent by the app");
@@ -345,7 +354,7 @@ test("build 45 · 28: Share sends item 15's card (the same renderer) and 'MUN 2-
   await d.settle();
   assert.equal(shared.length, 1);
   assert.match(shared[0].files[0], /^file:\/\/\/cache\/prem-oracle-result-.*\.png$/);
-  assert.match(shared[0].text, new RegExp(`^MUN 2-1 BRE · ${n} of 15 got it\\. Next one's LIV v AVL (at|on \\w{3} at) \\d\\d:\\d\\d 👀 https://abigwood\\.github\\.io/prem-oracle/\\?league=AAAAAA$`));
+  assert.deepEqual(Object.keys(shared[0]), ["files"], "1.12.3: the picture only");
   const text = r.marks.map((m) => m.text);
   assert.ok(text.includes("MW14 · FT"), "item 15's header");
   assert.ok(text.includes("Sports Media Prem"));
@@ -370,7 +379,7 @@ test("build 45 · 28: a 7-player league's sheet and card; with no game left to k
   await d.tap("[data-sheet-share]");
   await d.settle();
   assert.equal(shared.length, 1);
-  assert.match(shared[0].text, new RegExp(`^[A-Z]{3} \\d-\\d [A-Z]{3} · ${n} of 15 got it\\. https://abigwood\\.github\\.io/prem-oracle/\\?league=AAAAAA$`));
+  assert.deepEqual(Object.keys(shared[0]), ["files"], "1.12.3: the picture only");
   d.close();
 });
 

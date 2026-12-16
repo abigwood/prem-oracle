@@ -7,6 +7,8 @@
 //   (Taff runs it), every game still to come — League's status bar "Make your picks" /
 //   "Week N is live ✓"; B55_MISSING=n leaves Taff's last n picks unmade (default 0).
 //   B55_MATES=n (build 69): n members besides Taff (default 9; up to 20) — the footer test.
+//   B55_PAST=1 (1.12.3): this week's weekend games earlier today, so they have kicked off.
+//   B55_LIVE=1 (1.12.3, mid): the last game kicked off an hour ago, still in play — every game locked, the week not settled.
 //   medals (build 56): as set, with this week published in four leagues where Taff
 //   finishes =1st, 2nd, 3rd and 4th (Your results' emoji).
 //
@@ -52,9 +54,12 @@ const thisWeek = STAGE === "open"
   ? [mk("PL", 15, 1, now + 20 * HOUR, T[5], null), mk("PL", 15, 2, now + 22 * HOUR, T[6], null), mk("PL", 15, 3, now + 26 * HOUR, T[7], null),
     mk("ELC", 20, 1, now + 28 * HOUR, T[1], null), mk("PL", 15, 4, now + 44 * HOUR, T[2], null), mk("PL", 15, 5, now + 46 * HOUR, T[3], null)]
   : [mk("PL", 15, 1, Math.min(now - 5 * HOUR, at(tue, 4, 15)), T[5], [1, 0]), mk("PL", 15, 2, now - 3 * HOUR, T[6], [2, 2]),
-  STAGE === "mid" ? mk("PL", 15, 3, at(tue, 6, 20), T[7], null) : mk("PL", 15, 3, now - 2 * HOUR, T[7], [3, 1]),
+  STAGE === "mid" ? mk("PL", 15, 3, process.env.B55_LIVE ? now - HOUR : at(tue, 6, 20), T[7], null) : mk("PL", 15, 3, now - 2 * HOUR, T[7], [3, 1]),
   // Three more, played at the weekend, so the settled list is long enough to scroll.
-  mk("ELC", 20, 1, at(tue, 1, 19, 45), T[1], [0, 2]), mk("PL", 15, 4, at(tue, 4, 17, 30), T[2], [2, 0]), mk("PL", 15, 5, at(tue, 5, 14), T[3], [1, 1])];
+  ...(process.env.B55_PAST
+    // 1.12.3 (B55_PAST=1): those three earlier today instead (run it after 10:00 UK on a Tuesday–Sunday), so every played game has really kicked off.
+    ? [mk("ELC", 20, 1, now - 9 * HOUR, T[1], [0, 2]), mk("PL", 15, 4, now - 8 * HOUR, T[2], [2, 0]), mk("PL", 15, 5, now - 7 * HOUR, T[3], [1, 1])]
+    : [mk("ELC", 20, 1, at(tue, 1, 19, 45), T[1], [0, 2]), mk("PL", 15, 4, at(tue, 4, 17, 30), T[2], [2, 0]), mk("PL", 15, 5, at(tue, 5, 14), T[3], [1, 1])])];
 // Next week: Tue 19:45 onwards, PL and Championship.
 const next = [mk("ELC", 21, 1, at(nextTue, 0, 19, 45), T[1], null), mk("PL", 16, 1, at(nextTue, 4, 12, 30), T[0], null),
   mk("PL", 16, 2, at(nextTue, 4, 15), T[2], null), mk("PL", 16, 3, at(nextTue, 4, 15), T[3], null), mk("PL", 16, 4, at(nextTue, 4, 17, 30), T[4], null),

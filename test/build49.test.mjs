@@ -21,6 +21,7 @@ async function pastWeek() {
   const d = await bootDevice(s, { storage: DEVICE });
   await d.tap('.bottom-nav button[data-view="league"]');
   await d.settle();
+  await d.tap('[data-board="week"]');   // 1.12.3 · 1: League opens on Season
   for (let i = 0; i < 3 && !d.doc.querySelector(".past-week-links"); i++) await d.tap('[data-league-round="prev"]');
   return { s, d };
 }

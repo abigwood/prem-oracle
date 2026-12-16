@@ -263,15 +263,15 @@ test("build 41 · 17: on the League tab the pill shares whichever view is highli
   });
   await d.tap('.bottom-nav button[data-view="league"]');
   await d.settle();
-  for (const [board, title] of [["week", "Sports Media Prem · Matchweek 23 table"], ["season", "Sports Media Prem · Season table"], ["cabinet", "Sports Media Prem · Trophy cabinet"]]) {
-    if (board !== "week") await d.tap(`[data-board="${board}"]`);
+  for (const board of ["week", "season", "cabinet"]) {
+    await d.tap(`[data-board="${board}"]`);   // 1.12.3 · 1: League opens on Season
     const pill = d.doc.querySelector(".board-pills > .board-share");
     assert.equal(pill.dataset.shareBoard, board);
     assert.equal(pill.parentElement.lastElementChild, pill, "at the end of the row");
     await d.tap(".board-share");
     await d.settle();
     const last = shared.at(-1);
-    assert.equal(last.title, title);
+    assert.deepEqual(Object.keys(last), ["files"], "1.12.3: the picture only — no title, text or url");
     assert.deepEqual([...last.files], [`file:///cache/prem-oracle-${board}-AAAAAA.png`], "one image");
   }
   assert.equal(shared.length, 3);

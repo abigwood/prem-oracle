@@ -119,7 +119,7 @@ const PICKS_NAMES = [
   "MATCHDAY_VIEWS", "MATCHDAY_ROWS_SHOWN", "RESULTS_LINK_MS", "RESULTS_LINK_SEEN", "UK_DATE_RE",
   "ukDateOf", "ukNoon", "ukWeekday", "ukShortDate", "ukClock", "previousPeriod", "isWindowKey", "weekWording",
   "leagueStateFor", "roundIds", "roundSettled", "slateIdsOf", "pointsPill", "pointsWords", "matchdayRow", "matchdayRowList",
-  "matchdayScreenView", "revealPairs", "revealScreenView", "revealScreenBody", "refreshFailedLineD", "revealCardView",
+  "matchdayScreenView", "revealPairs", "revealScreenView", "revealScreenBody", "refreshFailedLineD", "revealCardView", "revealAllRows",
   "scorecardLeagues", "scorecardModel", "scorecardScreenView", "dayTableRow", "dayTableMore", "scorecardMatch", "weekCompleteBanner",
   "resultsSnapshot", "resultsCard", "resultsMedal", "PLACE_EMOJI", "resultsSummary", "resultsMoveBadge", "movementMark", "yourResultsBlock",
   "resultsModeFor", "resultsRoundFlights", "requestResultsRound", "resultsLinkSeenAt", "resultsSlimLink",
@@ -307,7 +307,7 @@ test("scorecard · the day's table: day points, shared ranks, YOU highlighted, 8
   assert.match(app.text(), /Sat 28 Nov · Matchweek 13 Saturday's scorecard/);
 });
 
-test("scorecard · each match: FT score, the viewer first, then the top 8 mates by points, honest 'No pick'", () => {
+test("scorecard · each match: FT score, the viewer first, then EVERY mate by points (1.12.3 · 3: no '+N more'), honest 'No pick'", () => {
   const app = scorecard();
   const block = app.document.querySelector("[data-scorecard-match='pl-1']");
   assert.match(block.querySelector(".md-match-head").textContent.replace(/\s+/g, " "), /2-2\s*FT/);
@@ -317,13 +317,14 @@ test("scorecard · each match: FT score, the viewer first, then the top 8 mates 
   assert.ok(rows[0].querySelector(".pick-pill-exact"));
   // Then by that match's points: Tom +2 ahead of the +1s, the 0s and the no-pick last-but-honest.
   const visible = rows.filter((r) => !r.classList.contains("is-extra")).map((r) => r.querySelector(".md-nick").textContent.trim());
-  assert.equal(visible.length, 9, "viewer + 8");
+  assert.equal(visible.length, 13, "viewer + all 12 mates");
+  assert.ok(block.querySelector(".md-rows.md-scroll"), "the list scrolls inside its card");
   assert.equal(visible[1], "Tom");
   const sam = rows.find((r) => r.textContent.includes("Sam"));
   assert.match(sam.textContent, /No pick/);
   assert.equal(sam.getAttribute("aria-label"), "Sam, no pick, 0 points");
   assert.equal(sam.querySelector(".pick-pill-none").textContent, "0");
-  assert.equal(block.querySelector("[data-md-more]").textContent, "+ 4 more mates");
+  assert.equal(block.querySelector("[data-md-more]"), null, "no '+ N more mates'");
   // A miss is a grey 0, a right result a purple +N.
   const p2 = app.document.querySelector("[data-scorecard-match='pl-2']");
   assert.equal(p2.querySelector(".md-row.is-you .pick-pill-result").textContent, "+1");
@@ -399,7 +400,7 @@ function revealApp(answer, { native = true, prefs } = {}) {
   return { ...app, calls };
 }
 
-test("reveal · one pair opens its card: YOU first, 'No pick' plainly, '+ N more mates', share live after the 200", async () => {
+test("reveal · one pair opens its card: YOU first, 'No pick' plainly, EVERY member (1.12.3 · 3: the round's own reveal, no '+ N more'), share live after the 200", async () => {
   const app = revealApp(REVEAL_ONE);
   const screen = { view: "reveal", t: SLOT, status: "loading" };
   app.box.matchdayScreen = screen;
@@ -409,9 +410,12 @@ test("reveal · one pair opens its card: YOU first, 'No pick' plainly, '+ N more
   app.paint();
   const rows = [...app.document.querySelectorAll("[data-reveal-rows] .md-row")];
   assert.ok(rows[0].classList.contains("is-you") && rows[0].textContent.includes("YOU"));
-  assert.match(rows[2].textContent, /No pick/);
-  assert.equal(rows[2].getAttribute("aria-label"), "Sam, no pick");
-  assert.equal(app.document.querySelector(".md-more-note").textContent, "+ 4 more mates");
+  // /reveal-slot sent 3 of 12 rows ("more: 4"); the round's own reveal names everyone, you first then by name.
+  assert.deepEqual(rows.map((r) => r.querySelector(".md-nick").textContent.replace(/\s+/g, " ").trim()), ["Adam YOU", "Sam", "Tom"]);
+  assert.match(rows[1].textContent, /No pick/);
+  assert.equal(rows[1].getAttribute("aria-label"), "Sam, no pick");
+  assert.equal(app.document.querySelector(".md-more-note, .md-more"), null, "no '+ N more mates'");
+  assert.ok(app.document.querySelector("[data-reveal-rows].md-scroll"), "the list scrolls inside its card");
   assert.match(app.text(), /Burtons Premier · Matchweek 13/);
   assert.equal(app.document.querySelector("[data-reveal-share]").disabled, false);
   // A reveal carries no points: nothing has finished.
@@ -583,7 +587,7 @@ test("Profile · switching one ON when iOS was never asked asks on that tap, the
   const save = s.posts.find((p) => p.updatedAt);
   const { updatedAt, ...sent } = save;
   // v1.10 B7: the app says which version it is; v1.10 F: the whole map, with reveal/results mirroring it.
-  assert.deepEqual(sent, { uid: "u1", appVersion: "1.12.2", offers: { reveal: false, results: false }, reveal: true, results: false,
+  assert.deepEqual(sent, { uid: "u1", appVersion: "1.12.3", offers: { reveal: false, results: false }, reveal: true, results: false,
     alerts: { gamesIn: true, lock: true, reveal: true, results: false, roundComplete: true } });
   assert.ok(updatedAt > 0, "a choice carries when it was made");
   assert.equal(s.document.querySelector("[data-alert-pref='reveal']").checked, true);
@@ -629,7 +633,7 @@ test("offers · Turn on or × retires it on the server, with the prefs (so a rei
   await s.box.retireAlertOffer("results");
   // Never chosen on this device: only the offers go, so a dismissal cannot
   // switch off an alert another device turned on.
-  assert.deepEqual(s.posts, [{ uid: "u1", appVersion: "1.12.2", offers: { reveal: false, results: true } }]);
+  assert.deepEqual(s.posts, [{ uid: "u1", appVersion: "1.12.3", offers: { reveal: false, results: true } }]);
   assert.equal(s.box.alertPrefs.offers.results, true);
   // Turn on ticks the very same Profile switch, then retires the offer.
   assert.match(APP, /setAlertPref\(kind, true\)\.finally\(\(\) => retireAlertOffer\(kind\)\);/);

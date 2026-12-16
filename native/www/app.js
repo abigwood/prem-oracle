@@ -1,11 +1,11 @@
 const SEASON_START = new Date("2026-08-21T20:00:00+01:00");
 const SEASON_START_DATE = "2026-08-21";
-const APP_BUILD = "20261211d";
+const APP_BUILD = "20261215c";
 // v1.10: the marketing version this build reports to the worker. The worker is
 // shared with 1.9 apps, which report none; every v1.10 alert (the 1-hour lock,
 // Round complete, the admin reminder) and the per-type alert preferences go
 // only to a device that reports 1.10 or later.
-const APP_VERSION = "1.12.2";
+const APP_VERSION = "1.12.3";
 // v1.12: darts.js (loaded first) owns Home and the darts tabs. Every hook into it
 // checks `typeof dartsOwns === "function"` inline, so app.js still runs on its
 // own (its tests lift functions out of it one at a time).
@@ -3830,6 +3830,8 @@ function armPicksLoadTimeout() {
 function picksView() {
   // No league at all is the first question, and it is only about membership.
   if (!leagueCodes.length) return `${installNotice()}${onboardingState()}`;
+  // 1.12.3 · 2: Mates' picks, standing on My Picks.
+  if (typeof matesPicksOpen !== "undefined" && matesPicksOpen && leagueCodes.includes(matesPicksOpen.code)) return matesPicksView();
   // v1.9 Slice 2: a reveal, a scorecard or Your results, standing on My Picks.
   if (matchdayScreen) return matchdayScreenView();
   // Build 47: Week complete opened from My Picks' COMPLETE strip stands on My Picks.
@@ -5988,30 +5990,6 @@ function drawSeasonTableCard(state) {
   return Array.from({ length: plan.pages }, (_, page) => plan.page(page));
 }
 
-// The caption that travels with the image. WhatsApp shows a picture with no
-// tappable anything, so the join link has to be in words as well as drawn.
-function weeklyCardCaption(state, round) {
-  const competition = leagueCompetitionNames(state);
-  const week = round.matchday != null ? `Matchweek ${round.matchday}` : periodLabel(round.period);
-  const status = weeklyShareStatus(round);
-  const leaders = weekLeaders(round);
-  // Nothing settled is not the same as something settled, and neither is the
-  // same as finished. Saying "nothing settled yet" after two results is as
-  // wrong as naming a winner before any.
-  const lead = status.final
-    ? `won by ${winnerNames(round) || "nobody"}`
-    : status.terminal === 0
-      ? `published — nothing settled yet`
-      // TERMINAL, not settled: a void is finished and scored nothing, so calling
-      // it settled would credit a game nobody got points for.
-      : `after ${status.terminal} of ${status.total} fixtures${leaders.names ? `, ${leaders.names} leading on ${leaders.pts}` : ""}`;
-  return `🏆 ${competition} ${week}: ${lead}. Think you can call it? Join ${state.name} with code ${state.code}: ${inviteLinkFor(state.code)}`;
-}
-
-function leagueTableShareText(state) {
-  return `🏆 ${state.name} - Prem Oracle ${leagueCompetitionNames(state)} table. Think you can call it? Join with code ${state.code}: ${inviteLinkFor(state.code)}`;
-}
-
 /**
  * The drawn card as a PNG, without ever awaiting.
  *
@@ -6047,13 +6025,10 @@ function downloadCard(png) {
  * reclaim it whenever it likes, and a shared card is finished with the moment
  * it has been sent.
  */
-async function shareCardNatively(pages, { title, text }) {
+async function shareCardNatively(pages) {
   const plugins = window.Capacitor?.Plugins || {};
   const { Filesystem, Share } = plugins;
-  if (!Filesystem || !Share) {
-    shareNow({ title, text });
-    return;
-  }
+  if (!Filesystem || !Share) { cardShareFailed(); return; }
   try {
     const uris = [];
     for (const png of pages) {
@@ -6061,34 +6036,37 @@ async function shareCardNatively(pages, { title, text }) {
       const { uri } = await Filesystem.getUri({ path: png.filename, directory: "CACHE" });
       uris.push(uri);
     }
-    // Every page in one sheet. The plugin takes an array, so a three-page
-    // table is one action rather than three.
-    await Share.share({ title, text, files: uris, dialogTitle: title });
+    // 1.12.3 (Adam): the picture ONLY — no title, text or url, so WhatsApp and
+    // Messages get one image with an empty caption. The card carries the league,
+    // the content and "Join league CODE · link". Every page in one sheet.
+    await Share.share({ files: uris });
   } catch (error) {
     // Dismissing the sheet is an answer, not a failure.
     if (error?.name === "AbortError" || /cancel/i.test(error?.message || "")) return;
-    // Anything else — no room in the cache, a plugin missing from the build —
-    // still shares, just without the picture.
-    shareNow({ title, text });
+    cardShareFailed();
   }
 }
 
+/** A picture that couldn't be shared: said on screen — never swapped for typed text. */
+function cardShareFailed() {
+  if (typeof setFlash === "function") { setFlash("Couldn't share the picture. Try again."); render(); }
+}
+
 /**
- * Delivery. Native goes through the file; the web asks for a file share and
- * falls back to putting the PNG in the viewer's downloads, which is the only
- * thing a desktop browser without the Web Share API can honestly do with it.
+ * Delivery, image only (1.12.3). Native goes through the file; the web asks for a
+ * files-only share and falls back to putting the PNG in the viewer's downloads.
  */
-function shareCardFile(pages, { title, text }) {
+function shareCardFile(pages) {
   const files = pages.map((png) => png.file);
   if (isNativeApp()) {
-    shareCardNatively(pages, { title, text });
+    shareCardNatively(pages);
     return;
   }
   // One action for all of them where the browser can take them all. Where it
   // cannot, saying so is better than sending page one and calling it the
   // table — a partial table read as a whole one is a wrong table.
   if (navigator.canShare?.({ files })) {
-    navigator.share({ files, title, text }).catch((error) => {
+    navigator.share({ files }).catch((error) => {
       if (error?.name === "AbortError" || /cancel/i.test(error?.message || "")) return;
       pages.forEach(downloadCard);
     });
@@ -6366,12 +6344,7 @@ function shareCardNow(surface = shareSurface()) {
   const nameFor = (index) => (plan.pages > 1
     ? `${stem}-${index + 1}-of-${plan.pages}.png`
     : `${stem}.png`);
-  // Not "result" until there is one: the title travels with the file into a
-  // chat, where it is read before the picture loads.
-  const title = weekly
-    ? `${state.name} ${weeklyShareStatus(roundState).final ? "matchweek result" : "matchweek standings"}`
-    : `${state.name} season table`;
-  const text = weekly ? weeklyCardCaption(state, roundState) : leagueTableShareText(state);
+  // 1.12.3 (Adam): the picture only — no title or caption travels with it.
 
   // ONE page is the ordinary case now that a portrait card holds forty-odd
   // members, and it stays entirely inside the tap: the web share sheet needs
@@ -6381,10 +6354,10 @@ function shareCardNow(surface = shareSurface()) {
     const t2 = at();
     traceTap("share-encode", { rows, pages: 1, bytes: png.base64.length, ms: Math.round(t2 - t1) });
     traceTap("share-handoff", { rows, pages: 1, total: Math.round(at() - t0) });
-    shareCardFile([png], { title, text });
+    shareCardFile([png]);
     return;
   }
-  sharePagesSequentially(plan, { nameFor, title, text, rows, startedAt: t0, at });
+  sharePagesSequentially(plan, { nameFor, rows, startedAt: t0, at });
 }
 
 /**
@@ -6398,7 +6371,7 @@ function shareCardNow(surface = shareSurface()) {
  *
  * The share sheet is still raised once, with every page in it.
  */
-async function sharePagesSequentially(plan, { nameFor, title, text, rows, startedAt, at }) {
+async function sharePagesSequentially(plan, { nameFor, rows, startedAt, at }) {
   const pages = [];
   for (let index = 0; index < plan.pages; index += 1) {
     const canvas = plan.page(index);
@@ -6411,7 +6384,7 @@ async function sharePagesSequentially(plan, { nameFor, title, text, rows, starte
     if (index + 1 < plan.pages) await nextPaint();
   }
   traceTap("share-handoff", { rows, pages: pages.length, total: Math.round(at() - startedAt) });
-  shareCardFile(pages, { title, text });
+  shareCardFile(pages);
 }
 
 // --- Host Fixture Picker ---------------------------------------------------
@@ -7680,15 +7653,14 @@ function matchdayRow(row, { extra = false, pill = true } = {}) {
   </li>`;
 }
 
-/** The viewer first, then the top mates, then "+ N more" that opens in place. */
-function matchdayRowList(rows, key, { pill = true, shown = MATCHDAY_ROWS_SHOWN } = {}) {
+/** The viewer first, then every mate (1.12.3 · 3: all of them, no "+ N more"; the list scrolls in its card). */
+function matchdayRowList(rows, key, { pill = true } = {}) {
   const you = rows.filter((row) => row.you);
   const mates = rows.filter((row) => !row.you);
-  const extra = Math.max(0, mates.length - shown);
-  return `<ul class="md-rows" data-md-rows="${escapeHTML(key)}">${
+  return `<ul class="md-rows is-all md-scroll" data-md-rows="${escapeHTML(key)}">${
     [...you.map((row) => matchdayRow(row, { pill })),
-      ...mates.map((row, i) => matchdayRow(row, { pill, extra: i >= shown }))].join("")
-  }</ul>${extra ? `<button type="button" class="md-more" data-md-more="${escapeHTML(key)}">+ ${extra} more mate${extra === 1 ? "" : "s"}</button>` : ""}`;
+      ...mates.map((row) => matchdayRow(row, { pill }))].join("")
+  }</ul>`;
 }
 
 // --- the screen ---------------------------------------------------------------
@@ -8013,16 +7985,36 @@ function revealScreenBody(screen, back) {
     <p class="pick-summary">${escapeHTML(locked)}</p></div></div>${groups}`;
 }
 
+/**
+ * 1.12.3 · 3: everyone in the league. /reveal-slot sends 8 rows (and "more");
+ * the round's own reveal (/round, members only, filled once the game locks) has
+ * them all — used whenever it holds this game, read again when it doesn't yet.
+ */
+function revealAllRows(league, fixture) {
+  if (league?.period == null || typeof cachedRoundState !== "function") return null;
+  const round = cachedRoundState(league.code, league.period);
+  const entry = (round?.reveal || []).find((e) => String(e.id) === String(fixture.id));
+  if (!entry?.revealed || !Array.isArray(entry.picks)) {
+    const key = `${league.code}:${league.period}`;
+    if ((Number(fixture.more) || 0) > 0 && typeof refreshMatesRound === "function" && Date.now() - (matesPicksReread.get(key) || 0) > 20e3) {
+      matesPicksReread.set(key, Date.now());
+      refreshMatesRound(league.code, league.period);
+    }
+    return null;
+  }
+  const me = uid();
+  return entry.picks.map((p) => ({ uid: p.uid, nick: p.nick, you: p.uid === me, p1: p.p1, p2: p.p2, none: p.p1 == null || p.p2 == null }))
+    .sort((a, b) => (b.you - a.you) || String(a.nick).localeCompare(String(b.nick)));
+}
+
 function revealCardView({ league, fixture }, locked, screen) {
-  const rows = (fixture.rows || []).map((row) => ({ ...row, none: !!row.noPick }));
-  const more = Number(fixture.more) || 0;
+  const rows = revealAllRows(league, fixture) || (fixture.rows || []).map((row) => ({ ...row, none: !!row.noPick }));
   return `<div class="section-head"><div>
       <span class="eyebrow">${escapeHTML(league.name || league.code)} · ${escapeHTML(league.weekLabel || "")}</span>
       <h2 class="md-fixture-title"><span class="pick-row-match" aria-hidden="true">${teamBadge(fixture.player1)}<span class="pick-row-v">v</span>${teamBadge(fixture.player2)}</span>
         <span class="sr-only">${escapeHTML(`${fixture.player1} against ${fixture.player2}`)}</span></h2>
       <p class="pick-summary">${escapeHTML(locked)}</p></div></div>
-    <ul class="md-rows is-all" data-reveal-rows>${rows.map((row) => matchdayRow(row, { pill: false })).join("")}</ul>
-    ${more ? `<p class="md-more-note">+ ${more} more mate${more === 1 ? "" : "s"}</p>` : ""}
+    <ul class="md-rows is-all md-scroll" data-reveal-rows>${rows.map((row) => matchdayRow(row, { pill: false })).join("")}</ul>
     <button type="button" class="secondary wide md-share" data-reveal-share="${escapeHTML(`${league.code}|${fixture.id}`)}"${
       screen.shareable ? "" : " disabled"}>Share picks</button>
     ${alertOffer("reveal")}`;
@@ -8455,11 +8447,9 @@ function shareScorecardNow() {
   const plan = { pages: m.pages, rows: card.rows.length, page: (page) => drawWeeklyPage(card, hero, m, page) };
   const stem = `prem-oracle-scorecard-${screen.d}`;
   const nameFor = (index) => (plan.pages > 1 ? `${stem}-${index + 1}-of-${plan.pages}.png` : `${stem}.png`);
-  const title = `${model.league.name} · ${ukWeekday(screen.d)}'s scorecard`;
-  const text = `${title} — join league ${model.league.code}: ${card.link}`;
-  if (plan.pages === 1) { shareCardFile([cardPng(plan.page(0), nameFor(0))], { title, text }); return; }
+  if (plan.pages === 1) { shareCardFile([cardPng(plan.page(0), nameFor(0))]); return; }
   const at = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
-  sharePagesSequentially(plan, { nameFor, title, text, rows: plan.rows, startedAt: at(), at });
+  sharePagesSequentially(plan, { nameFor, rows: plan.rows, startedAt: at(), at });
 }
 
 function shareRevealNow(key) {
@@ -8470,9 +8460,7 @@ function shareRevealNow(key) {
   if (!pair) return;
   // Build 41 · 8: every mate on the one image, when this phone holds the round.
   const canvas = drawRevealCard(pair, revealCardRows(pair.league, pair.fixture));
-  const title = `${pair.league.name} · ${pair.fixture.player1} v ${pair.fixture.player2} picks`;
-  const text = `${title} — join league ${pair.league.code}: ${inviteLinkFor(pair.league.code)}`;
-  shareCardFile([cardPng(canvas, `prem-oracle-picks-${pair.fixture.id}.png`)], { title, text });
+  shareCardFile([cardPng(canvas, `prem-oracle-picks-${pair.fixture.id}.png`)]);
 }
 
 /* --- Build 41 · 15: "Share this result" ------------------------------------------
@@ -8646,32 +8634,15 @@ function shareResultNow(id) {
   if (!model) return;
   const league = { code: model.code, name: leagueDisplayName(model.code) };
   const canvas = drawResultCard({ league, fixture, model });
-  const title = `${league.name} · ${fixture.player1} v ${fixture.player2}`;
-  // Build 46 · 30: the same words as the Results sheet's share.
-  const text = resultShareText(fixture, model.rows, league.code);
-  shareCardFile([cardPng(canvas, `prem-oracle-result-${fixture.id}.png`)], { title, text });
+  shareCardFile([cardPng(canvas, `prem-oracle-result-${fixture.id}.png`)]);
 }
 
-/** "at 20:00" today (UK), else "on Sat at 12:30". */
-function nextKickWhen(ms, now = Date.now()) {
-  const time = ukPart(ms, { hour: "2-digit", minute: "2-digit" });
-  const day = (t) => ukPart(t, { year: "numeric", month: "numeric", day: "numeric" });
-  return day(ms) === day(now) ? `at ${time}` : `on ${ukPart(ms, { weekday: "short" })} at ${time}`;
-}
 
 /**
  * Build 45 · 28: the words sent with the result card from the Results sheet.
  * "BRE 1-1 ARS · 0 of 7 got it. Next one's TOT v FUL at 20:00 👀 {link}" —
  * the "Next one's…" part only when this league has a game still to kick off.
  */
-function resultShareText(match, rows, code, now = Date.now()) {
-  const actual = finalScore(match);
-  const got = rows.filter((r) => r.pts > 0).length;
-  const state = leagueStateFor(code);
-  const next = nextLockOf((state?.lineupFixtureIds || []).map((id) => fixtureById(id)));
-  const nextPart = next ? ` Next one's ${teamCode(next.player1)} v ${teamCode(next.player2)} ${nextKickWhen(Date.parse(next.startAt), now)} 👀` : "";
-  return `${teamCode(match.player1)} ${actual[0]}-${actual[1]} ${teamCode(match.player2)} · ${got} of ${rows.length} got it.${nextPart} ${inviteLinkFor(code)}`;
-}
 
 /** The Results sheet's "⇧ Share this result": item 15's card, through the share sheet. */
 function shareSheetResult(code, period, id) {
@@ -8679,8 +8650,6 @@ function shareSheetResult(code, period, id) {
   const model = match ? picksAndPointsFrom(cachedRoundState(code, period), match, code) : null;
   if (!model) return;
   const league = { code, name: leagueDisplayName(code) };
-  const title = `${league.name} · ${match.player1} v ${match.player2}`;
-  const text = resultShareText(match, model.rows, code);
   let png = null;
   try {
     png = cardPng(drawResultCard({ league, fixture: match, model }), `prem-oracle-result-${match.id}.png`);
@@ -8688,8 +8657,8 @@ function shareSheetResult(code, period, id) {
     png = null;
   }
   traceTap("sheet-result-share", { card: !!png, rows: model.rows.length });
-  if (png) shareCardFile([png], { title, text });
-  else shareNow({ title, text });
+  if (png) shareCardFile([png]);
+  else cardShareFailed();   // 1.12.3: never typed text in the picture's place
 }
 
 /* --- Build 41 · H3: the share images (items 8, 14 and 17) --------------------------
@@ -9059,10 +9028,7 @@ function shareBoardNow(code, board) {
   const model = boardCardModel(state, board);
   if (!model.rows.length) return false;
   const canvas = drawBoardCard(model);
-  const what = board === "season" ? "season table" : board === "cabinet" ? "Trophy cabinet" : `${model.sub.split(" · ")[0].toLowerCase()} table`;
-  const title = `${model.league.name} · ${sentenceCase(what)}`;
-  const text = `${title} — join league ${code}: ${inviteLinkFor(code)}`;
-  shareCardFile([cardPng(canvas, `prem-oracle-${board}-${code}.png`)], { title, text });
+  shareCardFile([cardPng(canvas, `prem-oracle-${board}-${code}.png`)]);
   return true;
 }
 
@@ -9171,10 +9137,8 @@ function shareMyWeekNow(code, period) {
   const model = weekCardModel(leagueStateFor(code), period);
   if (!model) return false;
   const canvas = drawWeekCard(model);
-  const title = `${model.league.name} · ${model.who}'s ${model.label}${model.live ? " so far" : ""}`;
-  const text = `${title} — think you can beat that? Join league ${code}: ${inviteLinkFor(code)}`;
 
-  shareCardFile([cardPng(canvas, `prem-oracle-week-${code}-${String(period).replace(/[^\w-]/g, "")}.png`)], { title, text });
+  shareCardFile([cardPng(canvas, `prem-oracle-week-${code}-${String(period).replace(/[^\w-]/g, "")}.png`)]);
   return true;
 }
 
@@ -9187,9 +9151,7 @@ function sharePodiumNow(code, period) {
   const label = roundNameD(state, period);
   const league = { name: state.name || leagueDisplayName(code), code };
   const canvas = drawPodiumCard({ league, label, steps });
-  const title = `${league.name} · ${label} podium`;
-  const text = `${title} — think you can call it? Join league ${code}: ${inviteLinkFor(code)}`;
-  shareCardFile([cardPng(canvas, `prem-oracle-podium-${code}-${String(period).replace(/[^\w-]/g, "")}.png`)], { title, text });
+  shareCardFile([cardPng(canvas, `prem-oracle-podium-${code}-${String(period).replace(/[^\w-]/g, "")}.png`)]);
   return true;
 }
 
@@ -9700,6 +9662,10 @@ function tabHeaderModel(view = normaliseView(currentView)) {
     return { title: "Who's in", pill: null, league: leagueDisplayName(whosIn.code), others: 0, back: whosInBackLabel() };
   }
   const tab = TAB_TITLES[view] ? view : "picks";
+  // 1.12.3 · 2: Mates' picks stands on My Picks — its title, and the way back.
+  if (tab === "picks" && typeof matesPicksOpen !== "undefined" && matesPicksOpen && leagueCodes.length) {
+    return { title: "Mates' picks", pill: null, league: leagueDisplayName(matesPicksOpen.code), others: 0, back: "My Picks", backAttr: "data-mates-picks-close" };
+  }
   const pill = !leagueCodes.length ? null
     : tab === "picks" ? (matchdayScreen ? null : picksPill())
       : tab === "league" ? weekStatusPill() : null;
@@ -9745,7 +9711,7 @@ function tabHeaderHtml(model) {
   if ((typeof dartsOwns === "function") && dartsOwns(normaliseView(currentView))) return dartsTabHeaderHtml(normaliseView(currentView));
   model = model || tabHeaderModel();
   if (model.back) {
-    return `<div class="tab-title-row is-back"><button type="button" class="tab-back" data-whos-back aria-label="${escapeHTML(`Back to ${model.back}`)}"><span aria-hidden="true">‹ ${escapeHTML(model.back)}</span></button>
+    return `<div class="tab-title-row is-back"><button type="button" class="tab-back" ${model.backAttr || "data-whos-back"} aria-label="${escapeHTML(`Back to ${model.back}`)}"><span aria-hidden="true">‹ ${escapeHTML(model.back)}</span></button>
       <span class="tab-title">${escapeHTML(model.title)}</span></div><span class="tab-league-static">${escapeHTML(String(model.league).toUpperCase())}</span>`;
   }
   const badge = model.others > 0
@@ -9854,6 +9820,7 @@ async function chooseLeague(code) {
   // v1.10 D: a league switch redoes the whole screen — no sheet or podium carried over.
   resultsSheetId = null;
   weekGamesOpen = null;
+  matesPicksOpen = null;   // 1.12.3 · 2
   // …except Week complete, which follows the switch to that league's podium.
   const onComplete = roundCompleteOpen != null && normaliseView(currentView) === "league";
   roundCompleteOpen = null;
@@ -9896,7 +9863,7 @@ function renderProfileLeagues() {
 // existing handlers (savePick, shareNow, the picker, Manage leagues).
 
 /** League tab board: "week" | "season" | "cabinet". */
-let leagueBoard = "week";
+let leagueBoard = "season";   // 1.12.3 · 1: League opens on Season; a tap on This week is kept for the session (in memory only)
 /** League tab: the round being browsed, per league (null = the current one). */
 let leagueRoundSel = {};
 /** My Picks: the open round selected, per league (null = the one locking soonest). */
@@ -10216,14 +10183,22 @@ function picksSliceD(state) {
   const fixturesHere = slots.map((slot) => slot.fixture).filter(Boolean);
   const first = nextLockOf(fixturesHere);
   const many = slots.length > 6;
+  const detailOpen = !!(expandedPickId && slots.some((slot) => slot.fixture && String(slot.id) === expandedPickId));
+  // 1.12.3 · build 76 (Adam): darts' bottom button, in football green — once a game in the
+  // week shown has locked (kicked off), "See mates' picks ›" opens that week's Mates' picks.
+  const now = Date.now();
+  const anyLocked = period != null && fixturesHere.some((f) => Date.parse(f.startAt) <= now);
+  const matesCta = anyLocked && !detailOpen
+    ? `<button type="button" class="cta-d pk-mates-cta" data-mates-picks="${escapeHTML(String(period))}"><span class="cta-d-main">See mates' picks ›</span></button>` : "";
   return `${installNotice()}
     ${lockBarD(first)}
     ${period == null || typeof yourWeekStripD !== "function" ? "" : yourWeekStripD(state, period, slots.map((slot) => String(slot.id)))}
     ${selected ? (footballWeeksRow(state, open, selected) || roundSwitcherD(state, open, selected)) : ""}
     <div class="pk-detail-back"><button type="button" class="link-d" data-pk-back>‹ All picks</button></div>
-    <div class="pick-list pk-list${many ? " is-scrolling" : ""}${expandedPickId && slots.some((slot) => slot.fixture && String(slot.id) === expandedPickId) ? " has-detail" : ""}" data-pick-list style="--pk-rows:${Math.min(6, Math.max(1, slots.length))};--pk-n:${Math.max(1, slots.length)}">${
+    <div class="pick-list pk-list${many ? " is-scrolling" : ""}${detailOpen ? " has-detail" : ""}" data-pick-list style="--pk-rows:${Math.min(6, Math.max(1, slots.length))};--pk-n:${Math.max(1, slots.length)}">${
       slots.map((slot) => pickCardD(slot, { state, first, code: activeLeague })).join("")
     }</div>
+    ${matesCta}
     ${typeof resultsSheetId !== "undefined" && resultsSheetId && period != null && slots.some((slot) => String(slot.id) === String(resultsSheetId)) ? picksSheetD(state, period, resultsSheetId) : ""}`;
 
 }
@@ -10450,7 +10425,7 @@ function whosCardChips(ctx, names, width, k) {
   return { placed, h, pad, gap, font, height: rows ? rows * h + (rows - 1) * gap : 0 };
 }
 
-function drawWhosInCard({ league, home, away, lockAt, picked, total, notYet, now = Date.now() }) {
+function drawWhosInCard({ league, home, away, lockAt, picked, total, notYet, code = null, now = Date.now() }) {
   const C = WHOS_CARD;
   const { canvas, ctx } = cardCanvas(C.h, { background: C.body, height: C.h });
   if (!ctx) throw new Error("no canvas");
@@ -10573,12 +10548,17 @@ function drawWhosInCard({ league, home, away, lockAt, picked, total, notYet, now
   ctx.font = cardFont(800, 36);
   const tailW = ctx.measureText(" · Get your pick in").width;
   const footX = cx - (brandW + tailW) / 2;
+  const brandY = code ? footTop + 62 : footTop + 76;
   ctx.fillStyle = C.bar;
   ctx.font = cardFont(900, 40);
-  ctx.fillText("PREM ORACLE", footX, footTop + 76);
+  ctx.fillText("PREM ORACLE", footX, brandY);
   ctx.fillStyle = C.ink;
   ctx.font = cardFont(800, 36);
-  ctx.fillText(" · Get your pick in", footX + brandW, footTop + 76);
+  ctx.fillText(" · Get your pick in", footX + brandW, brandY);
+  // 1.12.3: the join code and link on the card, as every other card has them.
+  if (code) {
+    drawFitted(ctx, `Join league ${code} · ${inviteLinkFor(code)}`, cx, footTop + 106, inner, { weight: 800, max: 26, min: CARD_TYPE_FLOOR, colour: C.muted, align: "center" });
+  }
   return canvas;
 }
 
@@ -10586,12 +10566,12 @@ function drawWhosInCard({ league, home, away, lockAt, picked, total, notYet, now
 function whosInCardModel(model, leagueName) {
   return {
     league: leagueName, home: model.match.player1, away: model.match.player2, lockAt: model.lockAt,
-    picked: model.inn.length, total: model.total, notYet: model.out.map((r) => r.name),
+    picked: model.inn.length, total: model.total, notYet: model.out.map((r) => r.name), code: model.state?.code ?? null,
   };
 }
 
 /**
- * The nudge, on the tap: the share sheet with the PICTURE CARD and the text.
+ * The nudge, on the tap: the share sheet with the PICTURE CARD only (1.12.3).
  * Never sent by Prem Oracle. Drawn and encoded synchronously inside the tap;
  * where there is no picture to be had, the text goes alone and still works.
  */
@@ -10608,14 +10588,9 @@ function shareNudge() {
     png = null;
   }
   traceTap("nudge-share", { card: !!png, names: model.others.length });
-  if (png && isNativeApp()) { shareCardNatively([png], { title, text }); return; }
-  if (png && navigator.canShare?.({ files: [png.file] })) {
-    navigator.share({ files: [png.file], title, text }).catch((error) => {
-      if (error?.name === "AbortError" || /cancel/i.test(error?.message || "")) return;
-      location.href = whatsappUrlFor(text);
-    });
-    return;
-  }
+  // 1.12.3 (Adam): with a picture, the picture ONLY (it carries "Join league CODE · link").
+  if (png && (isNativeApp() || navigator.canShare?.({ files: [png.file] }))) { shareCardFile([png]); return; }
+  // No picture to be had (no canvas): the nudge's words and link go alone — there is no image to carry them.
   shareNow({ title, text, url: model.link });
 }
 
@@ -10906,15 +10881,6 @@ document.addEventListener("click", (event) => {
 }, true);
 document.addEventListener("contextmenu", (event) => { if (event.target.closest?.("[data-invite-copy]")) event.preventDefault(); }, true);
 
-/** v1.10 P2 · "See mates' picks ›": the reveal for the round's latest kick-off. */
-function matesPicksButtonD(state, period) {
-  const kicked = lineupIdsFor(state, period).map((id) => fixtureById(id))
-    .map((f) => Date.parse(f?.startAt)).filter((t) => Number.isFinite(t) && t <= Date.now());
-  if (!kicked.length) return "";
-  const t = Math.max(...kicked);
-  prefetchReveal(t);  // build 44 · 26: the tap finds it already here
-  return `<button type="button" class="cta-d cta-one mates-cta-d" data-see-mates="${t}"><span class="cta-d-main">See mates' picks ›</span></button>`;
-}
 
 /**
  * The admin's controls, unchanged in what they do: the current round's
@@ -11087,13 +11053,110 @@ function footballStatusModel(state, { ids, made, isAdmin }) {
     }
   }
   if (kicked.length) {
-    const t = Math.max(...kicked);
-    prefetchReveal(t);   // build 44 · 26: the tap finds it already here
-    return { sport: "football", kind: "mates", main: "See mates' picks ›", sub: `${name} · as it stands`, attrs: `data-see-mates="${t}"` };
+    // 1.12.3 · 2: the week's Mates' picks screen (every locked game, everyone's pick), not one kick-off's reveal.
+    if (!cachedRoundState(state.code, period)) requestResultsRound(state.code, period);   // the tap finds it here
+    return { sport: "football", kind: "mates", main: "See mates' picks ›", sub: `${name} · as it stands`, attrs: `data-mates-picks="${p}"` };
   }
   const next = games.map((f) => Date.parse(f.startAt)).filter((t) => t > now).sort((a, b) => a - b)[0];
   return { sport: "football", kind: "done", main: `${name} is live ✓`, sub: `All ${ids.length} picked${next ? ` · change until ${dayTime(next)}` : ""}`,
     attrs: `data-pick-more="${p}"`, aria: `${name} is live. All ${ids.length} picked. Open My Picks`, edit };
+}
+
+// --- 1.12.3 · 2: Mates' picks ---------------------------------------------------
+//
+// "See mates' picks ›" opens the week's games on one screen, standing on My Picks
+// ("‹ My Picks"): every game that has locked, stacked, with everyone's pick (the
+// mates' sheet's rows: you highlighted), the result and points once settled; a
+// game still to lock says "Picks hidden until <time>" and shows nothing. Fed by
+// the round's own reveal (/round), which the server fills per game only once that
+// game has locked, so nothing can show early. All members, never "+N more".
+
+/** { code, period } while Mates' picks is open, else null. */
+let matesPicksOpen = null;
+/** When each round was last re-read for a lock that has passed (bounded re-reads). */
+const matesPicksReread = new Map();
+
+/** Reads the round again now (requestResultsRound reads each round once a session). */
+const matesPicksFlights = new Set();
+function refreshMatesRound(code, period) {
+  const key = `${code}:${period}`;
+  if (!API || matesPicksFlights.has(key)) return;
+  matesPicksFlights.add(key);
+  loadMatchdayRound(code, period).catch(() => null).finally(() => { matesPicksFlights.delete(key); resultsRoundDone.add(key); render(); });
+}
+
+function openMatesPicks(code, period) {
+  matchdayScreen = null;
+  whosIn = null;
+  resultsSheetId = null;
+  weekGamesOpen = null;
+  roundCompleteOpen = null;
+  adminLiveOpen = null;
+  matesPicksOpen = { code, period: String(period) };
+  matesPicksReread.set(`${code}:${period}`, Date.now());
+  refreshMatesRound(code, period);   // fresh: a lock since the last read reveals more
+  if (normaliseView(currentView) !== "picks") navigateToView("picks");
+  else render({ scrollTop: true });
+}
+
+function closeMatesPicks() {
+  matesPicksOpen = null;
+  render({ scrollTop: true });
+}
+
+/** One game's card: its picks once locked, else when they show. */
+function matesPicksGameD(fixture, entry, now) {
+  const lockMs = Date.parse(entry?.lockAt || fixture.startAt);
+  const revealed = !!entry?.revealed && Array.isArray(entry.picks);
+  const settled = matchweekRowState(fixture) === "settled";
+  const actual = settled ? finalScore(fixture) : null;
+  const voidLike = !!entry?.voided || /^(postponed|cancelled|void)/i.test(String(fixture.status || ""));
+  const vs = `${fixture.player1} v ${fixture.player2}`;
+  const head = `<div class="mp-head">${crestD(fixture.player1, 34)}<b class="mp-score">${actual ? `${actual[0]}-${actual[1]}` : "v"}</b>${crestD(fixture.player2, 34)}<span class="mp-when">${
+    escapeHTML(actual ? "FT" : voidLike ? "Void" : revealed ? (Number.isFinite(lockMs) ? `Locked ${dayTime(lockMs)}` : "Locked") : Number.isFinite(lockMs) ? dayTime(lockMs) : "")}</span></div>`;
+  if (!revealed) {
+    const passed = Number.isFinite(lockMs) && lockMs <= now;
+    const line = voidLike ? "Doesn't count · no picks shown"
+      : passed ? "Picks revealing…" : `Picks hidden until ${Number.isFinite(lockMs) ? dayTime(lockMs) : "kick-off"}`;
+    return `<section class="mp-game is-hidden" aria-label="${escapeHTML(`${vs}. ${line}`)}">${head}<p class="mp-hidden">🔒 ${escapeHTML(line)}</p></section>`;
+  }
+  const rows = scoredPickRows(entry, fixture);
+  // Until there's a result (no points to rank by), your row leads, then by name.
+  if (!actual) rows.sort((a, b) => (b.you - a.you) || String(a.nick).localeCompare(String(b.nick)));
+  const sum = actual ? pickPointsSummary(rows) : `${rows.filter((r) => !r.none).length} of ${rows.length} picked`;
+  return `<section class="mp-game" aria-label="${escapeHTML(`${vs}: everyone's picks`)}">${head}
+    <div class="sheet-d-sumrow mp-sumrow"><p class="sheet-d-sum">${escapeHTML(sum)}</p><span class="sheet-d-tag">${actual ? "PICKS &amp; POINTS" : "EVERYONE'S PICKS"}</span></div>
+    <div class="sheet-d-list mp-list">${rows.length ? rows.map((r) => `<div class="sheet-d-row${r.you ? " is-you" : ""}"><span class="sheet-d-name">${escapeHTML(r.you ? `${r.nick} (you)` : r.nick)}</span><span class="sheet-d-pick">${escapeHTML(r.pick)}</span><span class="sheet-d-pts">${r.pts == null ? "" : r.none && actual ? `<span class="pick-pill pick-pill-none">0</span>` : r.none ? "" : pointsBadge(r.pts, { exact: !!r.exact, short: true })}</span></div>`).join("")
+      : `<p class="empty-d">Just you in this league.</p>`}</div>
+  </section>`;
+}
+
+function matesPicksView() {
+  const { code, period } = matesPicksOpen;
+  const state = leagueStateFor(code);
+  if (!state) return pulsingStatus("Loading…");
+  const label = roundNameD(state, period).split(" · ")[0];
+  const round = cachedRoundState(code, period);
+  const key = `${code}:${period}`;
+  if (!round || round.error) {
+    if (!round && !resultsRoundDone.has(key)) refreshMatesRound(code, period);
+    return !round && API && !offline && (matesPicksFlights.has(key) || !resultsRoundDone.has(key)) ? pulsingStatus("Loading picks…") : loadFailedD(`Couldn't load ${label}'s picks`);
+  }
+  const now = Date.now();
+  const fromRound = roundIds(round).map(String);
+  const ids = fromRound.length ? fromRound : lineupIdsFor(state, period).map(String);
+  const games = ids.map((id) => ({ fixture: fixtureById(id), entry: (round.reveal || []).find((e) => String(e.id) === id) }))
+    .filter((g) => g.fixture)
+    .sort((a, b) => (Date.parse(a.fixture.startAt) || 0) - (Date.parse(b.fixture.startAt) || 0));
+  // A lock that has passed since this copy was read: read the round again (at most every 20 s).
+  const stale = games.some((g) => !g.entry?.revealed && Date.parse(g.entry?.lockAt || g.fixture.startAt) <= now);
+  if (stale && now - (matesPicksReread.get(key) || 0) > 20e3) { matesPicksReread.set(key, now); refreshMatesRound(code, period); }
+  const locked = games.filter((g) => g.entry?.revealed).length;
+  const settled = roundSettled(round);
+  return `<section class="mates-picks-d" aria-label="${escapeHTML(`${label}: mates' picks`)}">
+    <p class="mp-top">${escapeHTML(`${label} · ${settled ? "settled" : "as it stands"} · ${locked} of ${games.length} ${games.length === 1 ? "game" : "games"} locked`)}</p>
+    ${games.map((g) => matesPicksGameD(g.fixture, g.entry, now)).join("")}
+  </section>`;
 }
 
 function adminRoundCta(state, live) {
@@ -11496,6 +11559,9 @@ function handleSliceDClick(event) {
     navigateToView("league");
     return true;
   }
+  const matesPicks = t.closest("[data-mates-picks]");
+  if (matesPicks) { openMatesPicks(activeLeague, matesPicks.dataset.matesPicks); return true; }
+  if (t.closest("[data-mates-picks-close]")) { closeMatesPicks(); return true; }
   const seeMates = t.closest("[data-see-mates]");
   if (seeMates) { openMatchdayScreen({ view: "reveal", t: Number(seeMates.dataset.seeMates) }); return true; }
   if (t.closest("[data-reveal-retry]") && matchdayScreen?.view === "reveal") {
@@ -12317,6 +12383,7 @@ document.addEventListener("click", async (event) => {
     roundCompleteOpen = null;
     podiumListOpen = null;
     weekGamesOpen = null;
+    matesPicksOpen = null;   // 1.12.3 · 2
 
     // The onboarding CTA lands on the League tab with the wizard already open.
     if (nav.hasAttribute("data-launch-create")) openWizard();

@@ -20,8 +20,10 @@
 //   dparse:<ev>:<year>     { revid, parsedAt, schedule, draw }          the last GOOD parse
 //   dpoll:<ev>:<year>      { revid, lastPollAt, obs, bad, logged }      poll + hold state
 //   dovr:<ev>:<year>       { <no>: override }                           operator overrides
+//   dhu:<ev>:<year>        { revid, parsedAt, rows }                    the last GOOD backup parse (hu.js)
 //   dadmin:<ev>:<year>:<iso>                                            the override log
 import { parseSchedule, parseDraw, parseCountries, nameKey, looseKey } from "./parse.js";
+import { HU_WIKI_API, parseHuSchedule, validateHu, backupNames } from "./hu.js";
 import { advanceLocks } from "../tennis/logic.js";
 import { sessionLock } from "./logic.js";
 import {
@@ -42,6 +44,7 @@ export const dlocksKey = (ev, year) => `dlocks:${ev}:${year}`;
 export const dparseKey = (ev, year) => `dparse:${ev}:${year}`;
 export const dpollKey = (ev, year) => `dpoll:${ev}:${year}`;
 export const dovrKey = (ev, year) => `dovr:${ev}:${year}`;
+export const dhuKey = (ev, year) => `dhu:${ev}:${year}`;
 export const dadminPrefix = (ev, year) => `dadmin:${ev}:${year}:`;
 
 const getJ = (env, key) => env.KV.get(key, "json");
@@ -51,18 +54,18 @@ const defaultLog = (e) => console.log(JSON.stringify(e));
 
 // ── fetch ────────────────────────────────────────────────────────────────
 
-async function wiki(params) {
-  const url = `${WIKI_API}?${new URLSearchParams({ format: "json", formatversion: "2", ...params })}`;
+async function wiki(params, api = WIKI_API) {
+  const url = `${api}?${new URLSearchParams({ format: "json", formatversion: "2", ...params })}`;
   const res = await fetch(url, { headers: { "user-agent": USER_AGENT, "api-user-agent": USER_AGENT, accept: "application/json" } });
   if (!res.ok) throw new Error(`wikipedia ${res.status}`);
   return res.json();
 }
-async function latestRevision(title) {
-  const d = await wiki({ action: "query", prop: "revisions", rvprop: "ids", titles: title });
+async function latestRevision(title, api) {
+  const d = await wiki({ action: "query", prop: "revisions", rvprop: "ids", titles: title }, api);
   return d?.query?.pages?.[0]?.revisions?.[0]?.revid ?? null;
 }
-async function pageWikitext(title) {
-  const d = await wiki({ action: "parse", prop: "wikitext|revid", page: title });
+async function pageWikitext(title, api) {
+  const d = await wiki({ action: "parse", prop: "wikitext|revid", page: title }, api);
   return { revid: d?.parse?.revid ?? null, wikitext: d?.parse?.wikitext ?? "" };
 }
 
@@ -132,6 +135,8 @@ export function normalise(parsed, e, prevObs = {}, overrides = {}, nowMs = Date.
     const found = name ? pairsOf.get(`${round}|${nameKey(name)}`) : null;
     return found && found.length === 1 ? found[0] : null;
   };
+  // The backup (Hungarian Schedule): names only, only for rows English leaves blank (hu.js).
+  const backup = backupNames(parsed.hu, schedule, draw, overrides);
   const obs = {};
   const logs = [];
   const bySession = new Map();
@@ -157,6 +162,8 @@ export function normalise(parsed, e, prevObs = {}, overrides = {}, nowMs = Date.
     // Schedule (and an admin fixture) win; the Draw only fills the blank side of a half-named row.
     if (p1 && !p2) { const o = opponentFromDraw(round, p1.name); if (o) p2 = player(null, o); }
     else if (p2 && !p1) { const o = opponentFromDraw(round, p2.name); if (o) p1 = player(null, o); }
+    const bk = !p1 && !p2 ? backup.fill.get(r.no) : null;
+    if (bk) { p1 = player(null, bk[0]); p2 = player(null, bk[1]); }
     // The candidate result: the Schedule's, confirmed by the Draw.
     const dm = p1 && p2 ? drawBy.get(pairKey(round, p1.name, p2.name)) : null;
     const flip = dm && nameKey(dm.p1) !== nameKey(p1.name);
@@ -175,7 +182,13 @@ export function normalise(parsed, e, prevObs = {}, overrides = {}, nowMs = Date.
       sig, since: sig === was.sig ? was.since : nowMs, ssig, ssince: ssig === was.ssig ? was.ssince : nowMs,
       ...(was.settled ? { settled: was.settled, settledAt: was.settledAt, ...(was.scheduleOnly ? { scheduleOnly: true } : {}) } : {}),
       ...(was.loggedIllegal ? { loggedIllegal: was.loggedIllegal } : {}), ...(was.loggedChanged ? { loggedChanged: was.loggedChanged } : {}),
+      ...(was.loggedBackup ? { loggedBackup: was.loggedBackup } : {}),
     };
+    // One log line per change in what the backup did for this row.
+    const bskip = backup.skipped.find((x) => x.no === r.no);
+    const bsig = bk ? `filled:${bk.join(" v ")}` : bskip ? `skipped:${bskip.reason}` : null;
+    if (bsig && o.loggedBackup !== bsig) { logs.push({ event: bk ? "darts.backup.filled" : "darts.backup.skipped", no: r.no, ...(bk ? { p1: bk[0], p2: bk[1] } : { reason: bskip.reason }) }); o.loggedBackup = bsig; }
+    else if (!bsig) delete o.loggedBackup;
     let shown = null;   // the provisional result on show after this pass (its JSON), if any
     const illegal = r.s1 != null && r.s2 != null && !legal(r.s1, r.s2, need) && Math.max(r.s1, r.s2) >= need;
     if (illegal && o.loggedIllegal !== `${r.s1}-${r.s2}`) { logs.push({ event: "darts.result.illegal", no: r.no, score: `${r.s1}-${r.s2}`, need }); o.loggedIllegal = `${r.s1}-${r.s2}`; }
@@ -260,13 +273,13 @@ async function hashOf(value) {
 
 /** Rebuild the snapshot and the session locks from the last good parse, the hold state and the overrides. */
 export async function rebuild(env, e, nowMs, { log = defaultLog } = {}) {
-  const [parsed, poll, overrides, snap, locks] = await Promise.all([
+  const [parsed, poll, overrides, snap, locks, hu] = await Promise.all([
     getJ(env, dparseKey(e.key, e.year)), getJ(env, dpollKey(e.key, e.year)), getJ(env, dovrKey(e.key, e.year)),
-    getJ(env, dsnapKey(e.key, e.year)), getJ(env, dlocksKey(e.key, e.year)),
+    getJ(env, dsnapKey(e.key, e.year)), getJ(env, dlocksKey(e.key, e.year)), e.huTitle ? getJ(env, dhuKey(e.key, e.year)) : null,
   ]);
   if (!parsed) return { status: "no-parse" };
   const state = poll || {};
-  const { matches, obs, logs } = normalise(parsed, e, state.obs || {}, overrides || {}, nowMs);
+  const { matches, obs, logs } = normalise(hu?.rows ? { ...parsed, hu: hu.rows } : parsed, e, state.obs || {}, overrides || {}, nowMs);
   for (const l of logs) log({ ...l, event_key: e.key, year: e.year });
   const hash = await hashOf(matches);
   const out = { status: "unchanged", matches: matches.length };
@@ -278,6 +291,45 @@ export async function rebuild(env, e, nowMs, { log = defaultLog } = {}) {
   if (next.changed) await putJ(env, dlocksKey(e.key, e.year), { event: e.key, year: e.year, days: next.locks });
   await putJ(env, dpollKey(e.key, e.year), { ...state, obs });
   return out;
+}
+
+/** The backup is read at most this often, and only while it could help. */
+export const BACKUP_POLL_MS = 10 * 60_000;
+/** It could help when English leaves a row with no name that starts within this long. */
+export const BACKUP_AHEAD_MS = 3 * 86_400_000;
+
+/** English rows with no name, starting within BACKUP_AHEAD_MS (and not yet started). */
+export function backupWanted(parsed, nowMs) {
+  return (parsed?.schedule || []).some((r) => !r.p1 && !r.p2 && r.date && r.start && r.round !== "1"
+    && ukToUtc(r.date, r.start) > nowMs && ukToUtc(r.date, r.start) - nowMs <= BACKUP_AHEAD_MS);
+}
+
+/**
+ * The backup's poll (hu.js): its own revision check, a re-parse only when it
+ * changed, the checks in validateHu, and a good parse kept in dhu. A failure here
+ * is logged and never touches English's poll. Returns the poll state's backup part.
+ */
+async function pollBackup(env, e, parsed, state, nowMs, { log, sleep }) {
+  const b = state.backup || {};
+  if (!e.huTitle || !parsed || !backupWanted(parsed, nowMs)) return b;
+  if (b.at && nowMs - b.at < BACKUP_POLL_MS - 30_000) return b;
+  try {
+    const revid = await latestRevision(e.huTitle, HU_WIKI_API);
+    if (!revid || revid === b.revid) return { ...b, at: nowMs };
+    await sleep(1100);
+    const page = await pageWikitext(e.huTitle, HU_WIKI_API);
+    const rows = parseHuSchedule(page.wikitext);
+    const problems = validateHu(rows, parsed.schedule, e);
+    if (problems.length) {
+      log({ event: "darts.backup.bad", event_key: e.key, year: e.year, revid: page.revid ?? revid, problems });
+      return { ...b, at: nowMs, revid: page.revid ?? revid, bad: problems };
+    }
+    await putJ(env, dhuKey(e.key, e.year), { revid: page.revid ?? revid, parsedAt: new Date(nowMs).toISOString(), rows });
+    return { at: nowMs, revid: page.revid ?? revid, bad: null };
+  } catch (error) {
+    log({ event: "darts.backup.error", event_key: e.key, year: e.year, error: String(error?.message || error) });
+    return { ...b, at: nowMs };
+  }
 }
 
 /**
@@ -310,6 +362,7 @@ export async function pollEvent(env, e, nowMs, { log = defaultLog, sleep = (ms) 
     }
     // A bad page: keep the last good snapshot, settle nothing, try again next poll.
     const state = { ...poll, revid: bad ? poll.revid : (revid ?? poll.revid), lastPollAt: nowMs, ...(bad ? { bad: { at: nowMs, revid, problems: bad } } : { bad: null }) };
+    if (e.huTitle && !bad) state.backup = await pollBackup(env, e, await getJ(env, dparseKey(e.key, e.year)), state, nowMs, { log, sleep });
     await putJ(env, pk, state);
     if (bad || (poll.bad && revid === poll.bad?.revid)) return { status: "bad", problems: bad || poll.bad.problems };
     const r = await rebuild(env, e, nowMs, { log });

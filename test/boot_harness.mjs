@@ -55,7 +55,7 @@ export const API = "https://api.test";
  * boot's). `pushTap` / `launchUrl` are what iOS holds for a CLOSED app.
  */
 export async function bootDevice(server, { storage = {}, pushTap = null, launchUrl = null, url = "https://abigwood.github.io/prem-oracle/", online = true, build = null,
-  permission = "granted", afterAsk = "granted", apnsToken = null, net = null } = {}) {
+  permission = "granted", afterAsk = "granted", apnsToken = null, net = null, now = null } = {}) {
   // Build 44 · 26: `net` = { delayMs(href) → ms, log: [], status?(href) → failing status } models a phone network
   // (scripts/perf/measure_screens.mjs): each worker request waits out its delay
   // and is logged with its start, end and in-process worker time.
@@ -146,6 +146,11 @@ export async function bootDevice(server, { storage = {}, pushTap = null, launchU
   };
 
   const context = dom.getInternalVMContext();
+  // `now`: the page's clock starts at that instant and runs on from there. The
+  // page has its own Date; with no `now`, a clock shifted by shiftClock() below
+  // is carried over, so the page and the in-process worker agree.
+  const pageNow = now ?? (shiftedBy != null ? realNow() + shiftedBy : null);
+  if (pageNow != null) vm.runInContext(shiftClockSource(pageNow - realNow()), context);
   const errors = [];
   win.addEventListener("error", (event) => errors.push(event.message));
   (build ? build.script : APP_SCRIPT).runInContext(context);
@@ -199,3 +204,28 @@ export async function bootDevice(server, { storage = {}, pushTap = null, launchU
 
 /** An APNs tap as Capacitor delivers it: the payload's custom keys under notification.data. */
 export const tapOf = (payload) => ({ actionId: "tap", notification: { data: payload } });
+
+// The real wall clock, whatever Date has been shifted to.
+const realNow = () => performance.timeOrigin + performance.now();
+// A clock that starts at a given instant and runs on in real time: the Date
+// class (no-argument construction and Date.now) shifted by a fixed offset.
+const shiftClockSource = (offset) => `(() => {
+  const Real = Date, off = ${Number(offset)};
+  class Shifted extends Real {
+    constructor(...a) { if (a.length) super(...a); else super(Real.now() + off); }
+    static now() { return Real.now() + off; }
+  }
+  globalThis.Date = Shifted;
+})();`;
+
+/**
+ * Node's clock (the in-process worker, test worlds) starting at `at` (ms) and
+ * running on in real time. Returns restore(). Devices booted meanwhile share it.
+ */
+let shiftedBy = null;
+export function shiftClock(at) {
+  const Real = globalThis.Date;
+  shiftedBy = at - realNow();
+  vm.runInThisContext(shiftClockSource(shiftedBy));
+  return () => { globalThis.Date = Real; shiftedBy = null; };
+}

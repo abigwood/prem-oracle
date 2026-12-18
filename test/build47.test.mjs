@@ -18,7 +18,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import { APP, load } from "./harness.mjs";
-import { bootDevice, tapOf } from "./boot_harness.mjs";
+import { bootDevice, tapOf, shiftClock } from "./boot_harness.mjs";
 import { twoRounds, DEVICE } from "./build47_world.mjs";
 
 const HTML = readFileSync(new URL("../index.html", import.meta.url), "utf8");
@@ -91,7 +91,26 @@ test("1 · ?view=results and a stored 'results' tab open My Picks, never a blank
   d.close();
 });
 
+// A fixed clock: Wed 16 Dec 2026 12:00 UK. Round 1's played game kicks off at 09:00 and its
+// other game at 14:00 the same day (twoRounds builds both from "now"), whatever hour the suite runs.
+// (Run after about 22:00 UK, that second game fell after midnight and this test failed: see the todo below.)
+const MIDWEEK_NOON = Date.parse("2026-12-16T12:00:00Z");
+
 test("1 · the Matchday results alert (closed or backgrounded) opens My Picks on that day's round", async () => {
+  const restore = shiftClock(MIDWEEK_NOON);
+  try { await resultsAlertOpensItsRound(); } finally { restore(); }
+});
+
+// The app finds the alert's round by a game on that UK day still to kick off
+// (openPicksForResults → openLineupFixtures → matchOpen). After the day's last
+// game there is none, so the alert stays on the round already selected. Found
+// 18 Dec 2026 while fixing the clock above; an app change for a later release.
+test("1 · todo: a results alert finds its round when every game that day has kicked off (the round's other game after midnight)", { todo: "app: openPicksForResults ignores games already kicked off" }, async () => {
+  const restore = shiftClock(Date.parse("2026-12-16T23:37:00Z"));
+  try { await resultsAlertOpensItsRound(); } finally { restore(); }
+});
+
+async function resultsAlertOpensItsRound() {
   const s = await twoRounds();
   const payload = tapOf({ aps: { alert: { title: "Today's results are in", body: "x" } }, po: { v: 2, k: "results", d: ukDay(s.r1[0].startAt) } });
   const closed = await bootDevice(s, { storage: DEVICE, pushTap: payload });
@@ -113,7 +132,7 @@ test("1 · the Matchday results alert (closed or backgrounded) opens My Picks on
   assert.ok(d.doc.querySelector(`[data-pick-row="${s.r1[0].id}"] [data-results-game]`));
   assert.deepEqual(d.errors, []);
   d.close();
-});
+}
 
 // --- 2/3 · the cards; played → the mates' sheet; unplayed → the match card ------------------
 

@@ -107,8 +107,13 @@ export function parseCountries(raw) {
 const num = (s) => { const d = String(s || "").replace(/\D/g, ""); return d ? Number(d) : null; };
 
 /** A bracket column's round from its label ("First round" … "Final"). */
+/** Wikitext without citations: <ref …>…</ref> and <ref … /> (their titles are prose, not labels). */
+export const stripRefs = (w) => String(w || "").replace(/<ref\b[^>]*\/>/gi, " ").replace(/<ref\b[^>]*>[\s\S]*?<\/ref\s*>/gi, " ");
+
 function roundFromLabel(label) {
-  const l = String(label || "").replace(BOLD, " ").replace(/<[^>]+>/g, " ");
+  // 21 Dec 2026: a citation in the First round's label ("Littler opens bid for third
+  // consecutive …") made it Round 3 — 8 Round 1 matches moved, every parse failed its checks.
+  const l = stripRefs(label).replace(BOLD, " ").replace(/<[^>]+>/g, " ");
   if (/quarter/i.test(l)) return 5;
   if (/semi/i.test(l)) return 6;
   if (/\bfinal\b/i.test(l)) return 7;

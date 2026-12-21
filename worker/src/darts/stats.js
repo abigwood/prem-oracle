@@ -11,8 +11,11 @@
 // Fetching (on the darts cron tick, only while DARTSAPI_KEY is set): player ids
 // and head-to-heads for matches in the next four days whose players are known.
 // A pair is fetched once and refreshed at most daily; a player id at most weekly.
-// At most 12 calls a tick and 400 a UTC day (the free key allows 60 a minute and
-// 500 a day). A 429 ends the tick; a 402 is recorded, not retried that day.
+// At most 12 calls a tick and 45 a UTC day (the free key allows 50 a day, reset
+// at 00:00 UTC — 21 Dec 2026; this said 500). Today's and tomorrow's matches go
+// first. A 429 ends the tick and no call is made until its Retry-After has passed
+// (it was retried every tick, 300+ refused calls a day); a 402 is recorded, not
+// retried that day. A tick that makes no call writes nothing.
 // Everything lives in one KV record per event-year: dstats:v1:<ev>:<year>.
 import { forecast } from "./forecast.js";
 import { nameKey } from "./parse.js";
@@ -21,7 +24,7 @@ import { dparseKey, dsnapKey } from "./ingest.js";
 export const DARTSAPI_BASE = "https://api.dartsapi.com/v1";
 const UA = "PremOracle/1.12 (https://abigwood.github.io/prem-oracle/support.html)";
 const PER_TICK = 12;
-const PER_DAY = 400;
+const PER_DAY = 45;
 const PAIR_TTL_MS = 24 * 3600e3;
 const PID_TTL_MS = 7 * 24 * 3600e3;
 const AHEAD_MS = 4 * 24 * 3600e3;
@@ -140,15 +143,22 @@ export async function statsTick(env, e, nowMs, { fetchImpl = fetch, log = (x) =>
   const upto = new Date(nowMs + AHEAD_MS).toISOString().slice(0, 10);
   const wanted = snap.matches.filter((m) => m.p1?.name && m.p2?.name && m.status !== "final" && m.status !== "walkover"
     && (m.tournamentDay || m.date) >= today && (m.tournamentDay || m.date) <= upto)
-    .sort((a, b) => a.no - b.no);
+    .sort((a, b) => String(a.tournamentDay || a.date).localeCompare(String(b.tournamentDay || b.date)) || a.no - b.no);
   let calls = 0, stop = null;
   const call = async (path) => {
     if (stats.budget.blocked) { stop = "plan"; return null; }   // the free key doesn't reach it: not again today
+    if (stats.budget.retryAt && nowMs < stats.budget.retryAt) { stop = "rate"; return null; }
     if (calls >= PER_TICK) { stop = "tick"; return null; }
     if (stats.budget.n >= PER_DAY) { stop = "day"; return null; }
     calls++; stats.budget.n++;
     const r = await fetchImpl(`${DARTSAPI_BASE}${path}`, { headers: { authorization: `Bearer ${env.DARTSAPI_KEY}`, accept: "application/json", "user-agent": UA } });
-    if (r.status === 429) { stop = "rate"; log({ event: "darts.stats.rate_limited", retryAfter: r.headers.get("retry-after") }); return null; }
+    if (r.status === 429) {
+      stop = "rate";
+      const after = Number(r.headers.get("retry-after"));
+      stats.budget.retryAt = nowMs + (Number.isFinite(after) && after > 0 ? after : 60) * 1000;
+      log({ event: "darts.stats.rate_limited", retryAfter: r.headers.get("retry-after") });
+      return null;
+    }
     if (r.status === 402) { stats.budget.blocked = path.split("?")[0]; log({ event: "darts.stats.plan", path: path.split("?")[0] }); return { status: 402 }; }
     if (!r.ok) { log({ event: "darts.stats.http", status: r.status, path: path.split("?")[0] }); return { status: r.status }; }
     return { status: 200, json: await r.json() };
@@ -183,7 +193,7 @@ export async function statsTick(env, e, nowMs, { fetchImpl = fetch, log = (x) =>
     stats.pairs[pk] = h ? { ...h, at: nowMs } : { meetings: null, at: nowMs, err: r.status === 200 ? "unreadable" : `http ${r.status}` };
     fetched++;
   }
-  await env.KV.put(key, JSON.stringify(stats));
+  if (calls) await env.KV.put(key, JSON.stringify(stats));
   const out = { status: "ok", calls, fetched, wanted: wanted.length, dayCalls: stats.budget.n, stop };
   if (calls) log({ event: "darts.stats.tick", event_key: e.key, year: e.year, ...out });
   return out;

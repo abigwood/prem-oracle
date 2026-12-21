@@ -112,7 +112,7 @@ test("fetching: only with the key, the key in a header, at most 12 calls a tick,
   assert.equal(idle.calls, 0); assert.equal(api.calls.length, n);
 });
 
-test("fetching: a 429 ends the tick; a 402 is recorded and not retried; 400 a day at most", async () => {
+test("fetching: a 429 ends the tick; a 402 is recorded and not retried; 45 a day at most (the free key's 50)", async () => {
   const rl = fakeApi({ rateAfter: 2 });
   const r = await statsTick(snapEnv(), E, NOW, { fetchImpl: rl.fetchImpl, log: () => {} });
   assert.equal(r.stop, "rate"); assert.equal(rl.calls.length, 3);
@@ -121,7 +121,46 @@ test("fetching: a 429 ends the tick; a 402 is recorded and not retried; 400 a da
   await statsTick(env, E, NOW, { fetchImpl: plan.fetchImpl, log: () => {} });
   assert.equal(plan.calls.filter((c) => c.url.includes("head-to-head")).length, 1, "one 402, then no more head-to-head calls that day");
   const capped = snapEnv();
-  await capped.KV.put(dstatsKey("worlds", 2027), JSON.stringify({ pids: {}, pairs: {}, budget: { date: "2026-12-10", n: 400 } }));
+  await capped.KV.put(dstatsKey("worlds", 2027), JSON.stringify({ pids: {}, pairs: {}, budget: { date: "2026-12-10", n: 45 } }));
   const c = await statsTick(capped, E, NOW, { fetchImpl: fakeApi().fetchImpl, log: () => {} });
   assert.equal(c.calls, 0); assert.equal(c.stop, "day");
+});
+
+// 21 Dec 2026: the free key is 50 calls a UTC day (it was assumed 500). A 429 was
+// retried every 2-minute tick — 300+ refused calls a day — and every tick wrote KV.
+test("a 429 holds every call until its Retry-After; a tick that calls nothing writes nothing", async () => {
+  const env = snapEnv();
+  const rl = fakeApi({ rateAfter: 0 });   // refused at once, Retry-After 30 s
+  const r = await statsTick(env, E, NOW, { fetchImpl: rl.fetchImpl, log: () => {} });
+  assert.equal(r.stop, "rate"); assert.equal(rl.calls.length, 1);
+  let writes = 0;
+  const put = env.KV.put;
+  env.KV.put = async (...a) => { writes++; return put(...a); };
+  const held = await statsTick(env, E, NOW + 20e3, { fetchImpl: rl.fetchImpl, log: () => {} });
+  assert.equal(held.calls, 0); assert.equal(held.stop, "rate"); assert.equal(rl.calls.length, 1, "no call inside Retry-After");
+  assert.equal(writes, 0, "nothing written");
+  const ok = fakeApi();
+  const resumed = await statsTick(env, E, NOW + 31e3, { fetchImpl: ok.fetchImpl, log: () => {} });
+  assert.ok(resumed.calls > 0, "calls resume after Retry-After");
+});
+
+test("45 calls a UTC day at most, over many ticks; the next UTC day starts again", async () => {
+  const env = snapEnv();
+  const api = fakeApi();
+  for (let t = 0; t < 20; t++) await statsTick(env, E, NOW + t * 120e3, { fetchImpl: api.fetchImpl, log: () => {} });
+  assert.equal(api.calls.length, 45);
+  const next = await statsTick(env, E, Date.parse("2026-12-11T00:02:00Z"), { fetchImpl: api.fetchImpl, log: () => {} });
+  assert.ok(next.calls > 0);
+});
+
+test("today's and tomorrow's matches are fetched first, whatever their match numbers", async () => {
+  const ms = [];
+  for (let i = 0; i < 6; i++) ms.push({ no: i + 1, tournamentDay: "2026-12-13", status: "scheduled", p1: { name: `Later A${i}` }, p2: { name: `Later B${i}` } });
+  for (let i = 0; i < 2; i++) ms.push({ no: 20 + i, tournamentDay: "2026-12-10", status: "scheduled", p1: { name: `Today A${i}` }, p2: { name: `Today B${i}` } });
+  for (let i = 0; i < 2; i++) ms.push({ no: 30 + i, tournamentDay: "2026-12-11", status: "scheduled", p1: { name: `Tomorrow A${i}` }, p2: { name: `Tomorrow B${i}` } });
+  const env = { DARTSAPI_KEY: "da_live_test", KV: kv({ [dsnapKey("worlds", 2027)]: { matches: ms } }) };
+  const api = fakeApi();
+  await statsTick(env, E, NOW, { fetchImpl: api.fetchImpl, log: () => {} });
+  const asked = api.calls.filter((c) => c.url.includes("/players")).map((c) => new URL(c.url).searchParams.get("q"));
+  assert.deepEqual(asked.slice(0, 8), ["Today A0", "Today B0", "Today A1", "Today B1", "Tomorrow A0", "Tomorrow B0", "Tomorrow A1", "Tomorrow B1"]);
 });

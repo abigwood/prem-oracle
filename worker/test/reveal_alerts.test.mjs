@@ -335,7 +335,7 @@ test("an alert past its 20-minute expiry is dropped, never sent stale", async ()
 
 // --- P2/P3: /reveal-slot ----------------------------------------------------
 
-test("/reveal-slot: you first, honest no-picks, late joiners out, +more above 8, private no-store", async () => {
+test("/reveal-slot: you first, honest no-picks, late joiners out, every member (no 8-row cap, more 0), private no-store", async () => {
   const T = lockedSlot();
   const f1 = fx(1, T); const f2 = fx(2, T);
   const big = ["me", ...Array.from({ length: 10 }, (_, i) => `m${String(i).padStart(2, "0")}`)];
@@ -378,8 +378,9 @@ test("/reveal-slot: you first, honest no-picks, late joiners out, +more above 8,
     assert.equal(league.mixed, false);
     const [card] = league.fixtures;
     assert.equal(card.total, 11, "late joiner excluded");
-    assert.equal(card.rows.length, 8);
-    assert.equal(card.more, 3);
+    assert.equal(card.rows.length, 11, "every eligible member, not the first 8");
+    assert.equal(card.more, 0, "more stays, always 0 (1.12.1–1.12.3 apps read it)");
+    assert.deepEqual(card.rows.map((r) => r.uid), ["me", ...big.slice(1)], "you first, then by nickname");
     assert.deepEqual(card.rows[0], { uid: "me", nick: "Zed", you: true, p1: 2, p2: 2, noPick: false });
     const m01 = card.rows.find((r) => r.uid === "m01");
     assert.deepEqual([m01.p1, m01.p2, m01.noPick], [null, null, true], "a pick saved after lock is not shown");
@@ -660,4 +661,28 @@ test("the reveal module never reads reminder consent, and old payloads stay v1",
   assert.match(readFileSync(new URL("../src/notify/copy.js", import.meta.url), "utf8"), /export const PAYLOAD_VERSION = 1;/);
   assert.equal(typeof RevealSlot, "function");
   assert.match(SOURCE, /export \{ RevealSlot \};/);
+});
+
+test("/reveal-slot: a 40-member league sends all 40 rows — 1.12.1–1.12.3 apps see `more: 0` and draw no '+N'", async () => {
+  const T = lockedSlot();
+  const f1 = fx(1, T);
+  const uids = ["me", ...Array.from({ length: 39 }, (_, i) => `x${String(i).padStart(2, "0")}`)];
+  const w = world({
+    fixtures: [f1],
+    leagues: [{ code: "BBBBBB", name: "Forty", fixtureIds: [f1.id],
+      members: uids.map((uid) => ({ uid, nick: uid === "me" ? "Me" : `P ${uid}`, since: 1 })) }],
+    push: {},
+    picks: { [f1.id]: Object.fromEntries(uids.map((uid, i) => [uid, { p1: i % 4, p2: 1, ts: T - MIN }])) },
+  });
+  await within(w, async () => {
+    await planRevealSlots(w.env, T - 10 * MIN);
+    await w.ns.instance(slotName(T)).alarm();
+    const [card] = (await (await get(w, `/reveal-slot?uid=me&t=${T}`)).json()).leagues[0].fixtures;
+    assert.equal(card.total, 40);
+    assert.equal(card.rows.length, 40);
+    assert.equal(card.more, 0);
+    assert.ok(card.rows.every((r) => !r.noPick), "every pick shown");
+    assert.equal(new Set(card.rows.map((r) => r.uid)).size, 40);
+    assert.ok(!/slice\(0,\s*8\)/.test(SOURCE), "no 8-row cap left in worker.js");
+  });
 });

@@ -4868,7 +4868,10 @@ async function revealSlot(env, url) {
       }).sort((a, b) => (b.you - a.you) || a.nick.localeCompare(b.nick));
       fixtureRows.push({
         id: pair.fixtureId, player1: match.player1, player2: match.player2, startAt: match.startAt,
-        total: rows.length, more: Math.max(0, rows.length - 8), rows: rows.slice(0, 8),
+        // Every member's row. (Until the held batch: 8 rows and `more`. `more` stays,
+        // always 0: 1.12.1–1.12.3 apps read it — 0 means "nothing missing", so none
+        // draws a "+N" line or re-reads the round for names it already has.)
+        total: rows.length, more: 0, rows,
       });
     }
     if (!fixtureRows.length) continue;

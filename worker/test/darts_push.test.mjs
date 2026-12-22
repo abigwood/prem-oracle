@@ -332,3 +332,11 @@ test("payloads · exact copy and routing block", () => {
   assert.equal(dartsOpenInstance("worlds", 2027, 3), "dopen:worlds:2027:3");
   assert.equal(dartsOpenKey("u", "worlds", 2027, 3), "do:u:worlds:2027:3");
 });
+
+test("shipped config · wrangler.toml leaves DARTS_PUSH unset (commented out), so a deploy of this code sends no darts pushes", () => {
+  const toml = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8");
+  const live = toml.split("\n").filter((line) => /^\s*DARTS_PUSH\s*=/.test(line));
+  assert.deepEqual(live, [], "an uncommented DARTS_PUSH line would switch darts pushes on at deploy");
+  assert.match(toml, /^#\s*DARTS_PUSH = "on"$/m, "the switch stays documented, commented out");
+  assert.equal(dartsPushOn({ DARTS_ENABLED: "on", TENNIS_HOME: "soon" }), false, "the shipped vars alone mean off");
+});

@@ -1,6 +1,8 @@
 # Worker: the held server batch (C1, C3, reveal-slot cap) — not deployed
 
-Branch `server/held-batch`, on main 5b7ecd1 (live as worker `ce51229d`). It will be rebased onto the darts alert and parser branch (A) once A is ready, so it deploys on top of A with its own rollback.
+Branch `server/held-batch`, rebased onto **A**: `server/darts-alert` 1bd0131 (the darts alert and parser hardening, for the 16:30–19:00 deploy today). The batch is 4 commits on top of A, so it deploys after A with its own rollback.
+
+**B must not deploy unless A has deployed first.** This branch carries A's code, so deploying it without A would ship A's changes untested in production and leave no clean rollback for either.
 
 This supersedes `docs/1.12.2-slice-c-deploy.md`, which came across with C3 and names older versions.
 
@@ -29,18 +31,22 @@ Also cherried:
 
 ## Tests
 
-- **Worker:** 1,135 tests, 1,134 pass, 1 skipped (main: 1,105, 1,104 pass, 1 skipped).
+- **Worker:** 1,157 tests, 1,156 pass, 1 skipped (A: 1,127, 1,126 pass, 1 skipped; this batch adds 30).
   - C1 brings `recovery_words.test.mjs` plus additions to `recovery_reset.test.mjs`.
   - C3 brings `darts_push.test.mjs`, plus the new `wrangler.toml` test.
   - The cap: the 11-member card now has 11 rows in order (you first), plus a 40-member test.
 - **App:** 1,204 pass plus 1 todo (unchanged). `test_app.py` passes. `node --check` passes for app.js and darts.js.
-- **Parity:** `scripts/perf/darts_engine_parity.mjs`, this branch against main 5b7ecd1. The darts replay and football reads are **byte-identical**. Recovery words are masked in that script, as before.
+- **Parity:** `scripts/perf/darts_engine_parity.mjs`, this branch against a `git archive server/darts-alert` (1bd0131) extraction. The darts replay and football reads are **byte-identical**. Recovery words are masked in that script, as before.
 
 ## Deploy
 
 **Tonight after 23:30 UK only, with Adam's go.** This is a separate deploy from A, so each has its own rollback.
 
-Before deploying, note the live version id. That is the rollback target: A's version if A went out at 16:30, otherwise `ce51229d`.
+Before deploying, note the live version id. That is the rollback target: the version A's deploy left live, which is the one created by `wrangler secret put OPS_ALERT_UID` after A's code went out.
+
+Rollback target: `__________` (fill in at deploy time).
+
+If A did not deploy, B does not deploy either: see the top of this note.
 
 ### Recovery-code check (throwaway accounts only, never a real one)
 
@@ -73,11 +79,13 @@ Notes:
 
 ## Rollback
 
-`wrangler rollback <the version live before this deploy>`: A's version if A deployed at 16:30, otherwise `ce51229d`. Cron triggers are not versioned and are unchanged.
+`wrangler rollback <A's live version, recorded above>`. That returns to A's code with the `OPS_ALERT_UID` secret still in place. Cron triggers are not versioned and are unchanged.
+
+`ce51229d` is the fallback only if A never deployed. B is never deployed without A, so that case doesn't arise for B. Rolling back past A means following A's own rollback note.
 
 Data written by the new code that older code must still handle:
 
-- **New-list codes minted between deploy and rollback still restore under the old code.** Old `/restore` does `normRecovery` and then reads `recovery:<code>`, with no word-list check. Old `normRecovery` (main 5b7ecd1, logic.js) is the same function, and every new word is lowercase a–z, so the lookup is the same. Accounts keep their new codes after a rollback. The app only shows the code and never checks its words.
+- **New-list codes minted between deploy and rollback still restore under the old code.** Old `/restore` does `normRecovery` and then reads `recovery:<code>`, with no word-list check. Old `normRecovery` (in A and in main 5b7ecd1, logic.js) is the same function, and every new word is lowercase a–z, so the lookup is the same. Accounts keep their new codes after a rollback. The app only shows the code and never checks its words.
 - **A v2 `/admin/recovery-reset` in progress during a rollback** is refused by the old code (its resume-tag check fails) and nothing changes. It can be finished after redeploying. Completed resets are just `user:` and `recovery:` records and work under either version.
 - **Darts pushes:** off, so nothing is queued. Older code ignores the push-claim keys (`do:`/`dopen:`) if any exist.
 - **`/reveal-slot`:** no stored data. After a rollback it sends 8 rows plus `more` again, which every app already handles.

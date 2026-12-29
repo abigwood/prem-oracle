@@ -99,3 +99,15 @@ Window: **today 16:30–19:00 UK**, with Adam's go. It is separate from the held
 
 - Older code ignores the new `dpoll.stuck` field and the `OPS_ALERT_UID` secret, so nothing needs cleaning.
 - After a rollback, rows 21 and 33 go back to their backup and bracket-fill names. Those names are the same as English's, so nothing visible changes.
+
+## Deployed 29 Dec 2026, 23:32 UK (Adam's go)
+
+- `wrangler deploy` made 57cc3406. `secret put OPS_ALERT_UID` then made **3122c08c**, the live version. The value was piped from a private file and never printed.
+- **Checks:**
+  - Crons are `*/15` and `*/2`, and `OPS_ALERT_UID` appears in `secret list` (by name).
+  - Football reads are identical before and after, all 7 (`docs/worker-deploy-2026-12-29-darts-alert/`).
+  - `/darts/event` returns 200, and a darts day view returns 200 with 6 matches.
+  - The first poll after the deploy (23:34:41) wrote `dpoll` on rev 1393937022 with `bad: null, stuck: null`.
+  - The alert uid's `push:` record has a token (checked for presence only).
+- Before the deploy, the new parser on that day's live rev 1393884152 read the Draw exactly as the old one did and passed its checks. Rows 21 and 33 are now named by English.
+- **Rollback:** `wrangler rollback ce51229d`.

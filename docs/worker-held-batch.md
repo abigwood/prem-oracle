@@ -40,11 +40,11 @@ Also cherried:
 
 ## Deploy
 
-**Tonight after 23:30 UK only, with Adam's go.** This is a separate deploy from A, so each has its own rollback.
+**Adam's go (29 Dec): Wed 30 Dec, before 12:30 UK.** This is a separate deploy from A, so each has its own rollback.
 
 Before deploying, note the live version id. That is the rollback target: the version A's deploy left live, which is the one created by `wrangler secret put OPS_ALERT_UID` after A's code went out.
 
-Rollback target: `__________` (fill in at deploy time).
+Rollback target: **`3122c08c`** (A, live since 29 Dec 23:32 UK). Recheck with `wrangler deployments list` just before deploying.
 
 If A did not deploy, B does not deploy either: see the top of this note.
 

@@ -89,3 +89,20 @@ Data written by the new code that older code must still handle:
 - **A v2 `/admin/recovery-reset` in progress during a rollback** is refused by the old code (its resume-tag check fails) and nothing changes. It can be finished after redeploying. Completed resets are just `user:` and `recovery:` records and work under either version.
 - **Darts pushes:** off, so nothing is queued. Older code ignores the push-claim keys (`do:`/`dopen:`) if any exist.
 - **`/reveal-slot`:** no stored data. After a rollback it sends 8 rows plus `more` again, which every app already handles.
+
+## Deployed Wed 30 Dec 2026, 09:32 UK (Adam's go)
+
+- Live version: **d1d254aa**, deployed from this branch at 1ed1d83. The rollback target was confirmed just before: **3122c08c**.
+- **Checks:**
+  - Crons are `*/15` and `*/2`.
+  - Worker tests on the branch: 1,157, with 1,156 passing and 1 skipped.
+  - Football reads (appVersion 1.12.3) are identical before and after, all 7, including `/reveal-slot` (`docs/worker-deploy-2026-12-30-held-batch/`).
+  - `/darts/event` returns 200, and a darts day view returns 200 with 6 matches. `dpoll` has `bad: null, stuck: null`.
+  - Darts pushes are off: `DARTS_PUSH` is commented out in `wrangler.toml` and absent from `secret list`.
+  - Recovery codes, checked with throwaway accounts only and with codes kept inside scripts:
+    - T1, made before the deploy on an old 49-word code, still restores.
+    - T2 was made within a minute of the deploy and still got old-list words, from the old version during rollout. It restores.
+    - T3, a minute later, has 3 of 3 words outside the old 49, all on the 2,048 list, and restores.
+- **Throwaways left in KV:** 3 accounts named "Ops check" with `prem_opscheck-` uids, with `user:` and `recovery:` keys and no leagues. They are harmless and can be removed on Adam's go. The private uid list is in the session scratchpad.
+- **Not done:** `privacy.html` and `support.html` (the C1 copy) are on this branch, but Pages is **not deployed**. That needs its own go.
+- **Rollback:** `wrangler rollback 3122c08c`.

@@ -1,0 +1,1628 @@
+{
+ "path": "/state?code=SWAF5M&uid=prem_36314029-e05d-4b48-b195-c9d8a5b3775d&appVersion=1.12.3",
+ "status": 200,
+ "at": "2026-12-30T09:31:22.446Z",
+ "body": {
+  "code": "SWAF5M",
+  "name": "Sports Media Prem",
+  "owner": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+  "competitions": [
+   "PL",
+   "ELC"
+  ],
+  "competitionNames": [
+   "Premier League",
+   "EFL Championship"
+  ],
+  "mixed": true,
+  "weeklyRule": {
+   "method": "manual",
+   "competitionScope": "mixed",
+   "count": 6
+  },
+  "weeklyRuleSource": "stored",
+  "setAndForget": false,
+  "fixtureMode": "limited",
+  "fixtureLimit": 6,
+  "competition": "PL",
+  "competitionName": "Premier League",
+  "customMix": true,
+  "currentPeriod": "w2026-12-29",
+  "currentMatchday": null,
+  "currentWindowLabel": "Tue 29 Dec – Mon 4 Jan",
+  "currentSlotLabel": null,
+  "openSlots": [],
+  "currentPoolSize": 44,
+  "currentFixtureCount": {
+   "mode": "limited",
+   "default": 6,
+   "min": 1,
+   "max": 44,
+   "capped": false,
+   "rule": {
+    "method": "manual",
+    "competitionScope": "mixed",
+    "count": 6,
+    "source": "stored"
+   }
+  },
+  "currentMatchdayStatus": "in progress",
+  "currentMatchdayHasResults": true,
+  "currentSlate": {
+   "period": "w2026-12-29",
+   "matchweek": null,
+   "status": "published",
+   "mode": "custom",
+   "fixtureIds": [
+    "elc-2026-27-283-norwich-city-charlton-athletic",
+    "pl-2026-27-177-ipswich-town-chelsea",
+    "elc-2026-27-293-middlesbrough-preston-north-end",
+    "elc-2026-27-296-southampton-cardiff-city",
+    "pl-2026-27-182-arsenal-ipswich-town",
+    "pl-2026-27-187-liverpool-coventry-city"
+   ],
+   "count": 6,
+   "ruleSource": "host",
+   "setBy": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+   "lockedAt": "2026-12-27T21:42:17.497Z",
+   "publishedAt": "2026-12-27T21:42:17.497Z",
+   "amendedAt": null,
+   "snapshot": {
+    "periodKey": "w2026-12-29",
+    "ruleSource": "host",
+    "takenAt": "2026-12-27T21:42:17.497Z",
+    "fixtures": [
+     {
+      "id": "elc-2026-27-283-norwich-city-charlton-athletic",
+      "competition": "ELC",
+      "kickoffAt": "2026-12-29T19:45:00+00:00",
+      "label": "Norwich City v Charlton Athletic"
+     },
+     {
+      "id": "pl-2026-27-177-ipswich-town-chelsea",
+      "competition": "PL",
+      "kickoffAt": "2026-12-30T20:15:00+00:00",
+      "label": "Ipswich Town v Chelsea"
+     },
+     {
+      "id": "elc-2026-27-293-middlesbrough-preston-north-end",
+      "competition": "ELC",
+      "kickoffAt": "2027-01-01T15:00:00+00:00",
+      "label": "Middlesbrough v Preston North End"
+     },
+     {
+      "id": "elc-2026-27-296-southampton-cardiff-city",
+      "competition": "ELC",
+      "kickoffAt": "2027-01-01T15:00:00+00:00",
+      "label": "Southampton v Cardiff City"
+     },
+     {
+      "id": "pl-2026-27-182-arsenal-ipswich-town",
+      "competition": "PL",
+      "kickoffAt": "2027-01-02T15:00:00+00:00",
+      "label": "Arsenal v Ipswich Town"
+     },
+     {
+      "id": "pl-2026-27-187-liverpool-coventry-city",
+      "competition": "PL",
+      "kickoffAt": "2027-01-02T15:00:00+00:00",
+      "label": "Liverpool v Coventry City"
+     }
+    ]
+   },
+   "autoPicked": false,
+   "version": 1,
+   "versionCount": 1,
+   "changed": null,
+   "lockAt": "2026-12-29T19:45:00.000Z",
+   "locked": true
+  },
+  "currentDraft": null,
+  "awaitingPublish": false,
+  "lineupFixtureIds": [
+   "pl-2026-27-002-hull-city-manchester-united",
+   "pl-2026-27-005-nottingham-forest-leeds-united",
+   "pl-2026-27-006-brentford-tottenham-hotspur",
+   "pl-2026-27-008-manchester-city-afc-bournemouth",
+   "pl-2026-27-009-newcastle-united-liverpool",
+   "pl-2026-27-010-fulham-chelsea",
+   "pl-2026-27-011-crystal-palace-manchester-city",
+   "pl-2026-27-012-liverpool-nottingham-forest",
+   "elc-2026-27-028-cardiff-city-sheffield-united",
+   "elc-2026-27-035-wolverhampton-wanderers-stoke-city",
+   "pl-2026-27-016-chelsea-brighton-hove-albion",
+   "pl-2026-27-017-leeds-united-brentford",
+   "pl-2026-27-025-fulham-crystal-palace",
+   "pl-2026-27-026-manchester-city-coventry-city",
+   "pl-2026-27-027-nottingham-forest-tottenham-hotspur",
+   "pl-2026-27-028-hull-city-aston-villa",
+   "pl-2026-27-029-everton-manchester-united",
+   "pl-2026-27-030-arsenal-chelsea",
+   "elc-2026-27-075-charlton-athletic-portsmouth",
+   "elc-2026-27-078-preston-north-end-lincoln-city",
+   "elc-2026-27-080-southampton-bristol-city",
+   "pl-2026-27-036-tottenham-hotspur-everton",
+   "pl-2026-27-039-manchester-united-manchester-city",
+   "pl-2026-27-040-leeds-united-newcastle-united",
+   "elc-2026-27-089-lincoln-city-swansea-city",
+   "elc-2026-27-092-portsmouth-blackburn-rovers",
+   "elc-2026-27-093-queens-park-rangers-preston-north-end",
+   "elc-2026-27-094-stoke-city-sheffield-united",
+   "pl-2026-27-048-nottingham-forest-coventry-city",
+   "pl-2026-27-050-fulham-manchester-united",
+   "elc-2026-27-097-blackburn-rovers-cardiff-city",
+   "elc-2026-27-098-bolton-wanderers-stoke-city",
+   "elc-2026-27-102-preston-north-end-millwall",
+   "elc-2026-27-105-swansea-city-norwich-city",
+   "pl-2026-27-052-aston-villa-brentford",
+   "pl-2026-27-054-coventry-city-newcastle-united",
+   "elc-2026-27-115-wolverhampton-wanderers-bolton-wanderers",
+   "elc-2026-27-109-birmingham-city-preston-north-end",
+   "elc-2026-27-118-norwich-city-southampton",
+   "elc-2026-27-122-bristol-city-sheffield-united",
+   "pl-2026-27-062-brentford-liverpool",
+   "pl-2026-27-069-nottingham-forest-arsenal",
+   "elc-2026-27-068-wolverhampton-wanderers-portsmouth",
+   "pl-2026-27-077-ipswich-town-nottingham-forest",
+   "elc-2026-27-136-charlton-athletic-norwich-city",
+   "elc-2026-27-139-preston-north-end-west-bromwich-albion",
+   "pl-2026-27-071-arsenal-everton",
+   "pl-2026-27-080-sunderland-leeds-united",
+   "elc-2026-27-147-lincoln-city-birmingham-city",
+   "elc-2026-27-155-west-ham-united-west-bromwich-albion",
+   "elc-2026-27-156-wolverhampton-wanderers-cardiff-city",
+   "pl-2026-27-083-brentford-nottingham-forest",
+   "pl-2026-27-085-coventry-city-sunderland",
+   "pl-2026-27-090-tottenham-hotspur-crystal-palace",
+   "elc-2026-27-166-cardiff-city-west-ham-united",
+   "elc-2026-27-180-wrexham-wolverhampton-wanderers",
+   "elc-2026-27-179-west-bromwich-albion-millwall",
+   "pl-2026-27-095-fulham-newcastle-united",
+   "pl-2026-27-093-crystal-palace-liverpool",
+   "pl-2026-27-098-manchester-united-aston-villa",
+   "elc-2026-27-185-millwall-queens-park-rangers",
+   "elc-2026-27-183-lincoln-city-wrexham",
+   "elc-2026-27-190-swansea-city-west-bromwich-albion",
+   "elc-2026-27-191-west-ham-united-preston-north-end",
+   "pl-2026-27-104-chelsea-leeds-united",
+   "pl-2026-27-106-hull-city-brighton-hove-albion",
+   "elc-2026-27-195-charlton-athletic-lincoln-city",
+   "elc-2026-27-199-sheffield-united-southampton",
+   "elc-2026-27-207-derby-county-watford",
+   "pl-2026-27-118-manchester-united-brentford",
+   "pl-2026-27-112-brighton-hove-albion-newcastle-united",
+   "pl-2026-27-120-sunderland-tottenham-hotspur",
+   "pl-2026-27-125-coventry-city-ipswich-town",
+   "pl-2026-27-121-afc-bournemouth-brighton-hove-albion",
+   "pl-2026-27-134-chelsea-liverpool",
+   "elc-2026-27-220-cardiff-city-lincoln-city",
+   "elc-2026-27-226-stoke-city-queens-park-rangers",
+   "elc-2026-27-219-burnley-preston-north-end",
+   "elc-2026-27-231-millwall-sheffield-united",
+   "elc-2026-27-239-preston-north-end-portsmouth",
+   "elc-2026-27-241-blackburn-rovers-derby-county",
+   "elc-2026-27-244-charlton-athletic-swansea-city",
+   "elc-2026-27-249-sheffield-united-burnley",
+   "pl-2026-27-150-sunderland-nottingham-forest",
+   "elc-2026-27-253-birmingham-city-west-ham-united",
+   "elc-2026-27-254-bristol-city-cardiff-city",
+   "elc-2026-27-256-derby-county-lincoln-city",
+   "elc-2026-27-260-southampton-blackburn-rovers",
+   "pl-2026-27-158-manchester-city-hull-city",
+   "pl-2026-27-160-sunderland-crystal-palace",
+   "elc-2026-27-273-sheffield-united-middlesbrough",
+   "elc-2026-27-270-portsmouth-watford",
+   "elc-2026-27-271-preston-north-end-derby-county",
+   "elc-2026-27-272-queens-park-rangers-bristol-city",
+   "pl-2026-27-169-newcastle-united-manchester-city",
+   "pl-2026-27-168-manchester-united-nottingham-forest",
+   "elc-2026-27-283-norwich-city-charlton-athletic",
+   "pl-2026-27-177-ipswich-town-chelsea",
+   "elc-2026-27-293-middlesbrough-preston-north-end",
+   "elc-2026-27-296-southampton-cardiff-city",
+   "pl-2026-27-182-arsenal-ipswich-town",
+   "pl-2026-27-187-liverpool-coventry-city"
+  ],
+  "droppedFixtureIds": [
+   "elc-2026-27-040-preston-north-end-bristol-city",
+   "elc-2026-27-044-west-ham-united-wolverhampton-wanderers",
+   "elc-2026-27-049-birmingham-city-wolverhampton-wanderers",
+   "elc-2026-27-054-preston-north-end-blackburn-rovers",
+   "elc-2026-27-055-queens-park-rangers-middlesbrough",
+   "elc-2026-27-065-middlesbrough-millwall",
+   "pl-2026-27-034-crystal-palace-ipswich-town",
+   "elc-2026-27-069-charlton-athletic-queens-park-rangers",
+   "elc-2026-27-070-derby-county-west-bromwich-albion",
+   "elc-2026-27-071-norwich-city-birmingham-city",
+   "elc-2026-27-072-wrexham-burnley",
+   "elc-2026-27-161-preston-north-end-sheffield-united",
+   "elc-2026-27-163-watford-lincoln-city",
+   "pl-2026-27-127-liverpool-sunderland",
+   "pl-2026-27-123-brentford-arsenal",
+   "elc-2026-27-225-sheffield-united-west-ham-united",
+   "elc-2026-27-217-bolton-wanderers-blackburn-rovers",
+   "pl-2026-27-136-leeds-united-ipswich-town",
+   "pl-2026-27-133-brentford-manchester-city"
+  ],
+  "table": [
+   {
+    "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+    "nick": "Adam Bigwood",
+    "pts": 89,
+    "exact": 8,
+    "correct": 41,
+    "rank": 1,
+    "previousRank": 1,
+    "movement": 0,
+    "wins": 15,
+    "podiums": {
+     "gold": 15,
+     "silver": 1,
+     "bronze": 0
+    }
+   },
+   {
+    "uid": "prem_fc810aca-3c1f-49f2-846b-f4ed074091d0",
+    "nick": "Andy Taylor",
+    "pts": 10,
+    "exact": 1,
+    "correct": 4,
+    "rank": 2,
+    "previousRank": 2,
+    "movement": 0,
+    "wins": 1,
+    "podiums": {
+     "gold": 1,
+     "silver": 0,
+     "bronze": 0
+    }
+   },
+   {
+    "uid": "prem_95b30a04-9b3f-4a72-98cb-e19e0f30da70",
+    "nick": "Rich Mollard",
+    "pts": 2,
+    "exact": 0,
+    "correct": 2,
+    "rank": 3,
+    "previousRank": 3,
+    "movement": 0,
+    "wins": 0,
+    "podiums": {
+     "gold": 0,
+     "silver": 1,
+     "bronze": 0
+    }
+   }
+  ],
+  "reveals": [
+   {
+    "matchId": "elc-2026-27-283-norwich-city-charlton-athletic",
+    "match": "Norwich City v Charlton Athletic",
+    "player1": "Norwich City",
+    "player2": "Charlton Athletic",
+    "startAt": "2026-12-29T21:45:41.766Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 1,
+     "p2": 0
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam Bigwood",
+      "asleep": false,
+      "p1": 0,
+      "p2": 0,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_95b30a04-9b3f-4a72-98cb-e19e0f30da70",
+      "nick": "Rich Mollard",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fc810aca-3c1f-49f2-846b-f4ed074091d0",
+      "nick": "Andy Taylor",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "pl-2026-27-168-manchester-united-nottingham-forest",
+    "match": "Manchester United v Nottingham Forest",
+    "player1": "Manchester United",
+    "player2": "Nottingham Forest",
+    "startAt": "2026-12-27T18:30:37.719Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 2,
+     "p2": 0
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam Bigwood",
+      "asleep": false,
+      "p1": 2,
+      "p2": 1,
+      "pts": 1,
+      "exact": false,
+      "hit": true,
+      "settled": true
+     },
+     {
+      "uid": "prem_95b30a04-9b3f-4a72-98cb-e19e0f30da70",
+      "nick": "Rich Mollard",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fc810aca-3c1f-49f2-846b-f4ed074091d0",
+      "nick": "Andy Taylor",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "pl-2026-27-169-newcastle-united-manchester-city",
+    "match": "Newcastle United v Manchester City",
+    "player1": "Newcastle United",
+    "player2": "Manchester City",
+    "startAt": "2026-12-26T22:30:38.411Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 1,
+     "p2": 2
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam Bigwood",
+      "asleep": false,
+      "p1": 2,
+      "p2": 1,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_95b30a04-9b3f-4a72-98cb-e19e0f30da70",
+      "nick": "Rich Mollard",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fc810aca-3c1f-49f2-846b-f4ed074091d0",
+      "nick": "Andy Taylor",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "elc-2026-27-270-portsmouth-watford",
+    "match": "Portsmouth v Watford",
+    "player1": "Portsmouth",
+    "player2": "Watford",
+    "startAt": "2026-12-26T17:15:40.931Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 4,
+     "p2": 4
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam Bigwood",
+      "asleep": false,
+      "p1": 1,
+      "p2": 1,
+      "pts": 2,
+      "exact": false,
+      "hit": true,
+      "settled": true
+     },
+     {
+      "uid": "prem_95b30a04-9b3f-4a72-98cb-e19e0f30da70",
+      "nick": "Rich Mollard",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fc810aca-3c1f-49f2-846b-f4ed074091d0",
+      "nick": "Andy Taylor",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "elc-2026-27-271-preston-north-end-derby-county",
+    "match": "Preston North End v Derby County",
+    "player1": "Preston North End",
+    "player2": "Derby County",
+    "startAt": "2026-12-26T17:15:40.931Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 1,
+     "p2": 1
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam Bigwood",
+      "asleep": false,
+      "p1": 1,
+      "p2": 1,
+      "pts": 5,
+      "exact": true,
+      "hit": true,
+      "settled": true
+     },
+     {
+      "uid": "prem_95b30a04-9b3f-4a72-98cb-e19e0f30da70",
+      "nick": "Rich Mollard",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fc810aca-3c1f-49f2-846b-f4ed074091d0",
+      "nick": "Andy Taylor",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "elc-2026-27-272-queens-park-rangers-bristol-city",
+    "match": "Queens Park Rangers v Bristol City",
+    "player1": "Queens Park Rangers",
+    "player2": "Bristol City",
+    "startAt": "2026-12-26T17:00:40.407Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 1,
+     "p2": 1
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam Bigwood",
+      "asleep": false,
+      "p1": 2,
+      "p2": 1,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_95b30a04-9b3f-4a72-98cb-e19e0f30da70",
+      "nick": "Rich Mollard",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fc810aca-3c1f-49f2-846b-f4ed074091d0",
+      "nick": "Andy Taylor",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "elc-2026-27-273-sheffield-united-middlesbrough",
+    "match": "Sheffield United v Middlesbrough",
+    "player1": "Sheffield United",
+    "player2": "Middlesbrough",
+    "startAt": "2026-12-26T14:30:37.896Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 1,
+     "p2": 0
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam Bigwood",
+      "asleep": false,
+      "p1": 2,
+      "p2": 1,
+      "pts": 2,
+      "exact": false,
+      "hit": true,
+      "settled": true
+     },
+     {
+      "uid": "prem_95b30a04-9b3f-4a72-98cb-e19e0f30da70",
+      "nick": "Rich Mollard",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fc810aca-3c1f-49f2-846b-f4ed074091d0",
+      "nick": "Andy Taylor",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "pl-2026-27-160-sunderland-crystal-palace",
+    "match": "Sunderland v Crystal Palace",
+    "player1": "Sunderland",
+    "player2": "Crystal Palace",
+    "startAt": "2026-12-20T16:15:38.858Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 2,
+     "p2": 2
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam Bigwood",
+      "asleep": false,
+      "p1": 1,
+      "p2": 1,
+      "pts": 2,
+      "exact": false,
+      "hit": true,
+      "settled": true
+     },
+     {
+      "uid": "prem_95b30a04-9b3f-4a72-98cb-e19e0f30da70",
+      "nick": "Rich Mollard",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fc810aca-3c1f-49f2-846b-f4ed074091d0",
+      "nick": "Andy Taylor",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "elc-2026-27-256-derby-county-lincoln-city",
+    "match": "Derby County v Lincoln City",
+    "player1": "Derby County",
+    "player2": "Lincoln City",
+    "startAt": "2026-12-19T17:15:41.006Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 1,
+     "p2": 1
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam Bigwood",
+      "asleep": false,
+      "p1": 2,
+      "p2": 0,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_95b30a04-9b3f-4a72-98cb-e19e0f30da70",
+      "nick": "Rich Mollard",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fc810aca-3c1f-49f2-846b-f4ed074091d0",
+      "nick": "Andy Taylor",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "pl-2026-27-158-manchester-city-hull-city",
+    "match": "Manchester City v Hull City",
+    "player1": "Manchester City",
+    "player2": "Hull City",
+    "startAt": "2026-12-19T17:15:38.994Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 2,
+     "p2": 1
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam Bigwood",
+      "asleep": false,
+      "p1": 2,
+      "p2": 1,
+      "pts": 5,
+      "exact": true,
+      "hit": true,
+      "settled": true
+     },
+     {
+      "uid": "prem_95b30a04-9b3f-4a72-98cb-e19e0f30da70",
+      "nick": "Rich Mollard",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fc810aca-3c1f-49f2-846b-f4ed074091d0",
+      "nick": "Andy Taylor",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "elc-2026-27-260-southampton-blackburn-rovers",
+    "match": "Southampton v Blackburn Rovers",
+    "player1": "Southampton",
+    "player2": "Blackburn Rovers",
+    "startAt": "2026-12-19T17:00:37.685Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 3,
+     "p2": 2
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam Bigwood",
+      "asleep": false,
+      "p1": 3,
+      "p2": 1,
+      "pts": 1,
+      "exact": false,
+      "hit": true,
+      "settled": true
+     },
+     {
+      "uid": "prem_95b30a04-9b3f-4a72-98cb-e19e0f30da70",
+      "nick": "Rich Mollard",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fc810aca-3c1f-49f2-846b-f4ed074091d0",
+      "nick": "Andy Taylor",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "elc-2026-27-253-birmingham-city-west-ham-united",
+    "match": "Birmingham City v West Ham United",
+    "player1": "Birmingham City",
+    "player2": "West Ham United",
+    "startAt": "2026-12-19T14:30:39.498Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 0,
+     "p2": 2
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam Bigwood",
+      "asleep": false,
+      "p1": 1,
+      "p2": 1,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_95b30a04-9b3f-4a72-98cb-e19e0f30da70",
+      "nick": "Rich Mollard",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fc810aca-3c1f-49f2-846b-f4ed074091d0",
+      "nick": "Andy Taylor",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "elc-2026-27-254-bristol-city-cardiff-city",
+    "match": "Bristol City v Cardiff City",
+    "player1": "Bristol City",
+    "player2": "Cardiff City",
+    "startAt": "2026-12-19T14:30:39.498Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 1,
+     "p2": 4
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam Bigwood",
+      "asleep": false,
+      "p1": 2,
+      "p2": 1,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_95b30a04-9b3f-4a72-98cb-e19e0f30da70",
+      "nick": "Rich Mollard",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fc810aca-3c1f-49f2-846b-f4ed074091d0",
+      "nick": "Andy Taylor",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "pl-2026-27-150-sunderland-nottingham-forest",
+    "match": "Sunderland v Nottingham Forest",
+    "player1": "Sunderland",
+    "player2": "Nottingham Forest",
+    "startAt": "2026-12-13T16:45:37.778Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 2,
+     "p2": 2
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam Bigwood",
+      "asleep": false,
+      "p1": 1,
+      "p2": 1,
+      "pts": 2,
+      "exact": false,
+      "hit": true,
+      "settled": true
+     },
+     {
+      "uid": "prem_95b30a04-9b3f-4a72-98cb-e19e0f30da70",
+      "nick": "Rich Mollard",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fc810aca-3c1f-49f2-846b-f4ed074091d0",
+      "nick": "Andy Taylor",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "elc-2026-27-241-blackburn-rovers-derby-county",
+    "match": "Blackburn Rovers v Derby County",
+    "player1": "Blackburn Rovers",
+    "player2": "Derby County",
+    "startAt": "2026-12-12T17:00:38.256Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 0,
+     "p2": 1
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam Bigwood",
+      "asleep": false,
+      "p1": 1,
+      "p2": 0,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_95b30a04-9b3f-4a72-98cb-e19e0f30da70",
+      "nick": "Rich Mollard",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fc810aca-3c1f-49f2-846b-f4ed074091d0",
+      "nick": "Andy Taylor",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "elc-2026-27-244-charlton-athletic-swansea-city",
+    "match": "Charlton Athletic v Swansea City",
+    "player1": "Charlton Athletic",
+    "player2": "Swansea City",
+    "startAt": "2026-12-12T17:00:38.256Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 1,
+     "p2": 1
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam Bigwood",
+      "asleep": false,
+      "p1": 1,
+      "p2": 1,
+      "pts": 5,
+      "exact": true,
+      "hit": true,
+      "settled": true
+     },
+     {
+      "uid": "prem_95b30a04-9b3f-4a72-98cb-e19e0f30da70",
+      "nick": "Rich Mollard",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fc810aca-3c1f-49f2-846b-f4ed074091d0",
+      "nick": "Andy Taylor",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "elc-2026-27-249-sheffield-united-burnley",
+    "match": "Sheffield United v Burnley",
+    "player1": "Sheffield United",
+    "player2": "Burnley",
+    "startAt": "2026-12-12T17:00:38.256Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 3,
+     "p2": 0
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam Bigwood",
+      "asleep": false,
+      "p1": 2,
+      "p2": 0,
+      "pts": 1,
+      "exact": false,
+      "hit": true,
+      "settled": true
+     },
+     {
+      "uid": "prem_95b30a04-9b3f-4a72-98cb-e19e0f30da70",
+      "nick": "Rich Mollard",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fc810aca-3c1f-49f2-846b-f4ed074091d0",
+      "nick": "Andy Taylor",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "elc-2026-27-239-preston-north-end-portsmouth",
+    "match": "Preston North End v Portsmouth",
+    "player1": "Preston North End",
+    "player2": "Portsmouth",
+    "startAt": "2026-12-09T21:45:37.765Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 0,
+     "p2": 1
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam Bigwood",
+      "asleep": false,
+      "p1": 0,
+      "p2": 0,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_95b30a04-9b3f-4a72-98cb-e19e0f30da70",
+      "nick": "Rich Mollard",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fc810aca-3c1f-49f2-846b-f4ed074091d0",
+      "nick": "Andy Taylor",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "elc-2026-27-231-millwall-sheffield-united",
+    "match": "Millwall v Sheffield United",
+    "player1": "Millwall",
+    "player2": "Sheffield United",
+    "startAt": "2026-12-08T22:00:38.812Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 2,
+     "p2": 2
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam Bigwood",
+      "asleep": false,
+      "p1": 1,
+      "p2": 2,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_95b30a04-9b3f-4a72-98cb-e19e0f30da70",
+      "nick": "Rich Mollard",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fc810aca-3c1f-49f2-846b-f4ed074091d0",
+      "nick": "Andy Taylor",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   },
+   {
+    "matchId": "elc-2026-27-219-burnley-preston-north-end",
+    "match": "Burnley v Preston North End",
+    "player1": "Burnley",
+    "player2": "Preston North End",
+    "startAt": "2026-12-06T14:15:40.839Z",
+    "settled": true,
+    "voided": false,
+    "result": {
+     "p1": 1,
+     "p2": 1
+    },
+    "picks": [
+     {
+      "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+      "nick": "Adam Bigwood",
+      "asleep": false,
+      "p1": 1,
+      "p2": 2,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_95b30a04-9b3f-4a72-98cb-e19e0f30da70",
+      "nick": "Rich Mollard",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     },
+     {
+      "uid": "prem_fc810aca-3c1f-49f2-846b-f4ed074091d0",
+      "nick": "Andy Taylor",
+      "asleep": true,
+      "p1": null,
+      "p2": null,
+      "pts": 0,
+      "exact": false,
+      "hit": false,
+      "settled": true
+     }
+    ]
+   }
+  ],
+  "cabinet": {
+   "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+   "nick": "Adam Bigwood",
+   "gold": 15,
+   "silver": 1,
+   "bronze": 0,
+   "podiums": 16,
+   "weeks": [
+    {
+     "period": "w2026-12-22",
+     "matchweek": null,
+     "place": "gold",
+     "rank": 1,
+     "pts": 10,
+     "slateType": "custom",
+     "fixtures": 6
+    },
+    {
+     "period": "w2026-12-15",
+     "matchweek": null,
+     "place": "gold",
+     "rank": 1,
+     "pts": 8,
+     "slateType": "custom",
+     "fixtures": 6
+    },
+    {
+     "period": "w2026-12-08",
+     "matchweek": null,
+     "place": "gold",
+     "rank": 1,
+     "pts": 8,
+     "slateType": "custom",
+     "fixtures": 6
+    },
+    {
+     "period": "w2026-12-01",
+     "matchweek": null,
+     "place": "gold",
+     "rank": 1,
+     "pts": 4,
+     "slateType": "custom",
+     "fixtures": 6
+    },
+    {
+     "period": "w2026-11-24",
+     "matchweek": null,
+     "place": "gold",
+     "rank": 1,
+     "pts": 4,
+     "slateType": "custom",
+     "fixtures": 6
+    },
+    {
+     "period": "w2026-11-17",
+     "matchweek": null,
+     "place": "gold",
+     "rank": 1,
+     "pts": 2,
+     "slateType": "custom",
+     "fixtures": 6
+    },
+    {
+     "period": "w2026-11-03",
+     "matchweek": null,
+     "place": "gold",
+     "rank": 1,
+     "pts": 5,
+     "slateType": "custom",
+     "fixtures": 6
+    },
+    {
+     "period": "w2026-10-27",
+     "matchweek": null,
+     "place": "gold",
+     "rank": 1,
+     "pts": 3,
+     "slateType": "custom",
+     "fixtures": 6
+    },
+    {
+     "period": "w2026-10-20",
+     "matchweek": null,
+     "place": "gold",
+     "rank": 1,
+     "pts": 6,
+     "slateType": "custom",
+     "fixtures": 6
+    },
+    {
+     "period": "w2026-10-13",
+     "matchweek": null,
+     "place": "gold",
+     "rank": 1,
+     "pts": 2,
+     "slateType": "custom",
+     "fixtures": 6
+    },
+    {
+     "period": "w2026-10-06",
+     "matchweek": null,
+     "place": "gold",
+     "rank": 1,
+     "pts": 6,
+     "slateType": "custom",
+     "fixtures": 6
+    },
+    {
+     "period": "w2026-09-15",
+     "matchweek": null,
+     "place": "gold",
+     "rank": 1,
+     "pts": 2,
+     "slateType": "custom",
+     "fixtures": 6
+    },
+    {
+     "period": "w2026-09-08",
+     "matchweek": null,
+     "place": "gold",
+     "rank": 1,
+     "pts": 7,
+     "slateType": "custom",
+     "fixtures": 6
+    },
+    {
+     "period": "w2026-09-01",
+     "matchweek": null,
+     "place": "gold",
+     "rank": 1,
+     "pts": 10,
+     "slateType": "custom",
+     "fixtures": 6
+    },
+    {
+     "period": "w2026-08-25",
+     "matchweek": null,
+     "place": "silver",
+     "rank": 2,
+     "pts": 6,
+     "slateType": "custom",
+     "fixtures": 6
+    },
+    {
+     "period": "w2026-08-18",
+     "matchweek": null,
+     "place": "gold",
+     "rank": 1,
+     "pts": 6,
+     "slateType": "custom",
+     "fixtures": 6
+    }
+   ]
+  },
+  "cabinetTable": [
+   {
+    "uid": "prem_36314029-e05d-4b48-b195-c9d8a5b3775d",
+    "nick": "Adam Bigwood",
+    "gold": 15,
+    "silver": 1,
+    "bronze": 0,
+    "podiums": 16,
+    "rank": 1,
+    "tied": false,
+    "movement": 0
+   },
+   {
+    "uid": "prem_fc810aca-3c1f-49f2-846b-f4ed074091d0",
+    "nick": "Andy Taylor",
+    "gold": 1,
+    "silver": 0,
+    "bronze": 0,
+    "podiums": 1,
+    "rank": 2,
+    "tied": false,
+    "movement": 0
+   },
+   {
+    "uid": "prem_95b30a04-9b3f-4a72-98cb-e19e0f30da70",
+    "nick": "Rich Mollard",
+    "gold": 0,
+    "silver": 1,
+    "bronze": 0,
+    "podiums": 1,
+    "rank": 3,
+    "tied": false,
+    "movement": 0
+   }
+  ],
+  "cabinetSettledPeriod": "w2026-12-22",
+  "pickedBy": {
+   "pl-2026-27-177-ipswich-town-chelsea": [
+    "prem_36314029-e05d-4b48-b195-c9d8a5b3775d"
+   ],
+   "elc-2026-27-293-middlesbrough-preston-north-end": [
+    "prem_36314029-e05d-4b48-b195-c9d8a5b3775d"
+   ],
+   "elc-2026-27-296-southampton-cardiff-city": [
+    "prem_36314029-e05d-4b48-b195-c9d8a5b3775d"
+   ],
+   "pl-2026-27-182-arsenal-ipswich-town": [
+    "prem_36314029-e05d-4b48-b195-c9d8a5b3775d"
+   ],
+   "pl-2026-27-187-liverpool-coventry-city": [
+    "prem_36314029-e05d-4b48-b195-c9d8a5b3775d"
+   ]
+  },
+  "memberCount": 3,
+  "autoPickCount": 6,
+  "slotRounds": {}
+ },
+ "shape": [
+  "$.autoPickCount:number",
+  "$.awaitingPublish:boolean",
+  "$.cabinet.bronze:number",
+  "$.cabinet.gold:number",
+  "$.cabinet.nick:string",
+  "$.cabinet.podiums:number",
+  "$.cabinet.silver:number",
+  "$.cabinet.uid:string",
+  "$.cabinet.weeks:array",
+  "$.cabinet.weeks[].fixtures:number",
+  "$.cabinet.weeks[].matchweek:null",
+  "$.cabinet.weeks[].period:string",
+  "$.cabinet.weeks[].place:string",
+  "$.cabinet.weeks[].pts:number",
+  "$.cabinet.weeks[].rank:number",
+  "$.cabinet.weeks[].slateType:string",
+  "$.cabinet.weeks[]:object",
+  "$.cabinet:object",
+  "$.cabinetSettledPeriod:string",
+  "$.cabinetTable:array",
+  "$.cabinetTable[].bronze:number",
+  "$.cabinetTable[].gold:number",
+  "$.cabinetTable[].movement:number",
+  "$.cabinetTable[].nick:string",
+  "$.cabinetTable[].podiums:number",
+  "$.cabinetTable[].rank:number",
+  "$.cabinetTable[].silver:number",
+  "$.cabinetTable[].tied:boolean",
+  "$.cabinetTable[].uid:string",
+  "$.cabinetTable[]:object",
+  "$.code:string",
+  "$.competition:string",
+  "$.competitionName:string",
+  "$.competitionNames:array",
+  "$.competitionNames[]:string",
+  "$.competitions:array",
+  "$.competitions[]:string",
+  "$.currentDraft:null",
+  "$.currentFixtureCount.capped:boolean",
+  "$.currentFixtureCount.default:number",
+  "$.currentFixtureCount.max:number",
+  "$.currentFixtureCount.min:number",
+  "$.currentFixtureCount.mode:string",
+  "$.currentFixtureCount.rule.competitionScope:string",
+  "$.currentFixtureCount.rule.count:number",
+  "$.currentFixtureCount.rule.method:string",
+  "$.currentFixtureCount.rule.source:string",
+  "$.currentFixtureCount.rule:object",
+  "$.currentFixtureCount:object",
+  "$.currentMatchday:null",
+  "$.currentMatchdayHasResults:boolean",
+  "$.currentMatchdayStatus:string",
+  "$.currentPeriod:string",
+  "$.currentPoolSize:number",
+  "$.currentSlate.amendedAt:null",
+  "$.currentSlate.autoPicked:boolean",
+  "$.currentSlate.changed:null",
+  "$.currentSlate.count:number",
+  "$.currentSlate.fixtureIds:array",
+  "$.currentSlate.fixtureIds[]:string",
+  "$.currentSlate.lockAt:string",
+  "$.currentSlate.locked:boolean",
+  "$.currentSlate.lockedAt:string",
+  "$.currentSlate.matchweek:null",
+  "$.currentSlate.mode:string",
+  "$.currentSlate.period:string",
+  "$.currentSlate.publishedAt:string",
+  "$.currentSlate.ruleSource:string",
+  "$.currentSlate.setBy:string",
+  "$.currentSlate.snapshot.fixtures:array",
+  "$.currentSlate.snapshot.fixtures[].competition:string",
+  "$.currentSlate.snapshot.fixtures[].id:string",
+  "$.currentSlate.snapshot.fixtures[].kickoffAt:string",
+  "$.currentSlate.snapshot.fixtures[].label:string",
+  "$.currentSlate.snapshot.fixtures[]:object",
+  "$.currentSlate.snapshot.periodKey:string",
+  "$.currentSlate.snapshot.ruleSource:string",
+  "$.currentSlate.snapshot.takenAt:string",
+  "$.currentSlate.snapshot:object",
+  "$.currentSlate.status:string",
+  "$.currentSlate.version:number",
+  "$.currentSlate.versionCount:number",
+  "$.currentSlate:object",
+  "$.currentSlotLabel:null",
+  "$.currentWindowLabel:string",
+  "$.customMix:boolean",
+  "$.droppedFixtureIds:array",
+  "$.droppedFixtureIds[]:string",
+  "$.fixtureLimit:number",
+  "$.fixtureMode:string",
+  "$.lineupFixtureIds:array",
+  "$.lineupFixtureIds[]:string",
+  "$.memberCount:number",
+  "$.mixed:boolean",
+  "$.name:string",
+  "$.openSlots:array",
+  "$.owner:string",
+  "$.pickedBy.elc-2026-27-293-middlesbrough-preston-north-end:array",
+  "$.pickedBy.elc-2026-27-293-middlesbrough-preston-north-end[]:string",
+  "$.pickedBy.elc-2026-27-296-southampton-cardiff-city:array",
+  "$.pickedBy.elc-2026-27-296-southampton-cardiff-city[]:string",
+  "$.pickedBy.pl-2026-27-177-ipswich-town-chelsea:array",
+  "$.pickedBy.pl-2026-27-177-ipswich-town-chelsea[]:string",
+  "$.pickedBy.pl-2026-27-182-arsenal-ipswich-town:array",
+  "$.pickedBy.pl-2026-27-182-arsenal-ipswich-town[]:string",
+  "$.pickedBy.pl-2026-27-187-liverpool-coventry-city:array",
+  "$.pickedBy.pl-2026-27-187-liverpool-coventry-city[]:string",
+  "$.pickedBy:object",
+  "$.reveals:array",
+  "$.reveals[].match:string",
+  "$.reveals[].matchId:string",
+  "$.reveals[].picks:array",
+  "$.reveals[].picks[].asleep:boolean",
+  "$.reveals[].picks[].exact:boolean",
+  "$.reveals[].picks[].hit:boolean",
+  "$.reveals[].picks[].nick:string",
+  "$.reveals[].picks[].p1:null",
+  "$.reveals[].picks[].p1:number",
+  "$.reveals[].picks[].p2:null",
+  "$.reveals[].picks[].p2:number",
+  "$.reveals[].picks[].pts:number",
+  "$.reveals[].picks[].settled:boolean",
+  "$.reveals[].picks[].uid:string",
+  "$.reveals[].picks[]:object",
+  "$.reveals[].player1:string",
+  "$.reveals[].player2:string",
+  "$.reveals[].result.p1:number",
+  "$.reveals[].result.p2:number",
+  "$.reveals[].result:object",
+  "$.reveals[].settled:boolean",
+  "$.reveals[].startAt:string",
+  "$.reveals[].voided:boolean",
+  "$.reveals[]:object",
+  "$.setAndForget:boolean",
+  "$.slotRounds:object",
+  "$.table:array",
+  "$.table[].correct:number",
+  "$.table[].exact:number",
+  "$.table[].movement:number",
+  "$.table[].nick:string",
+  "$.table[].podiums.bronze:number",
+  "$.table[].podiums.gold:number",
+  "$.table[].podiums.silver:number",
+  "$.table[].podiums:object",
+  "$.table[].previousRank:number",
+  "$.table[].pts:number",
+  "$.table[].rank:number",
+  "$.table[].uid:string",
+  "$.table[].wins:number",
+  "$.table[]:object",
+  "$.weeklyRule.competitionScope:string",
+  "$.weeklyRule.count:number",
+  "$.weeklyRule.method:string",
+  "$.weeklyRule:object",
+  "$.weeklyRuleSource:string",
+  "$:object"
+ ]
+}

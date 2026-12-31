@@ -1,3 +1,5 @@
+import { RECOVERY_WORDS } from "./recovery_words.js";
+
 export const windowState = (startMs, nowMs) =>
   Number.isFinite(startMs) && nowMs < startMs ? "open" : "shut";
 
@@ -861,9 +863,29 @@ export function makeCode(bytes) {
   return Array.from(bytes(6), (b) => ALPHABET[b % ALPHABET.length]).join("");
 }
 
-const WORDS = "ace amber apple arena away badge ball basil berry bloom brave cedar chant clover comet crowd derby eagle final flint grass green hazel honey ivy league lemon lilac lime match mint noble olive oracle pace pearl pitch plum press rally robin score spark stand swift table topaz tulip winner".split(" ");
+// Recovery codes, 1.12.2: three words from the 2,048-word list
+// (./recovery_words.js; notices in scripts/wordlist/NOTICE.md). 2,048 is 2^11,
+// so each word takes exactly 11 bits of the source — no modulo, no bias. Five
+// bytes give 40 bits; the first 33 are used, most significant first.
+export const RECOVERY_WORD_BITS = 11;
 export function makeRecovery(bytes) {
-  return Array.from(bytes(3), (b) => WORDS[b % WORDS.length]).join("-");
+  const b = bytes(5);
+  let n = 0n;
+  for (let i = 0; i < 5; i++) n = (n << 8n) | BigInt(b[i] & 0xff);
+  n >>= 7n; // 40 - 33 bits
+  const out = [];
+  for (let i = 2; i >= 0; i--) out.push(RECOVERY_WORDS[Number((n >> BigInt(i * RECOVERY_WORD_BITS)) & 0x7ffn)]);
+  return out.join("-");
+}
+
+// The 1.0–1.12.1 list: 3 of these 49 words, picked with byte % 49 (117,649
+// codes). Codes issued from it stay valid forever — /restore looks up whatever
+// it is given — and nothing mints from it any more EXCEPT the v1 derivation of
+// /admin/recovery-reset, kept so a reset claimed before 1.12.2 resumes or
+// replays to the same code (see deriveRecoveryCandidate in worker.js).
+export const LEGACY_RECOVERY_WORDS = Object.freeze("ace amber apple arena away badge ball basil berry bloom brave cedar chant clover comet crowd derby eagle final flint grass green hazel honey ivy league lemon lilac lime match mint noble olive oracle pace pearl pitch plum press rally robin score spark stand swift table topaz tulip winner".split(" "));
+export function makeLegacyRecovery(bytes) {
+  return Array.from(bytes(3), (b) => LEGACY_RECOVERY_WORDS[b % LEGACY_RECOVERY_WORDS.length]).join("-");
 }
 
 export const normRecovery = (value) =>

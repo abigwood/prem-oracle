@@ -22,6 +22,7 @@ import {
   matchLocked,
   makeCode,
   makeRecovery,
+  makeLegacyRecovery,
   DEFAULT_NICK,
   normNick,
   normaliseJoinNick,
@@ -118,7 +119,7 @@ import {
 import {
   ALERT_TYPES, LOCK_ALERT_LEAD_MS, ROUND_COMPLETE_DELAY_S, ROUND_COMPLETE_EXPIRY_MS,
   adminReminderMessage, alertOn, alertTransitions, effectiveAlerts, lockAlertPayload, lockCollapseId,
-  lockInstance, lockKey, migrateAlerts, isV110Client, isV110Version, validAppVersion, normaliseAlerts, switchOnEventKey, switchOffEventKey, SWITCH_EVENTS_NOTE, readAlertsBody, roundCollapseId,
+  lockInstance, lockKey, migrateAlerts, isV110Client, isV110Version, validAppVersion, compareVersions, normaliseAlerts, switchOnEventKey, switchOffEventKey, SWITCH_EVENTS_NOTE, readAlertsBody, roundCollapseId,
   roundCompletePayload, roundInstance, roundKey,
 } from "./alerts.js";
 import { teamCode } from "./team_codes.js";
@@ -130,8 +131,9 @@ import { tennisLeagueRoute, leaguesTick, tleagueKey, tennisAccountDelete } from 
 import { tennisEnv, sportEnv, SPORT_VIEWS } from "./tennis/kvview.js";
 // v1.12 darts. Reached only with DARTS_ENABLED on; off, nothing below calls in.
 import { DARTS_CRON, dartsEnabled, dartsTick } from "./darts/ingest.js";
+import { dartsPushOn, dartsPushTickDue, planDartsPushes, dartsAlertKinds } from "./darts/push.js";
 import { statsTick as dartsStatsTick } from "./darts/stats.js";
-import { dartsRoute, dartsLeaguesTick, dartsAccountDelete, dleagueKey, sportsList, tennisHomeOn } from "./darts/leagues.js";
+import { dartsRoute, dartsLeaguesTick, dartsAccountDelete, dleagueKey, dpicksKey, sportsList, tennisHomeOn } from "./darts/leagues.js";
 import { dartsAdminRoute } from "./darts/admin.js";
 
 
@@ -2086,6 +2088,14 @@ async function roundSlotsAdmin(env, body) {
 // not sign out a phone that is already in.
 
 const RECOVERY_RESET_DOMAIN = "prem-oracle/recovery-reset/v1";
+// 1.12.2: codes come from the 2,048-word list. A reset claimed from now on
+// derives its code under v2 (a new domain, 11 bits a word); a claim started or
+// completed before the change keeps v1 (the 49-word list), so a crashed reset
+// resumed across the deploy writes the SAME code it would have before it and
+// never leaves a second, orphan mapping. The version is never stored: it is
+// recognised from the claim's own resume tag (whose domain is versioned too)
+// or, for a completed replay, from which derivation the account's code is.
+const RECOVERY_RESET_DOMAIN_V2 = "prem-oracle/recovery-reset/v2";
 const RECOVERY_AUDIT_PREFIX = "recovery-reset:";
 // A caller-generated UUID with valid version (1–5) and variant (8–b) nibbles,
 // not merely 8-4-4-4-12 hex; and a league code in the app's own alphabet
@@ -2098,6 +2108,25 @@ const MEMBER_UID_MAX = 128;
 const EXACT_NICK_MAX = 24;
 const EXACT_NICK_RAW_MAX = 256;
 const RESUME_TAG_DOMAIN = "prem-oracle/recovery-reset-resume/v1";
+const RESUME_TAG_DOMAIN_V2 = "prem-oracle/recovery-reset-resume/v2";
+/**
+ * The reset derivations. v2 for every new claim. Because a v2 claim's resume
+ * tag is under the v2 resume domain, a build that predates it (a rollback to
+ * 51e294aa) recomputes a v1 tag, finds a mismatch and refuses to resume (zero
+ * mutation) instead of finishing the reset with a different (v1) code.
+ */
+const RESET_DERIVATIONS = {
+  v1: { domain: RECOVERY_RESET_DOMAIN, resume: RESUME_TAG_DOMAIN, make: (bytes) => makeLegacyRecovery(bytes) },
+  v2: { domain: RECOVERY_RESET_DOMAIN_V2, resume: RESUME_TAG_DOMAIN_V2, make: (bytes) => makeRecovery(bytes) },
+};
+const CURRENT_RESET_DERIVATION = "v2";
+
+async function hmacSha256(secret, text) {
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(String(secret ?? "")),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text)));
+}
 
 /** Length-aware constant-time compare, so a wrong secret leaks no timing. */
 function safeEqual(a, b) {
@@ -2121,13 +2150,10 @@ function safeEqual(a, b) {
  * deterministic for a given (secret, requestId, uid), which is what makes a
  * retry idempotent and a second credential impossible while the secret holds.
  */
-async function deriveRecoveryCandidate(secret, requestId, uid) {
-  const key = await crypto.subtle.importKey(
-    "raw", new TextEncoder().encode(String(secret ?? "")),
-    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const message = new TextEncoder().encode(`${RECOVERY_RESET_DOMAIN}\n${requestId}\n${uid}`);
-  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, message));
-  return makeRecovery((n) => mac.subarray(0, n));
+async function deriveRecoveryCandidate(secret, requestId, uid, version = CURRENT_RESET_DERIVATION) {
+  const d = RESET_DERIVATIONS[version];
+  const mac = await hmacSha256(secret, `${d.domain}\n${requestId}\n${uid}`);
+  return d.make((n) => mac.subarray(0, n));
 }
 
 /**
@@ -2138,12 +2164,8 @@ async function deriveRecoveryCandidate(secret, requestId, uid) {
  * detect a secret rotation (the recomputed tag will not match) and refuse
  * before deriving or writing any candidate. Removed at completion.
  */
-async function deriveResumeTag(secret, requestId, uid) {
-  const key = await crypto.subtle.importKey(
-    "raw", new TextEncoder().encode(String(secret ?? "")),
-    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key,
-    new TextEncoder().encode(`${RESUME_TAG_DOMAIN}\n${requestId}\n${uid}`)));
+async function deriveResumeTag(secret, requestId, uid, version = CURRENT_RESET_DERIVATION) {
+  const mac = await hmacSha256(secret, `${RESET_DERIVATIONS[version].resume}\n${requestId}\n${uid}`);
   return Array.from(mac, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
@@ -2221,7 +2243,21 @@ async function recoveryReset(env, request, body) {
     // completion; only the run that finishes stamps completedAt.
     const startedAt = (prior && prior.startedAt) || new Date().toISOString();
 
-    const candidate = await deriveRecoveryCandidate(env.RECOVERY_ADMIN_SECRET, requestId, uid);
+    // Which derivation this operation uses (see RESET_DERIVATIONS). New claims
+    // are v2. An incomplete claim whose resume tag is a v1 tag under the
+    // current secret was started before 1.12.2: it finishes on v1, the code it
+    // was always going to get. A completed op replays on whichever derivation
+    // produced the account's current code. Each test is one HMAC, no I/O.
+    let version = CURRENT_RESET_DERIVATION;
+    if (prior && prior.status !== "completed" && prior.resumeTag
+      && safeEqual(await deriveResumeTag(env.RECOVERY_ADMIN_SECRET, requestId, uid, "v1"), prior.resumeTag)) {
+      version = "v1";
+    }
+    let candidate = await deriveRecoveryCandidate(env.RECOVERY_ADMIN_SECRET, requestId, uid, version);
+    if (prior && prior.status === "completed" && candidate !== currentCode) {
+      const legacy = await deriveRecoveryCandidate(env.RECOVERY_ADMIN_SECRET, requestId, uid, "v1");
+      if (legacy === currentCode) { version = "v1"; candidate = legacy; }
+    }
     // OWNERSHIP CHECK ON EVERY ATTEMPT — initial, resume and replay. A crash
     // right after the claim could let another account come to own the candidate
     // before the retry; writing over it would be a takeover.
@@ -2252,7 +2288,7 @@ async function recoveryReset(env, request, body) {
       // was rotated since — refuse with zero mutation, which closes the window
       // where a crash between the mapping write and completion could otherwise
       // leave a second live credential.
-      const tag = await deriveResumeTag(env.RECOVERY_ADMIN_SECRET, requestId, uid);
+      const tag = await deriveResumeTag(env.RECOVERY_ADMIN_SECRET, requestId, uid, version);
       if (!prior.resumeTag || !safeEqual(tag, prior.resumeTag)) {
         return deny(409, "operation cannot be safely resumed after a credential change");
       }
@@ -2263,7 +2299,7 @@ async function recoveryReset(env, request, body) {
       // The started claim — written before any credential change — carries the
       // transient resume tag, and makes a same-requestId-different-target reuse
       // fail even across a crash.
-      const resumeTag = await deriveResumeTag(env.RECOVERY_ADMIN_SECRET, requestId, uid);
+      const resumeTag = await deriveResumeTag(env.RECOVERY_ADMIN_SECRET, requestId, uid, version);
       await kvPut(env, auditKey, { ...identity, status: "started", startedAt, resumeTag });
     }
 
@@ -3603,6 +3639,7 @@ function notifyDeps(env, nowMs) {
     sendPush,
     leaguesForFixture: (fixtureId) => leaguesForFixture(env, fixtureId),
     readPicks: async (fixtureId) => (await kvGet(env, `picks:${fixtureId}`)) || {},
+    readDartsPicks: async (ev, year, matchId) => (await kvGet(env, dpicksKey(ev, year, matchId))) || {},
     readSlate: (code, period) => kvGet(env, slateKey(code, period)),
     readPush: (uid) => kvGet(env, `push:${uid}`),
     dropPushToken: (uid, token) => dropPushToken(env, uid, token),
@@ -4300,6 +4337,12 @@ export async function deliverAlertJob(job, env, deps) {
   const stats = { sent: 0, dropped: 0, failed: 0, held: 0 };
   if (!recipients.length || !ALERT_KINDS[kind]) return { ack: true, stats };
   const spec = ALERT_KINDS[kind];
+  // 1.12.2: a kind behind a flag (darts) is acked and dropped, unsent, once the
+  // flag is off — switching DARTS_PUSH off also stops jobs already queued.
+  if (spec.enabled && !spec.enabled(env)) {
+    stats.dropped = recipients.length;
+    return { ack: true, stats };
+  }
   const expiresAt = spec.expiresAt(job);
   if (!Number.isFinite(expiresAt) || now >= expiresAt) {
     stats.dropped = recipients.length;
@@ -4319,6 +4362,7 @@ export async function deliverAlertJob(job, env, deps) {
     const push = await deps.readPush(r.uid);
     if (!push?.token) { drop("no-token"); continue; }
     if (spec.v110Only && !isV110Client(push)) { drop("pre-1.10-client"); continue; }
+    if (spec.minVersion && !atLeastAppVersion(push.appVersion, spec.minVersion)) { drop("old-client"); continue; }
     if (!alertOn(push, spec.pref)) { drop("off"); continue; }
     let member = false;
     for (const code of r.codes || []) {
@@ -4400,7 +4444,33 @@ const ALERT_KINDS = {
     collapseId: (job) => roundCollapseId(job.s),
     payload: (job, r) => roundCompletePayload({ slotId: job.s, label: r.label, finishes: r.finishes }),
   },
+  // 1.12.2 darts: "Day N is open" and "Picks lock in 1 hour" (darts/push.js), behind DARTS_PUSH.
+  ...dartsAlertKinds({ lowestCode: (codes) => chooseLeagueCodeOf(codes) }),
 };
+
+/** A device whose push record states at least `min` (an unstated version is older). */
+const atLeastAppVersion = (version, min) => validAppVersion(version) && compareVersions(version, min) >= 0;
+
+/**
+ * 1.12.2 — the darts push planner's tick (DARTS_PUSH on): every 10 minutes of
+ * the 2-minute darts cron, only with the alert infrastructure bound (the
+ * RevealSlot claims, the queue) and APNs configured. Never throws.
+ */
+export async function dartsPushTick(env, nowMs, { force = false } = {}) {
+  if (!dartsPushOn(env) || !revealEnabled(env) || !apnsConfigured(env)) return null;
+  if (!force && !dartsPushTickDue(nowMs)) return null;
+  try {
+    return await planDartsPushes(env, nowMs, {
+      members: (e, league) => members(e, league),
+      slot: (name) => revealClient(env, name),
+      send: (job) => env.NOTIFY_QUEUE.send(job),
+      alertOn, atLeast: atLeastAppVersion, pack: packAlertJobs,
+    });
+  } catch (error) {
+    console.error(`darts.push.error ${String(error?.message || error).slice(0, 200)}`);
+    return null;
+  }
+}
 
 /** The lowest code, as reminders have always chosen: stable, no extra read. */
 const chooseLeagueCodeOf = (codes) => [...new Set((codes || []).map(String))].sort()[0] || null;
@@ -4798,7 +4868,10 @@ async function revealSlot(env, url) {
       }).sort((a, b) => (b.you - a.you) || a.nick.localeCompare(b.nick));
       fixtureRows.push({
         id: pair.fixtureId, player1: match.player1, player2: match.player2, startAt: match.startAt,
-        total: rows.length, more: Math.max(0, rows.length - 8), rows: rows.slice(0, 8),
+        // Every member's row. (Until the held batch: 8 rows and `more`. `more` stays,
+        // always 0: 1.12.1–1.12.3 apps read it — 0 means "nothing missing", so none
+        // draws a "+N" line or re-reads the round for names it already has.)
+        total: rows.length, more: 0, rows,
       });
     }
     if (!fixtureRows.length) continue;
@@ -4845,7 +4918,12 @@ export default {
     // flag off that tick is a no-op. Every other cron runs exactly as before.
     // v1.12 darts rides its own 2-minute cron; with the flag off that tick is a no-op.
     if (event?.cron === DARTS_CRON) {
-      if (dartsEnabled(env)) ctx.waitUntil(dartsTick(env, nowMs, { stats: (e) => dartsStatsTick(env, e, nowMs), leagues: (ev, year) => dartsLeaguesTick(env, ev, year, nowMs, tennisDeps()) }));
+      if (dartsEnabled(env)) {
+        const tick = dartsTick(env, nowMs, { stats: (e) => dartsStatsTick(env, e, nowMs), leagues: (ev, year) => dartsLeaguesTick(env, ev, year, nowMs, tennisDeps()) });
+        // 1.12.2: darts pushes ride the same tick, after its leagues pass (so a
+        // day's selection is as fresh as it gets). DARTS_PUSH off: exactly as before.
+        ctx.waitUntil(dartsPushOn(env) ? tick.then(() => dartsPushTick(env, nowMs)) : tick);
+      }
       return;
     }
     if (event?.cron === TENNIS_CRON) {

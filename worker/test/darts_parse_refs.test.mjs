@@ -23,10 +23,10 @@ test("the live page (rev 1392669128, citations in the First round label) parses:
   assert.deepEqual(validateParse(p, E27), []);
   const out = normalise(p, E27, {}, {}, Date.parse("2026-12-21T11:00:00Z"));
   assert.equal(out.matches.length, 127);
-  // 63: row 21 reads {{PDCFlag|Kim Huybrechts||avg=86.93}} — the stray "||" splits the cell,
-  // so English names nobody there (live, the Hungarian backup fills it and its result had settled).
-  assert.equal(out.matches.filter((m) => m.round === 1 && m.status === "final").length, 63);
-  assert.deepEqual([out.matches[20].p1, out.matches[20].p2], [null, null]);
+  // Row 21 reads {{PDCFlag|Kim Huybrechts||avg=86.93}}: until 22 Dec the stray "||" split the
+  // cell and English named nobody there (63 finals). Cells now split only outside templates.
+  assert.equal(out.matches.filter((m) => m.round === 1 && m.status === "final").length, 64);
+  assert.deepEqual([out.matches[20].p1.name, out.matches[20].p2.name], ["Kim Huybrechts", "Haruki Muramatsu"]);
 });
 
 test("stripRefs: paired and self-closing citations go, the label stays", () => {

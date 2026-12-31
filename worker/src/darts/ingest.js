@@ -18,11 +18,12 @@
 //   dsnap:<ev>:<year>      { event, year, revid, updatedAt, matches }   the engine reads this
 //   dlocks:<ev>:<year>     { days: { <session>: { lockUtc, setAt } } }  one-way session locks
 //   dparse:<ev>:<year>     { revid, parsedAt, schedule, draw }          the last GOOD parse
-//   dpoll:<ev>:<year>      { revid, lastPollAt, obs, bad, logged }      poll + hold state
+//   dpoll:<ev>:<year>      { revid, lastPollAt, obs, bad, logged, stuck } poll + hold state (stuck: ops_alert.js)
 //   dovr:<ev>:<year>       { <no>: override }                           operator overrides
 //   dhu:<ev>:<year>        { revid, parsedAt, rows }                    the last GOOD backup parse (hu.js)
 //   dadmin:<ev>:<year>:<iso>                                            the override log
-import { parseSchedule, parseDraw, parseCountries, nameKey, looseKey } from "./parse.js";
+import { parseSchedule, parseDraw, parseCountries, nameKey, looseKey, drawLabelMismatches } from "./parse.js";
+import { stuckStep, afterAlert, pushOperator } from "./ops_alert.js";
 import { HU_WIKI_API, parseHuSchedule, validateHu, backupNames } from "./hu.js";
 import { advanceLocks } from "../tennis/logic.js";
 import { sessionLock } from "./logic.js";
@@ -50,7 +51,7 @@ export const dadminPrefix = (ev, year) => `dadmin:${ev}:${year}:`;
 const getJ = (env, key) => env.KV.get(key, "json");
 const putJ = (env, key, value, options) => env.KV.put(key, JSON.stringify(value), options);
 const pad3 = (n) => String(n).padStart(3, "0");
-const defaultLog = (e) => console.log(JSON.stringify(e));
+const defaultLog = (e) => (e.level === "error" ? console.error : console.log)(JSON.stringify(e));
 
 // ── fetch ────────────────────────────────────────────────────────────────
 
@@ -336,11 +337,13 @@ async function pollBackup(env, e, parsed, state, nowMs, { log, sleep }) {
  * One poll of one event-year, if due: 2 minutes in a session, 30 otherwise.
  * Returns { status: "not-due" | "unchanged" | "written" | "bad" | "error", … }.
  */
-export async function pollEvent(env, e, nowMs, { log = defaultLog, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), force = false } = {}) {
+export async function pollEvent(env, e, nowMs, { log = defaultLog, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), force = false, pushOps = pushOperator } = {}) {
   const pk = dpollKey(e.key, e.year);
   const poll = (await getJ(env, pk)) || {};
   const parsed0 = await getJ(env, dparseKey(e.key, e.year));
-  const interval = inSession(parsed0, nowMs) ? SESSION_POLL_MS : IDLE_POLL_MS;
+  const session = inSession(parsed0, nowMs);
+  const interval = session ? SESSION_POLL_MS : IDLE_POLL_MS;
+  const stuckNext = (failure) => stuckAlert(env, e, poll.stuck, failure, { nowMs, session, log, pushOps });
   if (!force && poll.lastPollAt && nowMs - poll.lastPollAt < interval - 30_000) return { status: "not-due" };
   try {
     const revid = await latestRevision(e.wikiTitle);
@@ -358,20 +361,46 @@ export async function pollEvent(env, e, nowMs, { log = defaultLog, sleep = (ms) 
         log({ event: "darts.parse.bad", event_key: e.key, year: e.year, revid: page.revid ?? revid, problems });
       } else {
         await putJ(env, dparseKey(e.key, e.year), { revid: page.revid ?? revid, parsedAt: new Date(nowMs).toISOString(), ...parsed });
+        // Rounds come from the bracket's position; a label naming another round is only reported.
+        const mismatches = drawLabelMismatches(page.wikitext);
+        if (mismatches.length) log({ event: "darts.parse.label_mismatch", event_key: e.key, year: e.year, revid: page.revid ?? revid, mismatches: mismatches.slice(0, 8) });
       }
     }
     // A bad page: keep the last good snapshot, settle nothing, try again next poll.
     const state = { ...poll, revid: bad ? poll.revid : (revid ?? poll.revid), lastPollAt: nowMs, ...(bad ? { bad: { at: nowMs, revid, problems: bad } } : { bad: null }) };
     if (e.huTitle && !bad) state.backup = await pollBackup(env, e, await getJ(env, dparseKey(e.key, e.year)), state, nowMs, { log, sleep });
+    const stillBad = bad || (poll.bad && revid === poll.bad?.revid ? poll.bad.problems : null);
+    state.stuck = await stuckNext(stillBad ? { revid, problems: stillBad } : null);
     await putJ(env, pk, state);
-    if (bad || (poll.bad && revid === poll.bad?.revid)) return { status: "bad", problems: bad || poll.bad.problems };
+    if (stillBad) return { status: "bad", problems: stillBad };
     const r = await rebuild(env, e, nowMs, { log });
     return { ...r, revid };
   } catch (error) {
     log({ event: "darts.poll.error", event_key: e.key, year: e.year, error: String(error?.message || error) });
-    await putJ(env, pk, { ...poll, lastPollAt: nowMs });
+    let stuck = poll.stuck ?? null;
+    try { stuck = await stuckNext({ error: String(error?.message || error) }); } catch { /* the alert never stops the poll */ }
+    await putJ(env, pk, { ...poll, lastPollAt: nowMs, stuck });
     return { status: "error" };
   }
+}
+
+/**
+ * The poll's stuck spell after this poll (ops_alert.js): logs darts.parse.stuck /
+ * darts.parse.recovered as errors and pushes the operator when one is due. A push
+ * that throws or is refused is tried again later; it never fails the poll.
+ */
+async function stuckAlert(env, e, prev, failure, { nowMs, session, log, pushOps }) {
+  const { stuck, alert } = stuckStep(prev, failure, { nowMs, session });
+  if (!alert) return stuck;
+  let sent = false;
+  try { sent = await pushOps(env, alert); } catch { sent = false; }
+  const base = { event_key: e.key, year: e.year, pushed: sent };
+  if (alert.kind === "recovered") {
+    log({ event: "darts.parse.recovered", level: "error", ...base, stuckMinutes: Math.round((nowMs - prev.since) / 60_000) });
+    return null;
+  }
+  log({ event: "darts.parse.stuck", level: "error", ...base, kind: alert.kind, since: new Date(stuck.since).toISOString(), stuckMinutes: Math.round((nowMs - stuck.since) / 60_000), revid: stuck.revid, problems: stuck.problems, error: stuck.error });
+  return afterAlert(stuck, sent, nowMs);
 }
 
 /** The darts cron tick: every event-year in its window — poll if due, then the leagues pass. */

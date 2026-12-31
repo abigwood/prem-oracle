@@ -37,7 +37,7 @@ const T=()=>sessionStorage.getItem("t")||"";function save(){sessionStorage.setIt
 async function api(p,o={}){const r=await fetch(p,{...o,headers:{"content-type":"application/json",authorization:"Bearer "+T()}});return{s:r.status,b:await r.json().catch(()=>({}))}}
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 async function load(){const r=await api("/admin/darts/api/matches");const st=document.getElementById("st");if(r.s!==200){st.textContent="Not authorised";return}
-const d=r.b;st.innerHTML="Revision "+esc(d.revid)+" · polled "+esc(d.lastPollAt)+(d.bad?' · <b class="bad">last parse bad: '+esc(d.bad.problems.join("; "))+'</b>':"");
+const d=r.b;st.innerHTML="Revision "+esc(d.revid)+" · polled "+esc(d.lastPollAt)+(d.bad?' · <b class="bad">last parse bad: '+esc(d.bad.problems.join("; "))+'</b>':"")+(d.stuck?' · <b class="bad">NOT UPDATING since '+esc(new Date(d.stuck.since).toISOString())+": "+esc((d.stuck.problems||[d.stuck.error]).join("; "))+'</b>':"");
 let h="<table><tr><th>#</th><th>Round</th><th>Session</th><th>Match</th><th>Parsed (schedule / draw)</th><th>Status</th><th>Override</th></tr>";
 for(const m of d.matches){const cls=m.status==="final"||m.status==="walkover"?"final":m.held?"held":"";
 h+='<tr class="'+cls+'"><td>'+m.no+"</td><td>"+m.roundLabel+"</td><td>"+esc(m.tournamentDay)+" "+esc(m.sessionStart)+"</td><td>"+esc(m.p1?.name||"?")+" v "+esc(m.p2?.name||"?")+
@@ -60,7 +60,7 @@ async function listMatches(env, e) {
   const sched = new Map((parsed?.schedule || []).map((r) => [r.no, r]));
   const drawBy = new Map((parsed?.draw || []).filter((m) => m.p1 && m.p2).map((m) => [`${m.round}|${[nameKey(m.p1), nameKey(m.p2)].sort().join("|")}`, m]));
   return {
-    event: e.key, year: e.year, revid: snap?.revid ?? null, lastPollAt: poll?.lastPollAt ? new Date(poll.lastPollAt).toISOString() : null, bad: poll?.bad || null,
+    event: e.key, year: e.year, revid: snap?.revid ?? null, lastPollAt: poll?.lastPollAt ? new Date(poll.lastPollAt).toISOString() : null, bad: poll?.bad || null, stuck: poll?.stuck || null,
     matches: (snap?.matches || []).map((m) => {
       const r = sched.get(m.no);
       const dm = m.p1 && m.p2 ? drawBy.get(`${m.round}|${[nameKey(m.p1.name), nameKey(m.p2.name)].sort().join("|")}`) : null;
